@@ -1,0 +1,2 @@
+# Game design
+Explore, gather, build, develop, advance. Classic side-scrolling 2D and 3D share terrain, characters and resources; civilization is a strategic view; sports are physical venues. Cooperative and solo play, contextual controls, consistent stylized art. Progress from founding settlements through agriculture, industry and modern cities. Prioritize enjoyable cooperative tasks over feature count.
