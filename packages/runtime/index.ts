@@ -1,3 +1,4 @@
+import {founding,site} from '../world-kernel/founding.js';
 import {tick,nextTick,milliseconds,revision} from '../world-kernel/domain.js';
 import type {Tick,Revision} from '../world-kernel/domain.js';
 import {move,stepPhysical} from '../world-kernel/physical.js';
@@ -35,7 +36,16 @@ export class Runtime{
   if(command.type==='move'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=move(this.#world,command);
-  }else next=apply(this.#world,command);
+  }else if(command.type==='mine'||command.type==='build'){
+   if('entities' in this.#world&&this.#world.beacon&&!Object.hasOwn(this.#world.receipts,command.id)){
+    const q=site(this.#world.seed),p=command.position;
+    if(p.x===q.x&&p.z===q.z&&Math.abs(p.y-q.y)<=1)throw Error('The beacon stands here');
+   }
+   next=apply(this.#world,command);
+  }else{
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=founding(this.#world,command);
+  }
   this.#world=compact(next);
   return revision(this.#world.revision);}
  advance(ms:number):number{if(!Number.isFinite(ms)||ms<0)throw Error('Invalid elapsed time');if(this.#phase!=='running')return 0;this.#acc+=Math.min(milliseconds(ms),250);let n=0;while(this.#acc>=50){this.#acc-=50;if('clock' in this.#world)this.#world=stepPhysical(this.#world);this.#tick=nextTick(this.#tick);n++;}return n;}

@@ -1,14 +1,15 @@
+import {receiver} from '../packages/runtime/stream.js';
 import {openWorldDB} from '../packages/persistence/indexed.js';
 import {outbox} from '../packages/persistence/outbox.js';
 import {decodeReply,isIntent,protocol} from '../packages/runtime/cooperation.js';
 import type {Intent} from '../packages/runtime/cooperation.js';
 import type {ActorId,PhysicalWorld} from '../packages/world-kernel/contracts.js';
 
-async function post(path:string,data:unknown){
+async function post(path:string,data:unknown,cursor=''){
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),4000);
  try{
-  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:controller.signal});
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Valley-View':cursor},body:JSON.stringify(data),signal:controller.signal});
   if(response.status===401)throw Error('Pair this device with a private link');
   if(!response.ok)throw Error('Connection interrupted');
   return await response.text();
@@ -22,6 +23,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   await post('/pair',key);
  }
  const db=await openWorldDB();
+ const view=receiver();
  let world='',sequence=0,revision=0,actor:ActorId|undefined;
  let queue:ReturnType<typeof outbox>|undefined;
  let pending:string|null=null;
@@ -44,7 +46,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
      return pause('Pending action could not be verified. Data preserved.');
     sent=decoded;
    }
-   const reply=decodeReply(JSON.parse(await post('/sync',sent)),sent);
+   const reply=decodeReply(view.receive(JSON.parse(await post('/sync',sent,view.cursor()))),sent);
    if(world&&(world!==reply.world||actor!==reply.actor||sequence>reply.sequence||revision>reply.state.revision))
     return pause('World or player changed. Reload to continue.');
    actor=reply.actor;
@@ -63,6 +65,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
     reply.result==='invalid'?'Action unavailable':pending?'Confirming saved action…':'Connected · Player '+actor.slice(1));
    ready=true;delay=500;
   }catch(error){
+   view.reset();
    if(error instanceof Error){
     if(error.message.startsWith('Pair this')||error.message==='Pairing changed'||error.message.startsWith('Incompatible'))
      return pause(error.message);

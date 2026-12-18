@@ -1,0 +1,29 @@
+import {restore} from './snapshot.js';
+const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+
+export function receiver(){
+ let id='',fields:Record<string,unknown>={},chunks:Record<string,unknown>={};
+ return {
+  cursor:()=>id,
+  reset:()=>{id='';},
+  receive(value:unknown){
+   if(!object(value))throw Error('Missing sync packet');
+   const frame=value['frame'];
+   if(!object(frame)||!object(frame['fields'])||!object(frame['chunks'])||
+      typeof frame['id']!=='string'||!/^[a-f0-9]{64}$/.test(frame['id']))throw Error('Invalid view');
+   const full=frame['base']===null;
+   if(!full&&(!id||frame['base']!==id))throw Error('Shared view out of date');
+   const next={...(full?{}:fields),...frame['fields']};
+   const edits:Record<string,unknown>=full?{}:{...chunks};
+   for(const [key,chunk] of Object.entries(frame['chunks'])){
+    if(!/^-?\d+,-?\d+,-?\d+$/.test(key))throw Error('Invalid chunk address');
+    if(chunk===null)delete edits[key];else edits[key]=chunk;
+   }
+   if(Object.keys(edits).length>27)throw Error('Too many streamed chunks');
+   const raw=JSON.stringify({...next,chunks:edits});
+   restore(raw);
+   fields=next;chunks=edits;id=frame['id'];
+   return {...value,raw};
+  }
+ };
+}

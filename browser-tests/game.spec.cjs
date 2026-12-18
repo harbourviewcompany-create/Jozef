@@ -96,3 +96,24 @@ test('legacy migration, journal rotation and missing journal fail-safe',async({p
  });
  expect(result).toEqual({migrated:true,exact:true,missing:true});
 });
+
+test('First Light is playable through the canvas and survives a return visit',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#quest')).toContainText('First Light');
+ const canvas=page.locator('#world');
+ for(const row of [8,9,11]){
+  const b=await canvas.boundingBox();
+  await canvas.click({position:{x:b.width*13.5/25,y:b.height*(row+.5)/17}});
+ }
+ await expect(page.locator('#inventory')).toHaveText('Earth 2 · Stone 1');
+ for(let i=0;i<4;i++)await page.locator('[data-move="-1,0"]').click();
+ await page.getByRole('button',{name:'Build kiln'}).click();
+ await page.getByRole('button',{name:'Light beacon'}).click();
+ await expect(page.locator('#quest')).toContainText('Your beacon shines');
+ await page.locator('#view').click();
+ await page.getByRole('button',{name:'Return home'}).click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.reload();
+ await expect(page.locator('#quest')).toContainText('Your beacon shines');
+ await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+});

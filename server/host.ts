@@ -1,3 +1,4 @@
+import {stream} from './stream.js';
 import {createServer,type RequestListener} from 'node:http';
 import {createServer as secureServer} from 'node:https';
 import {devices} from './devices.js';
@@ -19,6 +20,7 @@ const directory=process.env['VALLEY_DIR']??'.valley';
 mkdirSync(directory,{recursive:true,mode:0o700});
 const authority=openAuthority(directory+'/shared.sqlite');
 const access=devices(directory+'/devices.sqlite');
+const sendView=stream();
 const listener:RequestListener=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
@@ -48,7 +50,10 @@ const listener:RequestListener=async(req,res)=>{
    if(!actor)return fail(401);
    const reply=authority.sync(actor,data===null?undefined:data);
    res.setHeader('Content-Type','application/json');
-   res.end(JSON.stringify(reply));return;
+   const {raw,...meta}=reply;
+   const cursor=req.headers['x-valley-view'];
+   const frame=sendView(raw,actor,typeof cursor==='string'?cursor:undefined);
+   res.end(JSON.stringify({...meta,frame}));return;
   }
   if(req.method!=='GET')return fail(405);
   const file=path==='/'||path==='/shared'?'index.html':path.slice(1);

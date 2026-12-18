@@ -19,6 +19,12 @@ function validate(w:unknown):asserts w is State{
  const floor=w['receiptFloor']===undefined?0:w['receiptFloor'];
  if(!integer(floor)||floor>revision||(floor>0&&revision-floor<64))throw Error('Invalid receipt floor');
  if(Object.keys(receipts).length!==revision-floor)throw Error('Invalid revision history');for(const [k,v] of Object.entries(receipts))if(!/^[a-zA-Z0-9_-]{1,80}$/.test(k)||typeof v!=='string')throw Error('Invalid receipt');
+ const beacon=w['beacon'];
+ if(beacon!==undefined){
+  const actor=(x:unknown)=>x==='p1'||x==='p2';
+  if(!integer(clock)||!record(beacon)||!actor(beacon['founder'])||
+    !(beacon['stage']==='kiln'||(beacon['stage']==='lit'&&actor(beacon['keeper'])&&integer(beacon['at'])&&beacon['at']<=clock)))throw Error('Invalid beacon history');
+ }
  if(clock!==undefined||entities!==undefined){if(!integer(clock)||!record(entities)||!hasBothPlayers(entities))throw Error('Invalid physical state');for(const [id,e] of Object.entries(entities)){if(!record(e)||e['id']!==id||e['kind']!=='player'||!record(e['position']))throw Error('Invalid player entity');const p=e['position'];for(const k of ['x','y','z']){const n=p[k];if(typeof n!=='number'||!Number.isSafeInteger(n)||Math.abs(n)>100000)throw Error('Invalid position');}}}
 }
 export function restore(raw:string):State{const w:unknown=JSON.parse(raw);validate(w);return w;}

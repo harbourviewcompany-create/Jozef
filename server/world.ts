@@ -31,7 +31,7 @@ function read(row:unknown):RecordV1{
 function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
  if(!isIntent(input)||input.world!==state.id||input.expectedActor!==actor)return 'invalid';
  const {action,sequence,revision}=input;
- const expected=action['type']==='move'?'dx|dz|type':action['type']==='build'?'material|position|type':'position|type';
+ const expected=['found','light','home'].includes(String(action['type']))?'type':action['type']==='move'?'dx|dz|type':action['type']==='build'?'material|position|type':'position|type';
  if(Object.keys(action).sort().join('|')!==expected)return 'invalid';
  const previous=state[actor];
  try{
@@ -48,12 +48,13 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
    if(!object(prior)||prior['actor']===actor||
       prior['other']!==JSON.stringify(live.entities[actor].position))return 'conflict';
    if(command.type==='move'&&prior['tile']!==null)return 'conflict';
-   if(command.type!=='move'&&prior['tile']===JSON.stringify(command.position))return 'conflict';
+   if(!('position' in command)&&command.type!=='move')return 'conflict';
+   if('position' in command&&prior['tile']===JSON.stringify(command.position))return 'conflict';
   }
   try{runtime.dispatch({...command,revision:live.revision});}
   catch{return stale?'conflict':'invalid';}
   state.prior=JSON.stringify({actor,other:JSON.stringify(live.entities[actor==='p1'?'p2':'p1'].position),
-   tile:command.type==='move'?null:JSON.stringify(command.position)});
+   tile:'position' in command?JSON.stringify(command.position):command.type==='move'?null:'beacon'});
   state[actor]={sequence,last:fingerprint};
   return 'accepted';
  }catch{return 'invalid';}
