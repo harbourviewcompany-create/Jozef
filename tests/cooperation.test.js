@@ -126,3 +126,14 @@ test('one-use pairing survives restart and revokes one player independently',asy
  assert.equal(b.authenticate(other),'p2');
  b.close();
 });
+
+test('automatic rotation bounds archives and recovers the latest slot',async t=>{
+ const {rotate,interval}=await import('../.typed-build/server/rotation.js');
+ const {readdirSync}=await import('node:fs');
+ const file=fixture(t),root=file+'.backups',world=identify(file);
+ let slot;
+ for(let i=0;i<15;i++)slot=rotate(file,root,i*interval);
+ assert.equal(readdirSync(join(root,world)).length,12);
+ recover(slot,file+'.fresh',world);
+ assert.equal(identify(file+'.fresh'),world);
+});

@@ -97,9 +97,10 @@ test('legacy migration, journal rotation and missing journal fail-safe',async({p
  expect(result).toEqual({migrated:true,exact:true,missing:true});
 });
 
-test('First Light is playable through the canvas and survives a return visit',async({page})=>{
+test('First Light is playable through the canvas and survives a return visit',async({page},testInfo)=>{
  await page.goto('http://127.0.0.1:8080/');
  await expect(page.locator('#quest')).toContainText('First Light');
+ await page.screenshot({path:testInfo.outputPath('first-light-arrival.png')});
  const canvas=page.locator('#world');
  for(const row of [8,9,11]){
   const b=await canvas.boundingBox();
@@ -112,8 +113,26 @@ test('First Light is playable through the canvas and survives a return visit',as
  await expect(page.locator('#quest')).toContainText('Your beacon shines');
  await page.locator('#view').click();
  await page.getByRole('button',{name:'Return home'}).click();
+ await page.screenshot({path:testInfo.outputPath('first-light-beacon.png')});
  await expect(page.locator('#status')).toHaveText('World saved');
  await page.reload();
  await expect(page.locator('#quest')).toContainText('Your beacon shines');
  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+});
+
+test('a Valley surface edit changes Classic and can be rebuilt there',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ await page.locator('#view').click();
+ const canvas=page.locator('#world');
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+ let b=await canvas.boundingBox();
+ await canvas.click({position:{x:b.width*419/800,y:b.height*280/544}});
+ await expect(page.locator('#inventory')).toContainText('Earth 1');
+ await page.locator('#view').click();
+ await page.locator('#mode').click();
+ b=await canvas.boundingBox();
+ await canvas.click({position:{x:b.width*13.5/25,y:b.height*8.5/17}});
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ await expect(page.locator('#status')).toHaveText('World saved');
 });

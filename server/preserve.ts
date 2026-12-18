@@ -1,3 +1,4 @@
+import {devices} from './devices.js';
 import {initialize,backup,recover,identify,pinLegacy} from './world.js';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
@@ -8,4 +9,8 @@ else if(operation==='inspect')console.log(identify(path));
 else if(operation==='pin'&&target)pinLegacy(path,target);
 else if(operation==='backup'&&target)console.log(backup(path,target));
 else if(operation==='restore'&&target&&id)console.log(recover(path,target,id));
+else if(operation==='revoke'&&(target==='p1'||target==='p2')){
+ const access=devices(path);
+ try{access.revoke(target);}finally{access.close();}
+}
 else throw Error('Expected init, inspect, pin, backup or restore with required arguments');

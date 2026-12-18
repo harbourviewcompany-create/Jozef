@@ -1,3 +1,4 @@
+import {rotate,interval} from './rotation.js';
 import {stream} from './stream.js';
 import {createServer,type RequestListener} from 'node:http';
 import {createServer as secureServer} from 'node:https';
@@ -19,6 +20,13 @@ const cookieName=tls?'__Host-valley':'valley';
 const directory=process.env['VALLEY_DIR']??'.valley';
 mkdirSync(directory,{recursive:true,mode:0o700});
 const authority=openAuthority(directory+'/shared.sqlite');
+const archiveRoot=process.env['VALLEY_BACKUPS']??directory+'/backups';
+const snapshot=()=>rotate(directory+'/shared.sqlite',archiveRoot);
+snapshot();
+setInterval(()=>{
+ try{snapshot();}
+ catch{console.error('Backup failed. Check storage and verify world identity.');}
+},interval).unref();
 const access=devices(directory+'/devices.sqlite');
 const sendView=stream();
 const listener:RequestListener=async(req,res)=>{

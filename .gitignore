@@ -5,3 +5,10 @@
 
 /.valley/
 *.sqlite*
+
+*.valley
+*.pending
+.env
+.env.*
+*.key
+*.pem

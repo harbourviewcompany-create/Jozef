@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,statSync} from 'node:fs';
+import {readFileSync,writeFileSync,statSync,existsSync} from 'node:fs';
 import {isIntent,protocol} from '../packages/runtime/cooperation.js';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
@@ -71,6 +71,7 @@ function checked(path:string,expected?:string){
  }finally{db.close();}
 }
 function install(path:string,body:string,id:string){
+ if(existsSync(path))throw Error('Destination already exists');
  writeFileSync(path+'.id',id,{flag:'wx',mode:0o600,flush:true});
  writeFileSync(path,'',{flag:'wx',mode:0o600});
  const db=new DatabaseSync(path);
