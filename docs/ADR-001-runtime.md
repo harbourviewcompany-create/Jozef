@@ -1,0 +1,2 @@
+# ADR 001 — Runtime boundary
+Keep the existing dependency-free reducer for the first vertical slice; isolate lifecycle and validated snapshots behind a runtime. Fixed 50ms scheduling with bounded catch-up prevents background time bursts. Current tick counter is diagnostic only; no physics or civilization scheduling yet. Snapshot validation is structural, not cryptographic or complete historical replay. No engine dependency selected pending actual device benchmarks. Legacy README identifies candidate WebGL1 atlas, mesh and Classic Canvas code; source audit pending.
