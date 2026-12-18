@@ -23,3 +23,15 @@ test('view bounds, delta, eviction, reconstruction and restart',()=>{
  assert.equal(reset.base,null);
  assert.equal(apply(reset).entities.p1.position.x,64);
 });
+
+test('receipt deltas reconstruct exactly through compaction',async()=>{
+ const {Runtime}=await import('../.typed-build/packages/runtime/index.js');
+ const runtime=new Runtime(createPhysicalWorld(17)),send=stream(),view=receiver();
+ runtime.start();
+ for(let i=0;i<200;i++){
+  runtime.dispatch({type:'move',id:'move'+i,actor:'p1',revision:i,dx:i%2?1:-1,dz:0});
+  const frame=send(runtime.save(),'p1',view.cursor());
+  assert.equal(Object.values(frame.receipts).filter(Boolean).length,1);
+  assert.deepEqual(JSON.parse(view.receive({frame}).raw),runtime.snapshot());
+ }
+});
