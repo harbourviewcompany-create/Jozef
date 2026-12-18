@@ -10,3 +10,13 @@ test('lifecycle, bounded catchup and detached projections',()=>{
  assert.equal(r.dispatch(c),1);assert.deepEqual(restore(r.save()),r.snapshot());r.close();assert.throws(()=>r.start());assert.throws(()=>r.dispatch(c));
 });
 test('reject malformed saves',()=>{const w=createWorld();w.players.p1.dirt=-1;assert.throws(()=>restore(JSON.stringify(w)),/inventory/);assert.throws(()=>restore('{}'));});
+
+test('restore rejects a single key masquerading as both players',()=>{
+ const world=createWorld();
+ const invalidPlayers={...world,players:{'p1,p2':world.players.p1}};
+ assert.throws(()=>restore(JSON.stringify(invalidPlayers)),/Invalid players/);
+ const entity={id:'p1,p2',kind:'player',position:{x:0,y:1,z:0}};
+ const invalidEntities={...world,clock:0,entities:{'p1,p2':entity}};
+ assert.throws(()=>restore(JSON.stringify(invalidEntities)),/Invalid physical state/);
+ assert.deepEqual(restore(JSON.stringify(world)),world);
+});
