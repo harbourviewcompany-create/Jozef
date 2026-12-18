@@ -9,6 +9,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --package-lock=false typescript@5.8.3
+      - run: node tools/check-boundaries.mjs
       - run: npx tsc -p tsconfig.json
       - run: node tools/build-typed.mjs
       - run: npm test
