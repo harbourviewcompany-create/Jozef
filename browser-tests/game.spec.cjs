@@ -13,4 +13,52 @@ test('Founding Valley loads, mines, switches and restores',async({page})=>{
  expect(errors).toEqual([]);
 });
 
-test('IndexedDB retains prior checkpoint',async({page})=>{await page.goto('http://127.0.0.1:8080/');await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');const result=await page.evaluate(async()=>{const {openWorldDB,checkpoint,readCheckpoint}=await import('/packages/persistence/indexed.js');const {Runtime}=await import('/packages/runtime/index.js');const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');const db=await openWorldDB(),r=new Runtime(createPhysicalWorld(17));await checkpoint(db,'test',r);r.start();r.advance(100);await checkpoint(db,'test',r);const a=await readCheckpoint(db,'test'),b=await readCheckpoint(db,'test:previous');db.close();return [a.clock,b.clock];});expect(result).toEqual([2,0]);});
+test('IndexedDB retains prior checkpoint',async({page})=>{await page.goto('http://127.0.0.1:8080/');await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');const result=await page.evaluate(async()=>{const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');const {Runtime}=await import('/packages/runtime/index.js');const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');const db=await openWorldDB(),r=new Runtime(createPhysicalWorld(17));const session=await openSession(db,'test',()=>r.save());r.start();r.advance(100);await session.commit(r.save());const a=await readCheckpoint(db,'test'),b=await readCheckpoint(db,'test:previous');db.close();return [a.clock,b.clock];});expect(result).toEqual([2,0]);});
+
+test('stale writers, aborted transactions and damaged saves preserve progress',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+ const result=await page.evaluate(async()=>{
+  const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const db=await openWorldDB(),other=await openWorldDB(),key='faults';
+  const init=()=>new Runtime(createPhysicalWorld(17)).save();
+  const a=await openSession(db,key,init),b=await openSession(other,key,init);
+  const r=new Runtime(a.world);
+  r.start();
+  const p=a.world.entities.p1.position;
+  const mine={id:'mine',actor:'p1',revision:0,type:'mine',position:{...p,y:p.y-1}};
+  r.dispatch(mine);
+  const rejected=async promise=>{try{await promise;return false;}catch{return true;}};
+  const put=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   const request=put.apply(this,args);
+   if(args[1]===key)this.transaction.abort();
+   return request;
+  };
+  let aborted;
+  try{aborted=await rejected(a.commit(r.save(),mine));}
+  finally{IDBObjectStore.prototype.put=put;}
+  const unchanged=(await readCheckpoint(db,key)).revision===0;
+  await a.commit(r.save(),mine);
+  const stale=new Runtime(b.world);
+  stale.start();stale.advance(100);
+  const fenced=await rejected(b.commit(stale.save()));
+  r.advance(200);await a.commit(r.save());
+  const damage=k=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('worlds','readwrite');
+   tx.objectStore('worlds').put('broken',k);
+   tx.oncomplete=()=>resolve(true);tx.onabort=()=>reject(tx.error);
+  });
+  await damage(key);
+  const restored=await openSession(db,key,init);
+  const exact=JSON.stringify(restored.world)===r.save();
+  await damage(key+':journal');
+  const refused=await rejected(openSession(db,key,init));
+  const preserved=JSON.stringify(await readCheckpoint(db,key))===r.save();
+  db.close();other.close();
+  return {aborted,unchanged,fenced,exact,recovered:restored.recovered,refused,preserved};
+ });
+ expect(result).toEqual({aborted:true,unchanged:true,fenced:true,exact:true,recovered:true,refused:true,preserved:true});
+});

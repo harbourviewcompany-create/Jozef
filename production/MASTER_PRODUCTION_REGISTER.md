@@ -34,3 +34,12 @@ Cycle 16: a3eb44c strict TS, kernel and browser passed. Added nominal domain ide
 Cycles 17–18: branded revision, inventory, entity and clock state; kernel CI now compiles TS. a6d0058 strict and kernel passed, browser pending at inspection. Typed Classic and terrain projections; scheduler moved into kernel, runtime compatibility re-export; AST-based package import boundary gate added to CI. Gate does not yet restrict individual exports or game JS. Next migrate game entry/art, remove JS duplicates, lock dependencies and certify. Production HOLD.
 
 Cycle 19: fb53a09 all three workflows passed. Migrated game main and art to TS and extended compiler/publisher to game. Latest certification pending; checked-in JS remains until generated-only build verified. Permanent backlog: public API, locked build, transactional journal/replay, writer fencing, checkpoint recovery, versioned network, resource budgets, extension contracts, multi-resolution simulation, 100-year and 100k-command stress, two-hour and physical-device acceptance. Production HOLD.
+
+Cycle 20 — Founding Valley local durability (isolated branch, production HOLD)
+
+- Prior branch cbd5197 passed strict compilation, 13 kernel tests and four browser cases. Main 1b8a456 failed TS4111.
+- IndexedDB atomically compares the expected checkpoint and journal, rotates the previous checkpoint and writes the next pair. A stale tab must reload. Failed writes pause play and retain pending input for Save retry.
+- Journal v1 retains a base plus at most 32 timed commands or idle advances, rotating within 12,000 ticks. SHA-256 checks detect accidental damage. Recovery requires exact replay, preserving a damaged string separately. Incompatible journals stop loading. This is local recovery, not cloud backup or tamper resistance.
+- Runtime retains 64–128 recent receipts after compaction. Older retries with the original revision fail stale. IDs outside this window are not a global uniqueness guarantee. Before network play, require authenticated actor sequence numbers and durable high-water marks.
+- On Node 24 with 3,000 alternating horizontal moves, seed 17 and 32-character hex IDs, runtime snapshot size fell from 192,683 to 5,150 bytes (75 receipts). This excludes journal and backup storage. Local 15/15 tests passed using Node type stripping. Hosted verification pending.
+- Next gates include generated-only builds, legacy recovery rehearsal, independent long-term history, cross-device synchronization, storage budgets, endurance and physical iPhone tests.

@@ -11,6 +11,6 @@ export type Entity = Readonly<{id:EntityId;kind:EntityKind;position:Position}>;
 export type Inventory = Readonly<Record<Material,ResourceQuantity>>;
 export type CommandBase = Readonly<{id:CommandId;actor:ActorId;revision:Revision}>;
 export type Command = CommandBase & ({readonly type:'mine';readonly position:Position}|{readonly type:'build';readonly position:Position;readonly material:Material}|{readonly type:'move';readonly dx:number;readonly dz:number});
-export type WorldBase = Readonly<{seed:number;revision:Revision;generator?:1;players:Readonly<Record<ActorId,Inventory>>;receipts:Readonly<Record<string,string>>}>;
+export type WorldBase = Readonly<{seed:number;revision:Revision;generator?:1;players:Readonly<Record<ActorId,Inventory>>;receiptFloor?:Revision;receipts:Readonly<Record<string,string>>}>;
 export type World = WorldBase & ({readonly version:1;readonly edits:FlatEdits}|{readonly version:2;readonly chunks:ChunkDirectory});
 export type PhysicalWorld = World & Readonly<{clock:Tick;entities:Readonly<Record<ActorId,Entity>>}>;

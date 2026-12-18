@@ -7,15 +7,37 @@ import type {World,PhysicalWorld} from '../world-kernel/contracts.js';
 import {decodeCommand} from '../world-kernel/commands.js';
 type State=World|PhysicalWorld;
 type Phase='ready'|'running'|'suspended'|'closed';
+// Receipt fingerprints end with the issuing revision. Numeric IDs do not
+// preserve insertion order in JS objects, so never evict by key order.
+function compact(world:State):State{
+ if(world.revision-(world.receiptFloor??0)<=128)return world;
+ const floor=revision(world.revision-64);
+ const seen=new Set<number>();
+ const retained=Object.entries(world.receipts).filter(([,value])=>{
+  const fields:unknown=JSON.parse(value);
+  if(!Array.isArray(fields))throw Error('Invalid receipt');
+  const issued=revision(fields.at(-1));
+  if(issued<(world.receiptFloor??0)||issued>=world.revision||seen.has(issued))throw Error('Invalid receipt chronology');
+  seen.add(issued);
+  return issued>=floor;
+ });
+ return {...world,receiptFloor:floor,receipts:Object.fromEntries(retained)};
+}
 export class Runtime{
  #world:State;#phase:Phase='ready';#acc=0;#tick=tick(0);
- constructor(world:State){this.#world=restore(encode(world));this.#tick=tick('clock' in this.#world?this.#world.clock:0);}
+ constructor(world:State){this.#world=compact(restore(encode(world)));this.#tick=tick('clock' in this.#world?this.#world.clock:0);}
  get phase():Phase{return this.#phase;}get tick():Tick{return this.#tick;}
  snapshot():State{return structuredClone(this.#world);}
  start():void{if(this.#phase==='closed')throw Error('Closed runtime');this.#phase='running';}
  suspend():void{if(this.#phase==='running'){this.#phase='suspended';this.#acc=0;}}
  close():void{this.#phase='closed';this.#acc=0;}
- dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);if(command?.type==='move'){if(!('entities' in this.#world))throw Error('Physical world required');this.#world=move(this.#world,command);}else this.#world=apply(this.#world,command);return revision(this.#world.revision);}
+ dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
+  if(command.type==='move'){
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=move(this.#world,command);
+  }else next=apply(this.#world,command);
+  this.#world=compact(next);
+  return revision(this.#world.revision);}
  advance(ms:number):number{if(!Number.isFinite(ms)||ms<0)throw Error('Invalid elapsed time');if(this.#phase!=='running')return 0;this.#acc+=Math.min(milliseconds(ms),250);let n=0;while(this.#acc>=50){this.#acc-=50;if('clock' in this.#world)this.#world=stepPhysical(this.#world);this.#tick=nextTick(this.#tick);n++;}return n;}
  save():string{return encode(this.#world);}
 }
