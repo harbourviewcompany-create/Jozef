@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {openAuthority} from '../.typed-build/server/world.js';
+function fixture(t){
+ const dir=mkdtempSync(join(tmpdir(),'valley-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ return join(dir,'world.sqlite');
+}
+
+test('two host connections serialize competing mines and persist acknowledgements',t=>{
+ const file=fixture(t),a=openAuthority(file),b=openAuthority(file);
+ const start=a.sync('p1'),p=JSON.parse(start.raw).entities.p1.position;
+ const request={version:1,world:start.world,sequence:1,revision:0,action:{type:'mine',position:{...p,y:p.y-1}}};
+ assert.equal(a.sync('p1',{...request,actor:'p2'}).result,'invalid');
+ assert.equal(a.sync('p1',{...request,action:{...request.action,inventory:99}}).result,'invalid');
+ assert.equal(a.sync('p1',request).result,'accepted');
+ assert.equal(b.sync('p2',request).result,'conflict');
+ assert.equal(b.sync('p2',{...request,revision:1}).result,'invalid');
+ a.close();b.close();
+ const reboot=openAuthority(file);
+ const retry=reboot.sync('p1',request);
+ assert.equal(retry.result,'duplicate');
+ assert.equal(retry.sequence,1);
+ assert.equal(JSON.parse(retry.raw).players.p1.dirt,1);
+ assert.equal(JSON.parse(retry.raw).players.p2.dirt,0);
+ assert.equal(reboot.sync('p2',{...request,revision:1,action:{type:'move',dx:1,dz:0}}).result,'accepted');
+ reboot.close();
+});
+test('durable actor sequence blocks reuse after receipt eviction and restart',t=>{
+ const file=fixture(t),a=openAuthority(file),{world}=a.sync('p1');
+ const move=i=>({version:1,world,sequence:i+1,revision:i,action:{type:'move',dx:i%2?1:-1,dz:0}});
+ for(let i=0;i<140;i++)assert.equal(a.sync('p1',move(i)).result,'accepted');
+ a.close();
+ const b=openAuthority(file);
+ assert.equal(b.sync('p1',{...move(0),revision:140}).result,'conflict');
+ assert.equal(b.sync('p1',{...move(140),sequence:142}).result,'conflict');
+ assert.equal(b.sync('p1',move(139)).result,'duplicate');
+ assert.equal(b.sync('p1').sequence,140);
+ b.close();
+});
+test('failed SQLite write rolls back both world and cursor, damaged state stops startup',t=>{
+ const file=fixture(t),a=openAuthority(file),{world}=a.sync('p1');
+ const db=new DatabaseSync(file);
+ db.exec("CREATE TRIGGER interrupt BEFORE UPDATE ON world BEGIN SELECT RAISE(ABORT,'interrupted'); END;");
+ const request={version:1,world,revision:0,sequence:1,action:{type:'move',dx:-1,dz:0}};
+ assert.throws(()=>a.sync('p1',request),/interrupted/);
+ db.exec('DROP TRIGGER interrupt');
+ assert.equal(a.sync('p1').sequence,0);
+ assert.equal(a.sync('p1',request).result,'accepted');
+ a.close();
+ db.exec("UPDATE world SET body='broken' WHERE slot=1");
+ assert.throws(()=>openAuthority(file),/damaged/);
+ assert.equal(db.prepare('SELECT body FROM world WHERE slot=1').get().body,'broken');
+ db.close();
+});

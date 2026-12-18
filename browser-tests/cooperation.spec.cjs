@@ -1,0 +1,57 @@
+const {test,expect}=require('@playwright/test');
+const {fork}=require('node:child_process');
+const {mkdtempSync,rmSync}=require('node:fs');
+const {tmpdir}=require('node:os');
+const {join}=require('node:path');
+const {randomBytes}=require('node:crypto');
+const {once}=require('node:events');
+
+test('two private sessions share edits across views, offline recovery and host restart',async({browser})=>{
+ const dir=mkdtempSync(join(tmpdir(),'valley-browser-'));
+ const keys=[randomBytes(32).toString('hex'),randomBytes(32).toString('hex')];
+ let child;
+ async function start(port){
+  child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:String(port),VALLEY_DIR:dir,VALLEY_P1:keys[0],VALLEY_P2:keys[1]}});
+  const [bound]=await Promise.race([once(child,'message'),once(child,'exit').then(()=>{throw Error('Host exited');})]);
+  return bound;
+ }
+ async function stop(){
+  if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}
+ }
+ const one=await browser.newContext(),two=await browser.newContext();
+ try{
+  const port=await start(0),base='http://127.0.0.1:'+port;
+  const a=await one.newPage(),b=await two.newPage();
+  const errors=[];
+  for(const page of [a,b])page.on('pageerror',e=>errors.push(e.message));
+  const unauth=await one.request.post(base+'/sync',{headers:{Origin:base,'Content-Type':'application/json'},data:'null'});
+  expect(unauth.status()).toBe(401);
+  await Promise.all([a.goto(base+'/shared#'+keys[0]),b.goto(base+'/shared#'+keys[1])]);
+  await expect(a.locator('#status')).toContainText('Player 1');
+  await expect(b.locator('#status')).toContainText('Player 2');
+  expect(a.url()).toBe(base+'/shared');
+  await b.locator('#view').click();
+  await expect(b.locator('#view')).toHaveText('Classic 2D');
+  const canvas=a.locator('#world'),box=await canvas.boundingBox();
+  await canvas.click({position:{x:box.width*12.5/25,y:box.height*9.5/17}});
+  await expect(a.locator('#inventory')).toContainText('Earth 1');
+  await expect(b.locator('#world')).toHaveAttribute('data-revision','1');
+  await expect(b.locator('#inventory')).toContainText('Earth 0');
+  await one.setOffline(true);
+  await expect(a.locator('#status')).toContainText('Reconnecting');
+  await b.locator('[data-move="1,0"]').click();
+  await expect(b.locator('#world')).toHaveAttribute('data-revision','2');
+  await one.setOffline(false);
+  await expect(canvas).toHaveAttribute('data-revision','2',{timeout:8000});
+  await stop();
+  await start(port);
+  await Promise.all([a.reload(),b.reload()]);
+  await expect(a.locator('#inventory')).toContainText('Earth 1');
+  await expect(b.locator('#status')).toContainText('Player 2');
+  await expect(b.locator('#world')).toHaveAttribute('data-revision','2');
+  expect(errors).toEqual([]);
+ }finally{
+  await one.close();await two.close();await stop();
+  rmSync(dir,{recursive:true,force:true});
+ }
+});

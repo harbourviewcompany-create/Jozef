@@ -2,3 +2,6 @@
 /.typed-build/
 /test-results/
 /playwright-report/
+
+/.valley/
+*.sqlite*

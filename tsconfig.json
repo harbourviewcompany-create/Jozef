@@ -19,7 +19,9 @@
     "declaration": true
   },
   "include": [
-    "packages/**/*.ts", "game/**/*.ts"
+    "packages/**/*.ts",
+    "game/**/*.ts",
+    "server/**/*.ts"
   ],
   "exclude": [
     "node_modules",
