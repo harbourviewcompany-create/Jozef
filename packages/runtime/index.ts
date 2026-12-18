@@ -1,7 +1,8 @@
 import {move,stepPhysical} from '../world-kernel/physical.js';
 import {apply} from '../world-kernel/index.js';
 import {restore,encode} from './snapshot.js';
-import type {World,PhysicalWorld,Command} from '../world-kernel/contracts.js';
+import type {World,PhysicalWorld} from '../world-kernel/contracts.js';
+import {decodeCommand} from '../world-kernel/commands.js';
 type State=World|PhysicalWorld;
 type Phase='ready'|'running'|'suspended'|'closed';
 export class Runtime{
@@ -12,7 +13,7 @@ export class Runtime{
  start():void{if(this.#phase==='closed')throw Error('Closed runtime');this.#phase='running';}
  suspend():void{if(this.#phase==='running'){this.#phase='suspended';this.#acc=0;}}
  close():void{this.#phase='closed';this.#acc=0;}
- dispatch(command:Command):number{if(this.#phase!=='running')throw Error('Runtime not running');if(command?.type==='move'){if(!('entities' in this.#world))throw Error('Physical world required');this.#world=move(this.#world,command);}else this.#world=apply(this.#world,command);return this.#world.revision;}
+ dispatch(input:unknown):number{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);if(command?.type==='move'){if(!('entities' in this.#world))throw Error('Physical world required');this.#world=move(this.#world,command);}else this.#world=apply(this.#world,command);return this.#world.revision;}
  advance(ms:number):number{if(!Number.isFinite(ms)||ms<0)throw Error('Invalid elapsed time');if(this.#phase!=='running')return 0;this.#acc+=Math.min(ms,250);let n=0;while(this.#acc>=50){this.#acc-=50;if('clock' in this.#world)this.#world=stepPhysical(this.#world);this.#tick++;n++;}return n;}
  save():string{return encode(this.#world);}
 }
