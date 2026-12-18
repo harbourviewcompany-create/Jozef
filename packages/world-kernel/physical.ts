@@ -1,7 +1,7 @@
 import {tick,nextTick,nextRevision} from './domain.js';
 import {createFoundingWorld,upgradeSpatial,voxel} from './index.js';
 import {entity} from './entities.js';
-import {runTick} from '../runtime/schedule.js';
+import {runTick} from './schedule.js';
 import type {ActorId,Entity,PhysicalWorld,Position,Command} from './contracts.js';
 const actors=['p1','p2'] as const;
 export function createPhysicalWorld(seed=1):PhysicalWorld{const w=upgradeSpatial(createFoundingWorld(seed));function spawn(id:ActorId,x:number):Entity{let y=32;while(voxel(w,{x,y:y-1,z:0})===null)y--;return entity(id,'player',{x,y,z:0});}return {...w,entities:{p1:spawn('p1',0),p2:spawn('p2',2)},clock:tick(0)};}
