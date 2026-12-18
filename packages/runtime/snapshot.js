@@ -1,3 +1,4 @@
+import {validatePhysical} from '../world-kernel/physical.js';
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
 const integer=x=>Number.isSafeInteger(x)&&x>=0;
 export function restore(raw){
@@ -10,6 +11,7 @@ export function restore(raw){
  if(w.version===1)for(const [k,v] of Object.entries(w.edits)){const a=k.split(',').map(Number);if(a.length!==3||a.join(',')!==k||!a.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<=100000)||![null,'dirt','stone'].includes(v))throw Error('Invalid terrain');}
  if(Object.keys(w.receipts).length!==w.revision)throw Error('Invalid revision history');
  for(const [k,v] of Object.entries(w.receipts))if(!/^[a-zA-Z0-9_-]{1,80}$/.test(k)||typeof v!=='string')throw Error('Invalid receipt');
+ if(w.clock!==undefined||w.entities!==undefined)validatePhysical(w);
  return w;
 }
 export function encode(world){const raw=JSON.stringify(world);restore(raw);return raw;}
