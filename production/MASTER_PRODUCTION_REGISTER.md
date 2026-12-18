@@ -1,0 +1,2 @@
+# Production register
+2026-12-17: 40.0 adopted in condensed repository contract; Founding Valley design direction established. Existing v1 kernel/runtime retained. Versioned geography module and regression test added, not yet wired into canonical world to avoid silently changing v1 terrain. Next: exact-head CI, explicit world generator version and migration, chunk storage, typed commands and entities, local durable storage, playable Classic 2D/3D. Legacy source audit and engine benchmarks outstanding. No playable chapter or physical device certification yet. Production HOLD.
