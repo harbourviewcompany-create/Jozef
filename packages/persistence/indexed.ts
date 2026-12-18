@@ -3,7 +3,7 @@ export function openWorldDB(factory:IDBFactory=globalThis.indexedDB):Promise<IDB
 import {event,replay,segmentLimit,tickLimit} from '../runtime/replay.js';
 import type {Event} from '../runtime/replay.js';
 
-type Pair={head:unknown; journal:unknown};
+type Pair={head:unknown; journal:unknown; format:unknown};
 type Segment={version:1;base:string;events:Event[];hash:string};
 type Mutation={expected:Pair;next:Pair;repair:boolean};
 
@@ -13,20 +13,21 @@ function transact(db:IDBDatabase,key:string,mutation?:Mutation):Promise<Pair>{
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('worlds',mutation?'readwrite':'readonly');
   const store=tx.objectStore('worlds');
-  const current=store.get(key),log=store.get(key+':journal');
+  const current=store.get(key),log=store.get(key+':journal'),format=store.get(key+':format');
   let reason:unknown;
-  log.onsuccess=()=>{
+  format.onsuccess=()=>{
    if(!mutation)return;
    try{
-    if(current.result!==mutation.expected.head||log.result!==mutation.expected.journal)
+    if(current.result!==mutation.expected.head||log.result!==mutation.expected.journal||format.result!==mutation.expected.format)
      throw Error('World changed in another session. Reload to continue.');
     if(current.result!==undefined)store.put(current.result,key+(mutation.repair?':damaged':':previous'));
     store.put(mutation.next.head,key);
     store.put(mutation.next.journal,key+':journal');
+    store.put(mutation.next.format,key+':format');
    }catch(error){reason=error;tx.abort();}
   };
   tx.onabort=()=>reject(reason??tx.error??Error('Save aborted'));
-  tx.oncomplete=()=>resolve(mutation?.next??{head:current.result,journal:log.result});
+  tx.oncomplete=()=>resolve(mutation?.next??{head:current.result,journal:log.result,format:format.result});
  });
 }
 
@@ -38,7 +39,7 @@ async function digest(raw:string):Promise<string>{
 async function pack(base:string,events:Event[],head:string):Promise<Pair>{
  const segment:Segment={version:1,base,events,hash:await digest(head)};
  const payload=JSON.stringify(segment);
- return {head,journal:JSON.stringify([payload,await digest(payload)])};
+ return {head,format:1,journal:JSON.stringify([payload,await digest(payload)])};
 }
 
 async function unpack(raw:unknown):Promise<Segment>{
@@ -63,6 +64,8 @@ function clock(raw:string):number{
 export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
  let pair=await transact(db,key);
  let head:string,base:string,events:Event[]=[],recovered=false;
+ if(pair.format!==undefined&&pair.format!==1)throw Error('Unsupported storage format');
+ if(pair.format===1&&pair.journal===undefined)throw Error('Journal missing. Data preserved.');
  if(pair.journal!==undefined){
   const segment=await unpack(pair.journal);
   base=segment.base;
@@ -70,7 +73,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   head=replay(base,events);
   if(await digest(head)!==segment.hash)throw Error('World replay mismatch. Data preserved.');
   if(pair.head!==head){
-   pair=await transact(db,key,{expected:pair,next:{head,journal:pair.journal},repair:true});
+   pair=await transact(db,key,{expected:pair,next:{head,journal:pair.journal,format:1},repair:true});
    recovered=true;
   }
  }else{

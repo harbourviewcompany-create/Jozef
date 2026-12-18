@@ -1,0 +1,4 @@
+/node_modules/
+/.typed-build/
+/test-results/
+/playwright-report/

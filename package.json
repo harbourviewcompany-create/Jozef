@@ -3,6 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "build": "node tools/check-boundaries.mjs && node -e \"require('node:fs').rmSync('.typed-build',{recursive:true,force:true})\" && tsc -p tsconfig.json && node tools/build-typed.mjs",
+    "test": "npm run build && node --test tests/*.test.js",
+    "test:browser": "npm run build && playwright test",
+    "start": "npm run build && python3 -m http.server 8080 --bind 127.0.0.1 --directory .typed-build"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "typescript": "5.8.3"
   }
 }

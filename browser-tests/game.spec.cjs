@@ -62,3 +62,37 @@ test('stale writers, aborted transactions and damaged saves preserve progress',a
  });
  expect(result).toEqual({aborted:true,unchanged:true,fenced:true,exact:true,recovered:true,refused:true,preserved:true});
 });
+
+test('legacy migration, journal rotation and missing journal fail-safe',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+ const result=await page.evaluate(async()=>{
+  const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const db=await openWorldDB(),key='legacy',r=new Runtime(createPhysicalWorld(17));
+  const edit=action=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('worlds','readwrite');
+   action(tx.objectStore('worlds'));
+   tx.oncomplete=()=>resolve(true);tx.onabort=()=>reject(tx.error);
+  });
+  const never=()=>{throw Error('Unexpected new world');};
+  r.start();r.advance(150);
+  await edit(store=>store.put(r.save(),key));
+  const session=await openSession(db,key,never);
+  const migrated=(await readCheckpoint(db,key+':previous')).clock===3;
+  for(let i=0;i<35;i++){
+   const input={id:'m'+i,actor:'p1',type:'move',revision:i,dx:i%2?1:-1,dz:0};
+   r.dispatch(input);await session.commit(r.save(),input);
+  }
+  await edit(store=>store.delete(key));
+  const recovered=await openSession(db,key,never);
+  const exact=JSON.stringify(recovered.world)===r.save();
+  await edit(store=>store.delete(key+':journal'));
+  let missing=false;
+  try{await openSession(db,key,never);}catch(e){missing=e.message.includes('Journal missing');}
+  db.close();
+  return {migrated,exact,missing};
+ });
+ expect(result).toEqual({migrated:true,exact:true,missing:true});
+});

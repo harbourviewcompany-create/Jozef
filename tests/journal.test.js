@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Runtime} from '../packages/runtime/index.js';
-import {restore} from '../packages/runtime/snapshot.js';
-import {event,replay} from '../packages/runtime/replay.js';
-import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
+import {Runtime} from '../.typed-build/packages/runtime/index.js';
+import {restore} from '../.typed-build/packages/runtime/snapshot.js';
+import {event,replay} from '../.typed-build/packages/runtime/replay.js';
+import {createPhysicalWorld} from '../.typed-build/packages/world-kernel/physical.js';
 
 const move=i=>({id:String(4000-i),revision:i,type:'move',actor:'p1',dx:i%2?1:-1,dz:0});
 test('bounded receipts survive numeric key order, reload, retries and rotation',()=>{

@@ -43,3 +43,9 @@ Cycle 20 — Founding Valley local durability (isolated branch, production HOLD)
 - Runtime retains 64–128 recent receipts after compaction. Older retries with the original revision fail stale. IDs outside this window are not a global uniqueness guarantee. Before network play, require authenticated actor sequence numbers and durable high-water marks.
 - On Node 24 with 3,000 alternating horizontal moves, seed 17 and 32-character hex IDs, runtime snapshot size fell from 192,683 to 5,150 bytes (75 receipts). This excludes journal and backup storage. Local 15/15 tests passed using Node type stripping. Hosted verification pending.
 - Next gates include generated-only builds, legacy recovery rehearsal, independent long-term history, cross-device synchronization, storage budgets, endurance and physical iPhone tests.
+
+Cycle 21 — Compiler-only execution and recovery hardening
+
+Removed 13 parallel JS implementations. Run npm install, npm test, npx playwright install chromium webkit and npm run test:browser. npm start builds and serves .typed-build on loopback with Python 3. Serve only that output for development. Source JS under game or packages fails the architecture gate. The compiler and Playwright versions are pinned directly. Transitive lockfile, clean deployment packaging and release acceptance remain outstanding.
+
+Storage format marker prevents a missing journal being mistaken for a legacy save. Added browser coverage for legacy migration, 35 writes across rotation, missing head reconstruction and missing journal refusal. CI pending. Production HOLD.
