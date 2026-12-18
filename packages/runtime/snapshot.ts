@@ -4,17 +4,28 @@ const record=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='obje
 const integer=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
 const material=(v:unknown)=>v===null||v==='dirt'||v==='stone';
 function coords(k:string,limit:number):[number,number,number]{const a=k.split(',').map(Number);const [x,y,z]=a;if(a.length!==3||a.join(',')!==k||x===undefined||y===undefined||z===undefined||!a.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<=limit))throw Error('Invalid coordinates');return [x,y,z];}
+function hasBothPlayers(value:Record<string,unknown>):boolean{
+ return Object.keys(value).length===2 && Object.hasOwn(value,'p1') && Object.hasOwn(value,'p2');
+}
 function validate(w:unknown):asserts w is State{
  if(!record(w))throw Error('Invalid snapshot');
  const {version,seed,revision,players,receipts,generator,clock,entities}=w;
  if((version!==1&&version!==2)||typeof seed!=='number'||!Number.isSafeInteger(seed)||!integer(revision)||!record(players)||!record(receipts))throw Error('Invalid snapshot');
  if(generator!==undefined&&generator!==1)throw Error('Unsupported generator');
- if(Object.keys(players).sort().join(',')!=='p1,p2')throw Error('Invalid players');
+ if(!hasBothPlayers(players))throw Error('Invalid players');
  for(const p of Object.values(players))if(!record(p)||Object.keys(p).sort().join(',')!=='dirt,stone'||!integer(p['dirt'])||!integer(p['stone']))throw Error('Invalid inventory');
  if(version===2){const chunks=w['chunks'];if(Object.hasOwn(w,'edits')||!record(chunks))throw Error('Invalid chunk directory');for(const [k,chunk] of Object.entries(chunks)){const [x,y,z]=coords(k,6250);if(!record(chunk))throw Error('Invalid chunk');for(const [i,v] of Object.entries(chunk)){const n=Number(i);if(!Number.isSafeInteger(n)||String(n)!==i||n<0||n>=4096||!material(v))throw Error('Invalid chunk edit');if([x*16+n%16,y*16+Math.floor(n/16)%16,z*16+Math.floor(n/256)].some(a=>Math.abs(a)>100000))throw Error('Invalid chunk position');}}}
  else{const edits=w['edits'];if(!record(edits)||Object.hasOwn(w,'chunks'))throw Error('Invalid terrain');for(const [k,v] of Object.entries(edits)){coords(k,100000);if(!material(v))throw Error('Invalid terrain');}}
- if(Object.keys(receipts).length!==revision)throw Error('Invalid revision history');for(const [k,v] of Object.entries(receipts))if(!/^[a-zA-Z0-9_-]{1,80}$/.test(k)||typeof v!=='string')throw Error('Invalid receipt');
- if(clock!==undefined||entities!==undefined){if(!integer(clock)||!record(entities)||Object.keys(entities).sort().join(',')!=='p1,p2')throw Error('Invalid physical state');for(const [id,e] of Object.entries(entities)){if(!record(e)||e['id']!==id||e['kind']!=='player'||!record(e['position']))throw Error('Invalid player entity');const p=e['position'];for(const k of ['x','y','z']){const n=p[k];if(typeof n!=='number'||!Number.isSafeInteger(n)||Math.abs(n)>100000)throw Error('Invalid position');}}}
+ const floor=w['receiptFloor']===undefined?0:w['receiptFloor'];
+ if(!integer(floor)||floor>revision||(floor>0&&revision-floor<64))throw Error('Invalid receipt floor');
+ if(Object.keys(receipts).length!==revision-floor)throw Error('Invalid revision history');for(const [k,v] of Object.entries(receipts))if(!/^[a-zA-Z0-9_-]{1,80}$/.test(k)||typeof v!=='string')throw Error('Invalid receipt');
+ const beacon=w['beacon'];
+ if(beacon!==undefined){
+  const actor=(x:unknown)=>x==='p1'||x==='p2';
+  if(!integer(clock)||!record(beacon)||!actor(beacon['founder'])||
+    !(beacon['stage']==='kiln'||(beacon['stage']==='lit'&&actor(beacon['keeper'])&&integer(beacon['at'])&&beacon['at']<=clock)))throw Error('Invalid beacon history');
+ }
+ if(clock!==undefined||entities!==undefined){if(!integer(clock)||!record(entities)||!hasBothPlayers(entities))throw Error('Invalid physical state');for(const [id,e] of Object.entries(entities)){if(!record(e)||e['id']!==id||e['kind']!=='player'||!record(e['position']))throw Error('Invalid player entity');const p=e['position'];for(const k of ['x','y','z']){const n=p[k];if(typeof n!=='number'||!Number.isSafeInteger(n)||Math.abs(n)>100000)throw Error('Invalid position');}}}
 }
 export function restore(raw:string):State{const w:unknown=JSON.parse(raw);validate(w);return w;}
 export function encode(world:State):string{const raw=JSON.stringify(world);restore(raw);return raw;}

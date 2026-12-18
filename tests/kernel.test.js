@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWorld,apply,voxel,slice} from '../packages/world-kernel/index.js';
+import {createWorld,apply,voxel,slice} from '../.typed-build/packages/world-kernel/index.js';
 test('cross perspective mining, building and retry',()=>{
  const initial=createWorld();
  const position={x:0,y:0,z:0};

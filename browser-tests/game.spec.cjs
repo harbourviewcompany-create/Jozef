@@ -13,4 +13,126 @@ test('Founding Valley loads, mines, switches and restores',async({page})=>{
  expect(errors).toEqual([]);
 });
 
-test('IndexedDB retains prior checkpoint',async({page})=>{await page.goto('http://127.0.0.1:8080/');await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');const result=await page.evaluate(async()=>{const {openWorldDB,checkpoint,readCheckpoint}=await import('/packages/persistence/indexed.js');const {Runtime}=await import('/packages/runtime/index.js');const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');const db=await openWorldDB(),r=new Runtime(createPhysicalWorld(17));await checkpoint(db,'test',r);r.start();r.advance(100);await checkpoint(db,'test',r);const a=await readCheckpoint(db,'test'),b=await readCheckpoint(db,'test:previous');db.close();return [a.clock,b.clock];});expect(result).toEqual([2,0]);});
+test('IndexedDB retains prior checkpoint',async({page})=>{await page.goto('http://127.0.0.1:8080/');await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');const result=await page.evaluate(async()=>{const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');const {Runtime}=await import('/packages/runtime/index.js');const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');const db=await openWorldDB(),r=new Runtime(createPhysicalWorld(17));const session=await openSession(db,'test',()=>r.save());r.start();r.advance(100);await session.commit(r.save());const a=await readCheckpoint(db,'test'),b=await readCheckpoint(db,'test:previous');db.close();return [a.clock,b.clock];});expect(result).toEqual([2,0]);});
+
+test('stale writers, aborted transactions and damaged saves preserve progress',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+ const result=await page.evaluate(async()=>{
+  const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const db=await openWorldDB(),other=await openWorldDB(),key='faults';
+  const init=()=>new Runtime(createPhysicalWorld(17)).save();
+  const a=await openSession(db,key,init),b=await openSession(other,key,init);
+  const r=new Runtime(a.world);
+  r.start();
+  const p=a.world.entities.p1.position;
+  const mine={id:'mine',actor:'p1',revision:0,type:'mine',position:{...p,y:p.y-1}};
+  r.dispatch(mine);
+  const rejected=async promise=>{try{await promise;return false;}catch{return true;}};
+  const put=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   const request=put.apply(this,args);
+   if(args[1]===key)this.transaction.abort();
+   return request;
+  };
+  let aborted;
+  try{aborted=await rejected(a.commit(r.save(),mine));}
+  finally{IDBObjectStore.prototype.put=put;}
+  const unchanged=(await readCheckpoint(db,key)).revision===0;
+  await a.commit(r.save(),mine);
+  const stale=new Runtime(b.world);
+  stale.start();stale.advance(100);
+  const fenced=await rejected(b.commit(stale.save()));
+  r.advance(200);await a.commit(r.save());
+  const damage=k=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('worlds','readwrite');
+   tx.objectStore('worlds').put('broken',k);
+   tx.oncomplete=()=>resolve(true);tx.onabort=()=>reject(tx.error);
+  });
+  await damage(key);
+  const restored=await openSession(db,key,init);
+  const exact=JSON.stringify(restored.world)===r.save();
+  await damage(key+':journal');
+  const refused=await rejected(openSession(db,key,init));
+  const preserved=JSON.stringify(await readCheckpoint(db,key))===r.save();
+  db.close();other.close();
+  return {aborted,unchanged,fenced,exact,recovered:restored.recovered,refused,preserved};
+ });
+ expect(result).toEqual({aborted:true,unchanged:true,fenced:true,exact:true,recovered:true,refused:true,preserved:true});
+});
+
+test('legacy migration, journal rotation and missing journal fail-safe',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+ const result=await page.evaluate(async()=>{
+  const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const db=await openWorldDB(),key='legacy',r=new Runtime(createPhysicalWorld(17));
+  const edit=action=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('worlds','readwrite');
+   action(tx.objectStore('worlds'));
+   tx.oncomplete=()=>resolve(true);tx.onabort=()=>reject(tx.error);
+  });
+  const never=()=>{throw Error('Unexpected new world');};
+  r.start();r.advance(150);
+  await edit(store=>store.put(r.save(),key));
+  const session=await openSession(db,key,never);
+  const migrated=(await readCheckpoint(db,key+':previous')).clock===3;
+  for(let i=0;i<35;i++){
+   const input={id:'m'+i,actor:'p1',type:'move',revision:i,dx:i%2?1:-1,dz:0};
+   r.dispatch(input);await session.commit(r.save(),input);
+  }
+  await edit(store=>store.delete(key));
+  const recovered=await openSession(db,key,never);
+  const exact=JSON.stringify(recovered.world)===r.save();
+  await edit(store=>store.delete(key+':journal'));
+  let missing=false;
+  try{await openSession(db,key,never);}catch(e){missing=e.message.includes('Journal missing');}
+  db.close();
+  return {migrated,exact,missing};
+ });
+ expect(result).toEqual({migrated:true,exact:true,missing:true});
+});
+
+test('First Light is playable through the canvas and survives a return visit',async({page},testInfo)=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#quest')).toContainText('First Light');
+ await page.screenshot({path:testInfo.outputPath('first-light-arrival.png')});
+ const canvas=page.locator('#world');
+ for(const row of [8,9,11]){
+  const b=await canvas.boundingBox();
+  await canvas.click({position:{x:b.width*13.5/25,y:b.height*(row+.5)/17}});
+ }
+ await expect(page.locator('#inventory')).toHaveText('Earth 2 · Stone 1');
+ for(let i=0;i<4;i++)await page.locator('[data-move="-1,0"]').click();
+ await page.getByRole('button',{name:'Build kiln'}).click();
+ await page.getByRole('button',{name:'Light beacon'}).click();
+ await expect(page.locator('#quest')).toContainText('Your beacon shines');
+ await page.locator('#view').click();
+ await page.getByRole('button',{name:'Return home'}).click();
+ await page.screenshot({path:testInfo.outputPath('first-light-beacon.png')});
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.reload();
+ await expect(page.locator('#quest')).toContainText('Your beacon shines');
+ await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+});
+
+test('a Valley surface edit changes Classic and can be rebuilt there',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ await page.locator('#view').click();
+ const canvas=page.locator('#world');
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+ let b=await canvas.boundingBox();
+ await canvas.click({position:{x:b.width*419/800,y:b.height*280/544}});
+ await expect(page.locator('#inventory')).toContainText('Earth 1');
+ await page.locator('#view').click();
+ await page.locator('#mode').click();
+ b=await canvas.boundingBox();
+ await canvas.click({position:{x:b.width*13.5/25,y:b.height*8.5/17}});
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ await expect(page.locator('#status')).toHaveText('World saved');
+});

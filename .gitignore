@@ -1,0 +1,14 @@
+/node_modules/
+/.typed-build/
+/test-results/
+/playwright-report/
+
+/.valley/
+*.sqlite*
+
+*.valley
+*.pending
+.env
+.env.*
+*.key
+*.pem

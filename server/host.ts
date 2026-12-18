@@ -1,0 +1,75 @@
+import {rotate,interval} from './rotation.js';
+import {stream} from './stream.js';
+import {createServer,type RequestListener} from 'node:http';
+import {createServer as secureServer} from 'node:https';
+import {devices} from './devices.js';
+import {readFile} from 'node:fs/promises';
+import {mkdirSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
+import {openAuthority} from './world.js';
+
+let port=Number(process.env['PORT']??8080);
+const keys=[process.env['VALLEY_P1'],process.env['VALLEY_P2']];
+if(keys[0]===keys[1]||keys.some(k=>!k||!/^[a-f0-9]{64}$/.test(k)))throw Error('Supply two distinct 32-byte hex pairing secrets');
+const bind=process.env['VALLEY_BIND']??'127.0.0.1';
+const publicOrigin=process.env['VALLEY_ORIGIN'];
+const tls=publicOrigin!==undefined;
+if(!tls&&bind!=='127.0.0.1')throw Error('Remote connections require HTTPS');
+if(tls&&(new URL(publicOrigin).protocol!=='https:'||new URL(publicOrigin).origin!==publicOrigin))throw Error('Specify an exact HTTPS origin');
+const cookieName=tls?'__Host-valley':'valley';
+const directory=process.env['VALLEY_DIR']??'.valley';
+mkdirSync(directory,{recursive:true,mode:0o700});
+const authority=openAuthority(directory+'/shared.sqlite');
+const archiveRoot=process.env['VALLEY_BACKUPS']??directory+'/backups';
+const snapshot=()=>rotate(directory+'/shared.sqlite',archiveRoot);
+snapshot();
+setInterval(()=>{
+ try{snapshot();}
+ catch{console.error('Backup failed. Check storage and verify world identity.');}
+},interval).unref();
+const access=devices(directory+'/devices.sqlite');
+const sendView=stream();
+const listener:RequestListener=async(req,res)=>{
+ res.setHeader('Cache-Control','no-store');
+ res.setHeader('X-Content-Type-Options','nosniff');
+ res.setHeader('Referrer-Policy','no-referrer');
+ const fail=(status:number)=>{res.writeHead(status);res.end();};
+ try{
+  const host=req.headers.host;
+  const origin=publicOrigin??'http://127.0.0.1:'+port;
+  if(host!==new URL(origin).host)return fail(403);
+  const path=req.url??'';
+  if(path==='/sync'||path==='/pair'){
+   if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return fail(403);
+   let body='';
+   for await(const chunk of req){body+=String(chunk);if(body.length>2048)return fail(413);}
+   let data:unknown;
+   try{data=JSON.parse(body);}catch{return fail(400);}
+   if(path==='/pair'){
+    const index=typeof data==='string'?keys.indexOf(data):-1;
+    if(index<0)return fail(401);
+    const token=access.pair(index===0?'p1':'p2',keys[index]??'');
+    if(!token)return fail(401);
+    res.setHeader('Set-Cookie',cookieName+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+(tls?'; Secure':''));
+    res.writeHead(204);res.end();return;
+   }
+   const cookie=req.headers.cookie?.split(/;\s*/).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
+   const actor=access.authenticate(cookie??'');
+   if(!actor)return fail(401);
+   const reply=authority.sync(actor,data===null?undefined:data);
+   res.setHeader('Content-Type','application/json');
+   const {raw,...meta}=reply;
+   const cursor=req.headers['x-valley-view'];
+   const frame=sendView(raw,actor,typeof cursor==='string'?cursor:undefined);
+   res.end(JSON.stringify({...meta,frame}));return;
+  }
+  if(req.method!=='GET')return fail(405);
+  const file=path==='/'||path==='/shared'?'index.html':path.slice(1);
+  if(file!=='index.html'&&file!=='game/style.css'&&!/^(game|packages)\/[a-zA-Z0-9_\/-]+\.js$/.test(file))return fail(404);
+  const bytes=await readFile(new URL('../'+file,import.meta.url));
+  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8');
+  res.end(bytes);
+ }catch{fail(503);}
+};
+const server=tls?secureServer({minVersion:'TLSv1.2',key:readFileSync(process.env['VALLEY_KEY']??''),cert:readFileSync(process.env['VALLEY_CERT']??'')},listener):createServer(listener);
+server.listen(port,bind,()=>{const address=server.address();if(address&&typeof address!=='string')port=address.port;process.send?.(port);console.log('Valley host ready');});

@@ -1,0 +1,40 @@
+import type {Command,PhysicalWorld,Position} from './contracts.js';
+import {nextRevision,resourceQuantity} from './domain.js';
+import {voxel} from './index.js';
+import {elevation} from './geography.js';
+
+export function site(seed:number):Position{return {x:-6,y:elevation(seed,-6,0)+1,z:0};}
+export function nearby(p:Position,q:Position){
+ return Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z)<=2;
+}
+export function founding(world:PhysicalWorld,c:Extract<Command,{type:'found'|'light'|'home'}>):PhysicalWorld{
+ const fp=JSON.stringify([c.type,c.actor,c.revision]);
+ if(Object.hasOwn(world.receipts,c.id)){
+  if(world.receipts[c.id]!==fp)throw Error('Command ID conflict');
+  return world;
+ }
+ if(c.revision!==world.revision)throw Error('Stale revision');
+ const target=site(world.seed),player=world.entities[c.actor],stock=world.players[c.actor];
+ const next={...world,revision:nextRevision(world.revision),receipts:{...world.receipts,[c.id]:fp}};
+ if(c.type==='home'){
+  if(world.beacon?.stage!=='lit')throw Error('Light the beacon first');
+  for(const offset of [0,1,-1,2,-2]){
+   const q={...target,x:target.x+offset};
+   if(voxel(world,q)===null&&voxel(world,{...q,y:q.y+1})===null&&voxel(world,{...q,y:q.y-1})!==null&&
+     !Object.values(world.entities).some(e=>e.id!==player.id&&q.x===e.position.x&&q.z===e.position.z&&Math.abs(q.y-e.position.y)<2)){
+    return {...next,entities:{...world.entities,[c.actor]:{...player,position:q}}};
+   }
+  }
+  throw Error('Clear a landing beside the beacon');
+ }
+ if(!nearby(player.position,target))throw Error('Move closer to the beacon');
+ if(c.type==='found'){
+  if(world.beacon||stock.dirt<2)throw Error('Gather two earth for the kiln');
+  if(!voxel(world,{...target,y:target.y-1}))throw Error('Build a block under the marker');
+  if(voxel(world,target)||voxel(world,{...target,y:target.y+1}))throw Error('Mine the blocks covering the marker');
+  return {...next,beacon:{stage:'kiln',founder:c.actor},players:{...world.players,[c.actor]:{...stock,dirt:resourceQuantity(stock.dirt-2)}}};
+ }
+ if(world.beacon?.stage!=='kiln'||stock.stone<1)throw Error('Bring one stone to the kiln');
+ return {...next,beacon:{stage:'lit',founder:world.beacon.founder,keeper:c.actor,at:world.clock},
+  players:{...world.players,[c.actor]:{...stock,stone:resourceQuantity(stock.stone-1)}}};
+}

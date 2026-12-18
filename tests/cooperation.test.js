@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {openAuthority,initialize,backup,recover,identify} from '../.typed-build/server/world.js';
+function fixture(t){
+ const dir=mkdtempSync(join(tmpdir(),'valley-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const file=join(dir,'world.sqlite');initialize(file);return file;
+}
+
+test('two host connections serialize competing mines and persist acknowledgements',t=>{
+ const file=fixture(t),a=openAuthority(file),b=openAuthority(file);
+ const start=a.sync('p1'),p=JSON.parse(start.raw).entities.p1.position;
+ const request={version:2,expectedActor:'p1',world:start.world,sequence:1,revision:0,action:{type:'mine',position:{...p,y:p.y-1}}};
+ assert.equal(a.sync('p1',{...request,actor:'p2'}).result,'invalid');
+ assert.equal(a.sync('p1',{...request,action:{...request.action,inventory:99}}).result,'invalid');
+ assert.equal(a.sync('p1',request).result,'accepted');
+ assert.equal(b.sync('p2',request).result,'invalid');
+ assert.equal(b.sync('p2',{...request,expectedActor:'p2'}).result,'conflict');
+ assert.equal(b.sync('p2',{...request,expectedActor:'p2',revision:1}).result,'invalid');
+ a.close();b.close();
+ const reboot=openAuthority(file);
+ const retry=reboot.sync('p1',request);
+ assert.equal(retry.result,'duplicate');
+ assert.equal(retry.sequence,1);
+ assert.equal(JSON.parse(retry.raw).players.p1.dirt,1);
+ assert.equal(JSON.parse(retry.raw).players.p2.dirt,0);
+ assert.equal(reboot.sync('p2',{...request,expectedActor:'p2',revision:1,action:{type:'move',dx:1,dz:0}}).result,'accepted');
+ reboot.close();
+});
+test('durable actor sequence blocks reuse after receipt eviction and restart',t=>{
+ const file=fixture(t),a=openAuthority(file),{world}=a.sync('p1');
+ const move=i=>({version:2,expectedActor:'p1',world,sequence:i+1,revision:i,action:{type:'move',dx:i%2?1:-1,dz:0}});
+ for(let i=0;i<140;i++)assert.equal(a.sync('p1',move(i)).result,'accepted');
+ a.close();
+ const b=openAuthority(file);
+ assert.equal(b.sync('p1',{...move(0),revision:140}).result,'conflict');
+ assert.equal(b.sync('p1',{...move(140),sequence:142}).result,'conflict');
+ assert.equal(b.sync('p1',move(139)).result,'duplicate');
+ assert.equal(b.sync('p1').sequence,140);
+ b.close();
+});
+test('failed SQLite write rolls back both world and cursor, damaged state stops startup',t=>{
+ const file=fixture(t),a=openAuthority(file),{world}=a.sync('p1');
+ const db=new DatabaseSync(file);
+ db.exec("CREATE TRIGGER interrupt BEFORE UPDATE ON world BEGIN SELECT RAISE(ABORT,'interrupted'); END;");
+ const request={version:2,expectedActor:'p1',world,revision:0,sequence:1,action:{type:'move',dx:-1,dz:0}};
+ assert.throws(()=>a.sync('p1',request),/interrupted/);
+ db.exec('DROP TRIGGER interrupt');
+ assert.equal(a.sync('p1').sequence,0);
+ assert.equal(a.sync('p1',request).result,'accepted');
+ a.close();
+ db.exec("UPDATE world SET body='broken' WHERE slot=1");
+ assert.throws(()=>openAuthority(file),/damaged/);
+ assert.equal(db.prepare('SELECT body FROM world WHERE slot=1').get().body,'broken');
+ db.close();
+});
+
+test('client requires an acknowledgement for this player, sequence and world',async t=>{
+ const {decodeReply}=await import('../.typed-build/packages/runtime/cooperation.js');
+ const a=openAuthority(fixture(t));
+ const {world}=a.sync('p1');
+ const intent={version:2,expectedActor:'p1',world,revision:0,sequence:1,action:{type:'move',dx:-1,dz:0}};
+ const reply=a.sync('p1',intent);
+ assert.equal(decodeReply(reply,intent).state.revision,1);
+ for(const bad of [{sequence:0},{actor:'p2'},{world:'other'},{result:'sync'},{version:1}]){
+  assert.throws(()=>decodeReply({...reply,...bad},intent));
+ }
+ a.close();
+});
+
+test('missing, substituted and corrupted worlds stop safely; verified restore retains retries',async t=>{
+ const {renameSync,writeFileSync}=await import('node:fs');
+ const file=fixture(t),a=openAuthority(file),world=identify(file);
+ const input={version:2,expectedActor:'p1',world,sequence:1,revision:0,action:{type:'move',dx:-1,dz:0}};
+ const first=a.sync('p1',input);
+ backup(file,file+'.backup');
+ a.close();
+ renameSync(file,file+'.held');
+ assert.throws(()=>openAuthority(file));
+ assert.throws(()=>initialize(file));
+ const other=fixture(t);
+ renameSync(other,file);
+ assert.throws(()=>openAuthority(file),/identity/);
+ assert.throws(()=>recover(file+'.backup',file,world));
+ assert.throws(()=>recover(file+'.backup',file+'.wrong','other'));
+ recover(file+'.backup',file+'.restored',world);
+ const b=openAuthority(file+'.restored');
+ const reply=b.sync('p1',input);
+ assert.equal(reply.result,'duplicate');
+ assert.deepEqual(JSON.parse(reply.raw).entities,JSON.parse(first.raw).entities);
+ b.close();
+ writeFileSync(file+'.backup','{}');
+ assert.throws(()=>recover(file+'.backup',file+'.bad',world));
+});
+
+test('independent same-revision movement commits twice, contested occupancy only once',t=>{
+ for(const together of [false,true]){
+  const a=openAuthority(fixture(t)),world=identifyWorld(a);
+  function identifyWorld(host){return host.sync('p1').world;}
+  const move=(actor,dx)=>({version:2,expectedActor:actor,world,revision:0,sequence:1,action:{type:'move',dx,dz:0}});
+  const second=move('p2',together?-1:1);
+  assert.equal(a.sync('p1',move('p1',together?1:-1)).result,'accepted');
+  const reply=a.sync('p2',second);
+  assert.equal(reply.result,together?'conflict':'accepted');
+  assert.equal(JSON.parse(reply.raw).revision,together?1:2);
+  if(!together)assert.equal(a.sync('p2',second).result,'duplicate');
+  a.close();
+ }
+});
+
+test('one-use pairing survives restart and revokes one player independently',async t=>{
+ const {devices}=await import('../.typed-build/server/devices.js');
+ const path=fixture(t)+'.devices';
+ const auth=devices(path);
+ const token=auth.pair('p1','a'),other=auth.pair('p2','b');
+ auth.close();
+ const b=devices(path);
+ assert.equal(b.pair('p1','a'),null);
+ assert.equal(b.authenticate(token),'p1');
+ b.revoke('p1');
+ assert.equal(b.authenticate(token),undefined);
+ assert.equal(b.authenticate(other),'p2');
+ b.close();
+});
+
+test('automatic rotation bounds archives and recovers the latest slot',async t=>{
+ const {rotate,interval}=await import('../.typed-build/server/rotation.js');
+ const {readdirSync}=await import('node:fs');
+ const file=fixture(t),root=file+'.backups',world=identify(file);
+ let slot;
+ for(let i=0;i<15;i++)slot=rotate(file,root,i*interval);
+ assert.equal(readdirSync(join(root,world)).length,12);
+ recover(slot,file+'.fresh',world);
+ assert.equal(identify(file+'.fresh'),world);
+});

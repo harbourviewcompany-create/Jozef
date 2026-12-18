@@ -1,23 +1,163 @@
-import {landscape,character} from './art.js';
+import {join} from './shared.js';
+import type {ActorId} from '../packages/world-kernel/contracts.js';
+import {landscape,character,ridge,marker} from './art.js';
 import {Runtime} from '../packages/runtime/index.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
 import {classicView,terrainView} from '../packages/presentation/projection.js';
 import {loadLocal} from '../packages/persistence/local.js';
-import {openWorldDB,checkpoint,readCheckpoint} from '../packages/persistence/indexed.js';
-import type {PhysicalWorld} from '../packages/world-kernel/contracts.js';
+import {openWorldDB,openSession} from '../packages/persistence/indexed.js';
+import {site,nearby} from '../packages/world-kernel/founding.js';
+import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 function element<T extends Element>(selector:string,kind:{new():T}):T{const e=document.querySelector(selector);if(!(e instanceof kind))throw Error('Missing element '+selector);return e;}
 function message(e:unknown):string{return e instanceof Error?e.message:String(e);}
-const key='jozef-reborn-world-v2',actor='p1',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
+const shared=location.pathname==='/shared';
+let actor:ActorId='p1',remote:PhysicalWorld|undefined,send:Awaited<ReturnType<typeof join>>|undefined;
+const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const context=canvas.getContext('2d');if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
-let db:IDBDatabase,saveQueue=Promise.resolve(),runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last=performance.now(),dirty=true;
+let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last=performance.now(),dirty=true;
 function say(s:string){status.textContent=s;}
-try{db=await openWorldDB();const stored=await readCheckpoint(db,key);runtime=new Runtime(stored??loadLocal(localStorage,key)??createPhysicalWorld(17));if(!stored)await checkpoint(db,key,runtime);runtime.start();}catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
-function save(){const raw=runtime.save();say('Saving…');saveQueue=saveQueue.catch(()=>{}).then(()=>checkpoint(db,key,{save:()=>raw})).then(()=>say('World saved'),e=>say('Save failed: '+message(e)));return saveQueue;}
-function command(c:Record<string,unknown>){try{runtime.dispatch({...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.snapshot().revision});dirty=true;save();}catch(e){say(message(e));}}
-function draw(){const w=runtime.snapshot();if(!('entities' in w))throw Error('Physical world required');const p=w.entities[actor].position;element('#inventory',HTMLElement).textContent='Earth '+w.players[actor].dirt+' · Stone '+w.players[actor].stone;landscape(ctx);if(view==='classic'){projection=classicView(w,actor);const t=32;for(let r=0;r<17;r++)for(let c=0;c<25;c++){const m=projection.tiles[r]?.[c];if(!m)continue;ctx.fillStyle=m==='dirt'?'#8b6949':'#64747a';ctx.fillRect(c*t,r*t,t,t);ctx.strokeStyle='#142d3533';ctx.strokeRect(c*t,r*t,t,t);}for(const e of projection.entities){character(ctx,(e.position.x-projection.x)*t+16,(projection.y-e.position.y)*t+4,e.id===actor);}}else{const v=terrainView(w,actor);const iso=(x:number,y:number,z:number):[number,number]=>[400+(x-p.x-z+p.z)*19,270+(x-p.x+z-p.z)*10-(y-p.y)*20];for(const b of v.blocks.sort((a,b)=>a.x+a.z-b.x-b.z||a.y-b.y)){const [x,y]=iso(b.x,b.y,b.z);ctx.fillStyle=b.material==='dirt'?'#8b9b61':'#64747a';ctx.beginPath();ctx.moveTo(x,y-10);ctx.lineTo(x+19,y);ctx.lineTo(x,y+10);ctx.lineTo(x-19,y);ctx.closePath();ctx.fill();}for(const e of v.entities){const [x,y]=iso(e.position.x,e.position.y,e.position.z);character(ctx,x,y-20,e.id===actor);}}}
-for(const b of document.querySelectorAll<HTMLElement>('[data-move]'))b.addEventListener('click',()=>{const [dx,dz]=(b.dataset.move??'').split(',').map(Number);command({type:'move',dx,dz});});
+if(shared){
+ element('#save',HTMLElement).hidden=true;
+ element('main p',HTMLElement).textContent='Shared valley · Progress saves automatically';
+ say('Connecting…');
+ try{
+  send=await join((id,state)=>{
+   actor=id;remote=state;dirty=true;
+   canvas.dataset['revision']=String(state.revision);
+  },say);
+ }catch(e){say(message(e));}
+}else try{
+ const db=await openWorldDB();
+ session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17)).save());
+ runtime=new Runtime(session.world);
+ runtime.start();
+ if(session.recovered)say('World recovered and verified');
+}catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
+const pending:{raw:string;input:unknown}[]=[];
+let saving=false,failed=false,lastSave=0;
+async function flush(){
+ if(saving)return;
+ saving=true;
+ say('Saving…');
+ try{
+  while(pending.length){
+   const next=pending[0];
+   if(!next)break;
+   await session.commit(next.raw,next.input);
+   pending.shift();
+  }
+  if(failed&&!document.hidden)runtime.start();
+  failed=false;
+  say('World saved');
+ }catch(e){
+  failed=true;
+  runtime.suspend();
+  say('Save failed: '+message(e)+' — play paused');
+ }finally{saving=false;}
+}
+function save(input:unknown=null){
+ if(!failed){
+  pending.push({raw:runtime.save(),input});
+  lastSave=runtime.tick;
+ }
+ return flush();
+}
+function command(c:Record<string,unknown>){
+ if(shared){send?.(c);return;}
+ if(failed||pending.length>=32)return;
+ try{
+  const input={...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.snapshot().revision};
+  runtime.dispatch(input);
+  dirty=true;
+  void save(input);
+ }catch(e){say(message(e));}
+}
+function currentWorld():PhysicalWorld|undefined{
+ if(shared)return remote;
+ const state=runtime.snapshot();
+ if(!('entities' in state))throw Error('Physical world required');
+ return state;
+}
+const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonElement);
+let picks:{x:number;y:number;position:Position}[]=[];
+function draw(){
+ const w=currentWorld();
+ if(!w)return;
+ const p=w.entities[actor].position,stock=w.players[actor],target=site(w.seed);
+ const stage=w.beacon?.stage??'site',lit=stage==='lit';
+ const enough=stage==='site'?stock.dirt>=2:stock.stone>=1;
+ const close=nearby(p,target);
+ const dx=target.x-p.x,dz=target.z-p.z;
+ const guide=dz?Math.abs(dz)+(dz<0?' north':' south'):Math.abs(dx)>1?Math.abs(dx)+(dx<0?' left':' right'):'Climb to the surface';
+ quest.textContent=lit?'First Light · Your beacon shines. You can return from anywhere.':
+  !enough?(stage==='site'?'First Light · Mine two brown earth blocks for a kiln.':'Find a blue stone below the earth to kindle the beacon.'):
+  !close?'Reach the gold marker · '+guide:'The valley is waiting for its first light.';
+ action.hidden=!lit&&(!close||!enough);
+ action.textContent=lit?'Return home':stage==='site'?'Build kiln':'Light beacon';
+ action.onclick=()=>command({type:lit?'home':stage==='site'?'found':'light'});
+ element('#inventory',HTMLElement).textContent='Earth '+stock.dirt+' · Stone '+stock.stone;
+ landscape(ctx,lit);ridge(ctx,p.x);
+ picks=[];
+ if(view==='classic'){
+  projection=classicView(w,actor);
+  for(let r=0;r<17;r++)for(let c=0;c<25;c++){
+   const m=projection.tiles[r]?.[c];
+   if(!m)continue;
+   const x=c*32,y=r*32,variant=Math.floor(Math.abs(Math.sin((projection.x+c)*131+(projection.y-r)*31))*2.99);
+   ctx.fillStyle=m==='dirt'?['#955c43','#8a513b','#a26947'][variant]??'#955c43':['#435c72','#50697a','#42566a'][variant]??'#435c72';
+   ctx.fillRect(x,y,32,32);
+   ctx.fillStyle=m==='dirt'?'#d7956566':'#aed5e166';
+   ctx.fillRect(x+4+variant*4,y+9,9,4);ctx.fillRect(x+16,y+20-variant,5,3);
+   if(m==='dirt'&&!projection.tiles[r-1]?.[c]){
+    ctx.fillStyle='#79954d';ctx.fillRect(x,y,32,7);
+    ctx.fillStyle='#bacc6c';ctx.fillRect(x,y,32,3);ctx.fillRect(x+6+variant*7,y-4,3,5);
+   }
+   ctx.strokeStyle='#142d352c';ctx.strokeRect(x,y,32,32);
+  }
+  if(p.z===target.z)marker(ctx,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,w.clock);
+  for(const e of projection.entities)character(ctx,(e.position.x-projection.x)*32+16,(projection.y-e.position.y)*32+4,e.id===actor);
+ }else{
+  const v=terrainView(w,actor);
+  const iso=(q:Position):[number,number]=>[400+(q.x-p.x-q.z+p.z)*19,270+(q.x-p.x+q.z-p.z)*10-(q.y-p.y)*20];
+  for(const b of v.blocks.sort((a,b)=>a.x+a.z-b.x-b.z||a.y-b.y)){
+   const [x,y]=iso(b);
+   ctx.fillStyle=b.material==='dirt'?'#784d39':'#344a5b';
+   ctx.beginPath();ctx.moveTo(x-19,y);ctx.lineTo(x-19,y+20);ctx.lineTo(x,y+30);ctx.lineTo(x+19,y+20);ctx.lineTo(x+19,y);ctx.fill();
+   ctx.fillStyle=b.material==='dirt'?'#8eac60':'#7797ab';
+   ctx.beginPath();ctx.moveTo(x,y-10);ctx.lineTo(x+19,y);ctx.lineTo(x,y+10);ctx.lineTo(x-19,y);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#34544355';ctx.stroke();
+   picks.push({x,y,position:{x:b.x,y:b.y,z:b.z}});
+  }
+  if(Math.abs(dx)<=8&&Math.abs(dz)<=8){const [x,y]=iso(target);marker(ctx,x,y+20,stage,w.clock);}
+  for(const e of v.entities){const [x,y]=iso(e.position);character(ctx,x,y-8,e.id===actor);}
+ }
+}
+for(const b of document.querySelectorAll<HTMLElement>('[data-move]'))b.addEventListener('click',()=>{const [dx,dz]=(b.dataset['move']??'').split(',').map(Number);command({type:'move',dx,dz});});
 element('#mode',HTMLElement).onclick=()=>{mode=mode==='mine'?'build':'mine';element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':'Build';};
 element('#view',HTMLElement).onclick=()=>{view=view==='classic'?'valley':'classic';element('#view',HTMLElement).textContent=view==='classic'?'Valley view':'Classic 2D';dirty=true;};
-element('#save',HTMLElement).onclick=save;
-canvas.addEventListener('pointerdown',e=>{if(view!=='classic'||!projection)return;const b=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)*25/b.width),y=Math.floor((e.clientY-b.top)*17/b.height);if(x<0||x>=25||y<0||y>=17)return;command({type:mode,position:{x:projection.x+x,y:projection.y-y,z:projection.z},...(mode==='build'?{material:'dirt'}:{})});});
-function frame(now:number){const n=runtime.advance(now-last);last=now;if(n||dirty){draw();dirty=false;}requestAnimationFrame(frame);}document.addEventListener('visibilitychange',()=>{if(document.hidden){runtime.suspend();save();}else{last=performance.now();runtime.start();}});requestAnimationFrame(frame);
+element('#save',HTMLElement).onclick=()=>save();
+canvas.addEventListener('pointerdown',e=>{
+ const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*800/b.width,y=(e.clientY-b.top)*544/b.height;
+ let position:Position;
+ if(view==='classic'){
+  if(!projection)return;
+  position={x:projection.x+Math.floor(x/32),y:projection.y-Math.floor(y/32),z:projection.z};
+ }else{
+  const hit=[...picks].reverse().find(t=>Math.abs(t.x-x)/19+Math.abs(t.y-y)/10<=1);
+  if(!hit)return;
+  position={...hit.position,y:hit.position.y+(mode==='build'?1:0)};
+ }
+ command({type:mode,position,...(mode==='build'?{material:'dirt'}:{})});
+});
+function frame(now:number){
+ const n=shared?0:runtime.advance(now-last);
+ last=now;
+ if(!shared&&runtime.tick-lastSave>=600&&!saving)void save();
+ if(n||dirty){draw();dirty=false;}
+ requestAnimationFrame(frame);
+}
+if(!shared)document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){runtime.suspend();void save();}
+ else{last=performance.now();if(!failed)runtime.start();}
+});
+requestAnimationFrame(frame);
