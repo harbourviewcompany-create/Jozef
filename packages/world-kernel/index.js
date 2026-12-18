@@ -31,6 +31,7 @@ export function apply(world,c) {
  return world;
  }
  if(c.revision!==world.revision) throw new Error('Stale revision');
+ if(world.entities){const p=world.entities[c.actor].position,q=c.position;if(Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z)>4)throw Error('Out of reach');if(c.type==='build'&&Object.values(world.entities).some(e=>e.position.x===q.x&&e.position.z===q.z&&(q.y===e.position.y||q.y===e.position.y+1)))throw Error('Occupied position');}
  const current=voxel(world,c.position);
  const material=c.type==='mine'?current:c.material;
  if(!materials.has(material)|| (c.type==='build'&&(current!==null||world.players[c.actor][material]<1))) throw new Error('Invalid action');
