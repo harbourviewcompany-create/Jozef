@@ -1,0 +1,2 @@
+# Founding Valley
+Original visual direction: illustrated timber-and-stone frontier, layered blue-green ridges, amber light, river terraces and readable silhouettes. Core loop: discover resources, build shelter, establish community, develop infrastructure. First chapter acceptance: same terrain and inventory across 2D and 3D, persistent construction, citizen occupation, two-device cooperative play, responsive touch controls and coherent art/audio. Geographic generation must be versioned; authored landmarks overlay deterministic terrain. No separate civilization save.
