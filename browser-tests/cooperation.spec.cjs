@@ -8,6 +8,8 @@ const {once}=require('node:events');
 
 test('two private sessions share edits across views, offline recovery and host restart',async({browser})=>{
  const dir=mkdtempSync(join(tmpdir(),'valley-browser-'));
+ const {initialize}=await import('../.typed-build/server/world.js');
+ initialize(join(dir,'shared.sqlite'));
  const keys=[randomBytes(32).toString('hex'),randomBytes(32).toString('hex')];
  let child;
  async function start(port){
@@ -58,6 +60,8 @@ test('two private sessions share edits across views, offline recovery and host r
 
 test('lost acknowledgement survives page reload without awarding the block twice',async({page})=>{
  const dir=mkdtempSync(join(tmpdir(),'valley-retry-'));
+ const {initialize}=await import('../.typed-build/server/world.js');
+ initialize(join(dir,'shared.sqlite'));
  const key=randomBytes(32).toString('hex');
  const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}});
  try{

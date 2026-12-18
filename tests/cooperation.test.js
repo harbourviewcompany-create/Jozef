@@ -4,11 +4,11 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
-import {openAuthority} from '../.typed-build/server/world.js';
+import {openAuthority,initialize,backup,recover,identify} from '../.typed-build/server/world.js';
 function fixture(t){
  const dir=mkdtempSync(join(tmpdir(),'valley-'));
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
- return join(dir,'world.sqlite');
+ const file=join(dir,'world.sqlite');initialize(file);return file;
 }
 
 test('two host connections serialize competing mines and persist acknowledgements',t=>{
@@ -70,4 +70,59 @@ test('client requires an acknowledgement for this player, sequence and world',as
   assert.throws(()=>decodeReply({...reply,...bad},intent));
  }
  a.close();
+});
+
+test('missing, substituted and corrupted worlds stop safely; verified restore retains retries',async t=>{
+ const {renameSync,writeFileSync}=await import('node:fs');
+ const file=fixture(t),a=openAuthority(file),world=identify(file);
+ const input={version:2,expectedActor:'p1',world,sequence:1,revision:0,action:{type:'move',dx:-1,dz:0}};
+ const first=a.sync('p1',input);
+ backup(file,file+'.backup');
+ a.close();
+ renameSync(file,file+'.held');
+ assert.throws(()=>openAuthority(file));
+ assert.throws(()=>initialize(file));
+ const other=fixture(t);
+ renameSync(other,file);
+ assert.throws(()=>openAuthority(file),/identity/);
+ assert.throws(()=>recover(file+'.backup',file,world));
+ assert.throws(()=>recover(file+'.backup',file+'.wrong','other'));
+ recover(file+'.backup',file+'.restored',world);
+ const b=openAuthority(file+'.restored');
+ const reply=b.sync('p1',input);
+ assert.equal(reply.result,'duplicate');
+ assert.deepEqual(JSON.parse(reply.raw).entities,JSON.parse(first.raw).entities);
+ b.close();
+ writeFileSync(file+'.backup','{}');
+ assert.throws(()=>recover(file+'.backup',file+'.bad',world));
+});
+
+test('independent same-revision movement commits twice, contested occupancy only once',t=>{
+ for(const together of [false,true]){
+  const a=openAuthority(fixture(t)),world=identifyWorld(a);
+  function identifyWorld(host){return host.sync('p1').world;}
+  const move=(actor,dx)=>({version:2,expectedActor:actor,world,revision:0,sequence:1,action:{type:'move',dx,dz:0}});
+  const second=move('p2',together?-1:1);
+  assert.equal(a.sync('p1',move('p1',together?1:-1)).result,'accepted');
+  const reply=a.sync('p2',second);
+  assert.equal(reply.result,together?'conflict':'accepted');
+  assert.equal(JSON.parse(reply.raw).revision,together?1:2);
+  if(!together)assert.equal(a.sync('p2',second).result,'duplicate');
+  a.close();
+ }
+});
+
+test('one-use pairing survives restart and revokes one player independently',async t=>{
+ const {devices}=await import('../.typed-build/server/devices.js');
+ const path=fixture(t)+'.devices';
+ const auth=devices(path);
+ const token=auth.pair('p1','a'),other=auth.pair('p2','b');
+ auth.close();
+ const b=devices(path);
+ assert.equal(b.pair('p1','a'),null);
+ assert.equal(b.authenticate(token),'p1');
+ b.revoke('p1');
+ assert.equal(b.authenticate(token),undefined);
+ assert.equal(b.authenticate(other),'p2');
+ b.close();
 });
