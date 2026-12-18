@@ -96,14 +96,14 @@ function draw(){
  action.textContent=lit?'Return home':stage==='site'?'Build kiln':'Light beacon';
  action.onclick=()=>command({type:lit?'home':stage==='site'?'found':'light'});
  element('#inventory',HTMLElement).textContent='Earth '+stock.dirt+' · Stone '+stock.stone;
- landscape(ctx);ridge(ctx,p.x,lit);
+ landscape(ctx,lit);ridge(ctx,p.x);
  picks=[];
  if(view==='classic'){
   projection=classicView(w,actor);
   for(let r=0;r<17;r++)for(let c=0;c<25;c++){
    const m=projection.tiles[r]?.[c];
    if(!m)continue;
-   const x=c*32,y=r*32,variant=Math.abs((projection.x+c)*37+(projection.y-r)*13)%3;
+   const x=c*32,y=r*32,variant=Math.floor(Math.abs(Math.sin((projection.x+c)*131+(projection.y-r)*31))*2.99);
    ctx.fillStyle=m==='dirt'?['#955c43','#8a513b','#a26947'][variant]??'#955c43':['#435c72','#50697a','#42566a'][variant]??'#435c72';
    ctx.fillRect(x,y,32,32);
    ctx.fillStyle=m==='dirt'?'#d7956566':'#aed5e166';
