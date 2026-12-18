@@ -1,0 +1,8 @@
+{
+  "name": "jozefs-world-reborn",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
