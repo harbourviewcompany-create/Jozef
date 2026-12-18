@@ -1,3 +1,4 @@
+import {generatedVoxel} from './geography.js';
 const materials = new Set(['stone','dirt']);
 const valid = p => p && ['x','y','z'].every(k=>Number.isSafeInteger(p[k]) && Math.abs(p[k])<=100000);
 const key = p => [p.x,p.y,p.z].join(',');
@@ -5,10 +6,14 @@ export function createWorld(seed=1) {
  if(!Number.isSafeInteger(seed)) throw new Error('Invalid seed');
  return {version:1,seed,revision:0,edits:{},players:{p1:{stone:0,dirt:0},p2:{stone:0,dirt:0}},receipts:{}};
 }
+export function createFoundingWorld(seed=1) {
+ return {...createWorld(seed),generator:1};
+}
 export function voxel(world,p) {
  if(!valid(p)) throw new Error('Invalid position');
  const k=key(p);
- return Object.hasOwn(world.edits,k)?world.edits[k]:p.y<0?'stone':p.y===0?'dirt':null;
+ if(world.generator!==undefined && world.generator!==1) throw Error('Unsupported generator');
+ return Object.hasOwn(world.edits,k)?world.edits[k]:world.generator===1?generatedVoxel(world.seed,p.x,p.y,p.z):p.y<0?'stone':p.y===0?'dirt':null;
 }
 export function apply(world,c) {
  if(!c || typeof c.id!=='string'|| !/^[a-zA-Z0-9_-]{1,80}$/.test(c.id)||!Object.hasOwn(world.players,c.actor)||!valid(c.position)||!['mine','build'].includes(c.type)) throw new Error('Invalid command');
@@ -21,7 +26,8 @@ export function apply(world,c) {
  const current=voxel(world,c.position);
  const material=c.type==='mine'?current:c.material;
  if(!materials.has(material)|| (c.type==='build'&&(current!==null||world.players[c.actor][material]<1))) throw new Error('Invalid action');
- const next=structuredClone(world);
+ if(world.revision>=Number.MAX_SAFE_INTEGER || (c.type==='mine' && world.players[c.actor][material]>=Number.MAX_SAFE_INTEGER)) throw Error('Capacity exceeded');
+ const next={...world,edits:{...world.edits},players:{...world.players,[c.actor]:{...world.players[c.actor]}},receipts:{...world.receipts}};
  next.edits[key(c.position)]=c.type==='mine'?null:material;
  next.players[c.actor][material]+=c.type==='mine'?1:-1;
  next.revision++;
