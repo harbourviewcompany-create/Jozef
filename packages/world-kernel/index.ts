@@ -1,3 +1,4 @@
+import {revision,resourceQuantity,nextRevision} from './domain.js';
 import {partition,readEdit,writeEdit} from './spatial.js';
 import {generatedVoxel} from './geography.js';
 import type {World,PhysicalWorld,Position,Voxel,Material,Command} from './contracts.js';
@@ -5,7 +6,7 @@ type State=World|PhysicalWorld;
 type TerrainCommand=Extract<Command,{type:'mine'|'build'}>;
 const valid=(p:Position)=>p&&[p.x,p.y,p.z].every(n=>Number.isSafeInteger(n)&&Math.abs(n)<=100000);
 const key=(p:Position)=>[p.x,p.y,p.z].join(',');
-export function createWorld(seed=1):World{if(!Number.isSafeInteger(seed))throw Error('Invalid seed');return {version:1,seed,revision:0,edits:{},players:{p1:{stone:0,dirt:0},p2:{stone:0,dirt:0}},receipts:{}};}
+export function createWorld(seed=1):World{if(!Number.isSafeInteger(seed))throw Error('Invalid seed');return {version:1,seed,revision:revision(0),edits:{},players:{p1:{stone:resourceQuantity(0),dirt:resourceQuantity(0)},p2:{stone:resourceQuantity(0),dirt:resourceQuantity(0)}},receipts:{}};}
 export function createFoundingWorld(seed=1):World{return {...createWorld(seed),generator:1};}
 export function upgradeSpatial(world:State):State{if(world.version===2)return world;if(world.version!==1)throw Error('Unsupported world version');const {edits,...rest}=world;return {...rest,version:2,chunks:partition(edits)};}
 export function voxel(world:State,p:Position):Voxel{if(!valid(p))throw Error('Invalid position');if(world.generator!==undefined&&world.generator!==1)throw Error('Unsupported generator');if(world.version===2){const e=readEdit(world.chunks,p);if(e.present)return e.value;}else{const v=world.edits[key(p)];if(v!==undefined)return v;}return world.generator===1?generatedVoxel(world.seed,p.x,p.y,p.z):p.y<0?'stone':p.y===0?'dirt':null;}
@@ -18,8 +19,8 @@ export function apply(world:State,c:TerrainCommand):State{
  const current=voxel(world,c.position),material:Material|null=c.type==='mine'?current:c.material;
  if((material!=='dirt'&&material!=='stone')||(c.type==='build'&&(current!==null||world.players[c.actor][material]<1)))throw Error('Invalid action');
  if(world.revision>=Number.MAX_SAFE_INTEGER||(c.type==='mine'&&world.players[c.actor][material]>=Number.MAX_SAFE_INTEGER))throw Error('Capacity exceeded');
- const inventory={...world.players[c.actor],[material]:world.players[c.actor][material]+(c.type==='mine'?1:-1)};
- const next={...world,players:{...world.players,[c.actor]:inventory},receipts:{...world.receipts,[c.id]:fingerprint},revision:world.revision+1};
+ const inventory={...world.players[c.actor],[material]:resourceQuantity(world.players[c.actor][material]+(c.type==='mine'?1:-1))};
+ const next={...world,players:{...world.players,[c.actor]:inventory},receipts:{...world.receipts,[c.id]:fingerprint},revision:nextRevision(world.revision)};
  const value=c.type==='mine'?null:material;
  return next.version===2?{...next,chunks:writeEdit(next.chunks,c.position,value)}:{...next,edits:{...next.edits,[key(c.position)]:value}};
 }
