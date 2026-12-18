@@ -1,0 +1,15 @@
+export type ActorId = 'p1' | 'p2';
+export type Position = Readonly<{x:number;y:number;z:number}>;
+export type Material = 'dirt' | 'stone';
+export type Voxel = Material | null;
+export type ChunkEdits = Readonly<Partial<Record<number,Voxel>>>;
+export type ChunkDirectory = Readonly<Partial<Record<string,ChunkEdits>>>;
+export type FlatEdits = Readonly<Record<string,Voxel>>;
+export type EntityKind = 'player'|'citizen'|'building'|'animal'|'vehicle';
+export type Entity = Readonly<{id:string;kind:EntityKind;position:Position}>;
+export type Inventory = Readonly<Record<Material,number>>;
+export type CommandBase = Readonly<{id:string;actor:ActorId;revision:number}>;
+export type Command = CommandBase & ({readonly type:'mine';readonly position:Position}|{readonly type:'build';readonly position:Position;readonly material:Material}|{readonly type:'move';readonly dx:number;readonly dz:number});
+export type WorldBase = Readonly<{seed:number;revision:number;generator?:1;players:Readonly<Record<ActorId,Inventory>>;receipts:Readonly<Record<string,string>>}>;
+export type World = WorldBase & ({readonly version:1;readonly edits:FlatEdits}|{readonly version:2;readonly chunks:ChunkDirectory});
+export type PhysicalWorld = World & Readonly<{clock:number;entities:Readonly<Record<ActorId,Entity>>}>;
