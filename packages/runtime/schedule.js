@@ -1,0 +1,2 @@
+// Deterministic subsystem cadence; reducers must be pure and return new state.
+export function runTick(state,tick,systems){if(!Number.isSafeInteger(tick)||tick<1)throw Error('Invalid tick');const ids=new Set();for(const s of systems){if(typeof s.id!=='string'||ids.has(s.id)||!Number.isSafeInteger(s.every)||s.every<1||typeof s.reduce!=='function')throw Error('Invalid subsystem');ids.add(s.id);}let next=state;for(const s of systems)if(tick%s.every===0)next=s.reduce(next,tick);return next;}
