@@ -1,4 +1,7 @@
-import {restore} from '../packages/runtime/snapshot.js';
+import {openWorldDB} from '../packages/persistence/indexed.js';
+import {outbox} from '../packages/persistence/outbox.js';
+import {decodeReply,isIntent,protocol} from '../packages/runtime/cooperation.js';
+import type {Intent} from '../packages/runtime/cooperation.js';
 import type {ActorId,PhysicalWorld} from '../packages/world-kernel/contracts.js';
 
 async function post(path:string,data:unknown){
@@ -18,39 +21,59 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   history.replaceState(null,'','/shared');
   await post('/pair',key);
  }
+ const db=await openWorldDB();
  let world='',sequence=0,revision=0,actor:ActorId|undefined;
- let pending:Record<string,unknown>|null=null;
- let busy=false,ready=false,stopped=false,delay=500;
+ let queue:ReturnType<typeof outbox>|undefined;
+ let pending:string|null=null;
+ let busy=false,writing=false,ready=false,stopped=false,delay=500;
  let timer:number|undefined;
+ function pause(reason:string){
+  stopped=true;
+  say(reason);
+ }
  async function poll(){
   if(busy||stopped)return;
   clearTimeout(timer);
   busy=true;
-  const sent=pending;
+  const saved=pending;
   try{
-   const reply=JSON.parse(await post('/sync',sent));
-   if(reply.version!==1||typeof reply.world!=='string'||!Number.isSafeInteger(reply.sequence)||
-      (reply.actor!=='p1'&&reply.actor!=='p2')||typeof reply.raw!=='string')throw Error('Invalid host response');
-   if(world&&(world!==reply.world||actor!==reply.actor||sequence>reply.sequence)){
-    stopped=true;say('World or player changed. Reload to continue.');return;
+   let sent:Intent|null=null;
+   if(saved!==null){
+    const decoded:unknown=JSON.parse(saved);
+    if(!isIntent(decoded)||decoded.world!==world||decoded.expectedActor!==actor)
+     return pause('Pending action could not be verified. Data preserved.');
+    sent=decoded;
    }
-   const next=restore(reply.raw);
-   if(!('entities' in next)||next.revision<revision)throw Error('Invalid host state');
+   const reply=decodeReply(JSON.parse(await post('/sync',sent)),sent);
+   if(world&&(world!==reply.world||actor!==reply.actor||sequence>reply.sequence||revision>reply.state.revision))
+    return pause('World or player changed. Reload to continue.');
    actor=reply.actor;
-   world=reply.world;sequence=reply.sequence;revision=next.revision;
-   update(reply.actor,next);
-   if(sent)pending=null;
+   world=reply.world;sequence=reply.sequence;revision=reply.state.revision;
+   if(!queue){
+    const initial=outbox(db,world,actor);
+    pending=await initial.read();
+    queue=initial;
+   }
+   if(saved!==null){
+    await queue.acknowledge(saved);
+    pending=null;
+   }
+   update(actor,reply.state);
    if(!ready||sent)say(reply.result==='conflict'?'World changed. Try again.':
-    reply.result==='invalid'?'Action unavailable':'Connected · Player '+reply.actor.slice(1));
+    reply.result==='invalid'?'Action unavailable':pending?'Confirming saved action…':'Connected · Player '+actor.slice(1));
    ready=true;delay=500;
   }catch(error){
-   if(error instanceof Error&&error.message.startsWith('Pair this')){
-    stopped=true;say(error.message);return;
+   if(error instanceof Error){
+    if(error.message.startsWith('Pair this')||error.message==='Pairing changed'||error.message.startsWith('Incompatible'))
+     return pause(error.message);
+    if(error instanceof SyntaxError&&saved!==null){
+     try{JSON.parse(saved);}catch{return pause('Damaged pending action. Data preserved.');}
+    }
    }
    ready=false;delay=Math.min(4000,delay*2);say('Reconnecting…');
   }finally{
    busy=false;
-   if(!stopped&&!document.hidden)timer=window.setTimeout(poll,pending&&!sent?0:delay);
+   if(!stopped&&!document.hidden)timer=window.setTimeout(poll,pending!==null&&saved===null?0:delay);
   }
  }
  document.addEventListener('visibilitychange',()=>{
@@ -59,9 +82,16 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
  });
  window.addEventListener('online',()=>void poll());
  await poll();
- return (action:Record<string,unknown>)=>{
-  if(!ready||stopped||pending)return;
-  pending={version:1,world,sequence:sequence+1,revision,action};
-  void poll();
+ return async(action:Record<string,unknown>)=>{
+  if(!ready||stopped||writing||pending!==null||!actor||!queue)return;
+  const input:Intent={version:protocol,world,expectedActor:actor,sequence:sequence+1,revision,action};
+  writing=true;
+  try{
+   const raw=JSON.stringify(input);
+   pending=await queue.enqueue(raw);
+   if(pending!==raw)say('Another action is pending. Try again after sync.');
+   void poll();
+  }catch{pause('Device storage unavailable. Action was not sent.');}
+  finally{writing=false;}
  };
 }

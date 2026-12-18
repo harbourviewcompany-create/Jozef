@@ -1,3 +1,4 @@
+import {isIntent,protocol} from '../packages/runtime/cooperation.js';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
 import {Runtime} from '../packages/runtime/index.js';
@@ -25,10 +26,8 @@ function read(row:unknown):RecordV1{
 }
 
 function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
- if(!object(input)||input['version']!==1||input['world']!==state.id||!object(input['action']))return 'invalid';
- const action=input['action'],sequence=input['sequence'],revision=input['revision'];
- if(typeof sequence!=='number'||!Number.isSafeInteger(sequence)||sequence<1||
-    Object.keys(input).sort().join('|')!=='action|revision|sequence|version|world')return 'invalid';
+ if(!isIntent(input)||input.world!==state.id||input.expectedActor!==actor)return 'invalid';
+ const {action,sequence,revision}=input;
  const expected=action['type']==='move'?'dx|dz|type':action['type']==='build'?'material|position|type':'position|type';
  if(Object.keys(action).sort().join('|')!==expected)return 'invalid';
  const previous=state[actor];
@@ -80,7 +79,7 @@ export function openAuthority(path:string){
    }
    db.exec('COMMIT');
    last=now-last>1000?now:last+elapsed;
-   return {version:1,world:state.id,actor,sequence:state[actor].sequence,result,raw};
+   return {version:protocol,world:state.id,actor,sequence:state[actor].sequence,result,raw};
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
  return {sync,close:()=>db.close()};

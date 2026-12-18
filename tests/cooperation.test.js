@@ -14,12 +14,13 @@ function fixture(t){
 test('two host connections serialize competing mines and persist acknowledgements',t=>{
  const file=fixture(t),a=openAuthority(file),b=openAuthority(file);
  const start=a.sync('p1'),p=JSON.parse(start.raw).entities.p1.position;
- const request={version:1,world:start.world,sequence:1,revision:0,action:{type:'mine',position:{...p,y:p.y-1}}};
+ const request={version:2,expectedActor:'p1',world:start.world,sequence:1,revision:0,action:{type:'mine',position:{...p,y:p.y-1}}};
  assert.equal(a.sync('p1',{...request,actor:'p2'}).result,'invalid');
  assert.equal(a.sync('p1',{...request,action:{...request.action,inventory:99}}).result,'invalid');
  assert.equal(a.sync('p1',request).result,'accepted');
- assert.equal(b.sync('p2',request).result,'conflict');
- assert.equal(b.sync('p2',{...request,revision:1}).result,'invalid');
+ assert.equal(b.sync('p2',request).result,'invalid');
+ assert.equal(b.sync('p2',{...request,expectedActor:'p2'}).result,'conflict');
+ assert.equal(b.sync('p2',{...request,expectedActor:'p2',revision:1}).result,'invalid');
  a.close();b.close();
  const reboot=openAuthority(file);
  const retry=reboot.sync('p1',request);
@@ -27,12 +28,12 @@ test('two host connections serialize competing mines and persist acknowledgement
  assert.equal(retry.sequence,1);
  assert.equal(JSON.parse(retry.raw).players.p1.dirt,1);
  assert.equal(JSON.parse(retry.raw).players.p2.dirt,0);
- assert.equal(reboot.sync('p2',{...request,revision:1,action:{type:'move',dx:1,dz:0}}).result,'accepted');
+ assert.equal(reboot.sync('p2',{...request,expectedActor:'p2',revision:1,action:{type:'move',dx:1,dz:0}}).result,'accepted');
  reboot.close();
 });
 test('durable actor sequence blocks reuse after receipt eviction and restart',t=>{
  const file=fixture(t),a=openAuthority(file),{world}=a.sync('p1');
- const move=i=>({version:1,world,sequence:i+1,revision:i,action:{type:'move',dx:i%2?1:-1,dz:0}});
+ const move=i=>({version:2,expectedActor:'p1',world,sequence:i+1,revision:i,action:{type:'move',dx:i%2?1:-1,dz:0}});
  for(let i=0;i<140;i++)assert.equal(a.sync('p1',move(i)).result,'accepted');
  a.close();
  const b=openAuthority(file);
@@ -46,7 +47,7 @@ test('failed SQLite write rolls back both world and cursor, damaged state stops 
  const file=fixture(t),a=openAuthority(file),{world}=a.sync('p1');
  const db=new DatabaseSync(file);
  db.exec("CREATE TRIGGER interrupt BEFORE UPDATE ON world BEGIN SELECT RAISE(ABORT,'interrupted'); END;");
- const request={version:1,world,revision:0,sequence:1,action:{type:'move',dx:-1,dz:0}};
+ const request={version:2,expectedActor:'p1',world,revision:0,sequence:1,action:{type:'move',dx:-1,dz:0}};
  assert.throws(()=>a.sync('p1',request),/interrupted/);
  db.exec('DROP TRIGGER interrupt');
  assert.equal(a.sync('p1').sequence,0);
@@ -56,4 +57,17 @@ test('failed SQLite write rolls back both world and cursor, damaged state stops 
  assert.throws(()=>openAuthority(file),/damaged/);
  assert.equal(db.prepare('SELECT body FROM world WHERE slot=1').get().body,'broken');
  db.close();
+});
+
+test('client requires an acknowledgement for this player, sequence and world',async t=>{
+ const {decodeReply}=await import('../.typed-build/packages/runtime/cooperation.js');
+ const a=openAuthority(fixture(t));
+ const {world}=a.sync('p1');
+ const intent={version:2,expectedActor:'p1',world,revision:0,sequence:1,action:{type:'move',dx:-1,dz:0}};
+ const reply=a.sync('p1',intent);
+ assert.equal(decodeReply(reply,intent).state.revision,1);
+ for(const bad of [{sequence:0},{actor:'p2'},{world:'other'},{result:'sync'},{version:1}]){
+  assert.throws(()=>decodeReply({...reply,...bad},intent));
+ }
+ a.close();
 });

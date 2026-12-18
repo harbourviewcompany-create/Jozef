@@ -55,3 +55,43 @@ test('two private sessions share edits across views, offline recovery and host r
   rmSync(dir,{recursive:true,force:true});
  }
 });
+
+test('lost acknowledgement survives page reload without awarding the block twice',async({page})=>{
+ const dir=mkdtempSync(join(tmpdir(),'valley-retry-'));
+ const key=randomBytes(32).toString('hex');
+ const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}});
+ try{
+  const [port]=await once(child,'message');
+  const base='http://127.0.0.1:'+port;
+  const results=[];
+  let drop=true;
+  await page.route('**/sync',async route=>{
+   const request=route.request();
+   if(request.postData()==='null')return route.continue();
+   const response=await route.fetch();
+   results.push((await response.json()).result);
+   if(drop)return route.abort();
+   await route.fulfill({response});
+  });
+  await page.goto(base+'/shared#'+key);
+  await expect(page.locator('#status')).toContainText('Player 1');
+  const canvas=page.locator('#world'),box=await canvas.boundingBox();
+  await canvas.click({position:{x:box.width*12.5/25,y:box.height*9.5/17}});
+  await expect(page.locator('#status')).toContainText('Reconnecting');
+  expect(results[0]).toBe('accepted');
+  await page.goto('about:blank');
+  drop=false;
+  await page.goto(base+'/shared');
+  await expect(page.locator('#status')).toContainText('Player 1');
+  await expect(page.locator('#inventory')).toContainText('Earth 1');
+  await expect(canvas).toHaveAttribute('data-revision','1');
+  expect(results.at(-1)).toBe('duplicate');
+  const count=results.length;
+  await page.reload();
+  await expect(page.locator('#status')).toContainText('Player 1');
+  expect(results.length).toBe(count);
+ }finally{
+  if(child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}
+  rmSync(dir,{recursive:true,force:true});
+ }
+});
