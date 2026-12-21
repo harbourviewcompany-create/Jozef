@@ -154,3 +154,27 @@ test('escape a mining shaft before the beacon and keep the stone on reload',asyn
  await expect(page.locator('#inventory')).toHaveText('Earth 3 · Stone 1');
  await expect(climb).toBeHidden();
 });
+
+test('an early frame timestamp cannot stop rendering after startup, resume or reload',async({page})=>{
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{
+  const schedule=window.requestAnimationFrame.bind(window);
+  let early=true;
+  document.addEventListener('visibilitychange',()=>{early=true;});
+  window.requestAnimationFrame=callback=>schedule(time=>{
+   const stamp=early?0:time;
+   early=false;
+   callback(stamp);
+  });
+ });
+ await page.goto('http://127.0.0.1:8080/');
+ for(let attempt=0;attempt<3;attempt++){
+  if(attempt)await page.reload();
+  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await page.locator('#view').click();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  expect(errors).toEqual([]);
+ }
+});

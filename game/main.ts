@@ -14,7 +14,7 @@ const shared=location.pathname==='/shared';
 let actor:ActorId='p1',remote:PhysicalWorld|undefined,send:Awaited<ReturnType<typeof join>>|undefined;
 const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const context=canvas.getContext('2d');if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
-let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last=performance.now(),dirty=true;
+let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last:number|undefined,dirty=true;
 function say(s:string){status.textContent=s;}
 if(shared){
  element('#save',HTMLElement).hidden=true;
@@ -155,7 +155,9 @@ canvas.addEventListener('pointerdown',e=>{
  command({type:mode,position,...(mode==='build'?{material:'dirt'}:{})});
 });
 function frame(now:number){
- const n=shared?0:runtime.advance(now-last);
+ // Frame timestamps may predate module initialization or a resume event.
+ const elapsed=last===undefined||now<last?0:now-last;
+ const n=shared?0:runtime.advance(elapsed);
  last=now;
  if(!shared&&runtime.tick-lastSave>=600&&!saving)void save();
  if(n||dirty){draw();dirty=false;}
@@ -163,6 +165,6 @@ function frame(now:number){
 }
 if(!shared)document.addEventListener('visibilitychange',()=>{
  if(document.hidden){runtime.suspend();void save();}
- else{last=performance.now();if(!failed)runtime.start();}
+ else{last=undefined;if(!failed)runtime.start();}
 });
 requestAnimationFrame(frame);
