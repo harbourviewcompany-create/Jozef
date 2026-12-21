@@ -1,3 +1,4 @@
+import {grow} from '../packages/world-kernel/settlement.js';
 import {terrain} from './terrain.js';
 import {readFileSync,writeFileSync,statSync,existsSync} from 'node:fs';
 import {isIntent,protocol} from '../packages/runtime/cooperation.js';
@@ -10,7 +11,7 @@ import {decodeCommand} from '../packages/world-kernel/commands.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 
 type Cursor={sequence:number;last:string};
-type RecordV1={prior?:string;version:1;id:string;raw:string;p1:Cursor;p2:Cursor};
+type RecordV1={farmAt?:number;prior?:string;version:1;id:string;raw:string;p1:Cursor;p2:Cursor};
 const hash=(raw:string)=>createHash('sha256').update(raw).digest('hex');
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 function cursor(value:unknown):value is Cursor{
@@ -27,15 +28,17 @@ function read(row:unknown,storage?:ReturnType<typeof terrain>,full=false):{state
  const raw=storage&&typeof size==='number'?storage.load(data['id'],data['raw'],size,full):data['raw'];
  const world=restore(raw);
  if(!('entities' in world)||world.revision!==data['p1'].sequence+data['p2'].sequence)throw Error('Invalid shared chronology');
+ const farmAt=data['farmAt'];
+ if(farmAt!==undefined&&(typeof farmAt!=='number'||!Number.isSafeInteger(farmAt)||farmAt<0))throw Error('Invalid farm time');
  const prior=data['prior'];
  if(prior!==undefined&&typeof prior!=='string')throw Error('Invalid concurrency record');
- return {size:typeof size==='number'?size:0,state:{...(prior===undefined?{}:{prior}),version:1,id:data['id'],raw,p1:data['p1'],p2:data['p2']}};
+ return {size:typeof size==='number'?size:0,state:{...(farmAt===undefined?{}:{farmAt}),...(prior===undefined?{}:{prior}),version:1,id:data['id'],raw,p1:data['p1'],p2:data['p2']}};
 }
 
 function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
  if(!isIntent(input)||input.world!==state.id||input.expectedActor!==actor)return 'invalid';
  const {action,sequence,revision}=input;
- const expected=['found','light','home','climb'].includes(String(action['type']))?'type':action['type']==='move'?'dx|dz|type':action['type']==='build'?'material|position|type':'position|type';
+ const expected=action['type']==='settle'?'plan|type':['found','light','home','climb'].includes(String(action['type']))?'type':action['type']==='move'?'dx|dz|type':action['type']==='build'?'material|position|type':'position|type';
  if(Object.keys(action).sort().join('|')!==expected)return 'invalid';
  const previous=state[actor];
  try{
@@ -126,14 +129,14 @@ export function backup(path:string,destination:string){
 export function recover(source:string,destination:string,id:string){
  return install(destination,archive(source,id),id);
 }
-export function openAuthority(path:string){
+export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now()){
  const id=readFileSync(path+'.id','utf8');
  const file=statSync(path);
  checked(path,id);
  const db=new DatabaseSync(path);
  db.exec('PRAGMA busy_timeout=3000; PRAGMA synchronous=FULL');
  const storage=storeFor(db);
- let last=performance.now();
+ let last=nowMs(),resuming=true;
  function sync(actor:ActorId,input?:unknown){
   const nowFile=statSync(path);
   if(file.dev!==nowFile.dev||file.ino!==nowFile.ino)throw Error('Database replaced');
@@ -142,16 +145,28 @@ export function openAuthority(path:string){
    const row=db.prepare('SELECT * FROM world WHERE slot=1').get();
    const {state,size}=read(row,storage);
    if(state.id!==id)throw Error('World identity changed');
-   const initial=restore(state.raw);
+   let initial=restore(state.raw);
+   const wall=wallMs();
+   if(!Number.isSafeInteger(wall)||wall<0)throw Error('Invalid host clock');
+   // Only the farm advances during host downtime. Never replay movement or
+   // mint actions for disconnected players. Consume the gap atomically.
+   const catchUp=resuming&&state.farmAt!==undefined&&'entities' in initial;
+   if(catchUp&&'entities' in initial){
+    const gap=Math.min(86400000,Math.max(0,wall-(state.farmAt??wall)));
+    initial=grow(initial,Math.floor(gap/50));
+   }
    const runtime=new Runtime(initial);
    runtime.start();
-   const now=performance.now();
-   // Pause during absence. Only authenticated activity advances the shared clock.
-   const elapsed=Math.min(1000,Math.floor((now-last)/50)*50);
+   const now=nowMs();
+   // Pulses and commands draw from the same elapsed time, never one clock per client.
+   const elapsed=catchUp?0:Math.min(1000,Math.floor((now-last)/50)*50);
    for(let ms=elapsed;ms>0;ms-=250)runtime.advance(Math.min(ms,250));
    const result=input===undefined?'sync':submit(state,runtime,actor,input);
    let raw=runtime.save();
-   if(raw!==state.raw){
+   if(raw!==state.raw||catchUp){
+    if(('entities' in initial&&initial.settlement)||result==='accepted'&&object(input)&&object(input['action'])&&input['action']['type']==='settle'){
+     state.farmAt=Math.max(state.farmAt??0,wall);
+    }
     state.raw=raw;
     let body:string;
     if(storage&&initial.version===2){
@@ -166,9 +181,13 @@ export function openAuthority(path:string){
     db.prepare('UPDATE world SET body=?,checksum=? WHERE slot=1').run(body,hash(body));
    }
    db.exec('COMMIT');
-   last=now-last>1000?now:last+elapsed;
+   last=catchUp||now-last>1000?now:last+elapsed;resuming=false;
    return {version:protocol,world:state.id,actor,sequence:state[actor].sequence,result,raw};
   }catch(e){db.exec('ROLLBACK');throw e;}
  }
- return {sync,close:()=>db.close()};
+ function pulse(){
+  if(nowMs()-last<50)return;
+  sync('p1');
+ }
+ return {sync,pulse,close:()=>db.close()};
 }

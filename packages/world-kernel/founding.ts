@@ -21,7 +21,7 @@ export function founding(world:PhysicalWorld,c:Extract<Command,{type:'found'|'li
   for(const offset of [0,1,-1,2,-2]){
    const q={...target,x:target.x+offset};
    if(voxel(world,q)===null&&voxel(world,{...q,y:q.y+1})===null&&voxel(world,{...q,y:q.y-1})!==null&&
-     !Object.values(world.entities).some(e=>e.id!==player.id&&q.x===e.position.x&&q.z===e.position.z&&Math.abs(q.y-e.position.y)<2)){
+     !Object.values(world.entities).some(e=>e.kind==='player'&&e.id!==player.id&&q.x===e.position.x&&q.z===e.position.z&&Math.abs(q.y-e.position.y)<2)){
     return {...next,entities:{...world.entities,[c.actor]:{...player,position:q}}};
    }
   }

@@ -20,6 +20,11 @@ const cookieName=tls?'__Host-valley':'valley';
 const directory=process.env['VALLEY_DIR']??'.valley';
 mkdirSync(directory,{recursive:true,mode:0o700});
 const authority=openAuthority(directory+'/shared.sqlite');
+// Advance gravity and crops without a connected player or a polling request.
+setInterval(()=>{
+ try{authority.pulse();}
+ catch{console.error('World pulse failed. Verify the shared checkpoint.');}
+},500).unref();
 const archiveRoot=process.env['VALLEY_BACKUPS']??directory+'/backups';
 const snapshot=()=>rotate(directory+'/shared.sqlite',archiveRoot);
 snapshot();

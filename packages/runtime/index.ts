@@ -1,3 +1,4 @@
+import {protectedSite,settle} from '../world-kernel/settlement.js';
 import {founding,site} from '../world-kernel/founding.js';
 import {tick,nextTick,milliseconds,revision} from '../world-kernel/domain.js';
 import type {Tick,Revision} from '../world-kernel/domain.js';
@@ -36,9 +37,13 @@ export class Runtime{
   if(command.type==='move'||command.type==='climb'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=command.type==='climb'?climb(this.#world,command):move(this.#world,command);
+  }else if(command.type==='settle'){
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=settle(this.#world,command);
   }else if(command.type==='mine'||command.type==='build'){
    if('entities' in this.#world&&this.#world.beacon&&!Object.hasOwn(this.#world.receipts,command.id)){
     const q=site(this.#world.seed),p=command.position;
+    if(protectedSite(this.#world,p))throw Error('This ground supports the settlement');
     if(p.x===q.x&&p.z===q.z&&Math.abs(p.y-q.y)<=1)throw Error('The beacon stands here');
    }
    next=apply(this.#world,command);

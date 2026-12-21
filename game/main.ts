@@ -1,6 +1,7 @@
+import {plans,barley} from '../packages/world-kernel/content.js';
 import {join} from './shared.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
-import {landscape,character,ridge,marker} from './art.js';
+import {landscape,character,ridge,marker,villageArt} from './art.js';
 import {Runtime} from '../packages/runtime/index.js';
 import {climbTarget,createPhysicalWorld} from '../packages/world-kernel/physical.js';
 import {classicView,terrainView} from '../packages/presentation/projection.js';
@@ -81,6 +82,7 @@ function currentWorld():PhysicalWorld|undefined{
 const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonElement);
 const climbButton=element('#climb',HTMLButtonElement);
 climbButton.onclick=()=>command({type:'climb'});
+const project=element('#project',HTMLButtonElement);
 let picks:{x:number;y:number;position:Position}[]=[];
 function draw(){
  const w=currentWorld();
@@ -100,7 +102,27 @@ function draw(){
  action.hidden=!lit&&(!close||!enough);
  action.textContent=lit?'Return home':stage==='site'?'Build kiln':'Light beacon';
  action.onclick=()=>command({type:lit?'home':stage==='site'?'found':'light'});
- element('#inventory',HTMLElement).textContent='Earth '+stock.dirt+' · Stone '+stock.stone;
+ const village=w.settlement;
+ const progress=village?(village.grain===barley.capacity?1:village.progress/barley.ticks):0;
+ const feast=village?.plan==='feast';
+ project.hidden=true;
+ if(lit){
+  const next=!village?'cottage':village.plan==='cottage'?'field':'feast';
+  const recipe=plans.get(next);
+  const cost=recipe.cost;
+  const available=stock.dirt>=cost.dirt&&stock.stone>=cost.stone&&(village?.grain??0)>=cost.grain;
+  project.textContent=recipe.label;
+  project.hidden=feast||!close||!available;
+  project.onclick=()=>command({type:'settle',plan:next});
+  const need=[cost.dirt?cost.dirt+' earth':'',cost.stone?cost.stone+' stone':'',cost.grain?cost.grain+' barley':''].filter(Boolean).join(' and ');
+  quest.textContent=!village?'Your beacon shines. Build a home for Rowan with '+need+'.':
+   village.plan==='cottage'?'Rowan has arrived. Prepare a field with '+need+'.':
+   feast?'First harvest · Bread for the valley! Rowan tends your field.':
+   available?'The first harvest is in. Bake bread at the beacon.':
+   'Rowan is tending barley · '+village.grain+'/'+cost.grain+' harvested · '+Math.floor(progress*100)+'% grown';
+  if(!close&&available&&!feast)quest.textContent+=' Return home to continue.';
+ }
+ element('#inventory',HTMLElement).textContent='Earth '+stock.dirt+' · Stone '+stock.stone+(village?' · Barley '+village.grain:'');
  landscape(ctx,lit);ridge(ctx,p.x);
  picks=[];
  if(view==='classic'){
@@ -120,7 +142,9 @@ function draw(){
    ctx.strokeStyle='#142d352c';ctx.strokeRect(x,y,32,32);
   }
   if(p.z===target.z)marker(ctx,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,w.clock);
-  for(const e of projection.entities)character(ctx,(e.position.x-projection.x)*32+16,(projection.y-e.position.y)*32+4,e.id===actor);
+  for(const e of projection.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen')))
+   villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,w.clock);
+  for(const e of projection.entities)if(e.kind==='player')character(ctx,(e.position.x-projection.x)*32+16,(projection.y-e.position.y)*32+4,e.id===actor);
  }else{
   const v=terrainView(w,actor);
   const iso=(q:Position):[number,number]=>[400+(q.x-p.x-q.z+p.z)*19,270+(q.x-p.x+q.z-p.z)*10-(q.y-p.y)*20];
@@ -134,7 +158,12 @@ function draw(){
    picks.push({x,y,position:{x:b.x,y:b.y,z:b.z}});
   }
   if(Math.abs(dx)<=8&&Math.abs(dz)<=8){const [x,y]=iso(target);marker(ctx,x,y+20,stage,w.clock);}
-  for(const e of v.entities){const [x,y]=iso(e.position);character(ctx,x,y-8,e.id===actor);}
+  for(const e of v.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen'))){
+   if(Math.abs(e.position.x-p.x)>8||Math.abs(e.position.z-p.z)>8)continue;
+   const [x,y]=iso(e.position);
+   ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,w.clock);ctx.restore();
+  }
+  for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.position);character(ctx,x,y-8,e.id===actor);}
  }
 }
 for(const b of document.querySelectorAll<HTMLElement>('[data-move]'))b.addEventListener('click',()=>{const [dx,dz]=(b.dataset['move']??'').split(',').map(Number);command({type:'move',dx,dz});});

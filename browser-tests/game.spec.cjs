@@ -178,3 +178,29 @@ test('an early frame timestamp cannot stop rendering after startup, resume or re
   expect(errors).toEqual([]);
  }
 });
+
+test('build a home and a working field from mined resources, then bake and reload',async({page},testInfo)=>{
+ test.setTimeout(65000);
+ await page.goto('http://127.0.0.1:8080/');
+ const canvas=page.locator('#world');
+ await expect(page.locator('#quest')).toContainText('First Light');
+ async function mine(column,row){
+  const b=await canvas.boundingBox();
+  await canvas.click({position:{x:b.width*(column+.5)/25,y:b.height*(row+.5)/17}});
+ }
+ for(const row of [8,9,11])await mine(13,row);
+ for(let i=0;i<4;i++)await page.locator('[data-move="-1,0"]').click();
+ await page.getByRole('button',{name:'Build kiln'}).click();
+ await page.getByRole('button',{name:'Light beacon'}).click();
+ for(const row of [9,10,11])await mine(13,row);
+ await mine(12,12);
+ await page.getByRole('button',{name:'Build cottage'}).click();
+ await page.getByRole('button',{name:'Plant barley'}).click();
+ await expect(page.locator('#quest')).toContainText('Rowan');
+ await page.getByRole('button',{name:'Bake bread'}).click({timeout:45000});
+ await expect(page.locator('#quest')).toContainText('Bread for the valley');
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.reload();
+ await expect(page.locator('#quest')).toContainText('Bread for the valley');
+ await page.screenshot({path:testInfo.outputPath('first-harvest.png')});
+});

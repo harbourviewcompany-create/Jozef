@@ -1,3 +1,7 @@
+import {barley,plans} from '../world-kernel/content.js';
+import {farmerPosition,plot} from '../world-kernel/settlement.js';
+import type {Position} from '../world-kernel/contracts.js';
+import {tick} from '../world-kernel/domain.js';
 import type {World,PhysicalWorld} from '../world-kernel/contracts.js';
 type State=World|PhysicalWorld;
 const record=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype;
@@ -25,7 +29,35 @@ function validate(w:unknown):asserts w is State{
   if(!integer(clock)||!record(beacon)||!actor(beacon['founder'])||
     !(beacon['stage']==='kiln'||(beacon['stage']==='lit'&&actor(beacon['keeper'])&&integer(beacon['at'])&&beacon['at']<=clock)))throw Error('Invalid beacon history');
  }
- if(clock!==undefined||entities!==undefined){if(!integer(clock)||!record(entities)||!hasBothPlayers(entities))throw Error('Invalid physical state');for(const [id,e] of Object.entries(entities)){if(!record(e)||e['id']!==id||e['kind']!=='player'||!record(e['position']))throw Error('Invalid player entity');const p=e['position'];for(const k of ['x','y','z']){const n=p[k];if(typeof n!=='number'||!Number.isSafeInteger(n)||Math.abs(n)>100000)throw Error('Invalid position');}}}
+ const s=w['settlement'];
+ const kinds=new Map<string,string>([['p1','player'],['p2','player']]);
+ const positions=new Map<string,Position>();
+ if(s!==undefined){
+  if(!record(s)||s['version']!==1||!record(beacon)||beacon['stage']!=='lit'||!integer(beacon['at'])||
+   !integer(clock)||!integer(s['founded'])||s['founded']<beacon['at']||s['founded']>clock||
+   (s['builder']!=='p1'&&s['builder']!=='p2')||
+   (s['plan']!=='cottage'&&s['plan']!=='field'&&s['plan']!=='feast')||
+   !integer(s['grain'])||s['grain']>barley.capacity||!integer(s['progress'])||s['progress']>=barley.ticks||
+   !integer(s['harvests'])||s['harvests']!==s['grain']+(s['plan']==='feast'?plans.get('feast').cost.grain:0)||
+   (s['grain']===barley.capacity&&s['progress']!==0)||
+   (s['plan']==='cottage'&&(s['grain']!==0||s['progress']!==0)))throw Error('Invalid settlement');
+  kinds.set('cottage','building');positions.set('cottage',plot(seed,'cottage'));
+  kinds.set('rowan','citizen');positions.set('rowan',farmerPosition(seed,{plan:s['plan'],progress:tick(s['progress'])}));
+  if(s['plan']!=='cottage'){kinds.set('barley','building');positions.set('barley',plot(seed,'field'));}
+ }
+ if(clock!==undefined||entities!==undefined){
+  if(!integer(clock)||!record(entities)||Object.keys(entities).length!==kinds.size)throw Error('Invalid physical state');
+  for(const [id,kind] of kinds){
+   const e=entities[id];
+   if(!record(e)||e['id']!==id||e['kind']!==kind||!record(e['position']))throw Error('Invalid physical state');
+   const p=e['position'],expected=positions.get(id);
+   for(const k of ['x','y','z'] as const){
+    const n=p[k];
+    if(typeof n!=='number'||!Number.isSafeInteger(n)||Math.abs(n)>100000||(expected&&expected[k]!==n))throw Error('Invalid position');
+   }
+  }
+ }
+
 }
 export function restore(raw:string):State{const w:unknown=JSON.parse(raw);validate(w);return w;}
 export function encode(world:State):string{const raw=JSON.stringify(world);restore(raw);return raw;}
