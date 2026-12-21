@@ -1,3 +1,4 @@
+import {sound} from './sound.js';
 import {explorer} from './explore.js';
 import {plans,barley} from '../packages/world-kernel/content.js';
 import {join} from './shared.js';
@@ -12,6 +13,7 @@ import {site,nearby} from '../packages/world-kernel/founding.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 function element<T extends Element>(selector:string,kind:{new():T}):T{const e=document.querySelector(selector);if(!(e instanceof kind))throw Error('Missing element '+selector);return e;}
 function message(e:unknown):string{return e instanceof Error?e.message:String(e);}
+const listen=sound(element('#sound',HTMLButtonElement));
 const shared=location.pathname==='/shared';
 let actor:ActorId='p1',remote:PhysicalWorld|undefined,send:Awaited<ReturnType<typeof join>>|undefined;
 let travel:{from:Position;to:Position;started:number}|undefined;
@@ -117,6 +119,7 @@ let picks:{x:number;y:number;position:Position}[]=[];
 function draw(){
  const w=currentWorld();
  if(!w)return;
+ listen(w,actor);
  const peerPosition=peerAt(performance.now());
  const p=w.entities[actor].position,stock=w.players[actor],target=site(w.seed);
  const ledge=climbTarget(w,actor);

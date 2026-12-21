@@ -237,3 +237,14 @@ test('first person mines and replaces a Classic tile, drag only rotates',async({
  await expect(inventory).toContainText('Earth 1');
  expect(errors).toEqual([]);
 });
+
+test('sound is opt-in and can be muted',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const button=page.locator('#sound');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ await expect(button).toHaveAttribute('aria-pressed','false');
+ await button.click();
+ await expect(button).toHaveText('Sound on');
+ await button.click();
+ await expect(button).toHaveText('Sound off');
+});

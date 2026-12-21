@@ -5,8 +5,9 @@ import {character,marker,villageArt} from './art.js';
 export function explorer(){
  const layer=document.createElement('canvas');
  const width=layer.width=300,height=layer.height=204;
- const brush=layer.getContext('2d');
- if(!brush)throw Error('3D canvas unavailable');
+ const context=layer.getContext('2d');
+ if(!context)throw Error('3D canvas unavailable');
+ const brush=context;
  const frame=brush.createImageData(width,height),pixels=frame.data;
  const depths=new Float32Array(width*height);
  let key='',lens:ReturnType<typeof camera>|undefined;

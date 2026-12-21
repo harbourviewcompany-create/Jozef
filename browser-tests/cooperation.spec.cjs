@@ -51,6 +51,9 @@ test('two private sessions share edits across views, offline recovery and host r
   await expect(a.locator('#inventory')).toContainText('Earth 1');
   await expect(b.locator('#status')).toContainText('Player 2');
   await expect(b.locator('#world')).toHaveAttribute('data-revision','2');
+  await b.locator("#explore").click();
+  await expect(b.locator("#world")).toHaveAttribute("aria-label","First-person world");
+  await expect(canvas).toHaveAttribute("aria-label","Classic world view");
   // Dispatch four moves in one browser task, before the first acknowledgement.
   await b.evaluate(()=>{for(let i=0;i<4;i++)document.querySelector('[data-move="1,0"]').click();});
   await expect(b.locator('#world')).toHaveAttribute('data-revision','6');
