@@ -1,0 +1,56 @@
+import {voxel} from '../world-kernel/index.js';
+import type {PhysicalWorld,Position} from '../world-kernel/contracts.js';
+
+// Coordinates in the 800 by 544 logical canvas. Both picking and rasterization
+// traverse the same voxel faces. The eye is inside the two-cell player volume.
+export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number){
+ const fx=-Math.cos(yaw),fz=-Math.sin(yaw),rx=-fz,rz=fx;
+ const c=Math.cos(pitch),s=Math.sin(pitch),focal=505;
+ const cache=new Uint8Array(32**3);
+ function sample(x:number,y:number,z:number){
+  if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>100000)return 1;
+  const i=((x&31)<<10)|((y&31)<<5)|(z&31);
+  const known=cache[i];
+  if(known)return known;
+  const m=voxel(world,{x,y,z});
+  return cache[i]=m===null?1:m==='dirt'?2:3;
+ }
+ function cast(column:number,row:number){
+  const u=(column-400)/focal,v=(row-272)/focal,flat=c-v*s;
+  const dx=fx*flat+rx*u,dy=-s-v*c,dz=fz*flat+rz*u;
+  const sx=dx<0?-1:1,sy=dy<0?-1:1,sz=dz<0?-1:1;
+  const ax=1/Math.abs(dx),ay=1/Math.abs(dy),az=1/Math.abs(dz);
+  let tx=.5*ax,ty=(sy>0?.38:.62)*ay,tz=.5*az;
+  let x=p.x,y=p.y+1,z=p.z;
+  const far=12/Math.hypot(dx,dy,dz);
+  for(let i=0;i<32;i++){
+   const depth=Math.min(tx,ty,tz);
+   if(depth>far)return;
+   const a=x,b=y,d=z;
+   if(tx===depth){x+=sx;tx+=ax;}
+   else if(ty===depth){y+=sy;ty+=ay;}
+   else{z+=sz;tz+=az;}
+   const m=sample(x,y,z);
+   if(m===1)continue;
+   const top=b>y,grass=m===2&&sample(x,y+1,z)===1;
+   const h=p.y+1.62+depth*dy-y;
+   const uFace=a!==x?p.z+.5+depth*dz-z:p.x+.5+depth*dx-x;
+   const vFace=b!==y?p.z+.5+depth*dz-z:h;
+   const seed=(x*73+y*31+z*53)|0;
+   const grain=(Math.floor(uFace*12)*43^Math.floor(vFace*12)*29^seed)&15;
+   const shade=(top?1:b<y?.45:a!==x?.82:.68)*(grain===0?1.14:.91+grain*.009)*
+    (Math.min(uFace,1-uFace,vFace,1-vFace)<.018?.83:1);
+   const color=m===3?0x68869a:grass&&(top||h>.83)?(grain<4?0xb4bd62:0x91ae59):0xb87850;
+   return {position:{x,y,z},adjacent:{x:a,y:b,z:d},depth,shade,color};
+  }
+  return;
+ }
+ function project(q:Position){
+  const x=q.x-p.x,z=q.z-p.z,y=q.y-p.y-1.62;
+  const along=x*fx+z*fz,depth=along*c-y*s;
+  if(depth<.35||Math.hypot(x,y,z)>12)return;
+  const scale=focal/depth;
+  return {x:400+scale*(x*rx+z*rz),y:272-scale*(along*s+y*c),depth,scale};
+ }
+ return {cast,project};
+}

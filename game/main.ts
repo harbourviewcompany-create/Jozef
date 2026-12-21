@@ -1,3 +1,4 @@
+import {explorer} from './explore.js';
 import {plans,barley} from '../packages/world-kernel/content.js';
 import {join} from './shared.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
@@ -97,6 +98,21 @@ const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonEle
 const climbButton=element('#climb',HTMLButtonElement);
 climbButton.onclick=()=>command({type:'climb'});
 const project=element('#project',HTMLButtonElement);
+let eyes:ReturnType<typeof explorer>|undefined,yaw=0,pitch=.28,walking=false;
+const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButtonElement);
+const help=element('main p',HTMLElement),original=help.textContent;
+let drag:{id:number;x:number;y:number;yaw:number;pitch:number;moved:boolean}|undefined;
+function cameraControls(){
+ walk.textContent=walking?'Exit 3D':'Walk 3D';
+ toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
+ help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
+ canvas.setAttribute('aria-label',walking?'First-person world':view==='valley'?'Valley view':'Classic world view');
+ drag=undefined;dirty=true;
+}
+walk.onclick=()=>{
+ try{eyes??=explorer();}catch{say('3D unavailable. Other views are ready.');return;}
+ walking=!walking;cameraControls();
+};
 let picks:{x:number;y:number;position:Position}[]=[];
 function draw(){
  const w=currentWorld();
@@ -105,41 +121,47 @@ function draw(){
  const p=w.entities[actor].position,stock=w.players[actor],target=site(w.seed);
  const ledge=climbTarget(w,actor);
  climbButton.hidden=!ledge;
- if(ledge)climbButton.textContent='Climb '+(ledge.y-p.y)+' ↑';
+ if(ledge&&climbButton.textContent!=='Climb '+(ledge.y-p.y)+' ↑')climbButton.textContent='Climb '+(ledge.y-p.y)+' ↑';
  const stage=w.beacon?.stage??'site',lit=stage==='lit';
- const enough=stage==='site'?stock.dirt>=2:stock.stone>=1;
+ const blueprint=plans.get(stage==='site'?'kiln':'light');
+ const enough=stock.dirt>=blueprint.cost.dirt&&stock.stone>=blueprint.cost.stone;
  const close=nearby(p,target);
  const dx=target.x-p.x,dz=target.z-p.z;
  const guide=dz?Math.abs(dz)+(dz<0?' north':' south'):Math.abs(dx)>1?Math.abs(dx)+(dx<0?' left':' right'):'Climb to the surface';
- quest.textContent=lit?'First Light · Your beacon shines. You can return from anywhere.':
+ let objective=lit?'First Light · Your beacon shines. You can return from anywhere.':
   !enough?(stage==='site'?'First Light · Mine two brown earth blocks for a kiln.':'Find a blue stone below the earth to kindle the beacon.'):
   !close?'Reach the gold marker · '+guide:'The valley is waiting for its first light.';
  action.hidden=!lit&&(!close||!enough);
- action.textContent=lit?'Return home':stage==='site'?'Build kiln':'Light beacon';
+ const label=lit?'Return home':blueprint.label;
+ if(action.textContent!==label)action.textContent=label;
  action.onclick=()=>command({type:lit?'home':stage==='site'?'found':'light'});
  const village=w.settlement;
  const progress=village?(village.grain===barley.capacity?1:village.progress/barley.ticks):0;
  const feast=village?.plan==='feast';
- project.hidden=true;
+ if(!lit)project.hidden=true;
  if(lit){
   const next=!village?'cottage':village.plan==='cottage'?'field':'feast';
   const recipe=plans.get(next);
   const cost=recipe.cost;
   const available=stock.dirt>=cost.dirt&&stock.stone>=cost.stone&&(village?.grain??0)>=cost.grain;
-  project.textContent=recipe.label;
+  if(project.textContent!==recipe.label)project.textContent=recipe.label;
   project.hidden=feast||!close||!available;
   project.onclick=()=>command({type:'settle',plan:next});
   const need=[cost.dirt?cost.dirt+' earth':'',cost.stone?cost.stone+' stone':'',cost.grain?cost.grain+' barley':''].filter(Boolean).join(' and ');
-  quest.textContent=!village?'Your beacon shines. Build a home for Rowan with '+need+'.':
+  objective=!village?'Your beacon shines. Build a home for Rowan with '+need+'.':
    village.plan==='cottage'?'Rowan has arrived. Prepare a field with '+need+'.':
    feast?'First harvest · Bread for the valley! Rowan tends your field.':
    available?'The first harvest is in. Bake bread at the beacon.':
    'Rowan is tending barley · '+village.grain+'/'+cost.grain+' harvested · '+Math.floor(progress*100)+'% grown';
-  if(!close&&available&&!feast)quest.textContent+=' Return home to continue.';
+  if(!close&&available&&!feast)objective+=' Return home to continue.';
  }
- element('#inventory',HTMLElement).textContent='Earth '+stock.dirt+' · Stone '+stock.stone+(village?' · Barley '+village.grain:'');
+ if(quest.textContent!==objective)quest.textContent=objective;
+ const resources='Earth '+stock.dirt+' · Stone '+stock.stone+(village?' · Barley '+village.grain:'');
+ const inventory=element('#inventory',HTMLElement);
+ if(inventory.textContent!==resources)inventory.textContent=resources;
  landscape(ctx,lit);ridge(ctx,p.x);
  picks=[];
+ if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress);return;}
  if(view==='classic'){
   projection=classicView(w,actor);
   for(let r=0;r<17;r++)for(let c=0;c<25;c++){
@@ -186,9 +208,34 @@ function draw(){
 }
 for(const b of document.querySelectorAll<HTMLElement>('[data-move]'))b.addEventListener('click',()=>{const [dx,dz]=(b.dataset['move']??'').split(',').map(Number);command({type:'move',dx,dz});});
 element('#mode',HTMLElement).onclick=()=>{mode=mode==='mine'?'build':'mine';element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':'Build';};
-element('#view',HTMLElement).onclick=()=>{view=view==='classic'?'valley':'classic';element('#view',HTMLElement).textContent=view==='classic'?'Valley view':'Classic 2D';dirty=true;};
+toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
 element('#save',HTMLElement).onclick=()=>save();
+canvas.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!drag.moved&&Math.hypot(dx,dy)<5)return;
+ drag.moved=true;
+ yaw=drag.yaw-dx*4/canvas.clientWidth;
+ pitch=Math.max(-1.25,Math.min(1.45,drag.pitch-dy*2/canvas.clientHeight));
+ dirty=true;
+});
+canvas.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=undefined;});
+canvas.addEventListener('pointerup',e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const tap=!drag.moved;
+ drag=undefined;
+ if(!tap||!walking)return;
+ const b=canvas.getBoundingClientRect();
+ const hit=eyes?.pick((e.clientX-b.left)*800/b.width,(e.clientY-b.top)*544/b.height);
+ if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material:'dirt'});
+});
 canvas.addEventListener('pointerdown',e=>{
+ if(walking){
+  if(!e.isPrimary)return;
+  canvas.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,moved:false};
+  return;
+ }
  const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*800/b.width,y=(e.clientY-b.top)*544/b.height;
  let position:Position;
  if(view==='classic'){
@@ -207,7 +254,13 @@ function frame(now:number){
  const n=shared?0:runtime.advance(elapsed);
  last=now;
  if(!shared&&runtime.tick-lastSave>=600&&!saving)void save();
- if(n||dirty||travel){draw();dirty=false;}
+ if(n||dirty||travel){
+  try{draw();dirty=false;}
+  catch(error){
+   if(walking){walking=false;cameraControls();say('3D interrupted. Returned to the previous view.');}
+   else{say('Drawing interrupted. '+message(error));dirty=false;}
+  }
+ }
  requestAnimationFrame(frame);
 }
 if(!shared)document.addEventListener('visibilitychange',()=>{

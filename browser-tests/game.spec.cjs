@@ -192,6 +192,7 @@ test('build a home and a working field from mined resources, then bake and reloa
  for(let i=0;i<4;i++)await page.locator('[data-move="-1,0"]').click();
  await page.getByRole('button',{name:'Build kiln'}).click();
  await page.getByRole('button',{name:'Light beacon'}).click();
+ await expect(page.locator('#quest')).toContainText('Your beacon shines');
  for(const row of [9,10,11])await mine(13,row);
  await mine(12,12);
  await page.getByRole('button',{name:'Build cottage'}).click();
@@ -203,4 +204,36 @@ test('build a home and a working field from mined resources, then bake and reloa
  await page.reload();
  await expect(page.locator('#quest')).toContainText('Bread for the valley');
  await page.screenshot({path:testInfo.outputPath('first-harvest.png')});
+});
+
+test('first person mines and replaces a Classic tile, drag only rotates',async({page},testInfo)=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8080/');
+ const inventory=page.locator('#inventory'),canvas=page.locator('#world');
+ await expect(inventory).toContainText('Earth 0');
+ await page.locator('#explore').click();
+ await expect(canvas).toHaveAttribute('aria-label','First-person world');
+ const b=await canvas.boundingBox();
+ const position={x:b.width*.5,y:b.height*485/544};
+ await page.screenshot({path:testInfo.outputPath('walk-3d.png')});
+ await canvas.click({position});
+ await expect(inventory).toContainText('Earth 1');
+ await page.locator('#view').click();
+ await expect(canvas).toHaveAttribute('aria-label','Classic world view');
+ await page.locator('#explore').click();
+ await page.locator('#mode').click();
+ await canvas.click({position});
+ await expect(inventory).toContainText('Earth 0');
+ await page.locator('#mode').click();
+ await page.mouse.move(b.x+position.x,b.y+position.y);
+ await page.mouse.down();
+ await page.mouse.move(b.x+b.width*.8,b.y+position.y,{steps:6});
+ await page.mouse.up();
+ await page.locator('#save').click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.reload();
+ await expect(inventory).toContainText('Earth 0');
+ await canvas.click({position:{x:b.width*11.5/25,y:b.height*8.5/17}});
+ await expect(inventory).toContainText('Earth 1');
+ expect(errors).toEqual([]);
 });
