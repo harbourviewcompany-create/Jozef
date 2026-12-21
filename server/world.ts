@@ -1,3 +1,4 @@
+import {terrain} from './terrain.js';
 import {readFileSync,writeFileSync,statSync,existsSync} from 'node:fs';
 import {isIntent,protocol} from '../packages/runtime/cooperation.js';
 import {DatabaseSync} from 'node:sqlite';
@@ -16,16 +17,19 @@ function cursor(value:unknown):value is Cursor{
  return object(value)&&typeof value['sequence']==='number'&&Number.isSafeInteger(value['sequence'])&&
   value['sequence']>=0&&typeof value['last']==='string';
 }
-function read(row:unknown):RecordV1{
+function read(row:unknown,storage?:ReturnType<typeof terrain>,full=false):{state:RecordV1;size:number}{
  if(!object(row)||typeof row['body']!=='string'||hash(row['body'])!==row['checksum'])throw Error('Shared checkpoint damaged');
  const data:unknown=JSON.parse(row['body']);
- if(!object(data)||data['version']!==1||typeof data['id']!=='string'||typeof data['raw']!=='string'||
+ if(!object(data)||data['version']!==(storage?2:1)||typeof data['id']!=='string'||typeof data['raw']!=='string'||
     !cursor(data['p1'])||!cursor(data['p2']))throw Error('Unsupported shared checkpoint');
- const world=restore(data['raw']);
+ const size=data['size'];
+ if(storage&&(typeof size!=='number'||!Number.isSafeInteger(size)||size<0))throw Error('Invalid chunk count');
+ const raw=storage&&typeof size==='number'?storage.load(data['id'],data['raw'],size,full):data['raw'];
+ const world=restore(raw);
  if(!('entities' in world)||world.revision!==data['p1'].sequence+data['p2'].sequence)throw Error('Invalid shared chronology');
  const prior=data['prior'];
  if(prior!==undefined&&typeof prior!=='string')throw Error('Invalid concurrency record');
- return {...(prior===undefined?{}:{prior}),version:1,id:data['id'],raw:data['raw'],p1:data['p1'],p2:data['p2']};
+ return {size:typeof size==='number'?size:0,state:{...(prior===undefined?{}:{prior}),version:1,id:data['id'],raw,p1:data['p1'],p2:data['p2']}};
 }
 
 function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
@@ -60,14 +64,20 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
  }catch{return 'invalid';}
 }
 
+function storeFor(db:DatabaseSync){
+ return db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='terrain'").get()?terrain(db):undefined;
+}
 function checked(path:string,expected?:string){
  const db=new DatabaseSync(path,{readOnly:true});
  try{
+  db.exec('BEGIN');
   if(db.prepare('PRAGMA integrity_check').get()?.['integrity_check']!=='ok')throw Error('SQLite integrity failure');
   const row=db.prepare('SELECT body,checksum FROM world WHERE slot=1').get();
-  const state=read(row);
+  const {state}=read(row,storeFor(db),true);
   if(!state.id||(expected!==undefined&&state.id!==expected))throw Error('Wrong world identity');
-  return {state,row};
+  const body=JSON.stringify(state);
+  db.exec('COMMIT');
+  return {state,row:{body,checksum:hash(body)}};
  }finally{db.close();}
 }
 function install(path:string,body:string,id:string){
@@ -77,6 +87,12 @@ function install(path:string,body:string,id:string){
  const db=new DatabaseSync(path);
  try{
   db.exec('PRAGMA synchronous=FULL; BEGIN IMMEDIATE; CREATE TABLE world(slot INTEGER PRIMARY KEY,body TEXT NOT NULL,checksum TEXT NOT NULL)');
+  const {state}=read({body,checksum:hash(body)});
+  if(restore(state.raw).version===2){
+   db.exec('CREATE TABLE terrain(coord TEXT PRIMARY KEY,body TEXT NOT NULL,digest TEXT NOT NULL) WITHOUT ROWID');
+   const header=terrain(db).save(id,state.raw,{},0);
+   body=JSON.stringify({...state,version:2,...header});
+  }
   db.prepare('INSERT INTO world VALUES(1,?,?)').run(body,hash(body));
   db.exec('COMMIT');
  }finally{db.close();}
@@ -96,7 +112,7 @@ export function pinLegacy(path:string,id:string){
 function archive(path:string,id:string){
  const raw=readFileSync(path,'utf8');
  const row:unknown=JSON.parse(raw);
- const state=read(row);
+ const {state}=read(row);
  if(state.id!==id||!object(row)||typeof row['body']!=='string')throw Error('Wrong backup identity');
  return row['body'];
 }
@@ -116,26 +132,37 @@ export function openAuthority(path:string){
  checked(path,id);
  const db=new DatabaseSync(path);
  db.exec('PRAGMA busy_timeout=3000; PRAGMA synchronous=FULL');
+ const storage=storeFor(db);
  let last=performance.now();
  function sync(actor:ActorId,input?:unknown){
   const nowFile=statSync(path);
   if(file.dev!==nowFile.dev||file.ino!==nowFile.ino)throw Error('Database replaced');
   db.exec('BEGIN IMMEDIATE');
   try{
-   const state=read(db.prepare('SELECT * FROM world WHERE slot=1').get());
+   const row=db.prepare('SELECT * FROM world WHERE slot=1').get();
+   const {state,size}=read(row,storage);
    if(state.id!==id)throw Error('World identity changed');
-   const runtime=new Runtime(restore(state.raw));
+   const initial=restore(state.raw);
+   const runtime=new Runtime(initial);
    runtime.start();
    const now=performance.now();
    // Pause during absence. Only authenticated activity advances the shared clock.
    const elapsed=Math.min(1000,Math.floor((now-last)/50)*50);
    for(let ms=elapsed;ms>0;ms-=250)runtime.advance(Math.min(ms,250));
    const result=input===undefined?'sync':submit(state,runtime,actor,input);
-   const raw=runtime.save();
+   let raw=runtime.save();
    if(raw!==state.raw){
     state.raw=raw;
-    const body=JSON.stringify(state);
-    db.exec('INSERT OR REPLACE INTO world SELECT 2,body,checksum FROM world WHERE slot=1');
+    let body:string;
+    if(storage&&initial.version===2){
+     const header=storage.save(id,raw,initial.chunks,size);
+     body=JSON.stringify({...state,version:2,...header});
+     // A boundary crossing may have brought previously distant edits into view.
+     raw=storage.load(id,header.raw,header.size);
+    }else{
+     body=JSON.stringify(state);
+     db.exec('INSERT OR REPLACE INTO world SELECT 2,body,checksum FROM world WHERE slot=1');
+    }
     db.prepare('UPDATE world SET body=?,checksum=? WHERE slot=1').run(body,hash(body));
    }
    db.exec('COMMIT');

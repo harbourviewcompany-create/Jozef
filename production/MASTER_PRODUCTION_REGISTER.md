@@ -73,3 +73,9 @@ The view protocol retains one delta baseline per actor and at most 27 nearby chu
 Cycle 27 — Incremental receipt transfer
 
 Run node tools/stress-coop.mjs after building. In a synthetic loopback run with 200 pairs of simultaneous movements, both players advanced on every round, 400 retries were recognized as duplicates and both clients finished at revision 400. The 802 sync response bodies consumed 374,255 bytes versus 3,709,436 bytes for equivalent reconstructed full JSON envelopes on that run. ASCII test payloads only, excluding HTTP and TLS overhead. The server still reads full authoritative snapshots. Reload both clients with this build since the frame layout now separates receipt edits. Durable intent version and stored world schema are unchanged.
+
+Cycles 28–29 — Mining traversal and regional SQLite storage
+
+Verified the 0854b4f mobile screenshots and reproduced a four-block mining shaft blocking every horizontal move before First Light. f6a6659 added authoritative climbing and passed strict, kernel and browser checks after correcting an incomplete return path. Replay, ceiling, occupancy, reload and host retry tests cover this interaction.
+
+New worlds and fresh restores store edited chunks separately. Existing worlds stay in their prior format until a deliberate fresh restore. Coordinates and content are checked, and inventory, receipts and edits share one SQLite transaction. The isolated 2,000-chunk benchmark took 1,731 ms for 50 movements on the previous storage path and 21 ms on the final local run. These are single Node 24 runs with synthetic data. Backups and cold startup still scale with total edits. Local tests verified rollback, damaged and missing terrain refusal, crossing into an edited region, full export and legacy conversion. The HTTP stress run accepted 400 independent actions and recognized 400 duplicate retries. Hosted checks pending. No production data or deployments changed.

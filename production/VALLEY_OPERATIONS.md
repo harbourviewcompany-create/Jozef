@@ -24,4 +24,12 @@ In Classic, gather two earth blocks. Look for the gold marker west of the starti
 
 ## Remaining release gates
 
-No deployment was performed. Validate on two physical iPhones with trusted private HTTPS, backgrounding, network changes and long sessions. Test restore with an independent archive and isolated client storage. Review privacy, server cost and gameplay with the family before release. Check actual latency, disk writes and memory under large terrain edits. Only the client view and network deltas are geographically bounded. SQLite still serializes the complete world, including distant edits.
+No deployment was performed. Validate on two physical iPhones with trusted private HTTPS, backgrounding, network changes and long sessions. Test restore with an independent archive and isolated client storage. Review privacy, server cost and gameplay with the family before release. Check actual latency, disk writes and memory under large terrain edits. Current SQLite databases load terrain around both players and a built beacon. Startup checks and complete backups still scan all edits. Older databases keep their original full-snapshot behavior until explicitly restored into a new file.
+
+## Terrain storage compatibility
+
+Fresh worlds and fresh restores of chunked worlds use storage version 2. Each edited chunk has a content checksum bound to the world ID and coordinates. Movement, gravity and command acknowledgements can commit without rewriting distant edits. The previous build cannot read this SQLite layout. Keep the original database and identity file intact. For a legacy world, use the verified backup and restore commands above with a separate destination. Validate the new copy before switching. The portable archive format remains version 1 and contains the full terrain. Never copy just the world table.
+
+The authority loads one neighboring chunk in each direction around each player and the beacon when built. This covers ten blocks of gravity per poll, four blocks of interaction reach, the 12-block ledge search and the home landing search. Recheck these bounds before increasing any movement or action distance. Run node tools/bench-terrain.mjs after compiling to compare 50 movements with zero and 2,000 distant edits and verify a complete export. Benchmark timings depend on the machine.
+
+Climb appears when the player is grounded beneath an unobstructed ledge two to twelve blocks higher. The character needs two blocks of clearance and another player cannot occupy the path. For deeper excavations cut intermediate ledges. Climbing changes position without spending or awarding resources.
