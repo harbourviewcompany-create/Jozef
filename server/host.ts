@@ -20,7 +20,8 @@ if(tls&&(new URL(publicOrigin).protocol!=='https:'||new URL(publicOrigin).origin
 const cookieName=tls?'__Host-valley':'valley';
 const directory=process.env['VALLEY_DIR']??'.valley';
 mkdirSync(directory,{recursive:true,mode:0o700});
-const authority=openAuthority(directory+'/shared.sqlite');
+const access=devices(directory+'/devices.sqlite');
+const authority=openAuthority(directory+'/shared.sqlite',undefined,undefined,access.remember);
 // Advance gravity and crops without a connected player or a polling request.
 setInterval(()=>{
  try{authority.pulse();}
@@ -34,7 +35,6 @@ function archive(){
  catch{console.error('Backup failed. Check storage and verify world identity.');}
 }
 setInterval(archive,interval).unref();
-const access=devices(directory+'/devices.sqlite');
 const sendView=stream();
 const connections=new Map<ServerResponse,string>();
 function notify(exclude?:string){

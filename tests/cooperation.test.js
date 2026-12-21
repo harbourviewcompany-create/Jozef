@@ -186,3 +186,35 @@ test('mining conflicts with movement through the edited column and allows unrela
   host.close();
  }
 });
+
+test('device ledger refuses a valid but older copy of the same world',async t=>{
+ const {devices}=await import('../.typed-build/server/devices.js');
+ const {copyFileSync}=await import('node:fs');
+ const file=fixture(t),access=devices(file+'.devices');
+ const open=()=>openAuthority(file,()=>0,()=>0,access.remember);
+ const host=open(),world=identify(file);
+ copyFileSync(file,file+'.old');
+ assert.equal(host.sync('p2',{version:2,world,expectedActor:'p2',revision:0,sequence:1,action:{type:'move',dx:1,dz:0}}).result,'accepted');
+ host.close();
+ copyFileSync(file,file+'.good');
+ copyFileSync(file+'.old',file);
+ assert.equal(identify(file),world);
+ assert.throws(open,/rollback/);
+ copyFileSync(file+'.good',file);
+ const recovered=open();
+ assert.equal(recovered.sync('p2').sequence,1);
+ recovered.close();access.close();
+});
+
+test('ledger failure after commit withholds acknowledgement and retry settles once',t=>{
+ const file=fixture(t),world=identify(file);
+ let fail=true;
+ const a=openAuthority(file,()=>0,()=>0,(_,p1)=>{if(fail&&p1===1)throw Error('ledger unavailable');});
+ const request={version:2,world,expectedActor:'p1',revision:0,sequence:1,action:{type:'move',dx:-1,dz:0}};
+ assert.throws(()=>a.sync('p1',request),/ledger unavailable/);
+ fail=false;
+ const reply=a.sync('p1',request);
+ assert.equal(reply.result,'duplicate');
+ assert.equal(JSON.parse(reply.raw).entities.p1.position.x,-1);
+ a.close();
+});

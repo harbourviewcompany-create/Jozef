@@ -10,7 +10,7 @@ test('west face pick, excavation and replacement agree with the Classic slice',(
  runtime.start();
  const pick=()=>{
   const w=runtime.snapshot();
-  return camera(w,w.entities.p1.position,0,.28).cast(400,485);
+  return camera(w,w.entities.p1.position,0,.1).cast(400,485);
  };
  const position=pick().position;
  assert.deepEqual(position,{x:-1,y:0,z:0});

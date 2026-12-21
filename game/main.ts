@@ -100,7 +100,7 @@ const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonEle
 const climbButton=element('#climb',HTMLButtonElement);
 climbButton.onclick=()=>command({type:'climb'});
 const project=element('#project',HTMLButtonElement);
-let eyes:ReturnType<typeof explorer>|undefined,yaw=0,pitch=.28,walking=false;
+let eyes:ReturnType<typeof explorer>|undefined,yaw=0,pitch=.1,walking=false;
 const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButtonElement);
 const help=element('main p',HTMLElement),original=help.textContent;
 let drag:{id:number;x:number;y:number;yaw:number;pitch:number;moved:boolean}|undefined;

@@ -6,6 +6,21 @@ const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 export function devices(path:string){
  const db=new DatabaseSync(path);
  db.exec('CREATE TABLE IF NOT EXISTS devices(actor TEXT PRIMARY KEY,secret TEXT UNIQUE,expires INTEGER); CREATE TABLE IF NOT EXISTS used(invite TEXT PRIMARY KEY)');
+ db.exec('PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS progress(slot INTEGER PRIMARY KEY CHECK(slot=1),world TEXT NOT NULL,p1 INTEGER NOT NULL,p2 INTEGER NOT NULL)');
+ // Acknowledged player sequences survive replacement of shared.sqlite.
+ // A committed world may be ahead if the process stopped before replying.
+ function remember(world:string,p1:number,p2:number){
+  if(!world||![p1,p2].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Invalid progress');
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   const row=db.prepare('SELECT * FROM progress WHERE slot=1').get();
+   if(row&&(row['world']!==world||typeof row['p1']!=='number'||typeof row['p2']!=='number'||
+      row['p1']>p1||row['p2']>p2))throw Error('World rollback detected. Preserve both databases and verify recovery.');
+   if(!row||row['p1']!==p1||row['p2']!==p2)
+    db.prepare('INSERT OR REPLACE INTO progress VALUES(1,?,?,?)').run(world,p1,p2);
+   db.exec('COMMIT');
+  }catch(error){db.exec('ROLLBACK');throw error;}
+ }
  function pair(actor:ActorId,invite:string){
   const token=randomBytes(32).toString('hex');
   db.exec('BEGIN IMMEDIATE');
@@ -20,5 +35,5 @@ export function devices(path:string){
   const actor=db.prepare('SELECT actor FROM devices WHERE secret=? AND expires>?').get(hash(token),Date.now())?.['actor'];
   return actor==='p1'||actor==='p2'?actor:undefined;
  }
- return {authenticate,pair,revoke:(actor:ActorId)=>db.prepare('DELETE FROM devices WHERE actor=?').run(actor),close:()=>db.close()};
+ return {authenticate,remember,pair,revoke:(actor:ActorId)=>db.prepare('DELETE FROM devices WHERE actor=?').run(actor),close:()=>db.close()};
 }

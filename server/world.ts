@@ -146,10 +146,11 @@ export function backup(path:string,destination:string){
 export function recover(source:string,destination:string,id:string){
  return install(destination,archive(source,id),id);
 }
-export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now()){
+export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number)=>void){
  const id=readFileSync(path+'.id','utf8');
  const file=statSync(path);
- checked(path,id);
+ const current=checked(path,id).state;
+ remember?.(id,current.p1.sequence,current.p2.sequence);
  const db=new DatabaseSync(path);
  db.exec('PRAGMA busy_timeout=3000; PRAGMA synchronous=FULL');
  const storage=storeFor(db);
@@ -157,11 +158,13 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
  function sync(actor:ActorId,input?:unknown){
   const nowFile=statSync(path);
   if(file.dev!==nowFile.dev||file.ino!==nowFile.ino)throw Error('Database replaced');
+  let committed=false;
   db.exec('BEGIN IMMEDIATE');
   try{
    const row=db.prepare('SELECT * FROM world WHERE slot=1').get();
    const {state,size}=read(row,storage);
    if(state.id!==id)throw Error('World identity changed');
+   remember?.(id,state.p1.sequence,state.p2.sequence);
    let initial=restore(state.raw);
    const wall=wallMs();
    if(!Number.isSafeInteger(wall)||wall<0)throw Error('Invalid host clock');
@@ -198,9 +201,11 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
     db.prepare('UPDATE world SET body=?,checksum=? WHERE slot=1').run(body,hash(body));
    }
    db.exec('COMMIT');
+   committed=true;
    last=catchUp||now-last>1000?now:last+elapsed;resuming=false;
+   if(result==='accepted')remember?.(id,state.p1.sequence,state.p2.sequence);
    return {version:protocol,world:state.id,actor,sequence:state[actor].sequence,result,raw};
-  }catch(e){db.exec('ROLLBACK');throw e;}
+  }catch(e){if(!committed)db.exec('ROLLBACK');throw e;}
  }
  function pulse(){
   if(nowMs()-last<50)return;
