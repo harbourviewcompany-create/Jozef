@@ -83,3 +83,15 @@ New worlds and fresh restores store edited chunks separately. Existing worlds st
 Cycle 30 — Frame startup and resume
 
 At 7fc8c36, 35 Node tests passed. The browser push passed 18/18, but PR integration failed 1/18 on Chromium reload. Playwright trace in run 50873028845 identified Invalid elapsed time from frame calling Runtime.advance. Animation frame time can predate performance.now sampled at module startup. Initialize and resume against the first animation timestamp and leave runtime validation intact. Added a browser test injecting an early timestamp on startup, resume and repeated reloads.
+
+## Cycles 31–34 — First Harvest, cooperation and first-person terrain
+
+Production remains on hold. First Harvest at a991c65 passed the hosted kernel, compiler and browser checks. The farm and cottage are persistent entities with one farmer on a fixed route. A shared authority pulse advances the world without requests. Isolated tests exercise duplicate submissions, host downtime, deterministic replay, save damage and restoration. Rotation at d41a4f3 adds multiple retention periods and milestone copies. Synthetic tests use 27 dated archives and restore the feast. Off-device recovery remains open.
+
+One WebKit run at d41a4f3 remained at Light beacon after the click. The next change avoids replacing button text every tick and checks the transition immediately. Strict compilation caught nullable canvas capture at 5b9190d. The corrected c7995b4 passed hosted strict and kernel checks. It adds opt-in synthesized cues, a first-person camera and a mixed-view browser scenario.
+
+The first-person renderer uses a bounded 300 by 204 CPU ray pass cached until camera, position or world revision changes. Each ray covers at most 12 blocks within streamed terrain. Picking shares the same traversal. This keeps the current Canvas lifecycle and avoids a second terrain model. Figures remain projected artwork with approximate occlusion. Compare sustained frame time, power and fidelity against a meshed GPU renderer on actual phones before treating this choice as final.
+
+The most recent concurrency change supports eight revisions of independent peer input across restart. A local loopback run accepted 400 moves and classified 400 retries as duplicates. The 802 sync bodies transferred 373,698 bytes against 3,709,434 bytes for equivalent reconstructed responses. This excludes TLS, headers and change notices. See the PR for final hosted integration results.
+
+Next gates in order are independent recovery and same-world rollback rehearsal, two physical iPhones on trusted HTTPS with interruption and sustained load, mobile frame and memory measurements, and family playtesting from spawn through bread. Broader citizen autonomy, trade, research, eras, sports, exploration content, full character animation, long-horizon simulations and historical migrations remain open. Keep original saves and deployments isolated.

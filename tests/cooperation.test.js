@@ -157,3 +157,32 @@ test('shared climbing is decided by the host and survives reopen',async t=>{
  assert.deepEqual(state.players.p1,{stone:1,dirt:3});
  next.close();
 });
+
+test('independent movement tolerates a bounded peer burst across restart',t=>{
+ for(const count of [2,8,9]){
+  const file=fixture(t),a=openAuthority(file,()=>0),world=a.sync('p1').world;
+  for(let i=0;i<count;i++){
+   const action={type:'move',dx:i%2?1:-1,dz:0};
+   assert.equal(a.sync('p1',{version:2,world,revision:i,sequence:i+1,expectedActor:'p1',action}).result,'accepted');
+  }
+  a.close();
+  const b=openAuthority(file,()=>0);
+  const request={version:2,world,revision:0,sequence:1,expectedActor:'p2',action:{type:'move',dx:1,dz:0}};
+  const result=b.sync('p2',request);
+  assert.equal(result.result,count<=8?'accepted':'conflict');
+  if(count<=8)assert.equal(b.sync('p2',request).result,'duplicate');
+  b.close();
+ }
+});
+
+test('mining conflicts with movement through the edited column and allows unrelated steps',t=>{
+ for(const dx of [1,-1]){
+  const host=openAuthority(fixture(t),()=>0),world=host.sync('p1').world;
+  const base={version:2,world,revision:0,sequence:1};
+  const action={type:'mine',position:{x:1,y:0,z:0}};
+  assert.equal(host.sync('p1',{...base,expectedActor:'p1',action}).result,'accepted');
+  const reply=host.sync('p2',{...base,expectedActor:'p2',action:{type:'move',dx,dz:0}});
+  assert.equal(reply.result,dx===1?'accepted':'conflict');
+  host.close();
+ }
+});

@@ -20,7 +20,7 @@ Open the configured origin followed by /shared# and the intended player's one-us
 
 ## Chapter acceptance
 
-In Classic, gather two earth blocks. Look for the gold marker west of the starting point. Build a kiln within two blocks of the site. Bring one stone from the blue layer below the soil and light the beacon. A second player can deliver the stone. Return home becomes available to both players. Verify that reopening the game preserves the beacon and inventory. Valley is an isometric camera with surface targeting. Switch back to Classic for underground work.
+In Classic, gather two earth blocks. Look for the gold marker west of the starting point. Build a kiln within two blocks of the site. Bring one stone from the blue layer below the soil and light the beacon. A second player can deliver the stone. Return home becomes available to both players. Verify that reopening the game preserves the beacon and inventory. Valley is an isometric camera with surface targeting. Walk 3D uses the same voxel edits, including underground. Drag to look, tap the visible face to mine or place earth, and use the cardinal movement buttons. Left points west regardless of camera heading.
 
 ## Remaining release gates
 
@@ -33,3 +33,15 @@ Fresh worlds and fresh restores of chunked worlds use storage version 2. Each ed
 The authority loads one neighboring chunk in each direction around each player and the beacon when built. This covers ten blocks of gravity per poll, four blocks of interaction reach, the 12-block ledge search and the home landing search. Recheck these bounds before increasing any movement or action distance. Run node tools/bench-terrain.mjs after compiling to compare 50 movements with zero and 2,000 distant edits and verify a complete export. Benchmark timings depend on the machine.
 
 Climb appears when the player is grounded beneath an unobstructed ledge two to twelve blocks higher. The character needs two blocks of clearance and another player cannot occupy the path. For deeper excavations cut intermediate ledges. Climbing changes position without spending or awarding resources.
+
+## First Harvest
+
+After lighting the beacon gather two more earth and one stone. Build a cottage at the beacon, then bring another earth to plant a field. Rowan tends the field and produces one barley per 160 simulation ticks until the granary holds 24. Use three barley at the beacon to bake bread. Reload and verify the field, farmer, inventory and feast. Sound starts muted. Older clients cannot interpret the new settlement state. Update both clients and preserve a pre-upgrade archive before testing.
+
+The shared host wakes every half second and advances the same 20 Hz clock used by requests. After a host restart only crop production catches up, once, capped at 24 hours of wall time. The server clock must be reliable. Solo simulation pauses while hidden. There is no import of solo actions into a shared world.
+
+## Network and recovery checks
+
+The host sends authenticated change notices with no game state. Clients fetch validated deltas and keep polling as a fallback. Only the single current outbound action is durably queued. Up to eight further inputs can wait in memory. Backgrounding or losing connection drops buffered inputs. Confirm changes before closing. A local position preview never grants inventory. The server can reconcile up to eight independent peer moves or terrain changes. It rejects overlapping edits, changed movement columns, invalid destinations and older input outside this window. Retry rejected actions after sync.
+
+In addition to the twelve recent slots, history under the archive root groups copies by world ID. Retain 14 UTC daily, 8 Monday-based weekly and 24 monthly periods plus the first observed lit beacon and feast. Copies capture the first successful archive of each period. Failed milestone saves retry on the next rotation with the then-current state. The history files share the same failure domain unless separately replicated. Check free space for up to 60 full archives and temporary files per world. Rehearse the restore command above against a milestone in a fresh directory. Compare the world ID, player sequences, farm state and inventories before allowing reconnection.

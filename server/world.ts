@@ -48,19 +48,36 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
   const live=runtime.snapshot();
   if(sequence!==previous.sequence+1||!('entities' in live))return 'conflict';
   const stale=revision!==live.revision;
+  // Keep the last entry readable by older hosts. The optional tail permits
+  // independent actions to cross a short burst from the other player.
+  const prior:unknown=state.prior?JSON.parse(state.prior):undefined;
+  const history:unknown[]=object(prior)?[
+   {actor:prior['actor'],other:prior['other'],tile:prior['tile']},
+   ...(Array.isArray(prior['tail'])?prior['tail'].slice(0,7):[])
+  ]:[];
   if(stale){
-   // Only the immediately preceding independent edit may be crossed.
-   if(revision+1!==live.revision||!state.prior)return 'conflict';
-   const prior:unknown=JSON.parse(state.prior);
-   if(!object(prior)||prior['actor']===actor||
-      prior['other']!==JSON.stringify(live.entities[actor].position))return 'conflict';
-   if(command.type==='move'&&prior['tile']!==null)return 'conflict';
-   if(!('position' in command)&&command.type!=='move')return 'conflict';
-   if('position' in command&&prior['tile']===JSON.stringify(command.position))return 'conflict';
+   const gap=live.revision-revision;
+   if(gap<1||gap>history.length||(!('position' in command)&&command.type!=='move'))return 'conflict';
+   const p=live.entities[actor].position;
+   for(const entry of history.slice(0,gap)){
+    if(!object(entry)||entry['actor']!==(actor==='p1'?'p2':'p1')||
+       entry['other']!==JSON.stringify(p))return 'conflict';
+    const tile=entry['tile'];
+    if(tile===null)continue;
+    if(typeof tile!=='string'||tile==='beacon')return 'conflict';
+    if('position' in command){
+     if(tile===JSON.stringify(command.position))return 'conflict';
+    }else{
+     // Movement reads support, head clearance and the destination column.
+     const q:unknown=JSON.parse(tile);
+     if(!object(q)||(q['x']===p.x&&q['z']===p.z)||
+        (q['x']===p.x+command.dx&&q['z']===p.z+command.dz))return 'conflict';
+    }
+   }
   }
   try{runtime.dispatch({...command,revision:live.revision});}
   catch{return stale?'conflict':'invalid';}
-  state.prior=JSON.stringify({actor,other:JSON.stringify(live.entities[actor==='p1'?'p2':'p1'].position),
+  state.prior=JSON.stringify({actor,tail:history.slice(0,7),other:JSON.stringify(live.entities[actor==='p1'?'p2':'p1'].position),
    tile:'position' in command?JSON.stringify(command.position):command.type==='move'?null:'beacon'});
   state[actor]={sequence,last:fingerprint};
   return 'accepted';
