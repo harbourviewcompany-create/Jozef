@@ -81,3 +81,28 @@ test('registry rejects unknown, cyclic, duplicate and unsafe costs',()=>{
  const item={id:'house',version:1,label:'Home',cost:{dirt:1,stone:0,grain:0},requires:null};
  for(const definitions of [[item,item],[{...item,requires:'other'}],[{...item,requires:'house'}],[{...item,cost:{...item.cost,dirt:-1}}]])assert.throws(()=>registry(definitions));
 });
+
+test('daily, weekly and monthly retention never rotate out the first harvest',async t=>{
+ const {rotate}=await import('../.typed-build/server/rotation.js');
+ const {readFileSync,readdirSync}=await import('node:fs');
+ const dir=mkdtempSync(join(tmpdir(),'history-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const db=join(dir,'world'),world=initialize(db);
+ let ms=0,rev=0;
+ const a=openAuthority(db,()=>ms,()=>ms);
+ function act(action){
+  assert.equal(a.sync('p1',{world,version:2,expectedActor:'p1',action,sequence:rev+1,revision:rev++}).result,'accepted');
+ }
+ settle(act);
+ for(let i=0;i<24;i++){ms+=1000;a.pulse();}
+ act({type:'settle',plan:'feast'});
+ rotate(db,dir,Date.UTC(2020,0,1));
+ const history=join(dir,'history',world),first=join(history,'milestones','first-harvest.valley');
+ const bytes=readFileSync(first);
+ ms+=1000;a.pulse();a.close();
+ for(let i=1;i<=26;i++)rotate(db,dir,Date.UTC(2020,i,1));
+ for(const [name,count] of [['daily',14],['weekly',8],['monthly',24]])assert.equal(readdirSync(join(history,name)).length,count);
+ assert.deepEqual(readFileSync(first),bytes);
+ recover(first,db+'.restored',world);
+ const b=openAuthority(db+'.restored',()=>ms,()=>ms);
+ assert.equal(JSON.parse(b.sync('p2').raw).settlement.plan,'feast');b.close();
+});

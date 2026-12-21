@@ -1,3 +1,5 @@
+import {move} from '../packages/world-kernel/physical.js';
+import {decodeCommand} from '../packages/world-kernel/commands.js';
 import {receiver} from '../packages/runtime/stream.js';
 import {openWorldDB} from '../packages/persistence/indexed.js';
 import {outbox} from '../packages/persistence/outbox.js';
@@ -29,8 +31,33 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
  let pending:string|null=null;
  let busy=false,writing=false,ready=false,stopped=false,delay=500;
  let timer:number|undefined;
+ let confirmed:PhysicalWorld|undefined;
+ let stream:EventSource|undefined;
+ let refresh=false;
+ const buffer:Record<string,unknown>[]=[];
+ function listen(){
+  if(stopped||document.hidden||stream||!window.EventSource)return;
+  stream=new EventSource('/changes');
+  stream.onmessage=()=>{if(busy)refresh=true;else void poll();};
+ }
+ function disconnect(){stream?.close();stream=undefined;buffer.length=0;}
+ function preview(){
+  if(!confirmed||!actor)return;
+  let projected=confirmed;
+  const sequenceOfActions=pending?[JSON.parse(pending).action,...buffer]:buffer;
+  for(const action of sequenceOfActions){
+   if(action.type!=='move')break;
+   try{
+    const command=decodeCommand({...action,actor,id:'preview_'+projected.revision,revision:projected.revision});
+    if(command.type==='move')projected=move(projected,command);
+   }catch{break;}
+  }
+  // Only the local transform is speculative. Inventory, history and terrain
+  // always come from the last verified host response.
+  update(actor,{...confirmed,entities:{...confirmed.entities,[actor]:projected.entities[actor]}});
+ }
  function pause(reason:string){
-  stopped=true;
+  stopped=true;disconnect();
   say(reason);
  }
  async function poll(){
@@ -60,12 +87,14 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
     await queue.acknowledge(saved);
     pending=null;
    }
-   update(actor,reply.state);
+   confirmed=reply.state;
+   if(reply.result==='conflict'||reply.result==='invalid')buffer.length=0;
+   preview();
    if(!ready||sent)say(reply.result==='conflict'?'World changed. Try again.':
     reply.result==='invalid'?'Action unavailable':pending?'Confirming saved action…':'Connected · Player '+actor.slice(1));
-   ready=true;delay=500;
+   ready=true;delay=500;listen();
   }catch(error){
-   view.reset();
+   view.reset();disconnect();if(confirmed&&actor)update(actor,confirmed);
    if(error instanceof Error){
     if(error.message.startsWith('Pair this')||error.message==='Pairing changed'||error.message.startsWith('Incompatible'))
      return pause(error.message);
@@ -76,25 +105,40 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
    ready=false;delay=Math.min(4000,delay*2);say('Reconnecting…');
   }finally{
    busy=false;
-   if(!stopped&&!document.hidden)timer=window.setTimeout(poll,pending!==null&&saved===null?0:delay);
+   if(!stopped&&!document.hidden){
+    const soon=refresh||pending!==null&&saved===null;
+    refresh=false;
+    timer=window.setTimeout(poll,soon?0:delay);
+    void drain();
+   }
   }
  }
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)clearTimeout(timer);
+  if(document.hidden){clearTimeout(timer);disconnect();}
   else void poll();
  });
  window.addEventListener('online',()=>void poll());
  await poll();
- return async(action:Record<string,unknown>)=>{
-  if(!ready||stopped||writing||pending!==null||!actor||!queue)return;
+ async function drain(){
+  if(busy||writing||pending!==null||!ready||stopped||!actor||!queue||document.hidden)return;
+  const action=buffer[0];
+  if(!action)return;
   const input:Intent={version:protocol,world,expectedActor:actor,sequence:sequence+1,revision,action};
   writing=true;
   try{
    const raw=JSON.stringify(input);
    pending=await queue.enqueue(raw);
-   if(pending!==raw)say('Another action is pending. Try again after sync.');
+   buffer.shift();
+   if(pending!==raw){buffer.length=0;say('Another action is pending. Try again after sync.');}
    void poll();
   }catch{pause('Device storage unavailable. Action was not sent.');}
   finally{writing=false;}
+ }
+ return (action:Record<string,unknown>)=>{
+  if(!ready||stopped||!actor||!queue)return;
+  if(buffer.length>=8){say('Waiting for the host to catch up');return;}
+  buffer.push(action);
+  preview();
+  void drain();
  };
 }

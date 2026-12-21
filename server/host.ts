@@ -1,6 +1,7 @@
+import {isIntent} from '../packages/runtime/cooperation.js';
 import {rotate,interval} from './rotation.js';
 import {stream} from './stream.js';
-import {createServer,type RequestListener} from 'node:http';
+import {createServer,type RequestListener,type ServerResponse} from 'node:http';
 import {createServer as secureServer} from 'node:https';
 import {devices} from './devices.js';
 import {readFile} from 'node:fs/promises';
@@ -28,12 +29,22 @@ setInterval(()=>{
 const archiveRoot=process.env['VALLEY_BACKUPS']??directory+'/backups';
 const snapshot=()=>rotate(directory+'/shared.sqlite',archiveRoot);
 snapshot();
-setInterval(()=>{
+function archive(){
  try{snapshot();}
  catch{console.error('Backup failed. Check storage and verify world identity.');}
-},interval).unref();
+}
+setInterval(archive,interval).unref();
 const access=devices(directory+'/devices.sqlite');
 const sendView=stream();
+const connections=new Map<ServerResponse,string>();
+function notify(exclude?:string){
+ for(const [stream,token] of connections){
+  if(!access.authenticate(token)){stream.end();connections.delete(stream);continue;}
+  if(token!==exclude&&!stream.writableNeedDrain)stream.write(exclude?'data: changed\n\n':': alive\n\n');
+ }
+}
+setInterval(()=>notify(),15000).unref();
+
 const listener:RequestListener=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
@@ -44,6 +55,17 @@ const listener:RequestListener=async(req,res)=>{
   const origin=publicOrigin??'http://127.0.0.1:'+port;
   if(host!==new URL(origin).host)return fail(403);
   const path=req.url??'';
+  const cookie=req.headers.cookie?.split(/;\s*/).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
+  if(path==='/changes'){
+   if(req.method!=='GET'||(req.headers.origin&&req.headers.origin!==origin))return fail(403);
+   if(!cookie||!access.authenticate(cookie))return fail(401);
+   if(connections.size>=8)return fail(429);
+   res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
+   res.write(': ready\n\n');
+   connections.set(res,cookie);
+   res.on('close',()=>connections.delete(res));
+   return;
+  }
   if(path==='/sync'||path==='/pair'){
    if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return fail(403);
    let body='';
@@ -58,7 +80,6 @@ const listener:RequestListener=async(req,res)=>{
     res.setHeader('Set-Cookie',cookieName+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+(tls?'; Secure':''));
     res.writeHead(204);res.end();return;
    }
-   const cookie=req.headers.cookie?.split(/;\s*/).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
    const actor=access.authenticate(cookie??'');
    if(!actor)return fail(401);
    const reply=authority.sync(actor,data===null?undefined:data);
@@ -66,7 +87,12 @@ const listener:RequestListener=async(req,res)=>{
    const {raw,...meta}=reply;
    const cursor=req.headers['x-valley-view'];
    const frame=sendView(raw,actor,typeof cursor==='string'?cursor:undefined);
-   res.end(JSON.stringify({...meta,frame}));return;
+   res.end(JSON.stringify({...meta,frame}));
+   if(reply.result==='accepted'){
+    notify(cookie);
+    if(isIntent(data)&&(data.action['type']==='light'||data.action['plan']==='feast'))archive();
+   }
+   return;
   }
   if(req.method!=='GET')return fail(405);
   const file=path==='/'||path==='/shared'?'index.html':path.slice(1);

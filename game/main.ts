@@ -13,6 +13,14 @@ function element<T extends Element>(selector:string,kind:{new():T}):T{const e=do
 function message(e:unknown):string{return e instanceof Error?e.message:String(e);}
 const shared=location.pathname==='/shared';
 let actor:ActorId='p1',remote:PhysicalWorld|undefined,send:Awaited<ReturnType<typeof join>>|undefined;
+let travel:{from:Position;to:Position;started:number}|undefined;
+function peerAt(now:number):Position|undefined{
+ if(!travel)return;
+ const t=Math.max(0,Math.min(1,(now-travel.started)/130));
+ const {from,to}=travel;
+ if(t>=1){travel=undefined;return to;}
+ return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t};
+}
 const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const context=canvas.getContext('2d');if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last:number|undefined,dirty=true;
@@ -23,6 +31,12 @@ if(shared){
  say('Connecting…');
  try{
   send=await join((id,state)=>{
+   const peer=id==='p1'?'p2':'p1';
+   const prior=remote?.entities[peer].position,to=state.entities[peer].position;
+   if(prior&&(prior.x!==to.x||prior.y!==to.y||prior.z!==to.z)){
+    const now=performance.now(),from=peerAt(now)??prior;
+    travel=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z)<=3?{from,to,started:now}:undefined;
+   }
    actor=id;remote=state;dirty=true;
    canvas.dataset['revision']=String(state.revision);
   },say);
@@ -87,6 +101,7 @@ let picks:{x:number;y:number;position:Position}[]=[];
 function draw(){
  const w=currentWorld();
  if(!w)return;
+ const peerPosition=peerAt(performance.now());
  const p=w.entities[actor].position,stock=w.players[actor],target=site(w.seed);
  const ledge=climbTarget(w,actor);
  climbButton.hidden=!ledge;
@@ -144,7 +159,10 @@ function draw(){
   if(p.z===target.z)marker(ctx,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,w.clock);
   for(const e of projection.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen')))
    villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,w.clock);
-  for(const e of projection.entities)if(e.kind==='player')character(ctx,(e.position.x-projection.x)*32+16,(projection.y-e.position.y)*32+4,e.id===actor);
+  for(const e of projection.entities)if(e.kind==='player'){
+   const q=e.id===actor?e.position:peerPosition??e.position;
+   character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor);
+  }
  }else{
   const v=terrainView(w,actor);
   const iso=(q:Position):[number,number]=>[400+(q.x-p.x-q.z+p.z)*19,270+(q.x-p.x+q.z-p.z)*10-(q.y-p.y)*20];
@@ -163,7 +181,7 @@ function draw(){
    const [x,y]=iso(e.position);
    ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,w.clock);ctx.restore();
   }
-  for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.position);character(ctx,x,y-8,e.id===actor);}
+  for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?e.position:peerPosition??e.position);character(ctx,x,y-8,e.id===actor);}
  }
 }
 for(const b of document.querySelectorAll<HTMLElement>('[data-move]'))b.addEventListener('click',()=>{const [dx,dz]=(b.dataset['move']??'').split(',').map(Number);command({type:'move',dx,dz});});
@@ -189,7 +207,7 @@ function frame(now:number){
  const n=shared?0:runtime.advance(elapsed);
  last=now;
  if(!shared&&runtime.tick-lastSave>=600&&!saving)void save();
- if(n||dirty){draw();dirty=false;}
+ if(n||dirty||travel){draw();dirty=false;}
  requestAnimationFrame(frame);
 }
 if(!shared)document.addEventListener('visibilitychange',()=>{
