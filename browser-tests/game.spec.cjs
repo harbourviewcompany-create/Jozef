@@ -136,3 +136,21 @@ test('a Valley surface edit changes Classic and can be rebuilt there',async({pag
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  await expect(page.locator('#status')).toHaveText('World saved');
 });
+
+test('escape a mining shaft before the beacon and keep the stone on reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const canvas=page.locator('#world'),climb=page.locator('#climb');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ for(let i=1;i<=4;i++){
+  const box=await canvas.boundingBox();
+  await canvas.click({position:{x:box.width/2,y:box.height*9.5/17}});
+  await expect(page.locator('#inventory')).toHaveText('Earth '+Math.min(i,3)+' · Stone '+(i===4?1:0));
+  await expect(climb).toHaveText('Climb '+(i+1)+' ↑');
+ }
+ await climb.click();
+ await expect(climb).toBeHidden();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.reload();
+ await expect(page.locator('#inventory')).toHaveText('Earth 3 · Stone 1');
+ await expect(climb).toBeHidden();
+});

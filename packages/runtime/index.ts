@@ -1,7 +1,7 @@
 import {founding,site} from '../world-kernel/founding.js';
 import {tick,nextTick,milliseconds,revision} from '../world-kernel/domain.js';
 import type {Tick,Revision} from '../world-kernel/domain.js';
-import {move,stepPhysical} from '../world-kernel/physical.js';
+import {climb,move,stepPhysical} from '../world-kernel/physical.js';
 import {apply} from '../world-kernel/index.js';
 import {restore,encode} from './snapshot.js';
 import type {World,PhysicalWorld} from '../world-kernel/contracts.js';
@@ -33,9 +33,9 @@ export class Runtime{
  suspend():void{if(this.#phase==='running'){this.#phase='suspended';this.#acc=0;}}
  close():void{this.#phase='closed';this.#acc=0;}
  dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
-  if(command.type==='move'){
+  if(command.type==='move'||command.type==='climb'){
    if(!('entities' in this.#world))throw Error('Physical world required');
-   next=move(this.#world,command);
+   next=command.type==='climb'?climb(this.#world,command):move(this.#world,command);
   }else if(command.type==='mine'||command.type==='build'){
    if('entities' in this.#world&&this.#world.beacon&&!Object.hasOwn(this.#world.receipts,command.id)){
     const q=site(this.#world.seed),p=command.position;

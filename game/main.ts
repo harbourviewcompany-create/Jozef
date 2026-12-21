@@ -2,7 +2,7 @@ import {join} from './shared.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 import {landscape,character,ridge,marker} from './art.js';
 import {Runtime} from '../packages/runtime/index.js';
-import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
+import {climbTarget,createPhysicalWorld} from '../packages/world-kernel/physical.js';
 import {classicView,terrainView} from '../packages/presentation/projection.js';
 import {loadLocal} from '../packages/persistence/local.js';
 import {openWorldDB,openSession} from '../packages/persistence/indexed.js';
@@ -79,11 +79,16 @@ function currentWorld():PhysicalWorld|undefined{
  return state;
 }
 const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonElement);
+const climbButton=element('#climb',HTMLButtonElement);
+climbButton.onclick=()=>command({type:'climb'});
 let picks:{x:number;y:number;position:Position}[]=[];
 function draw(){
  const w=currentWorld();
  if(!w)return;
  const p=w.entities[actor].position,stock=w.players[actor],target=site(w.seed);
+ const ledge=climbTarget(w,actor);
+ climbButton.hidden=!ledge;
+ if(ledge)climbButton.textContent='Climb '+(ledge.y-p.y)+' ↑';
  const stage=w.beacon?.stage??'site',lit=stage==='lit';
  const enough=stage==='site'?stock.dirt>=2:stock.stone>=1;
  const close=nearby(p,target);
