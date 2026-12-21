@@ -137,3 +137,23 @@ test('automatic rotation bounds archives and recovers the latest slot',async t=>
  recover(slot,file+'.fresh',world);
  assert.equal(identify(file+'.fresh'),world);
 });
+
+test('shared climbing is decided by the host and survives reopen',async t=>{
+ const file=fixture(t),host=openAuthority(file),world=identify(file);
+ const act=(revision,action)=>host.sync('p1',{version:2,expectedActor:'p1',world,revision,sequence:revision+1,action});
+ assert.equal(act(0,{type:'climb'}).result,'invalid');
+ for(let i=0;i<4;i++){
+  assert.equal(act(i,{type:'mine',position:{x:0,y:-1-i,z:0}}).result,'accepted');
+  await new Promise(resolve=>setTimeout(resolve,110));
+ }
+ assert.equal(act(4,{type:'climb',position:{x:100,y:0,z:0}}).result,'invalid');
+ const reply=act(4,{type:'climb'});
+ assert.equal(reply.result,'accepted');
+ assert.equal(act(4,{type:'climb'}).result,'duplicate');
+ host.close();
+ const next=openAuthority(file);
+ const state=JSON.parse(next.sync('p2').raw);
+ assert.equal(state.entities.p1.position.y,1);
+ assert.deepEqual(state.players.p1,{stone:1,dirt:3});
+ next.close();
+});

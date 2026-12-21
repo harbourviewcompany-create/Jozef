@@ -32,6 +32,7 @@ export function climbTarget(w:PhysicalWorld,actor:ActorId):Position|undefined{
    walls.splice(i,1);
   }
  }
+ return undefined;
 }
 
 export function climb(w:PhysicalWorld,c:Extract<Command,{type:'climb'}>):PhysicalWorld{
