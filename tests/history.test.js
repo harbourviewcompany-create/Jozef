@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {digest,root,validateHistory,append,entries} from '../.typed-build/server/history.js';
+const id='fixture-world';
+function chain(start,commands,cursors){
+ const beginning={id,p1:{sequence:start[0],last:''},p2:{sequence:start[1],last:''}};
+ const origin=root(beginning);
+ let head=origin,revision=start[0]+start[1],clock=0;
+ const events=commands.map(([actor,seq])=>{
+  const event=JSON.stringify([id,++revision,++clock,actor,seq,{type:'move',dx:1,dz:0},head]);
+  head=digest(event);
+  return event;
+ });
+ return {events,clock,state:{id,origin,head,p1:{sequence:cursors[0],last:''},p2:{sequence:cursors[1],last:''}}};
+}
+test('chronicle accepts a pre-existing world with interleaved actor sequences',()=>{
+ const {events,clock,state}=chain([3,2],[['p1',4],['p2',3],['p1',5]],[5,3]);
+ assert.deepEqual(validateHistory(state,events,clock),events);
+});
+test('chronicle refuses duplicate, skipped, and mismatched actor progress despite valid global hashes',()=>{
+ for(const [start,actions,cursors] of [
+  [[0,0],[['p1',1],['p1',1]],[2,0]],
+  [[0,0],[['p1',1],['p1',3],['p2',1]],[2,1]],
+  [[1,0],[['p1',1],['p1',3]],[3,0]],
+  [[0,0],[['p1',1],['p2',1]],[2,0]],
+  [[3,2],[['p1',4],['p2',2]],[4,3]],
+ ]){
+  const {events,clock,state}=chain(start,actions,cursors);
+  assert.throws(()=>validateHistory(state,events,clock),/actor history sequence|History cursor mismatch/);
+ }
+});
+test('chronicle database row keys must agree with serialized revisions',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  const {events}=chain([0,0],[['p1',1]],[1,0]);
+  append(db,1,events[0]);
+  assert.deepEqual(entries(db),events);
+  db.exec('UPDATE chronicle SET revision=99');
+  assert.throws(()=>entries(db),/History revision key mismatch/);
+ }finally{db.close();}
+});

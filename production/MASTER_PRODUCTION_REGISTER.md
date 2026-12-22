@@ -34,3 +34,100 @@ Cycle 16: a3eb44c strict TS, kernel and browser passed. Added nominal domain ide
 Cycles 17–18: branded revision, inventory, entity and clock state; kernel CI now compiles TS. a6d0058 strict and kernel passed, browser pending at inspection. Typed Classic and terrain projections; scheduler moved into kernel, runtime compatibility re-export; AST-based package import boundary gate added to CI. Gate does not yet restrict individual exports or game JS. Next migrate game entry/art, remove JS duplicates, lock dependencies and certify. Production HOLD.
 
 Cycle 19: fb53a09 all three workflows passed. Migrated game main and art to TS and extended compiler/publisher to game. Latest certification pending; checked-in JS remains until generated-only build verified. Permanent backlog: public API, locked build, transactional journal/replay, writer fencing, checkpoint recovery, versioned network, resource budgets, extension contracts, multi-resolution simulation, 100-year and 100k-command stress, two-hour and physical-device acceptance. Production HOLD.
+
+Cycle 20 — Founding Valley local durability (isolated branch, production HOLD)
+
+- Prior branch cbd5197 passed strict compilation, 13 kernel tests and four browser cases. Main 1b8a456 failed TS4111.
+- IndexedDB atomically compares the expected checkpoint and journal, rotates the previous checkpoint and writes the next pair. A stale tab must reload. Failed writes pause play and retain pending input for Save retry.
+- Journal v1 retains a base plus at most 32 timed commands or idle advances, rotating within 12,000 ticks. SHA-256 checks detect accidental damage. Recovery requires exact replay, preserving a damaged string separately. Incompatible journals stop loading. This is local recovery, not cloud backup or tamper resistance.
+- Runtime retains 64–128 recent receipts after compaction. Older retries with the original revision fail stale. IDs outside this window are not a global uniqueness guarantee. Before network play, require authenticated actor sequence numbers and durable high-water marks.
+- On Node 24 with 3,000 alternating horizontal moves, seed 17 and 32-character hex IDs, runtime snapshot size fell from 192,683 to 5,150 bytes (75 receipts). This excludes journal and backup storage. Local 15/15 tests passed using Node type stripping. Hosted verification pending.
+- Next gates include generated-only builds, legacy recovery rehearsal, independent long-term history, cross-device synchronization, storage budgets, endurance and physical iPhone tests.
+
+Cycle 21 — Compiler-only execution and recovery hardening
+
+Removed 13 parallel JS implementations. Run npm install, npm test, npx playwright install chromium webkit and npm run test:browser. npm start builds and serves .typed-build on loopback with Python 3. Serve only that output for development. Source JS under game or packages fails the architecture gate. The compiler and Playwright versions are pinned directly. Transitive lockfile, clean deployment packaging and release acceptance remain outstanding.
+
+Storage format marker prevents a missing journal being mistaken for a legacy save. Added browser coverage for legacy migration, 35 writes across rotation, missing head reconstruction and missing journal refusal. CI pending. Production HOLD.
+
+Cycle 22 — Two-player local authority, isolated development only
+
+8ed943d passed strict compilation, 15 engine tests and 8 browser cases. This slice adds a single Node 22.13+ host with built-in SQLite. SQLite transactions serialize actions and persist both actor cursors with a checksummed runtime snapshot. REST polling keeps the transport small in implementation, but sends full snapshots and requires traffic profiling. One active host only. Time advances on authenticated activity, capped at one second per gap. No offline time accrual beyond that cap. Rejected stale actions must be repeated deliberately. One in-flight action per client, retried while the page remains open. Pending actions do not survive tab closure.
+
+For isolated testing, generate two independent random 32-byte hex strings locally, set VALLEY_P1 and VALLEY_P2 in the environment, then run npm run coop. Open http://127.0.0.1:8080/shared# followed by the corresponding secret in each of two isolated browser profiles. Pairing removes the fragment and sets a 30-day HttpOnly cookie. Keep secrets out of logs, commits and screenshots. Root stays solo. The default .valley/shared.sqlite is separate from legacy saves. Preserve this directory and both secrets across restarts. Never expose this development listener publicly. Only bootstrap an empty test directory.
+
+Pending gates include hosted tests of this commit, encrypted remote transport, independent device revocation, durable offline outbox, authoritative failover, verified backup restore, real device concurrency and migration rehearsal. The Valley camera remains isometric. No production release or cloud resources.
+
+Cycle 23 — Player-bound replay of interrupted shared actions
+
+27d71a8 failed TS18046 and TS2379 in the renderer. 420eaa2 narrowed the solo snapshot before combining it with shared state. Strict, kernel and browser workflows passed. Local host only. Protocol 2 binds each intent to a world and expected player, while the host derives actual identity from the session. An IndexedDB entry is committed before sending, scoped to that world and player. The client replays it after fresh sync and removes only the matching entry following a validated result. A stale command never rebases. Rejected actions require deliberate input. Old protocol clients must reload, with unchanged SQLite storage format. Only one pending action is supported, with no speculative offline simulation. Local Node type-stripped tests passed 19/19. Hosted fault-injection verification pending. Production HOLD.
+
+Cycles 24–26 — Preservation, independent moves, HTTPS pairing, streamed views and First Light
+
+This entry and VALLEY_OPERATIONS.md supersede cycle 22 startup instructions. 0a7eaba passed 19 Node and 12 browser cases. 5e2de21 passed strict, kernel and browser checks. Explicit bootstrap and UUID pinning replace automatic world creation. Synthetic recovery verified independently in a fresh SQLite file. Protocol 2 permits crossing one intervening independent command, subject to live collision and resource checks. More distant or ambiguous actions still conflict. HTTPS is opt-in with a configured certificate and origin. Single-use pairing and server-side token revocation replace deterministic cookies.
+
+The view protocol retains one delta baseline per actor and at most 27 nearby chunks per view. An unknown baseline requests a fresh view. No remote simulation writes originate in a client snapshot. The First Light chapter records who built the kiln, who lit it and when. Return home is a permanent shared ability. Local simulations verified two actors contributing across a backup restore. Five-minute automatic rotation retains 12 verified slots. Off-device recovery, large-world server performance, long sessions and physical iPhone acceptance remain open. Production HOLD.
+
+27fd93c passed both push and PR integration checks including 14 browser cases. Latest changes add rotation and restoration coverage, a cross-camera surface interaction and browser evidence captures. Verify the final commit independently.
+
+Cycle 27 — Incremental receipt transfer
+
+Run node tools/stress-coop.mjs after building. In a synthetic loopback run with 200 pairs of simultaneous movements, both players advanced on every round, 400 retries were recognized as duplicates and both clients finished at revision 400. The 802 sync response bodies consumed 374,255 bytes versus 3,709,436 bytes for equivalent reconstructed full JSON envelopes on that run. ASCII test payloads only, excluding HTTP and TLS overhead. The server still reads full authoritative snapshots. Reload both clients with this build since the frame layout now separates receipt edits. Durable intent version and stored world schema are unchanged.
+
+Cycles 28–29 — Mining traversal and regional SQLite storage
+
+Verified the 0854b4f mobile screenshots and reproduced a four-block mining shaft blocking every horizontal move before First Light. f6a6659 added authoritative climbing and passed strict, kernel and browser checks after correcting an incomplete return path. Replay, ceiling, occupancy, reload and host retry tests cover this interaction.
+
+New worlds and fresh restores store edited chunks separately. Existing worlds stay in their prior format until a deliberate fresh restore. Coordinates and content are checked, and inventory, receipts and edits share one SQLite transaction. The isolated 2,000-chunk benchmark took 1,731 ms for 50 movements on the previous storage path and 21 ms on the final local run. These are single Node 24 runs with synthetic data. Backups and cold startup still scale with total edits. Local tests verified rollback, damaged and missing terrain refusal, crossing into an edited region, full export and legacy conversion. The HTTP stress run accepted 400 independent actions and recognized 400 duplicate retries. Hosted checks pending. No production data or deployments changed.
+
+Cycle 30 — Frame startup and resume
+
+At 7fc8c36, 35 Node tests passed. The browser push passed 18/18, but PR integration failed 1/18 on Chromium reload. Playwright trace in run 50873028845 identified Invalid elapsed time from frame calling Runtime.advance. Animation frame time can predate performance.now sampled at module startup. Initialize and resume against the first animation timestamp and leave runtime validation intact. Added a browser test injecting an early timestamp on startup, resume and repeated reloads.
+
+## Cycles 31–34 — First Harvest, cooperation and first-person terrain
+
+Production remains on hold. First Harvest at a991c65 passed the hosted kernel, compiler and browser checks. The farm and cottage are persistent entities with one farmer on a fixed route. A shared authority pulse advances the world without requests. Isolated tests exercise duplicate submissions, host downtime, deterministic replay, save damage and restoration. Rotation at d41a4f3 adds multiple retention periods and milestone copies. Synthetic tests use 27 dated archives and restore the feast. Off-device recovery remains open.
+
+One WebKit run at d41a4f3 remained at Light beacon after the click. The next change avoids replacing button text every tick and checks the transition immediately. Strict compilation caught nullable canvas capture at 5b9190d. The corrected c7995b4 passed hosted strict and kernel checks. It adds opt-in synthesized cues, a first-person camera and a mixed-view browser scenario.
+
+The first-person renderer uses a bounded 300 by 204 CPU ray pass cached until camera, position or world revision changes. Each ray covers at most 12 blocks within streamed terrain. Picking shares the same traversal. This keeps the current Canvas lifecycle and avoids a second terrain model. Figures remain projected artwork with approximate occlusion. Compare sustained frame time, power and fidelity against a meshed GPU renderer on actual phones before treating this choice as final.
+
+The most recent concurrency change supports eight revisions of independent peer input across restart. A local loopback run accepted 400 moves and classified 400 retries as duplicates. The 802 sync bodies transferred 373,698 bytes against 3,709,434 bytes for equivalent reconstructed responses. This excludes TLS, headers and change notices. See the PR for final hosted integration results.
+
+Next gates in order are independent recovery and same-world rollback rehearsal, two physical iPhones on trusted HTTPS with interruption and sustained load, mobile frame and memory measurements, and family playtesting from spawn through bread. Broader citizen autonomy, trade, research, eras, sports, exploration content, full character animation, long-horizon simulations and historical migrations remain open. Keep original saves and deployments isolated.
+
+## Cycle 35 — Protect acknowledged commands
+
+The host now records each player's committed command sequence separately in devices.sqlite. Local tests refused a replaced database carrying the right ID and older commands, then opened the correct copy. Injected failure after world commit withheld the acknowledgement and a retry produced one move. The ledger cannot protect against simultaneous rollback of both databases. The c7995b4 PR browser workflow passed with both cameras. Inspection of mobile WebKit captures showed the initial gold marker partly clipped, so the initial downward pitch was reduced from 0.28 to 0.1 radians. Recheck the final revision before release.
+
+## Cycles 36–38 — Recovery, device evidence and movement
+
+At 50aa99e the mounted-volume CLI passed hosted strict compilation and kernel tests. Local Linux tests used the workspace filesystem and a separate temporary memory filesystem, deleted a synthetic source, recovered the world, replayed the last mine without an extra award, rejected rollback and corruption, and retained 32 of 34 generations. This does not establish physical storage independence. No family data was copied and no destination or recurring job was provisioned.
+
+At 9a70893 the opt-in local profile and canvas recovery passed hosted kernel and strict checks. See VALLEY_OPERATIONS.md for measurements and the two-phone checklist. The browser suite injects a context interruption and records offline recovery. The latest controls support holding a direction, articulated steps, facing, moving birds and evening fireflies. Step animation reads player transforms and respects reduced motion. The authoritative movement model remains discrete. See PR 1 for final browser and integration results.
+
+Production remains on hold. Next verify an independently mounted private destination and two real iPhones. Continue settlement depth, movement physics, trade and research, sporting venues, long-run load and migration work in isolated environments.
+
+## Cycle 39 — The west road
+
+Implemented an optional market after the first feast. Mira has a persistent location, finite opening cargo and a shared balance. The host validates trade distance, actor, quantity, price, command sequence and revision. Snapshot validation reconciles barley harvested, eaten, traded and held. Tests cover replay, malformed stock, stale commands, restore and duplicate purchase. The browser chapter now includes the trip, buying, reloading and selling. Chromium at 384e005 exposed movement controls below the 720-pixel viewport. Short desktop screens now place controls beside the canvas and the hold test explicitly checks visibility. Hosted results tracked in PR 1. This is a single barter economy. Regional trade and technology trees remain open.
+
+## Cycle 40 — Portrait controls
+
+Both hosted suites at 8961147 passed 50 kernel and 30 browser cases. The mobile WebKit capture after a purchase still clipped the camera row. Compact the portrait header and let longer trading text sit above the action buttons. Assert full visibility of the world and camera button after buying and reloading. The isolated market exercise completed 2,000 trades, their retries and ten backup drills with both player balances conserved. The longer loopback run accepted 10,000 moves and recognized 10,000 retries. Physical devices and off-site recovery remain unverified.
+
+## Jozef’s World Reborn 50.0 — Engine Integrity and Living World
+
+Production HOLD. Work stays on PR 1. No family data or historical deployment is part of the test harness.
+
+- JW50-01 Critical. Two authorities produced 20 ticks in 500 ms. At 598073c a separate SQLite ownership lock excluded the second writer. The local cross-process drill stopped a competing host, killed the owner and started a successor. Local files only.
+- JW50-02 Critical. An equal-sequence fork replaced a move to the west with a move to the east. At 598073c the pinned command chain refused it. Tests cover a longer fork, removed first entry, transaction abort, device-ledger interruption and verified archive recovery. Old progress starts a new chain at upgrade. Both independent records must be protected.
+- JW50-03 High. The 52c9ce3 integration passed the hosted interrupted four-command replay and renewal tests after correcting a forbidden dependency and strict index access. At 212d006 the hourly worker became opt-in. A synthetic mount passed the startup worker test. Independent off-site storage and physical two-phone validation remain open by design.
+- JW50-04 High. Simulation phases are validated once. A shared body clearance query covers gravity, ledges, home placement and movement. Grid physics and predefined site identities remain. Continuous character physics, generalized content migration and larger populations are open.
+- JW50-05 High. Test cadence includes a million fixed ticks, equivalent aggregate crop and mill output, a century-sized saturated farm interval, paired kicks, replay, compaction, backup, restart and score preservation. This is not a century of full civilization activity. Measure throughput and archive growth before introducing long-lived public worlds.
+- JW50-06 Gameplay. Wind power, milling and a football practice pitch extend the valley after trading. The initial UI overwrote the market direction before the first purchase. Preserve the cart guidance until the player holds stone. Review the closing PR evidence for final hosted results. Multiple technologies, research trees, competitive leagues and careers remain open.
+
+
+## JW50-02 — chronicle cursor and storage key certification
+
+Base 1271d2b3e6fe8b060e96c8ca9a44fb86b830ac66. Reproduced two defects with the actual history validator on Node 24 and in-memory SQLite: global hash/revision chain alone accepted noncontiguous or final-cursor-inconsistent player sequence; chronicle rows could be stored under a revision key different from the serialized event. Original fixture result 1 pass, 2 fail. Verify actor sequences independently (allow arbitrary first sequence for legacy upgrades, require consecutive subsequence and final cursor), enforce safe total revision and database key/body agreement. Preserve all existing valid event bytes and legacy chain origins; never rewrite or truncate history. Corrected fixture 3/3 passed including interleaved legacy progress and five impossible sequence/cursor cases plus actual SQLite row mismatch. New tests/history.test.js is included in existing kernel test glob. Full exact-head hosted TypeScript/kernel/browser and production recovery remain pending. No family saves touched, no deployment, zero added infrastructure. Atomic expected-head update on PR 1 only; no competing branch.

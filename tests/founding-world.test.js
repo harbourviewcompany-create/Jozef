@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWorld,createFoundingWorld,apply,voxel,slice} from '../packages/world-kernel/index.js';
-import {elevation} from '../packages/world-kernel/geography.js';
-import {Runtime} from '../packages/runtime/index.js';
-import {restore} from '../packages/runtime/snapshot.js';
+import {createWorld,createFoundingWorld,apply,voxel,slice} from '../.typed-build/packages/world-kernel/index.js';
+import {elevation} from '../.typed-build/packages/world-kernel/geography.js';
+import {Runtime} from '../.typed-build/packages/runtime/index.js';
+import {restore} from '../.typed-build/packages/runtime/snapshot.js';
 test('legacy and generated terrain remain distinct; edits survive runtime reload',()=>{
  const legacy=createWorld(17),world=createFoundingWorld(17);
  assert.equal(voxel(legacy,{x:100,y:0,z:100}),'dirt');

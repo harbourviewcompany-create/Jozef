@@ -1,0 +1,128 @@
+import type {Profile} from './diagnostics.js';
+import {move} from '../packages/world-kernel/physical.js';
+import {decodeCommand} from '../packages/world-kernel/commands.js';
+import {receiver} from '../packages/runtime/stream.js';
+import {openWorldDB} from '../packages/persistence/indexed.js';
+import {outbox} from '../packages/persistence/outbox.js';
+import {decodeReply} from '../packages/runtime/cooperation.js';
+import type {Intent} from '../packages/runtime/cooperation.js';
+import type {ActorId,PhysicalWorld} from '../packages/world-kernel/contracts.js';
+
+async function post(path:string,data:unknown,cursor=''){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),4000);
+ try{
+  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Valley-View':cursor},body:JSON.stringify(data),signal:controller.signal});
+  if(response.status===401)throw Error('Pair this device with a private link');
+  if(!response.ok)throw Error('Connection interrupted');
+  return await response.text();
+ }finally{clearTimeout(timer);}
+}
+
+export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:(s:string)=>void,profile?:Profile){
+ const key=location.hash.slice(1);
+ if(key){
+  history.replaceState(null,'',profile?'/shared?profile=1':'/shared');
+  await post('/pair',key);
+ }
+ const db=await openWorldDB();
+ const view=receiver();
+ let world='',sequence=0,revision=0,actor:ActorId|undefined;
+ let queue:ReturnType<typeof outbox>|undefined;
+ let pending:Intent[]=[];
+ let busy=false,writing=0,ready=false,stopped=false,delay=500;
+ let timer:number|undefined;
+ let confirmed:PhysicalWorld|undefined;
+ let stream:EventSource|undefined;
+ let refresh=false;
+
+ function listen(){
+  if(stopped||document.hidden||stream||!window.EventSource)return;
+  stream=new EventSource('/changes');
+  stream.onmessage=()=>{if(busy)refresh=true;else void poll();};
+ }
+ function disconnect(){stream?.close();stream=undefined;}
+ function preview(){
+  if(!confirmed||!actor)return;
+  let projected=confirmed;
+  for(const {action,sequence:issued} of pending){
+   if(issued<=sequence)continue;
+   if(action['type']!=='move')break;
+   try{
+    const command=decodeCommand({...action,actor,id:'preview_'+projected.revision,revision:projected.revision});
+    if(command.type==='move')projected=move(projected,command);
+   }catch{break;}
+  }
+  // Only the local transform is speculative. Inventory, history and terrain
+  // always come from the last verified host response.
+  update(actor,{...confirmed,entities:{...confirmed.entities,[actor]:projected.entities[actor]}});
+ }
+ function pause(reason:string){
+  stopped=true;disconnect();
+  say(reason);
+ }
+ async function poll(){
+  if(busy||stopped)return;
+  clearTimeout(timer);
+  busy=true;
+  const sent=pending[0]??null;
+  try{
+   const start=performance.now(),body=await post('/sync',sent,view.cursor());
+   const reply=decodeReply(view.receive(JSON.parse(body)),sent);
+   if(world&&(world!==reply.world||actor!==reply.actor||sequence>reply.sequence||revision>reply.state.revision))
+    return pause('World or player changed. Reload to continue.');
+   profile?.response(start,body,reply.state.revision);
+   actor=reply.actor;
+   world=reply.world;sequence=reply.sequence;revision=reply.state.revision;
+   const rejected=reply.result==='conflict'||reply.result==='invalid';
+   try{
+    if(!queue){
+     const initial=outbox(db,world,actor);
+     pending=await initial.read();
+     queue=initial;
+    }
+    if(sent)pending=await queue.finish(sent,rejected);
+   }catch{return pause('Device queue changed or unavailable. Saved actions preserved. Reload to verify.');}
+   confirmed=reply.state;
+   preview();
+   if(!ready||sent)say(reply.result==='conflict'?'World changed. Try again.':
+    reply.result==='invalid'?'Action unavailable':pending.length?'Confirming saved action…':'Connected · Player '+actor.slice(1));
+   ready=true;delay=500;listen();
+  }catch(error){
+   profile?.interruption();
+   view.reset();disconnect();if(confirmed&&actor)update(actor,confirmed);
+   if(error instanceof Error){
+    if(error.message.startsWith('Pair this')||error.message==='Pairing changed'||error.message.startsWith('Incompatible'))
+     return pause(error.message);
+   }
+   ready=false;delay=Math.min(4000,delay*2);say('Reconnecting…');
+  }finally{
+   busy=false;
+   if(!stopped&&!document.hidden){
+    const soon=refresh||ready&&pending.length>0;
+    refresh=false;
+    timer=window.setTimeout(poll,soon?0:delay);
+
+   }
+  }
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){clearTimeout(timer);disconnect();}
+  else void poll();
+ });
+ window.addEventListener('online',()=>void poll());
+ await poll();
+ return (action:Record<string,unknown>)=>{
+  if(!ready||stopped||!actor||!queue||document.hidden)return;
+  if(pending.length+writing>=8){say('Waiting for the host to catch up');return;}
+  writing++;
+  // Start storage immediately even if a previous acknowledgement is delayed.
+  void queue.enqueue(action,sequence,revision).then(list=>{
+   pending=list;
+   if(ready&&!stopped&&!document.hidden){preview();void poll();}
+  }).catch(error=>{
+   if(error instanceof Error&&error.message==='Outbox full')say('Waiting for the host to catch up');
+   else pause('Device queue unavailable. Reload to verify saved actions.');
+  }).finally(()=>{writing--;});
+ };
+}

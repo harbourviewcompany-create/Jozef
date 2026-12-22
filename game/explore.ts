@@ -1,0 +1,57 @@
+import type {Pose} from './motion.js';
+import {camera} from '../packages/presentation/camera.js';
+import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
+import {character,marker,villageArt} from './art.js';
+
+export function explorer(){
+ const layer=document.createElement('canvas');
+ const width=layer.width=300,height=layer.height=204;
+ const context=layer.getContext('2d');
+ if(!context)throw Error('3D canvas unavailable');
+ const brush=context;
+ const frame=brush.createImageData(width,height),pixels=frame.data;
+ const depths=new Float32Array(width*height);
+ let key='',lens:ReturnType<typeof camera>|undefined;
+ function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
+                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose){
+  const p=w.entities[id].position;
+  const signature=[w.seed,w.revision,p.x,p.y,p.z,yaw,pitch].join('/');
+  if(!lens||signature!==key){
+   const next=camera(w,p,yaw,pitch);
+   for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+    const hit=next.cast((i+.5)*800/width,(j+.5)*544/height);
+    const index=j*width+i,k=index*4;
+    depths[index]=hit?.depth??Infinity;
+    if(!hit){pixels[k+3]=0;continue;}
+    const fog=Math.min(.85,(hit.depth/13)**2),light=hit.shade*(1-fog);
+    pixels[k]=(hit.color>>16)*light+166*fog;
+    pixels[k+1]=((hit.color>>8)&255)*light+192*fog;
+    pixels[k+2]=(hit.color&255)*light+175*fog;
+    pixels[k+3]=255;
+   }
+   brush.putImageData(frame,0,0);
+   key=signature;lens=next;
+  }
+  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,800,544);ctx.restore();
+  const sprites=[{q:target,paint:()=>marker(ctx,0,0,w.beacon?.stage??'site',w.clock)}];
+  for(const e of Object.values(w.entities)){
+   if(e.id===id)continue;
+   const player=e.kind==='player';
+   sprites.push({q:player?peer??e.position:e.position,paint:()=>player?character(ctx,0,-28,false,peerPose):
+    villageArt(ctx,e.id,0,0,progress,w.settlement?.plan==='feast',w.clock,w.settlement?.market?.stone,w.settlement?.mill?.pitch?.scores)});
+  }
+  const active=lens;
+  const ordered=sprites.map(item=>({...item,screen:active.project(item.q)}));
+  ordered.sort((a,b)=>(b.screen?.depth??0)-(a.screen?.depth??0));
+  for(const {screen,paint} of ordered){
+   if(!screen)continue;
+   const {x,y,depth,scale}=screen;
+   const i=Math.floor(x*width/800),j=Math.floor((y-scale*.6)*height/544);
+   if(i<0||i>=width||j<0||j>=height||(depths[j*width+i]??0)<depth-.3)continue;
+   ctx.save();ctx.translate(x,y);ctx.scale(scale/24,scale/24);paint();ctx.restore();
+  }
+  ctx.fillStyle='#152f3b88';ctx.fillRect(396,268,8,8);
+  ctx.fillStyle='#fff4d9';ctx.fillRect(398,270,4,4);
+ }
+ return {render,pick:(x:number,y:number)=>lens?.cast(x,y)};
+}

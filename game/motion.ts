@@ -1,0 +1,56 @@
+import type {Position} from '../packages/world-kernel/contracts.js';
+
+// Draw a step only after the displayed transform actually changes. This layer
+// cannot edit the world or move a blocked player.
+export function gait(){
+ let last:Position|undefined,started=-Infinity,side=1,facing=1;
+ function sample(position:Position,now:number,reduced:boolean){
+  if(last){
+   const dx=position.x-last.x,dz=position.z-last.z;
+   if(dx!==0)facing=Math.sign(dx);
+   if(Math.abs(dx)+Math.abs(dz)===1){
+    started=now;side*=-1;
+   }else if(dx||dz)started=-Infinity;
+  }
+  last=position;
+  if(reduced)started=-Infinity;
+  const t=Math.max(0,(now-started)/190);
+  return {facing,swing:t<1?side*Math.sin(Math.PI*t):0,moving:t<1};
+ }
+ return {sample};
+}
+export type Pose=ReturnType<ReturnType<typeof gait>['sample']>;
+
+export function walkingControls(move:(dx:number,dz:number)=>void){
+ let timer:number|undefined;
+ function stop(){clearTimeout(timer);timer=undefined;}
+ for(const b of document.querySelectorAll<HTMLButtonElement>('[data-move]')){
+  const [dx=0,dz=0]=(b.dataset['move']??'').split(',').map(Number);
+  let repeated=false;
+  b.addEventListener('pointerdown',event=>{
+   if(!event.isPrimary||event.button!==0)return;
+   stop();repeated=false;
+   b.setPointerCapture(event.pointerId);
+   function repeat(){
+    if(document.hidden||!b.hasPointerCapture(event.pointerId))return;
+    repeated=true;move(dx,dz);
+    timer=window.setTimeout(repeat,190);
+   }
+   timer=window.setTimeout(repeat,330);
+  });
+  b.addEventListener('pointermove',event=>{
+   if(!b.hasPointerCapture(event.pointerId))return;
+   const box=b.getBoundingClientRect();
+   if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom){
+    repeated=true;stop();
+   }
+  });
+  b.addEventListener('lostpointercapture',stop);
+  b.addEventListener('click',event=>{
+   if(!repeated||event.detail===0)move(dx,dz);
+   repeated=false;
+  });
+ }
+ window.addEventListener('blur',stop);
+ document.addEventListener('visibilitychange',stop);
+}
