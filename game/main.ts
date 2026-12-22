@@ -168,7 +168,7 @@ function draw(){
   if(!market||atStall){
    if(project.textContent!==button)project.textContent=button;
    project.hidden=market?market.stone===0||village.grain<rate:!close;
-  }else if(!['Build mill','Open pitch','Shoot'].includes(project.textContent??''))project.hidden=true;
+  }
   project.onclick=()=>command({type:'trade',offer:market?'buy':'invite'});
   if(!market)objective='Bread for the valley! '+(close?'Invite a stone trader.':'Return home to invite Mira.');
   else if(!atStall){
@@ -203,9 +203,9 @@ function draw(){
    const canUse=mill?nearby(p,goal)&&(!!field||mill.flour>=works.pitch.flour):nearby(p,millSite)&&stock.stone>0;
    project.hidden=!canUse;
    if(!mill){
-    objective=stock.stone?'Raise the windmill · '+guideWest:'Trade two barley for a stone at Mira’s cart.';
+    if(stock.stone)objective='Raise the windmill · '+guideWest;
     if(nearby(p,millSite)&&stock.stone){
-     objective='Use one stone to teach the valley wind power.';
+     objective='Build a windmill with one stone. Ellis will grind the barley.';
      project.hidden=false;project.onclick=()=>command({type:'mill'});
      if(project.textContent!=='Build mill')project.textContent='Build mill';
     }

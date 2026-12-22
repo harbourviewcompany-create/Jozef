@@ -115,3 +115,14 @@ Implemented an optional market after the first feast. Mira has a persistent loca
 ## Cycle 40 — Portrait controls
 
 Both hosted suites at 8961147 passed 50 kernel and 30 browser cases. The mobile WebKit capture after a purchase still clipped the camera row. Compact the portrait header and let longer trading text sit above the action buttons. Assert full visibility of the world and camera button after buying and reloading. The isolated market exercise completed 2,000 trades, their retries and ten backup drills with both player balances conserved. The longer loopback run accepted 10,000 moves and recognized 10,000 retries. Physical devices and off-site recovery remain unverified.
+
+## Jozef’s World Reborn 50.0 — Engine Integrity and Living World
+
+Production HOLD. Work stays on PR 1. No family data or historical deployment is part of the test harness.
+
+- JW50-01 Critical. Two authorities produced 20 ticks in 500 ms. At 598073c a separate SQLite ownership lock excluded the second writer. The local cross-process drill stopped a competing host, killed the owner and started a successor. Local files only.
+- JW50-02 Critical. An equal-sequence fork replaced a move to the west with a move to the east. At 598073c the pinned command chain refused it. Tests cover a longer fork, removed first entry, transaction abort, device-ledger interruption and verified archive recovery. Old progress starts a new chain at upgrade. Both independent records must be protected.
+- JW50-03 High. The 52c9ce3 integration passed the hosted interrupted four-command replay and renewal tests after correcting a forbidden dependency and strict index access. At 212d006 the hourly worker became opt-in. A synthetic mount passed the startup worker test. Independent off-site storage and physical two-phone validation remain open by design.
+- JW50-04 High. Simulation phases are validated once. A shared body clearance query covers gravity, ledges, home placement and movement. Grid physics and predefined site identities remain. Continuous character physics, generalized content migration and larger populations are open.
+- JW50-05 High. Test cadence includes a million fixed ticks, equivalent aggregate crop and mill output, a century-sized saturated farm interval, paired kicks, replay, compaction, backup, restart and score preservation. This is not a century of full civilization activity. Measure throughput and archive growth before introducing long-lived public worlds.
+- JW50-06 Gameplay. Wind power, milling and a football practice pitch extend the valley after trading. The initial UI overwrote the market direction before the first purchase. Preserve the cart guidance until the player holds stone. Review the closing PR evidence for final hosted results. Multiple technologies, research trees, competitive leagues and careers remain open.

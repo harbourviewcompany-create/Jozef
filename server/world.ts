@@ -65,13 +65,14 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
   ]:[];
   if(stale){
    const gap=live.revision-revision;
-   if(gap<1||gap>history.length||(!('position' in command)&&command.type!=='move'))return 'conflict';
+   if(gap<1||gap>history.length||(!('position' in command)&&command.type!=='move'&&command.type!=='kick'))return 'conflict';
    const p=live.entities[actor].position;
    for(const entry of history.slice(0,gap)){
     if(!object(entry)||entry['actor']!==(actor==='p1'?'p2':'p1')||
        entry['other']!==JSON.stringify(p))return 'conflict';
     const tile=entry['tile'];
-    if(tile===null)continue;
+    if(tile===null||tile==='kick')continue;
+    if(command.type==='kick')return 'conflict';
     if(typeof tile!=='string'||tile==='beacon')return 'conflict';
     if('position' in command){
      if(tile===JSON.stringify(command.position))return 'conflict';
@@ -86,7 +87,7 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
   try{runtime.dispatch({...command,revision:live.revision});}
   catch{return stale?'conflict':'invalid';}
   state.prior=JSON.stringify({actor,tail:history.slice(0,7),other:JSON.stringify(live.entities[actor==='p1'?'p2':'p1'].position),
-   tile:'position' in command?JSON.stringify(command.position):command.type==='move'?null:'beacon'});
+   tile:'position' in command?JSON.stringify(command.position):command.type==='move'?null:command.type==='kick'?'kick':'beacon'});
   state[actor]={sequence,last:fingerprint};
   return 'accepted';
  }catch{return 'invalid';}

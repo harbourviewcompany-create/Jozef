@@ -223,3 +223,51 @@ test('mill, opening picnic and timed goal survive replay, long horizons and retr
  for(let i=0;i<5000;i++)detail=grow(detail,1);
  assert.deepEqual(detail,direct);
 });
+
+test('simultaneous kicks survive host restart, compaction and a million simulated ticks',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'pitch-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const file=join(dir,'world'),world=initialize(file);
+ let ms=0,revision=0;
+ const sequence={p1:0,p2:0};
+ const host=openAuthority(file,()=>ms,()=>ms);
+ function act(action,actor='p1',base=revision){
+  const intent={action,world,version:2,sequence:++sequence[actor],expectedActor:actor,revision:base};
+  const result=host.sync(actor,intent);
+  assert.equal(result.result,'accepted',JSON.stringify(intent));
+  revision++;
+  return intent;
+ }
+ function advance(seconds){for(let i=0;i<seconds;i++){ms+=1000;host.pulse();}}
+ const west={type:'move',dx:-1,dz:0};
+ settle(act);advance(40);
+ act({type:'settle',plan:'feast'});act({type:'trade',offer:'invite'});
+ for(let i=0;i<8;i++)act(west);
+ act({type:'trade',offer:'buy'});
+ for(let i=0;i<4;i++)act(west);
+ act({type:'mill'});advance(16);act(west);act({type:'pitch'});act(west);
+ act({type:'home'},'p2');
+ for(let i=0;i<11;i++)act(west,'p2');
+ let latest;
+ for(let i=0;i<64;i++){
+  advance(1);
+  const base=revision;
+  act({type:'kick'},'p1',base);
+  latest=act({type:'kick'},'p2',base);
+ }
+ backup(file,file+'.archive');host.close();
+ recover(file+'.archive',file+'.copy',world);
+ const copy=openAuthority(file+'.copy',()=>ms,()=>ms);
+ const reply=copy.sync('p2',latest);
+ assert.equal(reply.result,'duplicate');
+ copy.close();
+ const before=restore(reply.raw);
+ const r=new Runtime(before);r.start();
+ for(let i=0;i<200000;i++)r.advance(250);
+ const after=restore(r.save());
+ assert.equal(after.clock-before.clock,1000000);
+ assert.equal(after.settlement.mill.pitch.scores.p1.attempts,64);
+ assert.deepEqual(after.settlement.mill.pitch.scores.p2,after.settlement.mill.pitch.scores.p1);
+ assert.ok(after.settlement.mill.pitch.scores.p1.goals>0);
+ assert.deepEqual(after.settlement,grow(before,1000000).settlement);
+ assert.ok(Object.keys(after.receipts).length<=128);
+});

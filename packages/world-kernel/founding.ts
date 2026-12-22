@@ -1,3 +1,4 @@
+import {clearBody} from './collision.js';
 import {plans} from './content.js';
 import type {Command,PhysicalWorld,Position} from './contracts.js';
 import {nextRevision,resourceQuantity} from './domain.js';
@@ -21,8 +22,7 @@ export function founding(world:PhysicalWorld,c:Extract<Command,{type:'found'|'li
   if(world.beacon?.stage!=='lit')throw Error('Light the beacon first');
   for(const offset of [0,1,-1,2,-2]){
    const q={...target,x:target.x+offset};
-   if(voxel(world,q)===null&&voxel(world,{...q,y:q.y+1})===null&&voxel(world,{...q,y:q.y-1})!==null&&
-     !Object.values(world.entities).some(e=>e.kind==='player'&&e.id!==player.id&&q.x===e.position.x&&q.z===e.position.z&&Math.abs(q.y-e.position.y)<2)){
+   if(clearBody(world,c.actor,q)&&voxel(world,{...q,y:q.y-1})!==null){
     return {...next,entities:{...world.entities,[c.actor]:{...player,position:q}}};
    }
   }
