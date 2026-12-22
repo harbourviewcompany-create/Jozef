@@ -21,3 +21,14 @@ header>*:not(#sound){grid-column:1}
  header{padding-top:0}h1{font-size:29px}
  nav{gap:5px}nav button{font-size:14px;padding:3px}
 }
+@media (max-width:480px) and (orientation:portrait){
+ header{gap:2px;padding:4px 0 8px}
+ h1{font-size:clamp(17px,5.4vw,24px);margin:3px 0}
+ small{font-size:11px}
+ section{gap:6px;padding:8px 10px;font-size:14px}
+ section:has(button:not([hidden]) ~ button:not([hidden])) #quest{flex-basis:100%}
+ section #action,section #project,section #sell,section #climb{min-height:44px;flex:1 1 0;padding:2px 4px}
+ nav{gap:6px;margin-top:6px}
+ nav button{min-height:44px}
+ #status{font-size:13px;min-height:21px;padding-top:4px}
+}

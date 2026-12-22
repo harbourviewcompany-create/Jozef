@@ -111,3 +111,7 @@ Production remains on hold. Next verify an independently mounted private destina
 ## Cycle 39 — The west road
 
 Implemented an optional market after the first feast. Mira has a persistent location, finite opening cargo and a shared balance. The host validates trade distance, actor, quantity, price, command sequence and revision. Snapshot validation reconciles barley harvested, eaten, traded and held. Tests cover replay, malformed stock, stale commands, restore and duplicate purchase. The browser chapter now includes the trip, buying, reloading and selling. Chromium at 384e005 exposed movement controls below the 720-pixel viewport. Short desktop screens now place controls beside the canvas and the hold test explicitly checks visibility. Hosted results tracked in PR 1. This is a single barter economy. Regional trade and technology trees remain open.
+
+## Cycle 40 — Portrait controls
+
+Both hosted suites at 8961147 passed 50 kernel and 30 browser cases. The mobile WebKit capture after a purchase still clipped the camera row. Compact the portrait header and let longer trading text sit above the action buttons. Assert full visibility of the world and camera button after buying and reloading. The isolated market exercise completed 2,000 trades, their retries and ten backup drills with both player balances conserved. The longer loopback run accepted 10,000 moves and recognized 10,000 retries. Physical devices and off-site recovery remain unverified.

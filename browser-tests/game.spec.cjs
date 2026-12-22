@@ -213,6 +213,8 @@ test('build a home and a working field from mined resources, then bake and reloa
  await expect(page.locator('#status')).toHaveText('World saved');
  await page.reload();
  await expect(page.locator('#quest')).toContainText('3 stone in stock');
+ await expect(page.locator('#explore')).toBeInViewport({ratio:1});
+ await expect(page.locator('#world')).toBeInViewport({ratio:1});
  await page.screenshot({path:testInfo.outputPath('first-trade.png')});
  await page.getByRole('button',{name:'Sell stone'}).click();
  await expect(page.locator('#inventory')).toContainText('Stone 0');
