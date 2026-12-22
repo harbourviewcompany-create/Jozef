@@ -1,7 +1,20 @@
 export type System<S> = Readonly<{id:string;every:number;reduce:(state:S,tick:number)=>S}>;
-export function runTick<S>(state:S,tick:number,systems:readonly System<S>[]):S{
- if(!Number.isSafeInteger(tick)||tick<1)throw Error('Invalid tick');
+
+export function schedule<S>(systems:readonly System<S>[]){
  const ids=new Set<string>();
- for(const s of systems){if(typeof s.id!=='string'||ids.has(s.id)||!Number.isSafeInteger(s.every)||s.every<1||typeof s.reduce!=='function')throw Error('Invalid subsystem');ids.add(s.id);}
- let next=state;for(const s of systems)if(tick%s.every===0)next=s.reduce(next,tick);return next;
+ const stages=systems.map(({id,every,reduce})=>{
+  if(!id||typeof id!=='string'||ids.has(id)||!Number.isSafeInteger(every)||every<1||typeof reduce!=='function')
+   throw Error('Invalid subsystem');
+  ids.add(id);
+  return {every,reduce};
+ });
+ return (state:S,tick:number):S=>{
+  if(!Number.isSafeInteger(tick)||tick<1)throw Error('Invalid tick');
+  let next=state;
+  for(const stage of stages)if(tick%stage.every===0)next=stage.reduce(next,tick);
+  return next;
+ };
+}
+export function runTick<S>(state:S,tick:number,systems:readonly System<S>[]):S{
+ return schedule(systems)(state,tick);
 }

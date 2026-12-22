@@ -47,7 +47,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   let projected=confirmed;
   for(const {action,sequence:issued} of pending){
    if(issued<=sequence)continue;
-   if(action.type!=='move')break;
+   if(action['type']!=='move')break;
    try{
     const command=decodeCommand({...action,actor,id:'preview_'+projected.revision,revision:projected.revision});
     if(command.type==='move')projected=move(projected,command);
