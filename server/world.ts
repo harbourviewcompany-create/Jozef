@@ -8,7 +8,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
-import {decodeCommand} from '../packages/world-kernel/commands.js';
+import {playerCommand,peerWindow} from './actions.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 
 type Cursor={sequence:number;last:string};
@@ -46,11 +46,9 @@ function read(row:unknown,storage?:ReturnType<typeof terrain>,full=false):{state
 function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
  if(!isIntent(input)||input.world!==state.id||input.expectedActor!==actor)return 'invalid';
  const {action,sequence,revision}=input;
- const expected=action['type']==='trade'?'offer|type':action['type']==='settle'?'plan|type':['found','light','home','climb','mill','pitch','kick'].includes(String(action['type']))?'type':action['type']==='move'?'dx|dz|type':action['type']==='build'?'material|position|type':'position|type';
- if(Object.keys(action).sort().join('|')!==expected)return 'invalid';
  const previous=state[actor];
  try{
-  const command=decodeCommand({...action,id:actor+'_'+sequence,actor,revision});
+  const command=playerCommand(action,actor,sequence,revision);
   const fingerprint=hash(JSON.stringify(command));
   if(sequence===previous.sequence&&fingerprint===previous.last)return 'duplicate';
   const live=runtime.snapshot();
@@ -61,7 +59,7 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
   const prior:unknown=state.prior?JSON.parse(state.prior):undefined;
   const history:unknown[]=object(prior)?[
    {actor:prior['actor'],other:prior['other'],tile:prior['tile']},
-   ...(Array.isArray(prior['tail'])?prior['tail'].slice(0,7):[])
+   ...(Array.isArray(prior['tail'])?prior['tail'].slice(0,peerWindow-1):[])
   ]:[];
   if(stale){
    const gap=live.revision-revision;
@@ -86,7 +84,7 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
   }
   try{runtime.dispatch({...command,revision:live.revision});}
   catch{return stale?'conflict':'invalid';}
-  state.prior=JSON.stringify({actor,tail:history.slice(0,7),other:JSON.stringify(live.entities[actor==='p1'?'p2':'p1'].position),
+  state.prior=JSON.stringify({actor,tail:history.slice(0,peerWindow-1),other:JSON.stringify(live.entities[actor==='p1'?'p2':'p1'].position),
    tile:'position' in command?JSON.stringify(command.position):command.type==='move'?null:command.type==='kick'?'kick':'beacon'});
   state[actor]={sequence,last:fingerprint};
   return 'accepted';
@@ -147,28 +145,30 @@ export function pinLegacy(path:string,id:string){
  checked(path,id);
  writeFileSync(path+'.id',id,{flag:'wx',mode:0o600,flush:true});
 }
-export function verifiedRecord(path:string,id:string){
- const {state}=read(JSON.parse(readFileSync(path,'utf8')));
- const raw=restore(state.raw);
- if(state.id!==id||!('entities' in raw))throw Error('Wrong backup identity');
- return {...state,raw};
-}
 function archive(path:string,id:string){
- const raw=readFileSync(path,'utf8');
- const row:unknown=JSON.parse(raw);
+ const row:unknown=JSON.parse(readFileSync(path,'utf8'));
  const {state}=read(row);
  if(state.id!==id||!object(row)||typeof row['body']!=='string')throw Error('Wrong backup identity');
- return row['body'];
+ // A live database stores events in a separate table. A portable record must
+ // carry the entire chain before the installer reserves either destination.
+ if(state.head&&!state.events)throw Error('Missing archive history');
+ return {body:row['body'],state};
+}
+export function verifiedRecord(path:string,id:string){
+ const {state}=archive(path,id);
+ const raw=restore(state.raw);
+ if(!('entities' in raw))throw Error('Physical world required');
+ return {...state,raw};
 }
 export function backup(path:string,destination:string){
  const id=readFileSync(path+'.id','utf8');
  const {row}=checked(path,id);
  writeFileSync(destination,JSON.stringify(row),{flag:'wx',mode:0o600,flush:true});
- if(archive(destination,id)!==row?.['body'])throw Error('Backup verification failed');
+ if(archive(destination,id).body!==row?.['body'])throw Error('Backup verification failed');
  return id;
 }
 export function recover(source:string,destination:string,id:string){
- return install(destination,archive(source,id),id);
+ return install(destination,archive(source,id).body,id);
 }
 export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number,point:Anchor)=>void){
  const id=readFileSync(path+'.id','utf8');

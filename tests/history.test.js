@@ -6,13 +6,15 @@ const id='fixture-world';
 function chain(start,commands,cursors){
  const beginning={id,p1:{sequence:start[0],last:''},p2:{sequence:start[1],last:''}};
  const origin=root(beginning);
+ const latest={p1:'',p2:''};
  let head=origin,revision=start[0]+start[1],clock=0;
  const events=commands.map(([actor,seq])=>{
   const event=JSON.stringify([id,++revision,++clock,actor,seq,{type:'move',dx:1,dz:0},head]);
+  latest[actor]=digest(JSON.stringify({id:actor+'_'+seq,actor,revision:revision-1,type:'move',dx:1,dz:0}));
   head=digest(event);
   return event;
  });
- return {events,clock,state:{id,origin,head,p1:{sequence:cursors[0],last:''},p2:{sequence:cursors[1],last:''}}};
+ return {events,clock,state:{id,origin,head,p1:{sequence:cursors[0],last:latest.p1},p2:{sequence:cursors[1],last:latest.p2}}};
 }
 test('chronicle accepts a pre-existing world with interleaved actor sequences',()=>{
  const {events,clock,state}=chain([3,2],[['p1',4],['p2',3],['p1',5]],[5,3]);
