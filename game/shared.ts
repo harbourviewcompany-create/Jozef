@@ -1,3 +1,4 @@
+import type {Profile} from './diagnostics.js';
 import {move} from '../packages/world-kernel/physical.js';
 import {decodeCommand} from '../packages/world-kernel/commands.js';
 import {receiver} from '../packages/runtime/stream.js';
@@ -18,10 +19,10 @@ async function post(path:string,data:unknown,cursor=''){
  }finally{clearTimeout(timer);}
 }
 
-export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:(s:string)=>void){
+export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:(s:string)=>void,profile?:Profile){
  const key=location.hash.slice(1);
  if(key){
-  history.replaceState(null,'','/shared');
+  history.replaceState(null,'',profile?'/shared?profile=1':'/shared');
   await post('/pair',key);
  }
  const db=await openWorldDB();
@@ -73,9 +74,11 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
      return pause('Pending action could not be verified. Data preserved.');
     sent=decoded;
    }
-   const reply=decodeReply(view.receive(JSON.parse(await post('/sync',sent,view.cursor()))),sent);
+   const start=performance.now(),body=await post('/sync',sent,view.cursor());
+   const reply=decodeReply(view.receive(JSON.parse(body)),sent);
    if(world&&(world!==reply.world||actor!==reply.actor||sequence>reply.sequence||revision>reply.state.revision))
     return pause('World or player changed. Reload to continue.');
+   profile?.response(start,body,reply.state.revision);
    actor=reply.actor;
    world=reply.world;sequence=reply.sequence;revision=reply.state.revision;
    if(!queue){
@@ -94,6 +97,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
     reply.result==='invalid'?'Action unavailable':pending?'Confirming saved action…':'Connected · Player '+actor.slice(1));
    ready=true;delay=500;listen();
   }catch(error){
+   profile?.interruption();
    view.reset();disconnect();if(confirmed&&actor)update(actor,confirmed);
    if(error instanceof Error){
     if(error.message.startsWith('Pair this')||error.message==='Pairing changed'||error.message.startsWith('Incompatible'))

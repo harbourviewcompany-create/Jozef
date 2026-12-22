@@ -1,3 +1,4 @@
+import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
 import {explorer} from './explore.js';
 import {plans,barley} from '../packages/world-kernel/content.js';
@@ -14,6 +15,7 @@ import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js
 function element<T extends Element>(selector:string,kind:{new():T}):T{const e=document.querySelector(selector);if(!(e instanceof kind))throw Error('Missing element '+selector);return e;}
 function message(e:unknown):string{return e instanceof Error?e.message:String(e);}
 const listen=sound(element('#sound',HTMLButtonElement));
+const profile=diagnostics();
 const shared=location.pathname==='/shared';
 let actor:ActorId='p1',remote:PhysicalWorld|undefined,send:Awaited<ReturnType<typeof join>>|undefined;
 let travel:{from:Position;to:Position;started:number}|undefined;
@@ -42,7 +44,7 @@ if(shared){
    }
    actor=id;remote=state;dirty=true;
    canvas.dataset['revision']=String(state.revision);
-  },say);
+  },say,profile);
  }catch(e){say(message(e));}
 }else try{
  const db=await openWorldDB();
@@ -81,6 +83,7 @@ function save(input:unknown=null){
  return flush();
 }
 function command(c:Record<string,unknown>){
+ if(lost)return;
  if(shared){send?.(c);return;}
  if(failed||pending.length>=32)return;
  try{
@@ -105,6 +108,7 @@ const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButt
 const help=element('main p',HTMLElement),original=help.textContent;
 let drag:{id:number;x:number;y:number;yaw:number;pitch:number;moved:boolean}|undefined;
 function cameraControls(){
+ profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
  help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
@@ -251,15 +255,24 @@ canvas.addEventListener('pointerdown',e=>{
  }
  command({type:mode,position,...(mode==='build'?{material:'dirt'}:{})});
 });
+let lost=false;
+canvas.addEventListener('contextlost',()=>{lost=true;profile?.loss();say('Restoring picture…');});
+canvas.addEventListener('contextrestored',()=>{
+ lost=false;eyes=undefined;walking=false;cameraControls();
+ say('Picture restored');
+});
 function frame(now:number){
+ profile?.frame(now);
  // Frame timestamps may predate module initialization or a resume event.
  const elapsed=last===undefined||now<last?0:now-last;
  const n=shared?0:runtime.advance(elapsed);
  last=now;
  if(!shared&&runtime.tick-lastSave>=600&&!saving)void save();
- if(n||dirty||travel){
-  try{draw();dirty=false;}
+ if(!lost&&(n||dirty||travel)){
+  const start=profile?performance.now():0;
+  try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
   catch(error){
+   profile?.error();
    if(walking){walking=false;cameraControls();say('3D interrupted. Returned to the previous view.');}
    else{say('Drawing interrupted. '+message(error));dirty=false;}
   }

@@ -95,7 +95,7 @@ const listener:RequestListener=async(req,res)=>{
    return;
   }
   if(req.method!=='GET')return fail(405);
-  const file=path==='/'||path==='/shared'?'index.html':path.slice(1);
+  const file=['/','/shared','/?profile=1','/shared?profile=1'].includes(path)?'index.html':path.slice(1);
   if(file!=='index.html'&&file!=='game/style.css'&&!/^(game|packages)\/[a-zA-Z0-9_\/-]+\.js$/.test(file))return fail(404);
   const bytes=await readFile(new URL('../'+file,import.meta.url));
   res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8');

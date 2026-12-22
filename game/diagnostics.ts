@@ -1,0 +1,62 @@
+// Session-local aggregates only. Never collect URLs, names, positions or payloads.
+function samples(){
+ const values=new Float64Array(512);
+ let count=0,peak=0;
+ function add(ms:number){
+  if(!Number.isFinite(ms)||ms<0)return;
+  values[count++%values.length]=ms;
+  peak=Math.max(peak,ms);
+ }
+ function report(){
+  const window=values.slice(0,Math.min(count,values.length)).sort();
+  return {count,p95:Math.ceil(window[Math.ceil(window.length*.95)-1]??0),peak:Math.ceil(peak)};
+ }
+ return {add,report};
+}
+export function diagnostics(){
+ if(location.search!=='?profile=1')return;
+ const output=document.createElement('pre');
+ output.id='profile';output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px';
+ document.querySelector('main')?.append(output);
+ const frames=samples(),classic=samples(),valley=samples(),walking=samples(),switches=samples(),sync=samples(),recovery=samples();
+ let previous:number|undefined,switched:number|undefined,offline:number|undefined;
+ let failures=0,resumes=0,losses=0,revision=0,bytes=0,retries=0;
+ function publish(){
+  if(document.hidden)return;
+  output.textContent=JSON.stringify({revision,failures,resumes,losses,retries,bytes,
+   frame:frames.report(),classic:classic.report(),valley:valley.report(),walking:walking.report(),
+   switches:switches.report(),sync:sync.report(),recovery:recovery.report()},null,1);
+ }
+ document.addEventListener('visibilitychange',()=>{
+  previous=undefined;switched=undefined;
+  if(!document.hidden)resumes++;
+ });
+ window.addEventListener('error',()=>failures++);
+ window.addEventListener('unhandledrejection',()=>failures++);
+ const timer=setInterval(publish,1000);
+ window.addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(timer);});
+ publish();
+ return {
+  frame(now:number){
+   if(document.hidden)return;
+   if(previous!==undefined)frames.add(now-previous);
+   previous=now;
+  },
+  change(){switched=performance.now();},
+  draw(view:'classic'|'valley'|'walking',start:number){
+   const end=performance.now();
+   ({classic,valley,walking})[view].add(end-start);
+   if(switched!==undefined){switches.add(end-switched);switched=undefined;}
+  },
+  error(){failures++;},
+  loss(){losses++;},
+  interruption(){retries++;offline??=performance.now();},
+  response(start:number,body:string,current:number){
+   const now=performance.now();
+   sync.add(now-start);revision=current;
+   bytes+=new TextEncoder().encode(body).byteLength;
+   if(offline!==undefined){recovery.add(now-offline);offline=undefined;}
+  }
+ };
+}
+export type Profile=ReturnType<typeof diagnostics>;

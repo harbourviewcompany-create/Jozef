@@ -248,3 +248,28 @@ test('sound is opt-in and can be muted',async({page})=>{
  await button.click();
  await expect(button).toHaveText('Sound off');
 });
+
+test('local profile records camera work and canvas recovery without changing progress',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ await expect(page.locator('#profile')).toHaveCount(0);
+ await page.goto('http://127.0.0.1:8080/?profile=1');
+ const canvas=page.locator('#world'),inventory=page.locator('#inventory');
+ await expect(inventory).toContainText('Earth 0');
+ const b=await canvas.boundingBox();
+ await canvas.click({position:{x:b.width*11.5/25,y:b.height*8.5/17}});
+ await expect(inventory).toContainText('Earth 1');
+ await page.locator('#explore').click();
+ const read=()=>page.locator('#profile').evaluate(e=>JSON.parse(e.textContent));
+ await expect.poll(async()=>(await read()).walking.count).toBeGreaterThan(0);
+ await canvas.dispatchEvent('contextlost');
+ await page.locator('#mode').click();
+ await canvas.dispatchEvent('contextrestored');
+ await expect(canvas).toHaveAttribute('aria-label','Classic world view');
+ await expect.poll(async()=>(await read()).losses).toBe(1);
+ await expect(inventory).toContainText('Earth 1');
+ const stats=await read();
+ expect(stats.failures).toBe(0);
+ expect(stats.switches.count).toBeGreaterThanOrEqual(2);
+ expect(stats.classic.count).toBeGreaterThan(0);
+});

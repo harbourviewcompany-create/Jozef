@@ -28,10 +28,10 @@ test('two private sessions share edits across views, offline recovery and host r
   for(const page of [a,b])page.on('pageerror',e=>errors.push(e.message));
   const unauth=await one.request.post(base+'/sync',{headers:{Origin:base,'Content-Type':'application/json'},data:'null'});
   expect(unauth.status()).toBe(401);
-  await Promise.all([a.goto(base+'/shared#'+keys[0]),b.goto(base+'/shared#'+keys[1])]);
+  await Promise.all([a.goto(base+'/shared?profile=1#'+keys[0]),b.goto(base+'/shared#'+keys[1])]);
   await expect(a.locator('#status')).toContainText('Player 1');
   await expect(b.locator('#status')).toContainText('Player 2');
-  expect(a.url()).toBe(base+'/shared');
+  expect(a.url()).toBe(base+'/shared?profile=1');
   await b.locator('#view').click();
   await expect(b.locator('#view')).toHaveText('Classic 2D');
   const canvas=a.locator('#world'),box=await canvas.boundingBox();
@@ -45,6 +45,7 @@ test('two private sessions share edits across views, offline recovery and host r
   await expect(b.locator('#world')).toHaveAttribute('data-revision','2');
   await one.setOffline(false);
   await expect(canvas).toHaveAttribute('data-revision','2',{timeout:8000});
+  await expect.poll(()=>a.locator('#profile').evaluate(el=>JSON.parse(el.textContent).recovery.count)).toBeGreaterThan(0);
   await stop();
   await start(port);
   await Promise.all([a.reload(),b.reload()]);
