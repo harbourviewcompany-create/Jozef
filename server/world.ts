@@ -94,8 +94,8 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
 function storeFor(db:DatabaseSync){
  return db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='terrain'").get()?terrain(db):undefined;
 }
-function checked(path:string,expected?:string){
- const db=new DatabaseSync(path,{readOnly:true});
+function checked(path:string,expected?:string,readOnly=true){
+ const db=new DatabaseSync(path,{readOnly});
  try{
   db.exec('BEGIN');
   if(db.prepare('PRAGMA integrity_check').get()?.['integrity_check']!=='ok')throw Error('SQLite integrity failure');
@@ -176,7 +176,9 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
  const lease=ownership(path);
  let opened:DatabaseSync|undefined;
  try{
- const current=checked(path,id).state;
+ // SQLite must roll back a hot journal before the first integrity read.
+ // Only the host holding the world ownership lock opens this check writable.
+ const current=checked(path,id,false).state;
  const db=opened=new DatabaseSync(path);
  remember?.(id,current.p1.sequence,current.p2.sequence,anchor(db,current,JSON.parse(current.raw).clock));
  db.exec('PRAGMA busy_timeout=3000; PRAGMA synchronous=FULL');
