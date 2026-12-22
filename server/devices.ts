@@ -1,3 +1,4 @@
+import type {Anchor} from './history.js';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomBytes} from 'node:crypto';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
@@ -7,15 +8,23 @@ export function devices(path:string){
  const db=new DatabaseSync(path);
  db.exec('CREATE TABLE IF NOT EXISTS devices(actor TEXT PRIMARY KEY,secret TEXT UNIQUE,expires INTEGER); CREATE TABLE IF NOT EXISTS used(invite TEXT PRIMARY KEY)');
  db.exec('PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS progress(slot INTEGER PRIMARY KEY CHECK(slot=1),world TEXT NOT NULL,p1 INTEGER NOT NULL,p2 INTEGER NOT NULL)');
+ db.exec('CREATE TABLE IF NOT EXISTS lineage(slot INTEGER PRIMARY KEY CHECK(slot=1),head TEXT NOT NULL,clock INTEGER NOT NULL)');
  // Acknowledged player sequences survive replacement of shared.sqlite.
  // A committed world may be ahead if the process stopped before replying.
- function remember(world:string,p1:number,p2:number){
+ function remember(world:string,p1:number,p2:number,point?:Anchor){
   if(!world||![p1,p2].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Invalid progress');
   db.exec('BEGIN IMMEDIATE');
   try{
    const row=db.prepare('SELECT * FROM progress WHERE slot=1').get();
    if(row&&(row['world']!==world||typeof row['p1']!=='number'||typeof row['p2']!=='number'||
       row['p1']>p1||row['p2']>p2))throw Error('World rollback detected. Preserve both databases and verify recovery.');
+   const pin=db.prepare('SELECT head,clock FROM lineage WHERE slot=1').get();
+   if(pin){
+    if(!point||!row||typeof pin['clock']!=='number'||point.clock<pin['clock']||
+       point.at(Number(row['p1'])+Number(row['p2']))!==pin['head'])throw Error('World history diverged or clock rolled back');
+   }
+   if(point&&(!pin||point.head!==pin['head']||point.clock!==pin['clock']))
+    db.prepare('INSERT OR REPLACE INTO lineage VALUES(1,?,?)').run(point.head,point.clock);
    if(!row||row['p1']!==p1||row['p2']!==p2)
     db.prepare('INSERT OR REPLACE INTO progress VALUES(1,?,?,?)').run(world,p1,p2);
    db.exec('COMMIT');

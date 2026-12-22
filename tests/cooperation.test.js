@@ -11,17 +11,18 @@ function fixture(t){
  const file=join(dir,'world.sqlite');initialize(file);return file;
 }
 
-test('two host connections serialize competing mines and persist acknowledgements',t=>{
- const file=fixture(t),a=openAuthority(file),b=openAuthority(file);
+test('one authority serializes competing player mines and persist acknowledgements',t=>{
+ const file=fixture(t),a=openAuthority(file);
+ assert.throws(()=>openAuthority(file),/authority unavailable/);
  const start=a.sync('p1'),p=JSON.parse(start.raw).entities.p1.position;
  const request={version:2,expectedActor:'p1',world:start.world,sequence:1,revision:0,action:{type:'mine',position:{...p,y:p.y-1}}};
  assert.equal(a.sync('p1',{...request,actor:'p2'}).result,'invalid');
  assert.equal(a.sync('p1',{...request,action:{...request.action,inventory:99}}).result,'invalid');
  assert.equal(a.sync('p1',request).result,'accepted');
- assert.equal(b.sync('p2',request).result,'invalid');
- assert.equal(b.sync('p2',{...request,expectedActor:'p2'}).result,'conflict');
- assert.equal(b.sync('p2',{...request,expectedActor:'p2',revision:1}).result,'invalid');
- a.close();b.close();
+ assert.equal(a.sync('p2',request).result,'invalid');
+ assert.equal(a.sync('p2',{...request,expectedActor:'p2'}).result,'conflict');
+ assert.equal(a.sync('p2',{...request,expectedActor:'p2',revision:1}).result,'invalid');
+ a.close();
  const reboot=openAuthority(file);
  const retry=reboot.sync('p1',request);
  assert.equal(retry.result,'duplicate');
@@ -217,4 +218,41 @@ test('ledger failure after commit withholds acknowledgement and retry settles on
  assert.equal(reply.result,'duplicate');
  assert.equal(JSON.parse(reply.raw).entities.p1.position.x,-1);
  a.close();
+});
+
+test('one clock advances, authority may transfer only after closure',t=>{
+ const file=fixture(t);let ms=0;
+ const open=()=>openAuthority(file,()=>ms,()=>ms);
+ const a=open();
+ assert.throws(open,/authority unavailable/);
+ ms=500;a.pulse();
+ assert.equal(JSON.parse(a.sync('p1').raw).clock,10);
+ a.close();
+ const b=open();ms+=500;b.pulse();
+ assert.equal(JSON.parse(b.sync('p2').raw).clock,20);
+ b.close();
+});
+
+test('equal or longer forks with a common last action fail the independent ledger',async t=>{
+ const {copyFileSync}=await import('node:fs');
+ const {devices}=await import('../.typed-build/server/devices.js');
+ const file=fixture(t),world=identify(file),d=devices(file+'.devices');
+ const open=()=>openAuthority(file,()=>0,()=>0,d.remember);
+ copyFileSync(file,file+'.fork');
+ function step(host,revision,dx){
+  const action={type:'move',dx,dz:0};
+  assert.equal(host.sync('p1',{world,sequence:revision+1,version:2,expectedActor:'p1',revision,action}).result,'accepted');
+ }
+ const a=open();step(a,0,-1);step(a,1,-1);a.close();
+ backup(file,file+'.archive');
+ copyFileSync(file+'.fork',file);
+ const b=openAuthority(file,()=>0,()=>0);step(b,0,1);step(b,1,-1);b.close();
+ assert.throws(open,/diverged/);
+ const c=openAuthority(file,()=>0,()=>0);step(c,2,-1);c.close();
+ assert.throws(open,/diverged/);
+ recover(file+'.archive',file+'.copy',world);
+ const ok=openAuthority(file+'.copy',()=>0,()=>0,d.remember);ok.close();d.close();
+ const db=new DatabaseSync(file+'.copy');
+ db.exec('DELETE FROM chronicle WHERE revision=1');db.close();
+ assert.throws(()=>identify(file+'.copy'),/history/);
 });

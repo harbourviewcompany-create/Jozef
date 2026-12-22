@@ -1,3 +1,4 @@
+import {anchor,append,digest,entries,ownership,validateHistory,type Anchor} from './history.js';
 import {grow} from '../packages/world-kernel/settlement.js';
 import {terrain} from './terrain.js';
 import {readFileSync,writeFileSync,statSync,existsSync} from 'node:fs';
@@ -11,7 +12,7 @@ import {decodeCommand} from '../packages/world-kernel/commands.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 
 type Cursor={sequence:number;last:string};
-type RecordV1={farmAt?:number;prior?:string;version:1;id:string;raw:string;p1:Cursor;p2:Cursor};
+type RecordV1={origin?:string;head?:string;events?:string[];farmAt?:number;prior?:string;version:1;id:string;raw:string;p1:Cursor;p2:Cursor};
 const hash=(raw:string)=>createHash('sha256').update(raw).digest('hex');
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 function cursor(value:unknown):value is Cursor{
@@ -32,7 +33,14 @@ function read(row:unknown,storage?:ReturnType<typeof terrain>,full=false):{state
  if(farmAt!==undefined&&(typeof farmAt!=='number'||!Number.isSafeInteger(farmAt)||farmAt<0))throw Error('Invalid farm time');
  const prior=data['prior'];
  if(prior!==undefined&&typeof prior!=='string')throw Error('Invalid concurrency record');
- return {size:typeof size==='number'?size:0,state:{...(farmAt===undefined?{}:{farmAt}),...(prior===undefined?{}:{prior}),version:1,id:data['id'],raw,p1:data['p1'],p2:data['p2']}};
+ const head=data['head'];
+ if(head!==undefined&&(typeof head!=='string'||!/^[0-9a-f]{64}$/.test(head)))throw Error('Invalid history head');
+ if(data['events']!==undefined&&storage)throw Error('Embedded history in storage');
+ const origin=data['origin'];
+ if((head===undefined)!==(origin===undefined)||origin!==undefined&&(typeof origin!=='string'||!/^[a-f0-9]{64}$/.test(origin)))throw Error('Invalid history origin');
+ const history=head===undefined||origin===undefined?{}:{head,origin};
+ if(data['events']!==undefined)validateHistory({id:data['id'],p1:data['p1'],p2:data['p2'],...history},data['events'],world.clock);
+ return {size:typeof size==='number'?size:0,state:{...history,...(data['events']===undefined?{}:{events:data['events'] as string[]}),...(farmAt===undefined?{}:{farmAt}),...(prior===undefined?{}:{prior}),version:1,id:data['id'],raw,p1:data['p1'],p2:data['p2']}};
 }
 
 function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
@@ -95,6 +103,8 @@ function checked(path:string,expected?:string){
   const row=db.prepare('SELECT body,checksum FROM world WHERE slot=1').get();
   const {state}=read(row,storeFor(db),true);
   if(!state.id||(expected!==undefined&&state.id!==expected))throw Error('Wrong world identity');
+  const log=entries(db);
+  if(state.head||log.length)state.events=validateHistory(state,log,JSON.parse(state.raw).clock);
   const body=JSON.stringify(state);
   db.exec('COMMIT');
   return {state,row:{body,checksum:hash(body)}};
@@ -108,6 +118,13 @@ function install(path:string,body:string,id:string){
  try{
   db.exec('PRAGMA synchronous=FULL; BEGIN IMMEDIATE; CREATE TABLE world(slot INTEGER PRIMARY KEY,body TEXT NOT NULL,checksum TEXT NOT NULL)');
   const {state}=read({body,checksum:hash(body)});
+  if(state.head){
+   const log=validateHistory(state,state.events,JSON.parse(state.raw).clock);
+   let rev=state.p1.sequence+state.p2.sequence-log.length;
+   for(const event of log)append(db,++rev,event);
+   delete state.events;
+   body=JSON.stringify(state);
+  }
   if(restore(state.raw).version===2){
    db.exec('CREATE TABLE terrain(coord TEXT PRIMARY KEY,body TEXT NOT NULL,digest TEXT NOT NULL) WITHOUT ROWID');
    const header=terrain(db).save(id,state.raw,{},0);
@@ -152,16 +169,20 @@ export function backup(path:string,destination:string){
 export function recover(source:string,destination:string,id:string){
  return install(destination,archive(source,id),id);
 }
-export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number)=>void){
+export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number,point:Anchor)=>void){
  const id=readFileSync(path+'.id','utf8');
  const file=statSync(path);
+ const lease=ownership(path);
+ let opened:DatabaseSync|undefined;
+ try{
  const current=checked(path,id).state;
- remember?.(id,current.p1.sequence,current.p2.sequence);
- const db=new DatabaseSync(path);
+ const db=opened=new DatabaseSync(path);
+ remember?.(id,current.p1.sequence,current.p2.sequence,anchor(db,current,JSON.parse(current.raw).clock));
  db.exec('PRAGMA busy_timeout=3000; PRAGMA synchronous=FULL');
  const storage=storeFor(db);
  let last=nowMs(),resuming=true;
  function sync(actor:ActorId,input?:unknown){
+  lease.check();
   const nowFile=statSync(path);
   if(file.dev!==nowFile.dev||file.ino!==nowFile.ino)throw Error('Database replaced');
   let committed=false;
@@ -170,8 +191,10 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
    const row=db.prepare('SELECT * FROM world WHERE slot=1').get();
    const {state,size}=read(row,storage);
    if(state.id!==id)throw Error('World identity changed');
-   remember?.(id,state.p1.sequence,state.p2.sequence);
    let initial=restore(state.raw);
+   if(!('entities' in initial))throw Error('Physical state required');
+   const before=anchor(db,state,initial.clock);
+   remember?.(id,state.p1.sequence,state.p2.sequence,before);
    const wall=wallMs();
    if(!Number.isSafeInteger(wall)||wall<0)throw Error('Invalid host clock');
    // Only the farm advances during host downtime. Never replay movement or
@@ -188,6 +211,13 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
    const elapsed=catchUp?0:Math.min(1000,Math.floor((now-last)/50)*50);
    for(let ms=elapsed;ms>0;ms-=250)runtime.advance(Math.min(ms,250));
    const result=input===undefined?'sync':submit(state,runtime,actor,input);
+   if(result==='accepted'&&isIntent(input)){
+    const revision=state.p1.sequence+state.p2.sequence;
+    const event=JSON.stringify([id,revision,runtime.tick,actor,input.sequence,input.action,before.head]);
+    append(db,revision,event);
+    state.origin??=before.head;
+    state.head=digest(event);
+   }
    let raw=runtime.save();
    if(raw!==state.raw||catchUp){
     if(('entities' in initial&&initial.settlement)||result==='accepted'&&object(input)&&object(input['action'])&&input['action']['type']==='settle'){
@@ -209,7 +239,7 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
    db.exec('COMMIT');
    committed=true;
    last=catchUp||now-last>1000?now:last+elapsed;resuming=false;
-   if(result==='accepted')remember?.(id,state.p1.sequence,state.p2.sequence);
+   if(result==='accepted'||runtime.tick!==before.clock)remember?.(id,state.p1.sequence,state.p2.sequence,anchor(db,state,runtime.tick));
    return {version:protocol,world:state.id,actor,sequence:state[actor].sequence,result,raw};
   }catch(e){if(!committed)db.exec('ROLLBACK');throw e;}
  }
@@ -217,5 +247,6 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
   if(nowMs()-last<50)return;
   sync('p1');
  }
- return {sync,pulse,close:()=>db.close()};
+ return {sync,pulse,close(){try{db.close();}finally{lease.close();}}};
+ }catch(error){opened?.close();lease.close();throw error;}
 }

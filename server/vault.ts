@@ -1,3 +1,4 @@
+import {root,digest} from './history.js';
 import {closeSync,fsyncSync,linkSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
@@ -65,8 +66,13 @@ export function replicate(database:string,folder:string,id:string){
    const prior=drill(previous,id);
    if(filename(prior)!==last||next.p1<prior.p1||next.p2<prior.p2||next.clock<prior.clock||next.farmAt<prior.farmAt)
     throw Error('Rollback or misnamed checkpoint');
+   const baseline=verifiedRecord(previous,id),candidate=verifiedRecord(pending,id);
+   const index=prior.p1+prior.p2-next.p1-next.p2+(candidate.events?.length??0);
+   const ancestor=index===0?candidate.origin??root(candidate):candidate.events?.[index-1];
+   if(!ancestor||(index===0?ancestor:digest(ancestor))!==(baseline.head??root(baseline)))
+    throw Error('Divergent backup history');
    if(last===name){
-    if(!isDeepStrictEqual(verifiedRecord(previous,id),verifiedRecord(pending,id)))
+    if(!isDeepStrictEqual(baseline,candidate))
      throw Error('Divergent history at the same checkpoint');
     return {name,...next,created:false};
    }
