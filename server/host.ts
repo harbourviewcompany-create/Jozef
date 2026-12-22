@@ -1,3 +1,5 @@
+import {execFile} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {isIntent} from '../packages/runtime/cooperation.js';
 import {rotate,interval} from './rotation.js';
 import {stream} from './stream.js';
@@ -38,6 +40,25 @@ function archive(){
  catch{console.error('Backup failed. Check storage and verify world identity.');}
 }
 setInterval(archive,interval).unref();
+// Only an explicitly enrolled independent destination enables this worker.
+// Never send pairing credentials, device tokens or the TLS key to the child.
+const vault=process.env['VALLEY_VAULT'];
+if(vault){
+ const database=directory+'/shared.sqlite',id=readFileSync(database+'.id','utf8');
+ let running=false;
+ const replicate=()=>{
+  if(running)return;
+  running=true;
+  execFile(process.execPath,[fileURLToPath(new URL('./preserve.js',import.meta.url)),'replicate',database,vault,id],
+   {env:{},timeout:15*60*1000},error=>{
+    running=false;
+    if(error)console.error('Independent backup failed. Check the mounted vault and latest verified checkpoint.');
+    else console.log('Independent backup verified.');
+   });
+ };
+ replicate();
+ setInterval(replicate,3600000).unref();
+}
 const sendView=stream();
 const connections=new Map<ServerResponse,string>();
 function notify(exclude?:string){

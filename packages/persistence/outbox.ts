@@ -1,9 +1,8 @@
 import {isIntent,protocol,type Intent} from '../runtime/cooperation.js';
-import type {ActorId} from '../world-kernel/contracts.js';
 
 // The previous format was one serialized intent. Read it in place, then
 // transition to the FIFO on the next successful transaction.
-export function outbox(db:IDBDatabase,world:string,actor:ActorId){
+export function outbox(db:IDBDatabase,world:string,actor:Intent['expectedActor']){
  const key='pending-v2:'+JSON.stringify([world,actor]);
  function read(raw:unknown):Intent[]{
   if(raw===undefined)return [];
