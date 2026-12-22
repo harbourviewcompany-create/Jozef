@@ -1,7 +1,8 @@
 import {anchor,append,digest,entries,ownership,validateHistory,type Anchor} from './history.js';
 import {grow} from '../packages/world-kernel/settlement.js';
 import {terrain} from './terrain.js';
-import {readFileSync,writeFileSync,statSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,statSync,existsSync,mkdirSync,linkSync,rmSync,openSync,closeSync,fsyncSync} from 'node:fs';
+import {dirname,join} from 'node:path';
 import {isIntent,protocol} from '../packages/runtime/cooperation.js';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
@@ -167,8 +168,56 @@ export function backup(path:string,destination:string){
  if(archive(destination,id).body!==row?.['body'])throw Error('Backup verification failed');
  return id;
 }
+function syncDirectory(path:string){
+ const fd=openSync(path,'r');
+ try{fsyncSync(fd);}finally{closeSync(fd);}
+}
 export function recover(source:string,destination:string,id:string){
- return install(destination,archive(source,id).body,id);
+ const {body}=archive(source,id);
+ const stage=destination+'.restore-'+hash(body);
+ const staged=join(stage,'world');
+ const pin=destination+'.id';
+ const lock=new DatabaseSync(destination+'.restore-lock');
+ try{
+  lock.exec('BEGIN EXCLUSIVE');
+  // A hard link proves ownership of an interrupted publication. A matching
+  // world ID alone cannot distinguish it from a previously installed world.
+  const sameFile=(a:string,b:string)=>{
+   if(!existsSync(a)||!existsSync(b))return false;
+   const left=statSync(a),right=statSync(b);
+   return left.dev===right.dev&&left.ino===right.ino;
+  };
+  const pinned=sameFile(pin,staged+'.id');
+  const published=sameFile(destination,staged);
+  if(existsSync(destination)&&!published){
+   // A crash during staging cleanup can leave the pin witness after the
+   // database has only its public link. Accept only the exact restored record.
+   if(pinned&&!existsSync(staged)&&checked(destination,id).row.body===body){
+    rmSync(stage,{recursive:true});
+    return id;
+   }
+   throw Error('Destination already exists');
+  }
+  if(published&&!pinned)throw Error('Destination identity mismatch');
+  if(existsSync(pin)&&!pinned)throw Error('Destination identity already exists');
+  if(!pinned){
+   // No published file refers to this archive-specific staging directory.
+   if(existsSync(stage))rmSync(stage,{recursive:true});
+   mkdirSync(stage,{mode:0o700});
+   install(staged,body,id);
+   syncDirectory(stage);
+   syncDirectory(dirname(destination));
+   linkSync(staged+'.id',pin);
+   syncDirectory(dirname(destination));
+  }
+  if(!published)linkSync(staged,destination);
+  syncDirectory(dirname(destination));
+  // Drop the database's staging link first: authority startup requires a
+  // single-link database. Both public entries are already durable.
+  rmSync(staged);
+  rmSync(stage,{recursive:true});
+  return id;
+ }finally{lock.close();}
 }
 export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number,point:Anchor)=>void){
  const id=readFileSync(path+'.id','utf8');
@@ -253,3 +302,4 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
  return {sync,pulse,close(){try{db.close();}finally{lease.close();}}};
  }catch(error){opened?.close();lease.close();throw error;}
 }
+
