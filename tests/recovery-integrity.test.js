@@ -6,15 +6,23 @@ import {tmpdir} from 'node:os';
 import {initialize,openAuthority,backup,recover,verifiedRecord} from '../.typed-build/server/world.js';
 import {digest} from '../.typed-build/server/history.js';
 
+import {Runtime} from '../.typed-build/packages/runtime/index.js';
+import {restore} from '../.typed-build/packages/runtime/snapshot.js';
+import {playerCommand} from '../.typed-build/server/actions.js';
+
 function fixture(t){
  const dir=mkdtempSync(join(tmpdir(),'valley-verification-'));
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
  const db=join(dir,'world'),archive=join(dir,'archive'),dest=join(dir,'recovered');
  const world=initialize(db);
- const a=openAuthority(db,()=>0,()=>0);
+ const genesis=join(dir,'genesis');
+ backup(db,genesis);
+ let now=0;
+ const a=openAuthority(db,()=>now,()=>0);
  const move=(actor,dx)=>({version:2,world,expectedActor:actor,revision:0,sequence:1,action:{type:'move',dx,dz:0}});
  try{
   assert.equal(a.sync('p1',move('p1',-1)).result,'accepted');
+  now=150;
   assert.equal(a.sync('p2',move('p2',1)).result,'accepted');
  }finally{a.close();}
  backup(db,archive);
@@ -24,7 +32,7 @@ function fixture(t){
   const body=JSON.stringify(record);
   writeFileSync(archive,JSON.stringify({body,checksum:digest(body)}));
  }
- return {archive,world,dest,move,change};
+ return {archive,genesis,world,dest,move,change};
 }
 
 test('truncated archive is rejected by verification and leaves restore path reusable',t=>{
@@ -62,4 +70,18 @@ test('independent commands accepted at a stale revision still retry after restor
  const host=openAuthority(dest,()=>0,()=>0);
  try{assert.equal(host.sync('p2',move('p2',1)).result,'duplicate');}
  finally{host.close();}
+});
+
+test('replay from the original checkpoint reconstructs the full two-player snapshot',t=>{
+ const {archive,genesis,world}=fixture(t);
+ const start=verifiedRecord(genesis,world);
+ const end=verifiedRecord(archive,world);
+ const replay=new Runtime(start.raw);
+ replay.start();
+ for(const entry of end.events){
+  const [,revision,tick,actor,sequence,action]=JSON.parse(entry);
+  while(replay.tick<tick)replay.advance(50);
+  replay.dispatch(playerCommand(action,actor,sequence,revision-1));
+ }
+ assert.deepEqual(restore(replay.save()),end.raw);
 });
