@@ -118,7 +118,7 @@ export function marker(ctx:CanvasRenderingContext2D,x:number,y:number,phase:'sit
  ctx.restore();
 }
 
-export function villageArt(c:Brush,id:string,x:number,y:number,progress:number,feast:boolean,time:number){
+export function villageArt(c:Brush,id:string,x:number,y:number,progress:number,feast:boolean,time:number,remaining=0){
  c.save();c.translate(x,y);
  if(id==='cottage'){
   c.fillStyle='#623f35';c.fillRect(-35,-44,70,44);
@@ -145,6 +145,22 @@ export function villageArt(c:Brush,id:string,x:number,y:number,progress:number,f
    c.fillStyle=progress>.65?'#e7b24d':'#91b65b';c.fillRect(k,-h,2,h);
    shape(c,progress>.65?'#ffe095':'#a7ce63',[[k,-h],[k+4,-h-9],[k+5,-h-3],[k,-h+4]]);
   }
+ }else if(id==='mira'){
+  c.fillStyle='#412d32';c.fillRect(-33,-52,4,46);c.fillRect(14,-52,4,46);
+  for(let i=0;i<6;i++){
+   c.fillStyle=i%2?'#fbe6ad':'#bd4642';c.fillRect(-38+i*10,-54,10,12);
+   disc(c,-33+i*10,-42,5,c.fillStyle);
+  }
+  c.fillStyle='#845039';c.fillRect(-37,-21,58,16);
+  c.fillStyle='#e4a854';c.fillRect(-39,-24,62,5);
+  for(let i=0;i<remaining;i++)disc(c,-30+i*11,-28,6,'#708ba0');
+  for(const x of [-26,11]){disc(c,x,-7,8,'#432e37');disc(c,x,-7,4,'#e7ad59');}
+  c.translate(26,0);
+  c.fillStyle='#402c33';c.fillRect(-9,-12,7,12);c.fillRect(2,-12,7,12);
+  shape(c,'#246070',[[-9,-33],[8,-33],[14,-9],[-13,-9]]);
+  disc(c,0,-39,12,'#332734');disc(c,-2,-37,9,'#bb7252');
+  disc(c,-6,-38,1.7,'#231e2b');disc(c,1,-38,1.7,'#231e2b');
+  c.fillStyle='#efaf45';c.fillRect(-12,-30,23,5);c.fillRect(-14,-47,26,4);
  }else if(id==='rowan'){
   c.scale(.82,.82);
   c.fillStyle='#49352f';c.fillRect(-8,-12,6,12);c.fillRect(3,-12,6,12);

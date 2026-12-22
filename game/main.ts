@@ -2,7 +2,8 @@ import {gait,walkingControls} from './motion.js';
 import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
 import {explorer} from './explore.js';
-import {plans,barley} from '../packages/world-kernel/content.js';
+import {marketSite} from '../packages/world-kernel/trade.js';
+import {plans,barley,caravan} from '../packages/world-kernel/content.js';
 import {join} from './shared.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 import {landscape,character,ridge,marker,villageArt} from './art.js';
@@ -103,6 +104,8 @@ function currentWorld():PhysicalWorld|undefined{
 const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonElement);
 const climbButton=element('#climb',HTMLButtonElement);
 climbButton.onclick=()=>command({type:'climb'});
+const sell=element('#sell',HTMLButtonElement);
+sell.onclick=()=>command({type:'trade',offer:'sell'});
 const project=element('#project',HTMLButtonElement);
 let eyes:ReturnType<typeof explorer>|undefined,yaw=0,pitch=.1,walking=false;
 const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButtonElement);
@@ -153,8 +156,25 @@ function draw(){
  const village=w.settlement;
  const progress=village?(village.grain===barley.capacity?1:village.progress/barley.ticks):0;
  const feast=village?.plan==='feast';
+ const market=village?.market;
+ const rate=caravan.barleyPerStone;
+ const stall=marketSite(w.seed),atStall=nearby(p,stall);
+ sell.hidden=!village||!market||!atStall||stock.stone<1||market.grain<rate||village.grain+rate>barley.capacity;
  if(!lit)project.hidden=true;
- if(lit){
+ if(feast&&village){
+  const button=market?'Buy stone':'Invite Mira';
+  if(project.textContent!==button)project.textContent=button;
+  project.hidden=market?!atStall||market.stone===0||village.grain<rate:!close;
+  project.onclick=()=>command({type:'trade',offer:market?'buy':'invite'});
+  if(!market)objective='Bread for the valley! '+(close?'Invite a stone trader.':'Return home to invite Mira.');
+  else if(!atStall){
+   const offset=stall.x-p.x;
+   const way=stall.z!==p.z?Math.abs(p.z-stall.z)+(p.z>stall.z?' north':' south'):
+    Math.abs(offset)>1?Math.abs(offset)+(offset<0?' west':' east'):'Climb to the surface';
+   objective='Meet Mira by the striped cart · '+way;
+  }else objective='Mira · '+market.stone+' stone in stock · '+rate+' barley per stone'+
+   (village.grain<rate?' · Waiting for harvest':'');
+ }else if(lit){
   const next=!village?'cottage':village.plan==='cottage'?'field':'feast';
   const recipe=plans.get(next);
   const cost=recipe.cost;
@@ -165,7 +185,6 @@ function draw(){
   const need=[cost.dirt?cost.dirt+' earth':'',cost.stone?cost.stone+' stone':'',cost.grain?cost.grain+' barley':''].filter(Boolean).join(' and ');
   objective=!village?'Your beacon shines. Build a home for Rowan with '+need+'.':
    village.plan==='cottage'?'Rowan has arrived. Prepare a field with '+need+'.':
-   feast?'First harvest · Bread for the valley! Rowan tends your field.':
    available?'The first harvest is in. Bake bread at the beacon.':
    'Rowan is tending barley · '+village.grain+'/'+cost.grain+' harvested · '+Math.floor(progress*100)+'% grown';
   if(!close&&available&&!feast)objective+=' Return home to continue.';
@@ -195,7 +214,7 @@ function draw(){
   }
   if(p.z===target.z)marker(ctx,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,w.clock);
   for(const e of projection.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen')))
-   villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,w.clock);
+   villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,w.clock,market?.stone);
   for(const e of projection.entities)if(e.kind==='player'){
    const q=e.id===actor?e.position:peerPosition??e.position;
    character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor,e.id===actor?localPose:otherPose);
@@ -216,13 +235,19 @@ function draw(){
   for(const e of v.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen'))){
    if(Math.abs(e.position.x-p.x)>8||Math.abs(e.position.z-p.z)>8)continue;
    const [x,y]=iso(e.position);
-   ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,w.clock);ctx.restore();
+   ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,w.clock,market?.stone);ctx.restore();
   }
   for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?e.position:peerPosition??e.position);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
  }
 }
 walkingControls((dx,dz)=>command({type:'move',dx,dz}));
-element('#mode',HTMLElement).onclick=()=>{mode=mode==='mine'?'build':'mine';element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':'Build';};
+let material:'dirt'|'stone'='dirt';
+element('#mode',HTMLElement).onclick=()=>{
+ if(mode==='mine'){mode='build';material='dirt';}
+ else if(material==='dirt'&&currentWorld()?.players[actor].stone)material='stone';
+ else mode='mine';
+ element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':material==='dirt'?'Build earth':'Build stone';
+};
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
 element('#save',HTMLElement).onclick=()=>save();
 canvas.addEventListener('pointermove',e=>{
@@ -242,7 +267,7 @@ canvas.addEventListener('pointerup',e=>{
  if(!tap||!walking)return;
  const b=canvas.getBoundingClientRect();
  const hit=eyes?.pick((e.clientX-b.left)*800/b.width,(e.clientY-b.top)*544/b.height);
- if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material:'dirt'});
+ if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material});
 });
 canvas.addEventListener('pointerdown',e=>{
  if(walking){
@@ -261,7 +286,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(!hit)return;
   position={...hit.position,y:hit.position.y+(mode==='build'?1:0)};
  }
- command({type:mode,position,...(mode==='build'?{material:'dirt'}:{})});
+ command({type:mode,position,...(mode==='build'?{material}:{})});
 });
 let lost=false;
 canvas.addEventListener('contextlost',()=>{lost=true;profile?.loss();say('Restoring picture…');});

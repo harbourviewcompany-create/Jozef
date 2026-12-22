@@ -38,7 +38,7 @@ function read(row:unknown,storage?:ReturnType<typeof terrain>,full=false):{state
 function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
  if(!isIntent(input)||input.world!==state.id||input.expectedActor!==actor)return 'invalid';
  const {action,sequence,revision}=input;
- const expected=action['type']==='settle'?'plan|type':['found','light','home','climb'].includes(String(action['type']))?'type':action['type']==='move'?'dx|dz|type':action['type']==='build'?'material|position|type':'position|type';
+ const expected=action['type']==='trade'?'offer|type':action['type']==='settle'?'plan|type':['found','light','home','climb'].includes(String(action['type']))?'type':action['type']==='move'?'dx|dz|type':action['type']==='build'?'material|position|type':'position|type';
  if(Object.keys(action).sort().join('|')!==expected)return 'invalid';
  const previous=state[actor];
  try{

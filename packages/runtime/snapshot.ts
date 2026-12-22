@@ -1,4 +1,5 @@
-import {barley,plans} from '../world-kernel/content.js';
+import {marketSite} from '../world-kernel/trade.js';
+import {barley,plans,caravan} from '../world-kernel/content.js';
 import {farmerPosition,plot} from '../world-kernel/settlement.js';
 import type {Position} from '../world-kernel/contracts.js';
 import {tick} from '../world-kernel/domain.js';
@@ -33,12 +34,24 @@ function validate(w:unknown):asserts w is State{
  const kinds=new Map<string,string>([['p1','player'],['p2','player']]);
  const positions=new Map<string,Position>();
  if(s!==undefined){
+  const market=record(s)?s['market']:undefined;
+  let traded=0;
+  if(market!==undefined){
+   if(!record(s)||s['plan']!=='feast'||!record(market)||market['version']!==1||
+      !integer(s['founded'])||!integer(clock)||!integer(market['arrived'])||
+      market['arrived']<s['founded']||market['arrived']>clock||
+      !integer(market['stone'])||market['stone']>caravan.stone||
+      !integer(market['grain'])||market['grain']!==(caravan.stone-market['stone'])*caravan.barleyPerStone)
+    throw Error('Invalid market');
+   traded=market['grain'];
+   kinds.set('mira','citizen');positions.set('mira',marketSite(seed));
+  }
   if(!record(s)||s['version']!==1||!record(beacon)||beacon['stage']!=='lit'||!integer(beacon['at'])||
    !integer(clock)||!integer(s['founded'])||s['founded']<beacon['at']||s['founded']>clock||
    (s['builder']!=='p1'&&s['builder']!=='p2')||
    (s['plan']!=='cottage'&&s['plan']!=='field'&&s['plan']!=='feast')||
    !integer(s['grain'])||s['grain']>barley.capacity||!integer(s['progress'])||s['progress']>=barley.ticks||
-   !integer(s['harvests'])||s['harvests']!==s['grain']+(s['plan']==='feast'?plans.get('feast').cost.grain:0)||
+   !integer(s['harvests'])||s['harvests']!==s['grain']+traded+(s['plan']==='feast'?plans.get('feast').cost.grain:0)||
    (s['grain']===barley.capacity&&s['progress']!==0)||
    (s['plan']==='cottage'&&(s['grain']!==0||s['progress']!==0)))throw Error('Invalid settlement');
   kinds.set('cottage','building');positions.set('cottage',plot(seed,'cottage'));

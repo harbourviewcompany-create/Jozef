@@ -35,3 +35,6 @@ export const plans=registry([
  {id:'feast',version:1,label:'Bake bread',requires:'field',cost:{dirt:0,stone:0,grain:3}}
 ]);
 export const barley=Object.freeze({version:1,ticks:160,capacity:24});
+
+// A single travelling merchant brings this cargo on the first invitation.
+export const caravan=Object.freeze({version:1,stone:4,barleyPerStone:2});

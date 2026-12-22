@@ -20,6 +20,8 @@ export function farmerPosition(seed:number,s:Pick<Settlement,'plan'|'progress'>)
 }
 export function protectedSite(w:PhysicalWorld,p:Position){
  if(!w.settlement||p.z!==0)return false;
+ const trader=w.entities['mira']?.position;
+ if(trader&&p.x===trader.x&&Math.abs(trader.y-p.y)<=1)return true;
  const home=plot(w.seed,'cottage');
  const end=w.settlement.plan==='cottage'?home:plot(w.seed,'field');
  return p.x>=end.x&&p.x<=home.x&&Math.abs(p.y-villagePosition(w.seed,p.x).y)<=1;

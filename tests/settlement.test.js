@@ -106,3 +106,72 @@ test('daily, weekly and monthly retention never rotate out the first harvest',as
  const b=openAuthority(db+'.restored',()=>ms,()=>ms);
  assert.equal(JSON.parse(b.sync('p2').raw).settlement.plan,'feast');b.close();
 });
+
+test('Mira conserves shared stock, rejects invalid trades and survives replay',()=>{
+ const r=new Runtime(createPhysicalWorld(17)),base=r.save(),journal=[];r.start();
+ function act(action){
+  const revision=r.snapshot().revision;
+  const c={...action,actor:'p1',revision,id:'m'+revision};
+  r.dispatch(c);journal.push(event(r.tick,c));
+  assert.equal(r.dispatch(c),revision+1);
+ }
+ const trade=offer=>act({type:'trade',offer});
+ assert.throws(()=>trade('invite'));
+ settle(act);
+ for(let i=0;i<160;i++)r.advance(250);
+ act({type:'settle',plan:'feast'});
+ trade('invite');
+ assert.throws(()=>trade('invite'));
+ assert.throws(()=>trade('buy'));
+ for(let i=0;i<8;i++)act({type:'move',dx:-1,dz:0});
+ assert.throws(()=>trade('sell'));
+ trade('buy');
+ const w=r.snapshot();
+ assert.equal(w.settlement.grain,0);
+ assert.equal(w.entities.mira.kind,'citizen');
+ assert.equal(w.players.p1.stone,1);
+ assert.equal(w.settlement.market.stone,3);
+ assert.throws(()=>trade('buy'));
+ const malformed=structuredClone(w);
+ malformed.settlement.market.grain++;
+ assert.throws(()=>restore(JSON.stringify(malformed)),/market/);
+ trade('sell');
+ assert.equal(r.snapshot().players.p1.stone,0);
+ assert.equal(r.snapshot().settlement.grain,2);
+ assert.deepEqual(restore(replay(base,journal)),r.snapshot());
+});
+
+test('authority controls trade price and recognizes the original buyer after recovery',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'market-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const file=join(dir,'world'),world=initialize(file);
+ let ms=0,revision=0;
+ const host=openAuthority(file,()=>ms,()=>ms);
+ function request(action){
+  return {version:2,world,expectedActor:'p1',revision,sequence:revision+1,action};
+ }
+ function act(action){
+  const input=request(action);
+  assert.equal(host.sync('p1',input).result,'accepted');
+  revision++;
+  return input;
+ }
+ settle(act);
+ for(let i=0;i<40;i++){ms+=1000;host.pulse();}
+ act({type:'settle',plan:'feast'});
+ act({type:'trade',offer:'invite'});
+ for(let i=0;i<8;i++)act({type:'move',dx:-1,dz:0});
+ assert.equal(host.sync('p1',request({type:'trade',offer:'buy',price:0})).result,'invalid');
+ const buy=act({type:'trade',offer:'buy'});
+ const other={...buy,expectedActor:'p2',sequence:1};
+ assert.equal(host.sync('p2',other).result,'conflict');
+ backup(file,file+'.archive');host.close();
+ recover(file+'.archive',file+'.copy',world);
+ const next=openAuthority(file+'.copy',()=>ms,()=>ms);
+ const reply=next.sync('p1',buy);
+ assert.equal(reply.result,'duplicate');
+ const w=JSON.parse(reply.raw);
+ assert.equal(w.players.p1.stone,1);
+ assert.equal(w.settlement.market.stone,3);
+ assert.equal(w.settlement.grain,0);
+ next.close();
+});

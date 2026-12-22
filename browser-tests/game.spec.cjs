@@ -180,7 +180,7 @@ test('an early frame timestamp cannot stop rendering after startup, resume or re
 });
 
 test('build a home and a working field from mined resources, then bake and reload',async({page},testInfo)=>{
- test.setTimeout(65000);
+ test.setTimeout(95000);
  await page.goto('http://127.0.0.1:8080/');
  const canvas=page.locator('#world');
  await expect(page.locator('#quest')).toContainText('First Light');
@@ -204,6 +204,19 @@ test('build a home and a working field from mined resources, then bake and reloa
  await page.reload();
  await expect(page.locator('#quest')).toContainText('Bread for the valley');
  await page.screenshot({path:testInfo.outputPath('first-harvest.png')});
+ await page.getByRole('button',{name:'Invite Mira'}).click();
+ await expect(page.locator('#quest')).toContainText('striped cart');
+ for(let i=0;i<8;i++)await page.locator('[data-move="-1,0"]').click();
+ await expect(page.locator('#quest')).toContainText('4 stone in stock');
+ await page.getByRole('button',{name:'Buy stone'}).click({timeout:32000});
+ await expect(page.locator('#inventory')).toContainText('Stone 1');
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.reload();
+ await expect(page.locator('#quest')).toContainText('3 stone in stock');
+ await page.screenshot({path:testInfo.outputPath('first-trade.png')});
+ await page.getByRole('button',{name:'Sell stone'}).click();
+ await expect(page.locator('#inventory')).toContainText('Stone 0');
+ await expect(page.locator('#quest')).toContainText('4 stone in stock');
 });
 
 test('first person mines and replaces a Classic tile, drag only rotates',async({page},testInfo)=>{
@@ -277,7 +290,9 @@ test('local profile records camera work and canvas recovery without changing pro
 test('hold to walk repeats and stops on release',async({page})=>{
  await page.goto('http://127.0.0.1:8080/');
  await expect(page.locator('#inventory')).toContainText('Earth 0');
- const left=page.locator('[data-move="-1,0"]'),b=await left.boundingBox();
+ const left=page.locator('[data-move="-1,0"]');
+ await expect(left).toBeInViewport();
+ const b=await left.boundingBox();
  const revision=()=>page.evaluate(async()=>{
   const {openWorldDB,readCheckpoint}=await import('/packages/persistence/indexed.js');
   const db=await openWorldDB();
