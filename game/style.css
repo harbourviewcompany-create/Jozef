@@ -12,3 +12,5 @@ section{flex-wrap:wrap}#quest{min-width:130px}
 #sound{grid-column:2;grid-row:1/4;align-self:center;justify-self:end;min-height:44px;padding:0 9px;font-size:13px;background:#193e42}
 header>*:not(#sound){grid-column:1}
 @media(max-width:480px){#sound{grid-row:1/3}#inventory{grid-column:1/3!important}nav button{font-size:14px;padding:3px}}
+[data-move]{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#profile{grid-column:1/-1}

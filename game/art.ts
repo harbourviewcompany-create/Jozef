@@ -1,3 +1,4 @@
+import type {Pose} from './motion.js';
 type Brush=CanvasRenderingContext2D;
 function shape(c:Brush,fill:string,points:[number,number][]){
  c.beginPath();
@@ -19,7 +20,7 @@ function fir(c:Brush,x:number,y:number,h:number,near:boolean){
 }
 // Cache the two light states. Only the foreground tracks the camera.
 let sky:HTMLCanvasElement|undefined,daylight=false;
-export function landscape(ctx:Brush,lit:boolean){
+export function landscape(ctx:Brush,lit:boolean,time:number){
  if(!sky||daylight!==lit){
   daylight=lit;sky=document.createElement('canvas');sky.width=800;sky.height=544;
   const c=sky.getContext('2d');
@@ -42,10 +43,6 @@ export function landscape(ctx:Brush,lit:boolean){
    shape(c,'#d2e3de',[[x-w*.33,y+w*.27],[x,y],[x+w*.29,y+w*.17],[x+w*.16,y+w*.14],[x+w*.14,y+w*.19],[x,y+w*.09],[x-w*.08,y+w*.18],[x-w*.1,y+w*.13]]);
    shape(c,'#fff1cc',[[x,y],[x+w*.29,y+w*.17],[x+w*.14,y+w*.19],[x+w*.02,y+w*.085]]);
   }
-  for(let i=0;i<3;i++){
-   const x=416+i*28,y=63+12*Math.sin(i*2);
-   shape(c,'#2b5261',[[x-10,y-4],[x,y],[x+12,y-6],[x,y+4]]);
-  }
   for(let layer=0;layer<3;layer++){
    const ground=(x:number)=>194+layer*34+19*Math.sin(x/97+layer*1.3)+8*Math.cos(x/32);
    c.beginPath();c.moveTo(0,544);
@@ -55,6 +52,15 @@ export function landscape(ctx:Brush,lit:boolean){
   }
  }
  ctx.drawImage(sky,0,0);
+ for(let i=0;i<3;i++){
+  const x=(476+i*28+time*1.35)%940-60,y=63+12*Math.sin(i*2+time*.015);
+  const flap=6*Math.sin(time*.45+i);
+  shape(ctx,'#2b5261',[[x-11,y+flap],[x,y],[x+12,y+flap-2],[x,y+4]]);
+ }
+ if(lit)for(let i=0;i<32;i++){
+  const x=(i*239+time*.36)%820-10,y=222+27*Math.sin(i*31+time*.08);
+  disc(ctx,x,y,1.55+Math.sin(time*.16+i),'#ffe794cf');
+ }
 }
 export function ridge(c:Brush,offset:number){
  for(let i=-2;i<13;i++){
@@ -62,11 +68,23 @@ export function ridge(c:Brush,offset:number){
   if(x<160||x>645)fir(c,x,306,120+38*Math.cos(i*13.2),true);
  }
 }
-export function character(c:Brush,x:number,y:number,active:boolean){
+export function character(c:Brush,x:number,y:number,active:boolean,pose?:Pose){
  c.save();c.translate(x,y);
  c.beginPath();c.ellipse(0,27,19,5,0,0,Math.PI*2);c.fillStyle='#11263188';c.fill();
- c.fillStyle='#172b39';c.fillRect(-10,11,8,16);c.fillRect(3,11,8,16);
- c.fillStyle='#55352e';c.fillRect(-11,22,10,6);c.fillRect(2,22,11,6);
+ const swing=pose?.swing??0;
+ c.scale(pose?.facing??1,1);
+ for(const side of [-1,1]){
+  c.save();c.translate(side*6,12);c.rotate(side*swing*.5);
+  c.fillStyle='#172b39';c.fillRect(-4,0,8,14);
+  c.fillStyle='#55352e';c.fillRect(-5,10,12,6);
+  c.restore();
+ }
+ c.translate(0,-Math.abs(swing)*2);
+ for(const side of [-1,1]){
+  c.save();c.translate(side*13,1);c.rotate(side*.23-swing*.47);
+  c.fillStyle=active?'#b44f2e':'#378687';c.fillRect(-4,0,8,12);
+  disc(c,0,13,4,'#f4b27b');c.restore();
+ }
  c.lineWidth=2.5;c.strokeStyle='#172a32';
  c.fillStyle=active?'#df733b':'#4cabb0';c.beginPath();c.roundRect(-14,-5,28,23,6);c.fill();c.stroke();
  c.fillStyle='#49332f';c.fillRect(-13,9,26,4);
@@ -74,7 +92,7 @@ export function character(c:Brush,x:number,y:number,active:boolean){
  disc(c,0,-14,13,'#302a2a');disc(c,1,-12,10,'#f4b27b');
  c.fillStyle='#302a2a';c.fillRect(-3,-13,3,4);c.fillRect(5,-13,3,4);
  c.fillStyle=active?'#ffc357':'#8af4de';c.fillRect(-13,-22,26,5);c.fillRect(-11,-4,22,5);
- c.fillRect(-11,-1,5,7);
+ shape(c,active?'#ffc357':'#8af4de',[[-8,-4],[-20,-6+swing*3],[-26,1+swing*3],[-10,2]]);
  c.restore();
 }
 export function marker(ctx:CanvasRenderingContext2D,x:number,y:number,phase:'site'|'kiln'|'lit',tick:number){

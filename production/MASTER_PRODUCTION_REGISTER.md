@@ -99,3 +99,11 @@ Next gates in order are independent recovery and same-world rollback rehearsal, 
 ## Cycle 35 — Protect acknowledged commands
 
 The host now records each player's committed command sequence separately in devices.sqlite. Local tests refused a replaced database carrying the right ID and older commands, then opened the correct copy. Injected failure after world commit withheld the acknowledgement and a retry produced one move. The ledger cannot protect against simultaneous rollback of both databases. The c7995b4 PR browser workflow passed with both cameras. Inspection of mobile WebKit captures showed the initial gold marker partly clipped, so the initial downward pitch was reduced from 0.28 to 0.1 radians. Recheck the final revision before release.
+
+## Cycles 36–38 — Recovery, device evidence and movement
+
+At 50aa99e the mounted-volume CLI passed hosted strict compilation and kernel tests. Local Linux tests used the workspace filesystem and a separate temporary memory filesystem, deleted a synthetic source, recovered the world, replayed the last mine without an extra award, rejected rollback and corruption, and retained 32 of 34 generations. This does not establish physical storage independence. No family data was copied and no destination or recurring job was provisioned.
+
+At 9a70893 the opt-in local profile and canvas recovery passed hosted kernel and strict checks. See VALLEY_OPERATIONS.md for measurements and the two-phone checklist. The browser suite injects a context interruption and records offline recovery. The latest controls support holding a direction, articulated steps, facing, moving birds and evening fireflies. Step animation reads player transforms and respects reduced motion. The authoritative movement model remains discrete. See PR 1 for final browser and integration results.
+
+Production remains on hold. Next verify an independently mounted private destination and two real iPhones. Continue settlement depth, movement physics, trade and research, sporting venues, long-run load and migration work in isolated environments.

@@ -1,3 +1,4 @@
+import {gait,walkingControls} from './motion.js';
 import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
 import {explorer} from './explore.js';
@@ -119,12 +120,19 @@ walk.onclick=()=>{
  try{eyes??=explorer();}catch{say('3D unavailable. Other views are ready.');return;}
  walking=!walking;cameraControls();
 };
+const actors={p1:gait(),p2:gait()};
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let animating=false;
 let picks:{x:number;y:number;position:Position}[]=[];
 function draw(){
  const w=currentWorld();
  if(!w)return;
  listen(w,actor);
- const peerPosition=peerAt(performance.now());
+ const now=performance.now(),reduced=reducedMotion.matches;
+ const peerPosition=peerAt(now);
+ const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced),p2:actors.p2.sample(w.entities.p2.position,now,reduced)};
+ const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
+ animating=localPose.moving||otherPose.moving;
  const p=w.entities[actor].position,stock=w.players[actor],target=site(w.seed);
  const ledge=climbTarget(w,actor);
  climbButton.hidden=!ledge;
@@ -166,9 +174,9 @@ function draw(){
  const resources='Earth '+stock.dirt+' · Stone '+stock.stone+(village?' · Barley '+village.grain:'');
  const inventory=element('#inventory',HTMLElement);
  if(inventory.textContent!==resources)inventory.textContent=resources;
- landscape(ctx,lit);ridge(ctx,p.x);
+ landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x);
  picks=[];
- if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress);return;}
+ if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress,otherPose);return;}
  if(view==='classic'){
   projection=classicView(w,actor);
   for(let r=0;r<17;r++)for(let c=0;c<25;c++){
@@ -190,7 +198,7 @@ function draw(){
    villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,w.clock);
   for(const e of projection.entities)if(e.kind==='player'){
    const q=e.id===actor?e.position:peerPosition??e.position;
-   character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor);
+   character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor,e.id===actor?localPose:otherPose);
   }
  }else{
   const v=terrainView(w,actor);
@@ -210,10 +218,10 @@ function draw(){
    const [x,y]=iso(e.position);
    ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,w.clock);ctx.restore();
   }
-  for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?e.position:peerPosition??e.position);character(ctx,x,y-8,e.id===actor);}
+  for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?e.position:peerPosition??e.position);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
  }
 }
-for(const b of document.querySelectorAll<HTMLElement>('[data-move]'))b.addEventListener('click',()=>{const [dx,dz]=(b.dataset['move']??'').split(',').map(Number);command({type:'move',dx,dz});});
+walkingControls((dx,dz)=>command({type:'move',dx,dz}));
 element('#mode',HTMLElement).onclick=()=>{mode=mode==='mine'?'build':'mine';element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':'Build';};
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
 element('#save',HTMLElement).onclick=()=>save();
@@ -268,7 +276,7 @@ function frame(now:number){
  const n=shared?0:runtime.advance(elapsed);
  last=now;
  if(!shared&&runtime.tick-lastSave>=600&&!saving)void save();
- if(!lost&&(n||dirty||travel)){
+ if(!lost&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
   try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
   catch(error){

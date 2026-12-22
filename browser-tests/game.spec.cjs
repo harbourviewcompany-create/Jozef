@@ -273,3 +273,23 @@ test('local profile records camera work and canvas recovery without changing pro
  expect(stats.switches.count).toBeGreaterThanOrEqual(2);
  expect(stats.classic.count).toBeGreaterThan(0);
 });
+
+test('hold to walk repeats and stops on release',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ const left=page.locator('[data-move="-1,0"]'),b=await left.boundingBox();
+ const revision=()=>page.evaluate(async()=>{
+  const {openWorldDB,readCheckpoint}=await import('/packages/persistence/indexed.js');
+  const db=await openWorldDB();
+  try{return (await readCheckpoint(db,'jozef-reborn-world-v2'))?.revision??0;}
+  finally{db.close();}
+ });
+ await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
+ await page.mouse.down();
+ await expect.poll(revision,{intervals:[100]}).toBeGreaterThanOrEqual(2);
+ await page.mouse.up();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const stopped=await revision();
+ await page.waitForTimeout(450);
+ expect(await revision()).toBe(stopped);
+});

@@ -1,3 +1,4 @@
+import type {Pose} from './motion.js';
 import {camera} from '../packages/presentation/camera.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import {character,marker,villageArt} from './art.js';
@@ -12,7 +13,7 @@ export function explorer(){
  const depths=new Float32Array(width*height);
  let key='',lens:ReturnType<typeof camera>|undefined;
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
-                 target:Position,peer:Position|undefined,progress:number){
+                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose){
   const p=w.entities[id].position;
   const signature=[w.seed,w.revision,p.x,p.y,p.z,yaw,pitch].join('/');
   if(!lens||signature!==key){
@@ -36,7 +37,7 @@ export function explorer(){
   for(const e of Object.values(w.entities)){
    if(e.id===id)continue;
    const player=e.kind==='player';
-   sprites.push({q:player?peer??e.position:e.position,paint:()=>player?character(ctx,0,-28,false):
+   sprites.push({q:player?peer??e.position:e.position,paint:()=>player?character(ctx,0,-28,false,peerPose):
     villageArt(ctx,e.id,0,0,progress,w.settlement?.plan==='feast',w.clock)});
   }
   const active=lens;
