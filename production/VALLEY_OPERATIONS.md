@@ -51,3 +51,19 @@ In addition to the twelve recent slots, history under the archive root groups co
 The host stores the world ID and both acknowledged command sequences in devices.sqlite. It checks them at startup before rotation and before processing requests. It commits the world first and records progress before replying. If interrupted between these writes the server can accept the newer world and recognize a retried command. An older command sequence stops service. Preserve both files and the identity pin and inspect an independent archive. Never clear the progress table to force startup. Deliberate recovery uses a separate directory, a newly paired device database and isolated browser storage.
 
 This guard starts at the first verified startup of the upgraded host. It cannot detect simultaneous loss or rollback of both databases, a different history at the same sequence numbers, or clock-only rollback. The standalone inspection and restore commands deliberately permit older archives. Keep an independent copy of the expected identity and most recent known progress.
+
+## Separate backup destination
+
+Use a private encrypted mounted filesystem physically independent of the serving host. The CLI checks the filesystem device number and world binding. It cannot distinguish a durable remote disk from a second local volume. Archives contain unencrypted game state and both command cursors. Pairing tokens stay behind. Require POSIX hard links, directory sync and private permissions. Keep a trusted world ID separately. Do not use a public folder.
+
+After building, set DB to the absolute shared.sqlite path, VAULT to an existing empty private directory on the mount, and WORLD_ID to the independently recorded ID. Run the first command only when provisioning. Run the second from a separate scheduled process on the host, for example hourly, and monitor the exit code. No scheduler is installed automatically.
+
+```sh
+node .typed-build/server/preserve.js enroll "$DB" "$VAULT" "$WORLD_ID"
+node .typed-build/server/preserve.js replicate "$DB" "$VAULT" "$WORLD_ID"
+node .typed-build/server/preserve.js drill "$VAULT/$NAME" "$WORLD_ID"
+```
+
+NAME is the filename returned by replicate. Each run restores and re-exports the new candidate and the previous latest copy in private temporary directories. It checks the complete records before publishing. It keeps the 32 most recent distinct checkpoints. The original local rotation and milestone archives remain independent. Allow space for staging, verification and full exports. If the destination goes missing or the latest copy is damaged, stop replication, preserve the evidence and verify a prior copy with drill. After a crash, inspect any .pending file and confirm there is no writer before removing a stale .writing directory. Never re-enroll a missing mount as a shortcut.
+
+For disaster recovery disconnect the original host, mount the backup on another machine, verify the selected archive there and use restore in a fresh directory as above. Confirm the printed progress against independent records before accepting it. The software cannot establish storage independence or rule out loss of actions since the last successful run.

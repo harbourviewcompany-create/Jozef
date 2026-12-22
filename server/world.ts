@@ -129,6 +129,12 @@ export function pinLegacy(path:string,id:string){
  checked(path,id);
  writeFileSync(path+'.id',id,{flag:'wx',mode:0o600,flush:true});
 }
+export function verifiedRecord(path:string,id:string){
+ const {state}=read(JSON.parse(readFileSync(path,'utf8')));
+ const raw=restore(state.raw);
+ if(state.id!==id||!('entities' in raw))throw Error('Wrong backup identity');
+ return {...state,raw};
+}
 function archive(path:string,id:string){
  const raw=readFileSync(path,'utf8');
  const row:unknown=JSON.parse(raw);
