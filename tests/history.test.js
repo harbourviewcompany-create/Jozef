@@ -42,3 +42,20 @@ test('chronicle database row keys must agree with serialized revisions',()=>{
   assert.throws(()=>entries(db),/History revision key mismatch/);
  }finally{db.close();}
 });
+test('an acknowledgement cannot be issued before that player’s previous accepted move',()=>{
+ const {events,clock,state}=chain([0,0],[['p2',1],['p1',1],['p1',2]],[2,1]);
+ state.p1.last=digest(JSON.stringify({id:'p1_2',actor:'p1',revision:1,type:'move',dx:1,dz:0}));
+ assert.throws(()=>validateHistory(state,events,clock),/fingerprint/i);
+});
+test('a settlement action requires a current revision even when only a peer acted',()=>{
+ const {events,clock,state}=chain([0,0],[['p2',1],['p1',1]],[1,1]);
+ const last=JSON.parse(events[1]);
+ last[5]={type:'settle',plan:'field'};
+ events[1]=JSON.stringify(last);
+ state.head=digest(events[1]);
+ const receipt=revision=>digest(JSON.stringify({id:'p1_1',actor:'p1',revision,...last[5]}));
+ state.p1.last=receipt(0);
+ assert.throws(()=>validateHistory(state,events,clock),/fingerprint/i);
+ state.p1.last=receipt(1);
+ assert.deepEqual(validateHistory(state,events,clock),events);
+});

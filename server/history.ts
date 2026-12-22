@@ -1,4 +1,4 @@
-import {playerCommand,peerWindow} from './actions.js';
+import {allowsPeerAdvance,playerCommand,peerWindow} from './actions.js';
 import {DatabaseSync} from 'node:sqlite';
 import {realpathSync,statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -34,6 +34,7 @@ export function validateHistory(s:Progress,events:unknown,clock:number){
  let revision=total-events.length;
  if(!Number.isSafeInteger(total)||revision<0)throw Error('Invalid history length');
  const fingerprints:Partial<Record<'p1'|'p2',string>>={};
+ const applied:Partial<Record<'p1'|'p2',number>>={};
  const seen:Partial<Record<'p1'|'p2',number>>={};
  for(const entry of events){
   if(typeof entry!=='string')throw Error('Damaged history');
@@ -50,13 +51,14 @@ export function validateHistory(s:Progress,events:unknown,clock:number){
   // receipt was computed from the issuing revision. A peer may have advanced
   // the world between these two. Only inspect that bounded window.
   if(sequence===s[actor].sequence){
-   const earliest=Math.max(sequence-1,command.revision-peerWindow);
+   const window=allowsPeerAdvance(command)?peerWindow:0;
+   const earliest=Math.max(applied[actor]??(sequence-1),command.revision-window);
    for(let issued=command.revision as number;issued>=earliest;issued--){
     const candidate=digest(JSON.stringify({...command,revision:issued}));
     if(candidate===s[actor].last){fingerprints[actor]=candidate;break;}
    }
   }
-  seen[actor]=sequence;
+  seen[actor]=sequence;applied[actor]=revision;
   previous=digest(entry);time=row[2];
  }
  for(const actor of ['p1','p2'] as const){

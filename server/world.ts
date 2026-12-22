@@ -8,7 +8,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
-import {playerCommand,peerWindow} from './actions.js';
+import {allowsPeerAdvance,playerCommand,peerWindow} from './actions.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 
 type Cursor={sequence:number;last:string};
@@ -63,7 +63,7 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
   ]:[];
   if(stale){
    const gap=live.revision-revision;
-   if(gap<1||gap>history.length||(!('position' in command)&&command.type!=='move'&&command.type!=='kick'))return 'conflict';
+   if(gap<1||gap>history.length||!allowsPeerAdvance(command))return 'conflict';
    const p=live.entities[actor].position;
    for(const entry of history.slice(0,gap)){
     if(!object(entry)||entry['actor']!==(actor==='p1'?'p2':'p1')||
