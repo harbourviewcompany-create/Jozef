@@ -107,3 +107,43 @@ test('lost acknowledgement survives page reload without awarding the block twice
   rmSync(dir,{recursive:true,force:true});
  }
 });
+
+test('an interrupted burst resumes the entire durable queue exactly once',async({page})=>{
+ const dir=mkdtempSync(join(tmpdir(),'valley-burst-'));
+ const {initialize}=await import('../.typed-build/server/world.js');
+ const world=initialize(join(dir,'shared.sqlite')),key=randomBytes(32).toString('hex');
+ const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}});
+ try{
+  const [port]=await once(child,'message');
+  const base='http://127.0.0.1:'+port;
+  const seen=[];let drop=true;
+  await page.route('**/sync',async route=>{
+   if(route.request().postData()==='null')return route.continue();
+   const response=await route.fetch();
+   const reply=await response.json();
+   seen.push([reply.sequence,reply.result]);
+   if(drop)return route.abort();
+   await route.fulfill({response});
+  });
+  await page.goto(base+'/shared#'+key);
+  await expect(page.locator('#status')).toContainText('Player 1');
+  const count=()=>page.evaluate(async world=>{
+   const {openWorldDB}=await import('/packages/persistence/indexed.js');
+   const {outbox}=await import('/packages/persistence/outbox.js');
+   const db=await openWorldDB();
+   try{return (await outbox(db,world,'p1').read()).length;}finally{db.close();}
+  },world);
+  await page.evaluate(()=>{for(let i=0;i<4;i++)document.querySelector('[data-move="-1,0"]').click();});
+  await expect(page.locator('#status')).toContainText('Reconnecting');
+  await expect.poll(count).toBe(4);
+  await page.goto('about:blank');
+  drop=false;await page.goto(base+'/shared');
+  await expect(page.locator('#world')).toHaveAttribute('data-revision','4');
+  await expect.poll(count).toBe(0);
+  expect(seen.filter(r=>r[1]==='accepted').map(r=>r[0])).toEqual([1,2,3,4]);
+  expect(seen).toContainEqual([1,'duplicate']);
+ }finally{
+  if(child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}
+  rmSync(dir,{recursive:true,force:true});
+ }
+});

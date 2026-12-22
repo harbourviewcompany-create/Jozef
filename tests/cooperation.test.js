@@ -256,3 +256,17 @@ test('equal or longer forks with a common last action fail the independent ledge
  db.exec('DELETE FROM chronicle WHERE revision=1');db.close();
  assert.throws(()=>identify(file+'.copy'),/history/);
 });
+
+test('active devices renew in the last week, expired and revoked tokens never renew',async t=>{
+ const {devices}=await import('../.typed-build/server/devices.js');
+ let day=0;
+ const auth=devices(fixture(t)+'.tokens',()=>day*86400000);
+ const first=auth.pair('p1','first'),other=auth.pair('p2','second');
+ assert.equal(auth.renew(first),false);
+ day=24;assert.equal(auth.renew(first),true);
+ day=31;assert.equal(auth.authenticate(first),'p1');
+ assert.equal(auth.renew(other),false);
+ assert.equal(auth.authenticate(other),undefined);
+ auth.revoke('p1');assert.equal(auth.renew(first),false);
+ auth.close();
+});

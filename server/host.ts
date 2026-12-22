@@ -3,7 +3,7 @@ import {rotate,interval} from './rotation.js';
 import {stream} from './stream.js';
 import {createServer,type RequestListener,type ServerResponse} from 'node:http';
 import {createServer as secureServer} from 'node:https';
-import {devices} from './devices.js';
+import {devices,sessionDays} from './devices.js';
 import {readFile} from 'node:fs/promises';
 import {mkdirSync} from 'node:fs';
 import {readFileSync} from 'node:fs';
@@ -18,6 +18,9 @@ const tls=publicOrigin!==undefined;
 if(!tls&&bind!=='127.0.0.1')throw Error('Remote connections require HTTPS');
 if(tls&&(new URL(publicOrigin).protocol!=='https:'||new URL(publicOrigin).origin!==publicOrigin))throw Error('Specify an exact HTTPS origin');
 const cookieName=tls?'__Host-valley':'valley';
+function session(res:ServerResponse,token:string){
+ res.setHeader('Set-Cookie',cookieName+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(sessionDays*86400)+(tls?'; Secure':''));
+}
 const directory=process.env['VALLEY_DIR']??'.valley';
 mkdirSync(directory,{recursive:true,mode:0o700});
 const access=devices(directory+'/devices.sqlite');
@@ -77,11 +80,12 @@ const listener:RequestListener=async(req,res)=>{
     if(index<0)return fail(401);
     const token=access.pair(index===0?'p1':'p2',keys[index]??'');
     if(!token)return fail(401);
-    res.setHeader('Set-Cookie',cookieName+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+(tls?'; Secure':''));
+    session(res,token);
     res.writeHead(204);res.end();return;
    }
    const actor=access.authenticate(cookie??'');
    if(!actor)return fail(401);
+   if(cookie&&access.renew(cookie))session(res,cookie);
    const reply=authority.sync(actor,data===null?undefined:data);
    res.setHeader('Content-Type','application/json');
    const {raw,...meta}=reply;

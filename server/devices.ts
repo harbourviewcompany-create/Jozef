@@ -4,7 +4,9 @@ import {createHash,randomBytes} from 'node:crypto';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
-export function devices(path:string){
+export const sessionDays=30;
+const day=86400000;
+export function devices(path:string,now=()=>Date.now()){
  const db=new DatabaseSync(path);
  db.exec('CREATE TABLE IF NOT EXISTS devices(actor TEXT PRIMARY KEY,secret TEXT UNIQUE,expires INTEGER); CREATE TABLE IF NOT EXISTS used(invite TEXT PRIMARY KEY)');
  db.exec('PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS progress(slot INTEGER PRIMARY KEY CHECK(slot=1),world TEXT NOT NULL,p1 INTEGER NOT NULL,p2 INTEGER NOT NULL)');
@@ -35,14 +37,19 @@ export function devices(path:string){
   db.exec('BEGIN IMMEDIATE');
   try{
    if(!db.prepare('INSERT OR IGNORE INTO used VALUES(?)').run(hash(invite)).changes){db.exec('ROLLBACK');return null;}
-   db.prepare('INSERT OR REPLACE INTO devices VALUES(?,?,?)').run(actor,hash(token),Date.now()+2592000000);
+   db.prepare('INSERT OR REPLACE INTO devices VALUES(?,?,?)').run(actor,hash(token),now()+sessionDays*day);
    db.exec('COMMIT');
    return token;
   }catch(error){db.exec('ROLLBACK');throw error;}
  }
  function authenticate(token:string){
-  const actor=db.prepare('SELECT actor FROM devices WHERE secret=? AND expires>?').get(hash(token),Date.now())?.['actor'];
+  const actor=db.prepare('SELECT actor FROM devices WHERE secret=? AND expires>?').get(hash(token),now())?.['actor'];
   return actor==='p1'||actor==='p2'?actor:undefined;
  }
- return {authenticate,remember,pair,revoke:(actor:ActorId)=>db.prepare('DELETE FROM devices WHERE actor=?').run(actor),close:()=>db.close()};
+ function renew(token:string){
+  const time=now();
+  return db.prepare('UPDATE devices SET expires=? WHERE secret=? AND expires>? AND expires<=?')
+   .run(time+sessionDays*day,hash(token),time,time+7*day).changes===1;
+ }
+ return {authenticate,remember,pair,renew,revoke:(actor:ActorId)=>db.prepare('DELETE FROM devices WHERE actor=?').run(actor),close:()=>db.close()};
 }

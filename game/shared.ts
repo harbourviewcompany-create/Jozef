@@ -4,7 +4,7 @@ import {decodeCommand} from '../packages/world-kernel/commands.js';
 import {receiver} from '../packages/runtime/stream.js';
 import {openWorldDB} from '../packages/persistence/indexed.js';
 import {outbox} from '../packages/persistence/outbox.js';
-import {decodeReply,isIntent,protocol} from '../packages/runtime/cooperation.js';
+import {decodeReply} from '../packages/runtime/cooperation.js';
 import type {Intent} from '../packages/runtime/cooperation.js';
 import type {ActorId,PhysicalWorld} from '../packages/world-kernel/contracts.js';
 
@@ -29,24 +29,24 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
  const view=receiver();
  let world='',sequence=0,revision=0,actor:ActorId|undefined;
  let queue:ReturnType<typeof outbox>|undefined;
- let pending:string|null=null;
- let busy=false,writing=false,ready=false,stopped=false,delay=500;
+ let pending:Intent[]=[];
+ let busy=false,writing=0,ready=false,stopped=false,delay=500;
  let timer:number|undefined;
  let confirmed:PhysicalWorld|undefined;
  let stream:EventSource|undefined;
  let refresh=false;
- const buffer:Record<string,unknown>[]=[];
+
  function listen(){
   if(stopped||document.hidden||stream||!window.EventSource)return;
   stream=new EventSource('/changes');
   stream.onmessage=()=>{if(busy)refresh=true;else void poll();};
  }
- function disconnect(){stream?.close();stream=undefined;buffer.length=0;}
+ function disconnect(){stream?.close();stream=undefined;}
  function preview(){
   if(!confirmed||!actor)return;
   let projected=confirmed;
-  const sequenceOfActions=pending?[JSON.parse(pending).action,...buffer]:buffer;
-  for(const action of sequenceOfActions){
+  for(const {action,sequence:issued} of pending){
+   if(issued<=sequence)continue;
    if(action.type!=='move')break;
    try{
     const command=decodeCommand({...action,actor,id:'preview_'+projected.revision,revision:projected.revision});
@@ -65,15 +65,8 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   if(busy||stopped)return;
   clearTimeout(timer);
   busy=true;
-  const saved=pending;
+  const sent=pending[0]??null;
   try{
-   let sent:Intent|null=null;
-   if(saved!==null){
-    const decoded:unknown=JSON.parse(saved);
-    if(!isIntent(decoded)||decoded.world!==world||decoded.expectedActor!==actor)
-     return pause('Pending action could not be verified. Data preserved.');
-    sent=decoded;
-   }
    const start=performance.now(),body=await post('/sync',sent,view.cursor());
    const reply=decodeReply(view.receive(JSON.parse(body)),sent);
    if(world&&(world!==reply.world||actor!==reply.actor||sequence>reply.sequence||revision>reply.state.revision))
@@ -81,20 +74,19 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
    profile?.response(start,body,reply.state.revision);
    actor=reply.actor;
    world=reply.world;sequence=reply.sequence;revision=reply.state.revision;
-   if(!queue){
-    const initial=outbox(db,world,actor);
-    pending=await initial.read();
-    queue=initial;
-   }
-   if(saved!==null){
-    await queue.acknowledge(saved);
-    pending=null;
-   }
+   const rejected=reply.result==='conflict'||reply.result==='invalid';
+   try{
+    if(!queue){
+     const initial=outbox(db,world,actor);
+     pending=await initial.read();
+     queue=initial;
+    }
+    if(sent)pending=await queue.finish(sent,rejected);
+   }catch{return pause('Device queue changed or unavailable. Saved actions preserved. Reload to verify.');}
    confirmed=reply.state;
-   if(reply.result==='conflict'||reply.result==='invalid')buffer.length=0;
    preview();
    if(!ready||sent)say(reply.result==='conflict'?'World changed. Try again.':
-    reply.result==='invalid'?'Action unavailable':pending?'Confirming saved action…':'Connected · Player '+actor.slice(1));
+    reply.result==='invalid'?'Action unavailable':pending.length?'Confirming saved action…':'Connected · Player '+actor.slice(1));
    ready=true;delay=500;listen();
   }catch(error){
    profile?.interruption();
@@ -102,18 +94,15 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
    if(error instanceof Error){
     if(error.message.startsWith('Pair this')||error.message==='Pairing changed'||error.message.startsWith('Incompatible'))
      return pause(error.message);
-    if(error instanceof SyntaxError&&saved!==null){
-     try{JSON.parse(saved);}catch{return pause('Damaged pending action. Data preserved.');}
-    }
    }
    ready=false;delay=Math.min(4000,delay*2);say('Reconnecting…');
   }finally{
    busy=false;
    if(!stopped&&!document.hidden){
-    const soon=refresh||pending!==null&&saved===null;
+    const soon=refresh||ready&&pending.length>0;
     refresh=false;
     timer=window.setTimeout(poll,soon?0:delay);
-    void drain();
+
    }
   }
  }
@@ -123,26 +112,17 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
  });
  window.addEventListener('online',()=>void poll());
  await poll();
- async function drain(){
-  if(busy||writing||pending!==null||!ready||stopped||!actor||!queue||document.hidden)return;
-  const action=buffer[0];
-  if(!action)return;
-  const input:Intent={version:protocol,world,expectedActor:actor,sequence:sequence+1,revision,action};
-  writing=true;
-  try{
-   const raw=JSON.stringify(input);
-   pending=await queue.enqueue(raw);
-   buffer.shift();
-   if(pending!==raw){buffer.length=0;say('Another action is pending. Try again after sync.');}
-   void poll();
-  }catch{pause('Device storage unavailable. Action was not sent.');}
-  finally{writing=false;}
- }
  return (action:Record<string,unknown>)=>{
-  if(!ready||stopped||!actor||!queue)return;
-  if(buffer.length>=8){say('Waiting for the host to catch up');return;}
-  buffer.push(action);
-  preview();
-  void drain();
+  if(!ready||stopped||!actor||!queue||document.hidden)return;
+  if(pending.length+writing>=8){say('Waiting for the host to catch up');return;}
+  writing++;
+  // Start storage immediately even if a previous acknowledgement is delayed.
+  void queue.enqueue(action,sequence,revision).then(list=>{
+   pending=list;
+   if(ready&&!stopped&&!document.hidden){preview();void poll();}
+  }).catch(error=>{
+   if(error instanceof Error&&error.message==='Outbox full')say('Waiting for the host to catch up');
+   else pause('Device queue unavailable. Reload to verify saved actions.');
+  }).finally(()=>{writing--;});
  };
 }
