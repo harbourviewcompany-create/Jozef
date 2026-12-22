@@ -1,3 +1,5 @@
+import {landmark,shotScores} from '../packages/world-kernel/valley.js';
+import {works} from '../packages/world-kernel/content.js';
 import {gait,walkingControls} from './motion.js';
 import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
@@ -163,8 +165,10 @@ function draw(){
  if(!lit)project.hidden=true;
  if(feast&&village){
   const button=market?'Buy stone':'Invite Mira';
-  if(project.textContent!==button)project.textContent=button;
-  project.hidden=market?!atStall||market.stone===0||village.grain<rate:!close;
+  if(!market||atStall){
+   if(project.textContent!==button)project.textContent=button;
+   project.hidden=market?market.stone===0||village.grain<rate:!close;
+  }else if(!['Build mill','Open pitch','Shoot'].includes(project.textContent??''))project.hidden=true;
   project.onclick=()=>command({type:'trade',offer:market?'buy':'invite'});
   if(!market)objective='Bread for the valley! '+(close?'Invite a stone trader.':'Return home to invite Mira.');
   else if(!atStall){
@@ -189,8 +193,45 @@ function draw(){
    'Rowan is tending barley · '+village.grain+'/'+cost.grain+' harvested · '+Math.floor(progress*100)+'% grown';
   if(!close&&available&&!feast)objective+=' Return home to continue.';
  }
+ const mill=village?.mill,field=mill?.pitch;
+ if(market){
+  const millSite=landmark(w.seed,'mill'),goal=landmark(w.seed,'pitch');
+  const next=mill?goal:millSite;
+  const guideWest=next.z!==p.z?'Return to the beacon, then follow the west road.':
+    Math.abs(next.x-p.x)+' steps '+(next.x<p.x?'west':'east');
+  if(!atStall){
+   const canUse=mill?nearby(p,goal)&&(!!field||mill.flour>=works.pitch.flour):nearby(p,millSite)&&stock.stone>0;
+   project.hidden=!canUse;
+   if(!mill){
+    objective=stock.stone?'Raise the windmill · '+guideWest:'Trade two barley for a stone at Mira’s cart.';
+    if(nearby(p,millSite)&&stock.stone){
+     objective='Use one stone to teach the valley wind power.';
+     project.hidden=false;project.onclick=()=>command({type:'mill'});
+     if(project.textContent!=='Build mill')project.textContent='Build mill';
+    }
+   }else if(!field){
+    objective=mill.flour<works.pitch.flour?'Ellis is milling the next harvest · '+mill.flour+'/2 flour for the opening picnic.':
+     'Open the football pitch · '+guideWest;
+    if(nearby(p,goal)&&mill.flour>=works.pitch.flour){
+     objective='Share two sacks of flour at the opening picnic.';
+     project.hidden=false;project.onclick=()=>command({type:'pitch'});
+     if(project.textContent!=='Open pitch')project.textContent='Open pitch';
+    }
+   }else if(nearby(p,goal)){
+    const score=field.scores[actor];
+    const last=score.last;
+    const playing=last!==undefined&&w.clock-last<20;
+    const outcome=last===undefined?'Shoot down the middle when the keeper moves aside.':
+      playing&&w.clock-last<12?'In flight…':shotScores(last)?'Goal!':'Saved!';
+    objective=outcome+' · '+score.goals+'/'+score.attempts+' · Best streak '+score.best;
+    project.hidden=false;project.disabled=playing;project.onclick=()=>command({type:'kick'});
+    if(project.textContent!=='Shoot')project.textContent='Shoot';
+   }else objective='Valley football · '+guideWest;
+  }else if(stock.stone&&!mill)objective+=' · Walk west to build a mill.';
+ }
+ if(!field||!nearby(p,landmark(w.seed,'pitch')))project.disabled=false;
  if(quest.textContent!==objective)quest.textContent=objective;
- const resources='Earth '+stock.dirt+' · Stone '+stock.stone+(village?' · Barley '+village.grain:'');
+ const resources='Earth '+stock.dirt+' · Stone '+stock.stone+(village?' · Barley '+village.grain:'')+(mill?' · Flour '+mill.flour:'');
  const inventory=element('#inventory',HTMLElement);
  if(inventory.textContent!==resources)inventory.textContent=resources;
  landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x);
@@ -214,7 +255,7 @@ function draw(){
   }
   if(p.z===target.z)marker(ctx,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,w.clock);
   for(const e of projection.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen')))
-   villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,w.clock,market?.stone);
+   villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,w.clock,market?.stone,field?.scores);
   for(const e of projection.entities)if(e.kind==='player'){
    const q=e.id===actor?e.position:peerPosition??e.position;
    character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor,e.id===actor?localPose:otherPose);
@@ -235,7 +276,7 @@ function draw(){
   for(const e of v.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen'))){
    if(Math.abs(e.position.x-p.x)>8||Math.abs(e.position.z-p.z)>8)continue;
    const [x,y]=iso(e.position);
-   ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,w.clock,market?.stone);ctx.restore();
+   ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,w.clock,market?.stone,field?.scores);ctx.restore();
   }
   for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?e.position:peerPosition??e.position);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
  }

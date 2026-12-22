@@ -38,3 +38,9 @@ export const barley=Object.freeze({version:1,ticks:160,capacity:24});
 
 // A single travelling merchant brings this cargo on the first invitation.
 export const caravan=Object.freeze({version:1,stone:4,barleyPerStone:2});
+
+export const works=Object.freeze({
+ mill:Object.freeze({offset:-10,stone:1,capacity:4}),
+ ellis:Object.freeze({offset:-11}),
+ pitch:Object.freeze({offset:-13,stone:0,flour:2})
+});

@@ -1,3 +1,4 @@
+import {volley} from '../world-kernel/valley.js';
 import {trade} from '../world-kernel/trade.js';
 import {protectedSite,settle} from '../world-kernel/settlement.js';
 import {founding,site} from '../world-kernel/founding.js';
@@ -38,6 +39,9 @@ export class Runtime{
   if(command.type==='move'||command.type==='climb'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=command.type==='climb'?climb(this.#world,command):move(this.#world,command);
+  }else if(command.type==='mill'||command.type==='pitch'||command.type==='kick'){
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=volley(this.#world,command);
   }else if(command.type==='trade'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=trade(this.#world,command);

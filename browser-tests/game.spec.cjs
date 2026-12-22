@@ -180,7 +180,7 @@ test('an early frame timestamp cannot stop rendering after startup, resume or re
 });
 
 test('build a home and a working field from mined resources, then bake and reload',async({page},testInfo)=>{
- test.setTimeout(95000);
+ test.setTimeout(125000);
  await page.goto('http://127.0.0.1:8080/');
  const canvas=page.locator('#world');
  await expect(page.locator('#quest')).toContainText('First Light');
@@ -219,6 +219,20 @@ test('build a home and a working field from mined resources, then bake and reloa
  await page.getByRole('button',{name:'Sell stone'}).click();
  await expect(page.locator('#inventory')).toContainText('Stone 0');
  await expect(page.locator('#quest')).toContainText('4 stone in stock');
+ await page.getByRole('button',{name:'Buy stone'}).click();
+ await expect(page.locator('#inventory')).toContainText('Stone 1');
+ const west=async count=>{for(let i=0;i<count;i++)await page.locator('[data-move="-1,0"]').click();};
+ await west(4);
+ await page.getByRole('button',{name:'Build mill'}).click();
+ await expect(page.locator('#inventory')).toContainText('Flour');
+ await west(1);
+ await page.getByRole('button',{name:'Open pitch'}).click({timeout:35000});
+ await page.getByRole('button',{name:'Shoot'}).click();
+ await expect(page.locator('#quest')).toContainText('/1 · Best streak');
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.reload();
+ await expect(page.locator('#quest')).toContainText('/1 · Best streak');
+ await page.screenshot({path:testInfo.outputPath('west-road-football.png')});
 });
 
 test('first person mines and replaces a Classic tile, drag only rotates',async({page},testInfo)=>{

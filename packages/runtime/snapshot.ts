@@ -1,5 +1,6 @@
+import {additions,shotScores} from '../world-kernel/valley.js';
 import {marketSite} from '../world-kernel/trade.js';
-import {barley,plans,caravan} from '../world-kernel/content.js';
+import {barley,plans,caravan,works} from '../world-kernel/content.js';
 import {farmerPosition,plot} from '../world-kernel/settlement.js';
 import type {Position} from '../world-kernel/contracts.js';
 import {tick} from '../world-kernel/domain.js';
@@ -35,6 +36,29 @@ function validate(w:unknown):asserts w is State{
  const positions=new Map<string,Position>();
  if(s!==undefined){
   const market=record(s)?s['market']:undefined;
+  const mill=record(s)?s['mill']:undefined;
+  let consumed=0;
+  if(mill!==undefined){
+   if(!record(market)||!integer(market['arrived'])||!integer(clock)||!record(mill)||mill['version']!==1||
+     !integer(mill['built'])||mill['built']<market['arrived']||mill['built']>clock||
+     !integer(mill['flour'])||mill['flour']>works.mill.capacity)throw Error('Invalid mill');
+   consumed=mill['flour'];
+   const pitch=mill['pitch'];
+   if(pitch!==undefined){
+    if(!record(pitch)||!integer(pitch['opened'])||pitch['opened']<mill['built']||pitch['opened']>clock||
+       !record(pitch['scores'])||!hasBothPlayers(pitch['scores']))throw Error('Invalid pitch');
+    consumed+=works.pitch.flour;
+    for(const score of Object.values(pitch['scores'])){
+     if(!record(score))throw Error('Invalid score');
+     const {attempts,goals,streak,best,last}=score;
+     if(!integer(attempts)||!integer(goals)||!integer(streak)||!integer(best)||goals>attempts||
+        streak>best||best>goals||attempts>revision||(goals>0&&best===0)||
+        (attempts===0?last!==undefined:!integer(last)||last>clock||last<pitch['opened']+20*(attempts-1)||
+          shotScores(last)!==(streak>0)))throw Error('Invalid score');
+    }
+   }
+   for(const e of additions(seed,pitch!==undefined)){kinds.set(e.id,e.kind);positions.set(e.id,e.position);}
+  }
   let traded=0;
   if(market!==undefined){
    if(!record(s)||s['plan']!=='feast'||!record(market)||market['version']!==1||
@@ -51,8 +75,8 @@ function validate(w:unknown):asserts w is State{
    (s['builder']!=='p1'&&s['builder']!=='p2')||
    (s['plan']!=='cottage'&&s['plan']!=='field'&&s['plan']!=='feast')||
    !integer(s['grain'])||s['grain']>barley.capacity||!integer(s['progress'])||s['progress']>=barley.ticks||
-   !integer(s['harvests'])||s['harvests']!==s['grain']+traded+(s['plan']==='feast'?plans.get('feast').cost.grain:0)||
-   (s['grain']===barley.capacity&&s['progress']!==0)||
+   !integer(s['harvests'])||s['harvests']!==s['grain']+traded+consumed+(s['plan']==='feast'?plans.get('feast').cost.grain:0)||
+   (s['grain']===barley.capacity&&(!record(mill)||mill['flour']===works.mill.capacity)&&s['progress']!==0)||
    (s['plan']==='cottage'&&(s['grain']!==0||s['progress']!==0)))throw Error('Invalid settlement');
   kinds.set('cottage','building');positions.set('cottage',plot(seed,'cottage'));
   kinds.set('rowan','citizen');positions.set('rowan',farmerPosition(seed,{plan:s['plan'],progress:tick(s['progress'])}));

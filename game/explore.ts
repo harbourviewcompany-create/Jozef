@@ -38,7 +38,7 @@ export function explorer(){
    if(e.id===id)continue;
    const player=e.kind==='player';
    sprites.push({q:player?peer??e.position:e.position,paint:()=>player?character(ctx,0,-28,false,peerPose):
-    villageArt(ctx,e.id,0,0,progress,w.settlement?.plan==='feast',w.clock,w.settlement?.market?.stone)});
+    villageArt(ctx,e.id,0,0,progress,w.settlement?.plan==='feast',w.clock,w.settlement?.market?.stone,w.settlement?.mill?.pitch?.scores)});
   }
   const active=lens;
   const ordered=sprites.map(item=>({...item,screen:active.project(item.q)}));

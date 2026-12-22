@@ -175,3 +175,51 @@ test('authority controls trade price and recognizes the original buyer after rec
  assert.equal(w.settlement.grain,0);
  next.close();
 });
+
+test('mill, opening picnic and timed goal survive replay, long horizons and retries',()=>{
+ const r=new Runtime(createPhysicalWorld(17)),base=r.save(),journal=[];r.start();
+ function act(action){
+  const revision=r.snapshot().revision;
+  const c={...action,actor:'p1',revision,id:'v'+revision};
+  r.dispatch(c);journal.push(event(r.tick,c));
+  assert.equal(r.dispatch(c),revision+1);
+ }
+ function advance(ticks){for(let i=0;i<ticks;i+=5)r.advance(Math.min(ticks-i,5)*50);}
+ settle(act);advance(800);
+ act({type:'settle',plan:'feast'});
+ act({type:'trade',offer:'invite'});
+ const west=()=>act({type:'move',dx:-1,dz:0});
+ for(let i=0;i<8;i++)west();
+ act({type:'trade',offer:'buy'});
+ west();west();
+ act({type:'mill'});
+ assert.equal(r.snapshot().players.p1.stone,0);
+ assert.throws(()=>act({type:'pitch'}));
+ const start=r.snapshot();
+ advance(320);
+ assert.equal(r.snapshot().settlement.mill.flour,2);
+ for(let i=0;i<3;i++)west();
+ act({type:'pitch'});
+ assert.equal(r.snapshot().settlement.mill.flour,0);
+ assert.throws(()=>act({type:'pitch'}));
+ advance(18);
+ act({type:'kick'});
+ assert.throws(()=>act({type:'kick'}));
+ assert.deepEqual(restore(replay(replay(base,journal.slice(0,32)),journal.slice(32))),r.snapshot());
+ advance(25);act({type:'kick'});
+ const saved=restore(r.save());
+ assert.equal(saved.settlement.mill.pitch.scores.p1.attempts,2);
+ assert.equal(saved.settlement.mill.pitch.scores.p1.goals,1);
+ saved.settlement.mill.pitch.scores.p1.goals=3;
+ assert.throws(()=>restore(JSON.stringify(saved)),/score/);
+ const century=100*365*86400*20;
+ const direct=grow(start,century);
+ let annual=start;
+ for(let i=0;i<100;i++)annual=grow(annual,century/100);
+ assert.deepEqual(direct,annual);
+ assert.equal(direct.settlement.grain,24);
+ assert.equal(direct.settlement.mill.flour,4);
+ let detail=start;
+ for(let i=0;i<5000;i++)detail=grow(detail,1);
+ assert.deepEqual(detail,direct);
+});

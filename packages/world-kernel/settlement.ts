@@ -1,4 +1,4 @@
-import {barley,plans} from './content.js';
+import {barley,plans,works} from './content.js';
 import {entity} from './entities.js';
 import {nextRevision,resourceQuantity,tick} from './domain.js';
 import {site,nearby} from './founding.js';
@@ -20,8 +20,10 @@ export function farmerPosition(seed:number,s:Pick<Settlement,'plan'|'progress'>)
 }
 export function protectedSite(w:PhysicalWorld,p:Position){
  if(!w.settlement||p.z!==0)return false;
- const trader=w.entities['mira']?.position;
- if(trader&&p.x===trader.x&&Math.abs(trader.y-p.y)<=1)return true;
+ for(const id of ['mira',...Object.keys(works)]){
+  const q=w.entities[id]?.position;
+  if(q&&p.x===q.x&&Math.abs(q.y-p.y)<=1)return true;
+ }
  const home=plot(w.seed,'cottage');
  const end=w.settlement.plan==='cottage'?home:plot(w.seed,'field');
  return p.x>=end.x&&p.x<=home.x&&Math.abs(p.y-villagePosition(w.seed,p.x).y)<=1;
@@ -58,12 +60,15 @@ export function settle(w:PhysicalWorld,c:Extract<Command,{type:'settle'}>):Physi
 export function grow(w:PhysicalWorld,ticks:number):PhysicalWorld{
  if(!Number.isSafeInteger(ticks)||ticks<0)throw Error('Invalid farm time');
  const s=w.settlement;
- if(!s||s.plan==='cottage'||s.grain===barley.capacity||ticks===0)return w;
- const total=s.progress+Math.min(ticks,barley.capacity*barley.ticks);
- const produced=Math.min(barley.capacity-s.grain,Math.floor(total/barley.ticks));
- const grain=resourceQuantity(s.grain+produced);
- const settlement={...s,grain,harvests:resourceQuantity(s.harvests+produced),
-  progress:tick(grain===barley.capacity?0:total%barley.ticks)};
+ if(!s||s.plan==='cottage'||ticks===0)return w;
+ if(s.grain===barley.capacity&&(!s.mill||s.mill.flour===works.mill.capacity))return w;
+ const space=s.mill?works.mill.capacity-s.mill.flour:0;
+ const total=s.progress+Math.min(ticks,(barley.capacity+space)*barley.ticks);
+ const produced=Math.min(barley.capacity+space-s.grain,Math.floor(total/barley.ticks));
+ const milled=Math.min(space,produced);
+ const grain=resourceQuantity(s.grain+produced-milled);
+ const settlement={...s,...(s.mill&&milled?{mill:{...s.mill,flour:resourceQuantity(s.mill.flour+milled)}}:{}),grain,harvests:resourceQuantity(s.harvests+produced),
+  progress:tick(grain===barley.capacity&&milled===space?0:total%barley.ticks)};
  const position=farmerPosition(w.seed,settlement);
  if(w.entities['rowan']?.position.x===position.x)return {...w,settlement};
  return {...w,settlement,entities:{...w.entities,rowan:entity('rowan','citizen',position)}};

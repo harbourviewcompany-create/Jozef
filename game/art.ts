@@ -1,3 +1,5 @@
+import type {ActorId,Score} from '../packages/world-kernel/contracts.js';
+import {flight,keeper} from '../packages/world-kernel/valley.js';
 import type {Pose} from './motion.js';
 type Brush=CanvasRenderingContext2D;
 function shape(c:Brush,fill:string,points:[number,number][]){
@@ -118,9 +120,44 @@ export function marker(ctx:CanvasRenderingContext2D,x:number,y:number,phase:'sit
  ctx.restore();
 }
 
-export function villageArt(c:Brush,id:string,x:number,y:number,progress:number,feast:boolean,time:number,remaining=0){
+export function villageArt(c:Brush,id:string,x:number,y:number,progress:number,feast:boolean,time:number,remaining=0,scores?:Readonly<Record<ActorId,Score>>){
  c.save();c.translate(x,y);
- if(id==='cottage'){
+ if(id==='mill'){
+  shape(c,'#e8bf84',[[-25,0],[-14,-70],[14,-70],[25,0]]);
+  shape(c,'#a6553c',[[-23,-64],[0,-88],[23,-64]]);
+  c.fillStyle='#694134';c.fillRect(-7,-24,14,24);
+  c.save();c.translate(0,-59);c.rotate(time*.032);
+  for(let i=0;i<4;i++){
+   c.rotate(Math.PI/2);
+   c.fillStyle='#6f4936';c.fillRect(-2,-53,4,53);
+   shape(c,'#fff2c5',[[2,-52],[16,-48],[8,-13],[2,-10]]);
+  }
+  disc(c,0,0,7,'#533635');disc(c,0,0,4,'#e79a43');c.restore();
+ }else if(id==='ellis'){
+  c.fillStyle='#1e4243';c.fillRect(-7,-14,5,14);c.fillRect(2,-14,5,14);
+  c.fillStyle='#e3d8c2';c.fillRect(-9,-29,18,20);
+  c.fillStyle='#995c39';c.fillRect(-7,-22,14,13);
+  disc(c,0,-36,10,'#c58456');disc(c,4,-37,1.5,'#2a2b36');
+  c.fillStyle='#33485c';c.fillRect(-10,-46,23,6);
+  disc(c,10,-13,7,'#e8cb93');
+ }else if(id==='pitch'){
+  c.fillStyle='#346c52';c.fillRect(-55,-9,110,10);
+  c.fillStyle='#244447';c.fillRect(-34,-46,68,40);
+  c.fillStyle='#b8d8bb77';
+  for(let x=-32;x<=32;x+=8)c.fillRect(x,-45,1,39);
+  for(let y=-44;y<-6;y+=8)c.fillRect(-32,y,64,1);
+  c.fillStyle='#fff1cc';c.fillRect(-36,-48,72,4);c.fillRect(-36,-48,4,44);c.fillRect(32,-48,4,44);
+  const x=keeper(time);
+  c.fillStyle='#e36e3b';c.fillRect(x-6,-28,12,20);c.fillRect(x-11,-26,22,5);
+  disc(c,x,-33,6,'#edb284');
+  for(const id of ['p1','p2'] as const){
+   const start=scores?.[id].last;
+   if(start===undefined||time<start||time-start>flight)continue;
+   const t=(time-start)/flight;
+   disc(c,(id==='p1'?46:-46)*(1-t),-5-17*t-42*t*(1-t),5,'#fff8d6');
+   disc(c,(id==='p1'?46:-46)*(1-t),-5-17*t-42*t*(1-t),2,'#17353d');
+  }
+ }else if(id==='cottage'){
   c.fillStyle='#623f35';c.fillRect(-35,-44,70,44);
   c.fillStyle='#dea364';c.fillRect(-30,-39,60,37);
   c.fillStyle='#885546';c.fillRect(14,-77,11,36);
