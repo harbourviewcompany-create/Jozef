@@ -29,8 +29,10 @@ export function root(s:Progress){
 export function validateHistory(s:Progress,events:unknown,clock:number){
  if(!s.origin||!Array.isArray(events)||!events.length)throw Error('Missing history');
  let previous=s.origin,time=0;
- let revision=s.p1.sequence+s.p2.sequence-events.length;
- if(revision<0)throw Error('Invalid history length');
+ const total=s.p1.sequence+s.p2.sequence;
+ let revision=total-events.length;
+ if(!Number.isSafeInteger(total)||revision<0)throw Error('Invalid history length');
+ const seen:Partial<Record<'p1'|'p2',number>>={};
  for(const entry of events){
   if(typeof entry!=='string')throw Error('Damaged history');
   const row:unknown=JSON.parse(entry);
@@ -38,14 +40,27 @@ export function validateHistory(s:Progress,events:unknown,clock:number){
      !Number.isSafeInteger(row[2])||row[2]<time||row[2]>clock||
      !['p1','p2'].includes(row[3])||!Number.isSafeInteger(row[4])||row[4]<1||
      typeof row[6]!=='string'||previous!==row[6])throw Error('Broken history link');
+  const actor=row[3] as 'p1'|'p2',sequence=row[4] as number,last=seen[actor];
+  if(sequence>s[actor].sequence||(last!==undefined&&sequence!==last+1))
+   throw Error('Broken actor history sequence');
+  seen[actor]=sequence;
   previous=digest(entry);time=row[2];
+ }
+ for(const actor of ['p1','p2'] as const){
+  if(seen[actor]!==undefined&&seen[actor]!==s[actor].sequence)throw Error('History cursor mismatch');
  }
  if(previous!==s.head)throw Error('History head mismatch');
  return events as string[];
 }
 export function entries(db:DatabaseSync){
  if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chronicle'").get())return [];
- return db.prepare('SELECT event FROM chronicle ORDER BY revision').all().map(r=>r['event']);
+ return db.prepare('SELECT revision,event FROM chronicle ORDER BY revision').all().map(r=>{
+  const event=r['event'];
+  if(typeof event!=='string')throw Error('Damaged history');
+  const row:unknown=JSON.parse(event);
+  if(!Array.isArray(row)||row[1]!==r['revision'])throw Error('History revision key mismatch');
+  return event;
+ });
 }
 export function append(db:DatabaseSync,revision:number,event:string){
  db.exec('CREATE TABLE IF NOT EXISTS chronicle(revision INTEGER PRIMARY KEY,event TEXT NOT NULL)');
