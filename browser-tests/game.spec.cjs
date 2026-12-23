@@ -1,5 +1,6 @@
 async function classicPoint(canvas,column,row){return canvas.evaluate((e,{column,row})=>{const b=e.getBoundingClientRect(),cols=Math.ceil(e.width/32),rows=Math.ceil(e.height/32);return {x:(Math.floor(cols/2)+column-12+.5)*32*b.width/e.width,y:(Math.floor(rows/2)+row-8+.5)*32*b.height/e.height};},{column,row});}
 async function enableDirections(page){
+ await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('#hud-menu').click();
  await page.locator('#hud-access').click();
  await page.locator('#hud-close').click();
