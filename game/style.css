@@ -111,3 +111,10 @@ main[data-accessible-movement="true"]>nav[aria-label="Movement"] [data-move]{dis
 #hud-panel{position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 120px);width:min(280px,calc(100% - 24px));max-height:calc(100dvh - 150px);overflow:auto;background:#10282df5;border:1px solid #8ba68a;border-radius:14px;padding:12px;display:grid;gap:8px}
 #hud-panel button{min-height:44px}#hud-panel h2{font-size:16px;margin:0}#hud-panel p{margin:0}
 main[data-objectives="false"] #quest{display:none}main[data-objectives="false"]>section:has(button:not([hidden])){display:flex}main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:none}
+
+/* Keep accessible movement and action clusters disjoint even at 320px. */
+main[data-accessible-movement="true"]>nav[aria-label="Movement"]{display:grid;grid-template-columns:repeat(2,44px);gap:4px;width:92px}
+main[data-accessible-movement="true"] #joystick{grid-column:1/-1;justify-self:center}
+main>section{max-width:min(340px,calc(100% - 96px));overflow-wrap:anywhere}
+main>#status{max-width:calc(100% - 24px);white-space:normal;text-align:center}
+@media(max-height:420px) and (orientation:landscape){main>section{top:calc(max(10px,env(safe-area-inset-top)) + 70px);max-width:240px}#hud-panel{top:max(10px,env(safe-area-inset-top));max-height:calc(100dvh - 20px)}main>#status{bottom:12px;max-width:35%}}
