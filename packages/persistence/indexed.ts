@@ -15,7 +15,7 @@ export function classifyStorageFailure(error:unknown):StorageFailureKind{
  return 'unknown';
 }
 type Pair={head:unknown; journal:unknown; format:unknown; pending?:unknown; sequence?:unknown};
-type Segment={version:1;base:string;events:Event[];hash:string};
+type Segment={version:1|2;base:string;events:Event[];hash:string;sequence?:number};
 type Mutation={expected:Pair;next:Pair;repair:boolean;stage?:boolean};
 
 // Read and compare both records in the same serialized transaction. No
@@ -51,8 +51,8 @@ async function digest(raw:string):Promise<string>{
  return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
 }
 
-async function pack(base:string,events:Event[],head:string):Promise<Pair>{
- const segment:Segment={version:1,base,events,hash:await digest(head)};
+async function pack(base:string,events:Event[],head:string,sequence?:number):Promise<Pair>{
+ const segment:Segment=sequence===undefined?{version:1,base,events,hash:await digest(head)}:{version:2,base,events,hash:await digest(head),sequence};
  const payload=JSON.stringify(segment);
  return {head,format:1,journal:JSON.stringify([payload,await digest(payload)])};
 }
@@ -63,11 +63,13 @@ async function unpack(raw:unknown):Promise<Segment>{
  if(!Array.isArray(pair)||typeof pair[0]!=='string'||await digest(pair[0])!==pair[1])
   throw Error('Journal checksum mismatch');
  const data:unknown=JSON.parse(pair[0]);
- if(!data||typeof data!=='object'||!('version' in data)||data.version!==1||
+ if(!data||typeof data!=='object'||!('version' in data)||(data.version!==1&&data.version!==2)||
     !('base' in data)||typeof data.base!=='string'||!('hash' in data)||typeof data.hash!=='string'||
     !('events' in data)||!Array.isArray(data.events)||data.events.length>segmentLimit)
   throw Error('Incompatible journal');
- return {version:1,base:data.base,hash:data.hash,events:data.events.map(e=>event(e.clock,e.command))};
+ const sequence='sequence' in data?data.sequence:undefined;
+ if(data.version===2&&(typeof sequence!=='number'||!Number.isSafeInteger(sequence)||sequence<0||sequence>Number.MAX_SAFE_INTEGER-32))throw Error('Invalid journal sequence');
+ return {version:data.version,base:data.base,hash:data.hash,events:data.events.map(e=>event(e.clock,e.command)),...(typeof sequence==='number'?{sequence}:{})};
 }
 
 function clock(raw:string):number{
@@ -84,6 +86,8 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
  if(pair.pending!==undefined&&pair.journal===undefined)throw Error('Pending journal without committed journal. Data preserved.');
  if(pair.journal!==undefined){
   const segment=await unpack(pair.journal);
+  if(pair.sequence!==undefined&&(typeof pair.sequence!=='number'||!Number.isSafeInteger(pair.sequence)||pair.sequence<0||pair.sequence>Number.MAX_SAFE_INTEGER-32))throw Error('Invalid journal sequence');
+  if(segment.version===2&&segment.sequence!==pair.sequence)throw Error('Invalid journal sequence: checkpoint mismatch');
   base=segment.base;
   events=segment.events;
   head=replay(base,events);
@@ -142,7 +146,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
    const rotate=events.length>=segmentLimit||item.step.clock-clock(base)>tickLimit;
    const nextBase=rotate?head:base,nextEvents=rotate?[item.step]:[...events,item.step];
    const remaining=entries.slice(i+1);
-   const next={...await pack(nextBase,nextEvents,item.raw),sequence:committedSequence()+1,pending:remaining.length?await encodeQueue(remaining,committedSequence()+2):undefined};
+   const next={...await pack(nextBase,nextEvents,item.raw,committedSequence()+1),sequence:committedSequence()+1,pending:remaining.length?await encodeQueue(remaining,committedSequence()+2):undefined};
    try{pair=await transact(db,key,{expected:pair,next,repair:false});}
    catch(error){
     const observed=await transact(db,key);
