@@ -139,8 +139,18 @@ function draw(){
  const rendered=renderWorld(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;
 }
-walkingControls((dx,dz)=>command({type:'move',dx,dz}));
-adventureInput((dx,dz)=>command({type:'move',dx,dz}));
+// All presentation movement sources share one admission boundary.
+// No queued movement survives release, visibility changes or a view switch.
+let lastMovement=-Infinity;
+function requestMovement(dx:number,dz:number){
+ if(document.hidden||lost||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
+ const now=performance.now();
+ if(now-lastMovement<190)return;
+ lastMovement=now;
+ command({type:'move',dx,dz});
+}
+walkingControls(requestMovement);
+adventureInput(requestMovement);
 let material:'dirt'|'stone'='dirt';
 element('#mode',HTMLElement).onclick=()=>{
  if(mode==='mine'){mode='build';material='dirt';}
