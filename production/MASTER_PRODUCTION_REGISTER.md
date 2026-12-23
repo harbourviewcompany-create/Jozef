@@ -149,3 +149,25 @@ The Node 24 isolated recovery suite passed 12 cases, including SIGKILL before th
 ## JW70-01 — WebKit shared synchronization certification
 
 2026-12-22. PR #3 head 2d4e205604de100d39b3fb7136bb3de412ed9ac9. Previous PR browser run 51179477338 failed with a WebKit access-control error during synchronization despite converged revision 6. The correction fences polling and EventSource across offline and page lifecycle transitions, aborts active requests, and resets the view cursor on recovery. Durable outbox and server authorization are unchanged. Exact runtime head passed all six hosted workflows: push TypeScript 51186892766, kernel 51186892650, browser 51186892796 (32/32); PR TypeScript 51186903748, kernel 51186903744, browser 51186903692 (32/32). The original browser assertion remains intact. This is automated regression evidence, not proof of every possible WebKit lifecycle failure. Production HOLD: physical two-iPhone acceptance, independent disaster recovery and historical family-save migration remain open. No production data or deployment changed; no recurring infrastructure added.
+
+
+## JW80 — PR #4 stabilization register
+Baseline: 3ef4d70bfc470ba6c2ee8c6d0893ff9c35d9a48b; base f0efebafc4eb5278f33c432d0dbbcc03c89e4bfe. Production HOLD. No feature expansion until stabilization. Six failed workflows: push 51211886064, 51211886084, 51211886091; PR 51211894879, 51211894910, 51211895010. Strict TS job 158180317455 reproduces TS2345 at render.ts:34,55; HUD stage literal widened. Boundary check passed; subsequent tests skipped in inspected job.
+
+| ID | Severity | Evidence / root cause | Correction and acceptance | Status |
+|---|---|---|---|---|
+| JW71-001 | Critical | TS2345 HUD stage widening | Restore domain union; all six exact-head workflows pass | Fix implemented; pending CI |
+| JW71-002 | High | CSS overlapping layout rules, separate canvas and controls | Consolidated viewport shell; responsive and touch tests | Open |
+| JW71-003 | High | input.ts and motion.ts separate movement schedulers | Single input arbitration; cancellation and multitouch tests | Open |
+| JW71-004 | High | hud.ts hides and reassigns controls each frame | Derive typed model and apply differential updates; focus and stale-action tests | Open |
+| JW71-005 | High | render.ts branches share rendering orchestration | Explicit renderer contracts and lifecycle; perspective regression | Open |
+| JW71-006 | High | explore.ts adaptive quality not benchmarked | Bounded quality transitions; measured frame times and recovery | Open |
+| JW71-007 | High | motion.ts limited transform-derived poses | Verify interpolation, discontinuities and reduced motion; action animation deferred | Open |
+| JW71-008 | High | Weather and lighting presentation only | Verify deterministic presentation; physical climate deferred to later phase | Open |
+| JW71-009 | High | No professional asset pipeline | Establish asset budgets and original art pipeline after stabilization | Deferred |
+| JW71-010 | High | No exact-head multiplayer regression evidence | Pass existing cooperation suite without weakening assertions | Open |
+| JW71-011 | Medium | Reduced motion not consistently applied to village art | Freeze nonessential animation; browser regression | Open |
+| JW71-012 | Medium | sound.ts procedural mono ambience | Verify opt-in, lifecycle and bounded audio; spatial mixing deferred | Open |
+| JW71-013 | High | No physical mobile endurance evidence | Measure sustained frame times and memory; physical two-iPhone gate | Open |
+
+Dependency order: compilation, regression, input/HUD lifecycle, rendering and accessibility, performance, exact-head certification. Preserve historical saves, independent backup and physical device gates; zero recurring cost. No issue is resolved until evidence is recorded. No merge or deployment authorized by this stabilization directive.
