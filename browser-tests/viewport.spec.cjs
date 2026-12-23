@@ -1,4 +1,5 @@
 async function enableDirections(page){
+ await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('#hud-menu').click();
  await page.locator('#hud-access').click();
  await page.locator('#hud-close').click();
