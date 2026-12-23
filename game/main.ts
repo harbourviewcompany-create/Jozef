@@ -2,7 +2,7 @@ import {renderWorld} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {adventureInput} from './input.js';
-import {gait,walkingControls} from './motion.js';
+import {gait} from './motion.js';
 import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
 import {explorer} from './explore.js';
@@ -149,9 +149,7 @@ function requestMovement(dx:number,dz:number){
  lastMovement=now;
  command({type:'move',dx,dz});
 }
-const stopDirectional=walkingControls(requestMovement);
-const stopJoystick=adventureInput(requestMovement);
-function cancelMovement(){stopDirectional();stopJoystick();}
+const cancelMovement=adventureInput(requestMovement);
 let material:'dirt'|'stone'='dirt';
 element('#mode',HTMLElement).onclick=()=>{
  if(mode==='mine'){mode='build';material='dirt';}
