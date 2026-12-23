@@ -202,3 +202,15 @@ Starting head ff39f767a496cb3bcf5f918f8520a46a3814ddb2. Production HOLD. Preserv
 - Evidence: push run 51228330397, job 158235213279, head a823593: 42 passed, 6 failed. PR run 51228339882 also failed. Chromium and mobile WebKit cooperation bursts admitted one of four commands; Chromium First Light and home/field progression could not reach kiln. Root cause: unconditional 190 ms gateway throttle applied to discrete actions.
 - Correction: 5fc64be and 8a153d9 distinguish discrete actions from continuous repeat; existing command validation and bounded durable queues remain authoritative. No assertion weakened.
 - Acceptance: all original cooperation, interrupted durable queue, First Light, home/field and interruption tests pass on both engines; exact-head push and PR workflows green. Status: implemented, awaiting certification. Block further feature expansion until verified.
+
+## JW100 — Integrated Engine Completion and Professional Game Production
+Production HOLD. Existing PR #4 is the integration branch; no merge, deployment, recurring costs or historical save mutation authorized. Complete subsystems in dependency order, not feature count.
+- JW90-014: certified at 8a153d9 by all six workflows, including browser runs 51229193146 and 51229199846. Later heads require fresh certification.
+- JW100-001 High: runtime fault containment daec7a0 and audio lifecycle 27a6dac require targeted fault injection and lifecycle tests.
+- JW100-002 High: geometry cache ab3c65c uses full edit directory; scope to visible chunks and verify mining/building invalidation and unrelated command reuse.
+- JW100-003 High: interpolation 4676173 and camera/picking consistency require cross-perspective outcome tests.
+- JW100-004 High: f585813 telemetry endurance test is preliminary; enforce bounded resources and measured device budgets, not arbitrary CI timing.
+- JW100-005 High: sustained multiplayer, durable queues and civilization progression; target eight-hour multiplayer and 24-hour simulation endurance, zero lost acknowledged or duplicate committed commands.
+- JW100-006 High: original asset registry, deterministic compilation, provenance and mobile budgets; integrate into gameplay.
+- JW100-007 Critical release gate: independent recovery and physical two-iPhone certification; preserve existing saves.
+Acceptance: no unresolved critical/high release defects, all six exact-head workflows green, measured performance and recovery evidence. Proposed physical targets: frame p95 <=33.4ms, simulation p95 <=4ms, input-to-visible p95 <=100ms; not yet certified.
