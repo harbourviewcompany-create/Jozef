@@ -56,7 +56,7 @@ if(shared){
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 const pending:{raw:string;input:unknown}[]=[];
-let saving=false,failed=false,lastSave=0;
+let saving=false,failed=false,runtimeFailed=false,lastSave=0;
 async function flush(){
  if(saving)return;
  saving=true;
@@ -68,7 +68,7 @@ async function flush(){
    await session.commit(next.raw,next.input);
    pending.shift();
   }
-  if(failed&&!document.hidden)runtime.start();
+  if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
   failed=false;
   say('World saved');
  }catch(e){
@@ -78,7 +78,7 @@ async function flush(){
  }finally{saving=false;}
 }
 function save(input:unknown=null){
- if(!failed){
+ if(!failed&&!runtimeFailed){
   pending.push({raw:runtime.save(),input});
   lastSave=runtime.tick;
  }
@@ -87,7 +87,7 @@ function save(input:unknown=null){
 function command(c:Record<string,unknown>){
  if(lost)return;
  if(shared){send?.(c);return;}
- if(failed||pending.length>=32)return;
+ if(failed||runtimeFailed||pending.length>=32)return;
  try{
   const input={...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.snapshot().revision};
   runtime.dispatch(input);
@@ -198,10 +198,11 @@ function frame(now:number){
  // Frame timestamps may predate module initialization or a resume event.
  const elapsed=last===undefined||now<last?0:now-last;
  const started=profile?performance.now():0;
- const n=shared?0:runtime.advance(elapsed);
+ let n=0;
+ if(!shared&&!runtimeFailed){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
- if(!shared&&runtime.tick-lastSave>=600&&!saving)void save();
+ if(!shared&&!runtimeFailed&&runtime.tick-lastSave>=600&&!saving)void save();
  if(!document.hidden&&!lost&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
   try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
@@ -215,6 +216,6 @@ function frame(now:number){
 }
 if(!shared)document.addEventListener('visibilitychange',()=>{
  if(document.hidden){runtime.suspend();void save();}
- else{last=undefined;if(!failed)runtime.start();}
+ else{last=undefined;if(!failed&&!runtimeFailed)runtime.start();}
 });
 requestAnimationFrame(frame);
