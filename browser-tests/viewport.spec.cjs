@@ -114,3 +114,24 @@ test('renderer context interruption returns to playable classic view',async({pag
  await expect(canvas).toHaveAttribute('aria-label','First-person world');
  expect(errors).toEqual([]);
 });
+
+test('profiled perspective endurance maintains bounded diagnostics and no runtime faults',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/?profile=1');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ for(let i=0;i<8;i++){
+  await page.locator('#explore').click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');
+  await page.locator('#view').click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label','Classic world view');
+  await page.locator('#view').click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label','Valley view');
+ }
+ await expect.poll(async()=>JSON.parse(await page.locator('#profile').textContent()).walking.count).toBeGreaterThan(0);
+ const profile=JSON.parse(await page.locator('#profile').textContent());
+ expect(profile.failures).toBe(0);
+ for(const name of ['frame','simulation','classic','valley','walking']){
+  expect(profile[name].count).toBeGreaterThan(0);
+  expect(Number.isFinite(profile[name].p95)).toBe(true);
+  expect(profile[name].p95).toBeLessThanOrEqual(profile[name].peak);
+ }
+});
