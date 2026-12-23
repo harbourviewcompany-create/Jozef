@@ -4,9 +4,15 @@ import type {Position} from '../packages/world-kernel/contracts.js';
 // cannot edit the world or move a blocked player.
 export function gait(){
  let last:Position|undefined,started=-Infinity,side=1,facing=1;
+ let lastTime=-Infinity;
  let from:Position|undefined,displayed:Position|undefined;
  let action:'idle'|'walk'|'climb'='idle';
  function sample(position:Position,now:number,reduced:boolean){
+  // A suspended or restarted presentation clock must not animate stale movement.
+  if(!Number.isFinite(now)||now<lastTime||now-lastTime>1000){
+   last=undefined;from=undefined;displayed=undefined;started=-Infinity;action='idle';
+  }
+  lastTime=now;
   if(last){
    const dx=position.x-last.x,dz=position.z-last.z;
    if(dx!==0)facing=Math.sign(dx);
@@ -18,8 +24,8 @@ export function gait(){
    }else if(dx||dz||position.y!==last.y){started=-Infinity;from=undefined;action='idle';}
   }
   last=position;
-  if(reduced){started=-Infinity;from=undefined;}
-  const t=Math.max(0,(now-started)/190);
+  if(reduced){started=-Infinity;from=undefined;action='idle';}
+  const t=Number.isFinite(started)&&Number.isFinite(now)?Math.max(0,(now-started)/190):1;
   const blend=t<1&&from?1-Math.pow(1-t,3):1;
   const visual=from&&blend<1?{x:from.x+(position.x-from.x)*blend,y:from.y+(position.y-from.y)*blend,z:from.z+(position.z-from.z)*blend}:position;
   displayed=visual;
