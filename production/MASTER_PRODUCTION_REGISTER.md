@@ -267,3 +267,19 @@ Baseline: 61d59c95257b862edd2603578142b05ed9a9bb63. Production HOLD.
 | JW130-005 | Browser regression certification | Chromium/WebKit portrait and landscape, six exact-head workflows | Open |
 | JW130-006 | Physical acceptance | iPhone portrait/landscape, p95 frame <=33.4ms, input <=100ms | Release gate |
 No changes to authoritative world generation, persistence format or production infrastructure authorized by this phase.
+
+## JW150 — Permanent integrated subsystem engineering contract
+
+Owner directive: complete vertical subsystems through architecture, implementation, integration, adversarial testing, optimization, regression and operational certification. Preserve existing saves, strict TypeScript, deterministic authority, zero-dollar infrastructure and production HOLD. No release-gate weakening.
+
+| ID | Severity | Subsystem / dependency | Acceptance and outstanding evidence |
+|---|---|---|---|
+| JW150-001 | Critical | World authority / persistence | Zero lost accepted commands, duplicates or unauthorized overwrites; historical compatibility and interruption recovery; revalidate JW130 pause and concurrent-session tests. |
+| JW150-002 | Critical | Rendering, character, input / JW130 | Responsive three-perspective targeting, independent pointer ownership, bounded buffers and lifecycle recovery; browser and physical-device evidence pending. |
+| JW150-003 | High | Gameplay interface / JW150-002 | Contextual HUD, inventory, crafting, construction, objectives and perspective management; complete vertical integration before expansion. |
+| JW150-004 | Critical | Multiplayer / JW150-001,002 | Private pairing, ordered synchronization, reconnect, shared progression and eight-hour endurance; browser regression certification pending. |
+| JW150-005 | High | World generation and civilization / certified JW130 | JW140 living geography, streaming, biomes, wildlife, citizens, economy and infrastructure; not started under this contract. |
+| JW150-006 | High | Asset pipeline / rendering | Original reusable assets, animation and bounded mobile delivery; provenance and performance evidence required. |
+| JW150-007 | Critical | Operational infrastructure / all subsystems | Six passing exact-head workflows, independent restoration, physical iPhone and endurance gates; production HOLD. |
+
+Baseline evidence: PR #6 head 0014e7489c52da4b2efe1d2632ec09629b15c8b9, push TypeScript 51407881236 and kernel 51407881261 passed; PR TypeScript 51407901191 and kernel 51407901297 passed. Browser runs 51407881264 and 51407901209 in progress at inspection. This evidence does not certify subsequent commits. Existing JW100/JW130 gates remain authoritative and are not superseded.
