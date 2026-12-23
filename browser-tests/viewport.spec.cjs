@@ -540,3 +540,35 @@ test('deterministic recovery matrix covers every batch boundary and segment rota
  });
  expect(results).toHaveLength(66);
 });
+
+
+test('simultaneous distinct admissions from same checkpoint preserve exactly one winner',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const result=await page.evaluate(async()=>{
+  const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const db=await openWorldDB(),other=await openWorldDB(),key='jw110-admission-race';
+  try{
+   const initial=new Runtime(createPhysicalWorld(17));initial.start();
+   const a=await openSession(db,key,()=>initial.save());
+   const b=await openSession(other,key,()=>{throw Error('Missing checkpoint');});
+   const prepare=(session,id,dx)=>{
+    const r=new Runtime(session.world);r.start();
+    const input={type:'move',id,actor:'p1',dx,dz:0,revision:r.revision};
+    return {raw:r.dispatchPrepared(input).raw,input};
+   };
+   const left=prepare(a,'race-left',-1),right=prepare(b,'race-right',1);
+   const results=await Promise.allSettled([a.commitBatch([left]),b.commitBatch([right])]);
+   const winner=results.findIndex(r=>r.status==='fulfilled');
+   if(results.filter(r=>r.status==='fulfilled').length!==1)throw Error('Expected exactly one successful admission');
+   const final=await readCheckpoint(db,key);
+   const expected=JSON.parse(winner===0?left.raw:right.raw);
+   if(JSON.stringify(final)!==JSON.stringify(expected))throw Error('Winner checkpoint mismatch');
+   const reopened=await openSession(other,key,()=>{throw Error('Missing checkpoint');});
+   if(JSON.stringify(reopened.world)!==JSON.stringify(expected))throw Error('Unexpected pending loser');
+   return winner;
+  }finally{db.close();other.close();}
+ });
+ expect([0,1]).toContain(result);
+});
