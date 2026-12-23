@@ -55,7 +55,13 @@ if(shared){
  runtime.start();
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
-const pending:{raw:string;input:unknown}[]=[];
+type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'pending-durability';id:string;revision:number};
+type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number}};
+const pending:PendingSave[]=[];
+function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
+ canvas.dataset['committedCommand']=receipt.id;
+ canvas.dataset['committedRevision']=String(receipt.revision);
+}
 let saving=false,failed=false,runtimeFailed=false,lastSave=0;
 async function flush(){
  if(saving)return;
@@ -67,6 +73,7 @@ async function flush(){
    if(!next)break;
    await session.commit(next.raw,next.input);
    pending.shift();
+   if(next.receipt)acknowledge(next.receipt);
   }
   if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
   failed=false;
@@ -84,20 +91,22 @@ function save(input:unknown=null){
  }
  return flush();
 }
-function command(c:Record<string,unknown>){
- if(lost)return;
- if(shared){send?.(c);return;}
- if(runtimeFailed)return;
- if(failed){say('Save failed — use Save to retry before continuing');return;}
- if(pending.length>=32){say('Saving backlog — wait before continuing');return;}
+function command(c:Record<string,unknown>):CommandOutcome{
+ function reject(reason:string):CommandOutcome{say(reason);return {status:'rejected',reason};}
+ if(lost)return {status:'rejected',reason:'Renderer unavailable'};
+ if(shared){if(!send)return reject('Shared world unavailable');send(c);return {status:'forwarded'};}
+ if(runtimeFailed)return {status:'rejected',reason:'Simulation paused'};
+ if(failed)return reject('Save failed — use Save to retry before continuing');
+ if(pending.length>=32)return reject('Saving backlog — wait before continuing');
  try{
   const input={...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.revision};
   const prepared=runtime.dispatchPrepared(input);
-  pending.push({raw:prepared.raw,input});
+  pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision}});
   lastSave=runtime.tick;
   dirty=true;
   void flush();
- }catch(e){say(message(e));}
+  return {status:'pending-durability',id:input.id,revision:prepared.revision};
+ }catch(e){return reject(message(e));}
 }
 let presented:PhysicalWorld|undefined,presentedTick=-1,presentedRevision=-1;
 function currentWorld():PhysicalWorld|undefined{
