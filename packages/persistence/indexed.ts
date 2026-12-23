@@ -80,6 +80,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
  let head:string,base:string,events:Event[]=[],recovered=false;
  if(pair.format!==undefined&&pair.format!==1)throw Error('Unsupported storage format');
  if(pair.format===1&&pair.journal===undefined)throw Error('Journal missing. Data preserved.');
+ if(pair.pending!==undefined&&pair.journal===undefined)throw Error('Pending journal without committed journal. Data preserved.');
  if(pair.journal!==undefined){
   const segment=await unpack(pair.journal);
   base=segment.base;
@@ -164,7 +165,15 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
    }
    if(!entries.length)return;
    if(existing.length&&JSON.stringify(existing)!==JSON.stringify(entries))throw Error('Conflicting pending journal');
-   if(!existing.length)pair=await transact(db,key,{expected:pair,next:{...pair,pending:await encodeQueue(entries)},repair:false,stage:true});
+   if(!existing.length){
+    const next={...pair,pending:await encodeQueue(entries)};
+    try{pair=await transact(db,key,{expected:pair,next,repair:false,stage:true});}
+    catch(error){
+     const observed=await transact(db,key);
+     if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==next.pending)throw error;
+     pair=observed;
+    }
+   }
    onStaged?.();
    await drain(onCommitted);
   }finally{busy=false;}
