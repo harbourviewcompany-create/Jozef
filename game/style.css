@@ -100,3 +100,14 @@ main>nav:not([aria-label]){right:max(12px,env(safe-area-inset-right));bottom:max
 main>nav:not([aria-label]) button{min-height:44px;background:#10282ddd;font-size:12px}
 main>p{display:none}
 @media(orientation:landscape){main>header{right:auto;width:260px}main>section{max-width:260px}main>nav:not([aria-label]){width:200px}}
+
+/* Uniform cover projection: preserve logical 800x544 geometry and crop symmetrically. */
+main>canvas{inset:auto;left:50%;top:50%;width:max(100vw,calc(100dvh * 800 / 544));height:auto;aspect-ratio:800/544;transform:translate(-50%,-50%)}
+main>nav[aria-label="Movement"] [data-move]{min-height:44px;min-width:44px}
+main>nav[aria-label="Movement"]{width:auto;max-width:190px}
+main>nav[aria-label="Movement"] [data-move]{display:none}
+main[data-accessible-movement="true"]>nav[aria-label="Movement"] [data-move]{display:block}
+#hud-menu{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 70px);padding:8px 12px;background:#10282dee;min-height:44px}
+#hud-panel{position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 120px);width:min(280px,calc(100% - 24px));max-height:calc(100dvh - 150px);overflow:auto;background:#10282df5;border:1px solid #8ba68a;border-radius:14px;padding:12px;display:grid;gap:8px}
+#hud-panel button{min-height:44px}#hud-panel h2{font-size:16px;margin:0}#hud-panel p{margin:0}
+main[data-objectives="false"] #quest{display:none}main[data-objectives="false"]>section:has(button:not([hidden])){display:flex}main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:none}
