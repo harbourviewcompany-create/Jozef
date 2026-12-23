@@ -114,7 +114,7 @@ function save(input:unknown=null){
 }
 function command(c:Record<string,unknown>):CommandOutcome{
  function reject(reason:string):CommandOutcome{say(reason);return {status:'rejected',reason};}
- if(lost)return {status:'rejected',reason:'Renderer unavailable'};
+ if(lost||menuOpen)return {status:'rejected',reason:'Gameplay input unavailable'};
  if(shared){if(!send)return reject('Shared world unavailable');send(c);return {status:'forwarded'};}
  if(runtimeFailed)return {status:'rejected',reason:'Simulation paused'};
  if(failed)return reject('Save failed — use Save to retry before continuing');
@@ -186,7 +186,7 @@ function draw(){
 // No queued movement survives release, visibility changes or a view switch.
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){
- if(document.hidden||lost||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
+ if(document.hidden||lost||menuOpen||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
  const now=performance.now();
  if(continuous&&now-lastMovement<190)return;
  lastMovement=now;
@@ -195,6 +195,22 @@ function requestMovement(dx:number,dz:number,continuous=false){
  profile?.input(started);
 }
 const cancelMovement=adventureInput(requestMovement);
+const shell=element('main',HTMLElement),menu=element('#hud-menu',HTMLButtonElement),panel=element('#hud-panel',HTMLElement);
+const closeMenu=element('#hud-close',HTMLButtonElement),objectiveToggle=element('#hud-objectives',HTMLButtonElement),accessToggle=element('#hud-access',HTMLButtonElement);
+let menuOpen=false;
+function setMenu(open:boolean){
+ menuOpen=open;camera.cancel();cancelMovement();panel.hidden=!open;
+ menu.setAttribute('aria-expanded',String(open));
+ if(open){element('#hud-stock',HTMLElement).textContent=element('#inventory',HTMLElement).textContent;closeMenu.focus();}
+ else menu.focus();
+ dirty=true;
+}
+menu.onclick=()=>setMenu(!menuOpen);closeMenu.onclick=()=>setMenu(false);
+objectiveToggle.onclick=()=>{const next=shell.dataset['objectives']!=='true';shell.dataset['objectives']=String(next);objectiveToggle.setAttribute('aria-pressed',String(next));};
+accessToggle.onclick=()=>{cancelMovement();const next=shell.dataset['accessibleMovement']!=='true';shell.dataset['accessibleMovement']=String(next);accessToggle.setAttribute('aria-pressed',String(next));};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen){e.preventDefault();setMenu(false);}});
+window.addEventListener('resize',()=>{camera.cancel();cancelMovement();projection=undefined;picks=[];presentedWorld=undefined;dirty=true;});
+
 let material:'dirt'|'stone'='dirt';
 element('#mode',HTMLElement).onclick=()=>{
  if(mode==='mine'){mode='build';material='dirt';}
@@ -204,10 +220,10 @@ element('#mode',HTMLElement).onclick=()=>{
 };
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
 element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
-canvas.addEventListener('pointerdown',e=>{if(!lost)camera.begin(e,walking);});
+canvas.addEventListener('pointerdown',e=>{if(!lost&&!menuOpen)camera.begin(e,walking);});
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);
- if(!point||lost||dirty||!presentedWorld)return;
+ if(!point||lost||menuOpen||dirty||!presentedWorld)return;
  const current=currentWorld();
  if(!current||current.revision!==presentedWorld.revision||current.entities[actor].position.x!==presentedWorld.entities[actor].position.x||current.entities[actor].position.y!==presentedWorld.entities[actor].position.y||current.entities[actor].position.z!==presentedWorld.entities[actor].position.z)return;
  const {x,y}=point;
