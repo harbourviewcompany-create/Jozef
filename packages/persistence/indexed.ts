@@ -38,7 +38,7 @@ function transact(db:IDBDatabase,key:string,mutation?:Mutation):Promise<Pair>{
     store.put(mutation.next.format,key+':format');
     if(mutation.next.pending===undefined)store.delete(key+':pending');
     else store.put(mutation.next.pending,key+':pending');
-   }catch(error){reason=error;tx.abort();}
+   }catch(error){reason=error;try{tx.abort();}catch{/* transaction already aborted */}}
   };
   tx.onabort=()=>reject(reason??tx.error??new DOMException('Save aborted','AbortError'));
   tx.oncomplete=()=>resolve(mutation?.next??{head:current.result,journal:log.result,format:format.result,pending:pending.result});
@@ -119,7 +119,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
  }
  const world=restore(head);
  let busy=false;
- async function commit(raw:string,input:unknown=null):Promise<void>{
+ async function commit(raw:string,input:unknown=null,onStaged?:()=>void):Promise<void>{
   if(busy)throw Error('Concurrent session commit');
   busy=true;
   try{
@@ -135,6 +135,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
    const pending=JSON.stringify([staged.journal,await digest(staged.journal)]);
    if(pair.pending!==undefined&&pair.pending!==pending)throw Error('Conflicting pending journal');
    if(pair.pending===undefined)pair=await transact(db,key,{expected:pair,next:{...pair,pending},repair:false,stage:true});
+   onStaged?.();
    try{pair=await transact(db,key,{expected:pair,next,repair:false});}
    catch(error){
     // A lost completion notification is not proof of a failed write.
