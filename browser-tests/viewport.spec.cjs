@@ -19,3 +19,17 @@ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280
   await expect(canvas).toHaveAttribute('aria-label','First-person world');
  });
 }
+
+test('joystick releases movement on pointer cancellation',async({page})=>{
+ await page.goto('/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const pad=page.locator('#joystick');
+ await pad.scrollIntoViewIfNeeded();
+ const box=await pad.boundingBox();
+ await page.mouse.move(box.x+box.width*.8,box.y+box.height*.5);
+ await page.mouse.down();
+ await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jx'))).not.toBe('0px');
+ await page.mouse.up();
+ await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jx'))).toBe('0px');
+ await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jy'))).toBe('0px');
+});
