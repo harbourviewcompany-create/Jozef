@@ -51,7 +51,7 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
  document.addEventListener('visibilitychange',stop);
  const keys:Record<string,readonly [number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
  window.addEventListener('keydown',e=>{
-  if(owner||e.altKey||e.ctrlKey||e.metaKey||document.hidden||e.target instanceof HTMLElement&&e.target.closest('button,input,textarea,select,[contenteditable]'))return;
+  if(owner||e.altKey||e.ctrlKey||e.metaKey||document.hidden||e.target instanceof HTMLElement&&e.target.closest('button:not(#hud-menu),input,textarea,select,[contenteditable]'))return;
   const direction=Object.prototype.hasOwnProperty.call(keys,e.key)?keys[e.key]:undefined;
   if(direction){e.preventDefault();move(direction[0],direction[1],e.repeat);}
  });
