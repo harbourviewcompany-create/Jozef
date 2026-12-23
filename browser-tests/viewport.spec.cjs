@@ -859,7 +859,7 @@ async function persistedWorld(page){
    get.onsuccess=()=>resolve(JSON.parse(get.result));get.onerror=()=>reject(get.error);tx.oncomplete=()=>db.close();};
  }));
 }
-for(const [view,expectedOffset] of [['classic',{x:0,y:-1,z:0}],['valley',{x:1,y:-1,z:0}]]){
+for(const [view,expectedOffset] of [['classic',{x:0,y:-1,z:0}],['valley',{x:1,y:0,z:0}]]){
  test('JW150 independent committed terrain coordinate '+view,async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto('http://127.0.0.1:8080/');
@@ -884,6 +884,9 @@ for(const [view,expectedOffset] of [['classic',{x:0,y:-1,z:0}],['valley',{x:1,y:
    return [voxel(before,target),voxel(after,target)];
   },{before,after,target});
   expect(material).toEqual(['dirt',null]);
+  const added=Object.keys(after.receipts).filter(id=>!Object.hasOwn(before.receipts,id));
+  expect(added).toHaveLength(1);
+  expect(JSON.parse(after.receipts[added[0]])).toEqual(['p1','mine',target.x,target.y,target.z,null,before.revision]);
   expect(after.revision).toBe(before.revision+1);
  });
 }
