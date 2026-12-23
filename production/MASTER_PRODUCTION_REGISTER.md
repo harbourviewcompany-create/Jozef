@@ -197,3 +197,8 @@ Starting head ff39f767a496cb3bcf5f918f8520a46a3814ddb2. Production HOLD. Preserv
 - JW71-011: first-person sprite clock and remote interpolation now respect reduced motion; accessibility regression pending.
 - JW71-006: 36f6b7e and 849846d add bounded simulation and movement-dispatch duration metrics to opt-in diagnostics. Dispatch duration is not end-to-end input latency. Proposed provisional targets on representative physical devices: frame interval p95 <= 33.4 ms, simulation advance p95 <= 4 ms, synchronous movement dispatch p95 <= 8 ms. Targets are not certified or enforced yet; collect baselines before enforcing device-specific budgets. Memory, thermal and battery evidence outstanding.
 - At 2c34934 push Strict TypeScript 51228640075 and Kernel regression 51228639996 passed; browser and PR workflows still running. Subsequent commits require exact-head certification.
+
+### JW90-014 — High: discrete movement admission regression
+- Evidence: push run 51228330397, job 158235213279, head a823593: 42 passed, 6 failed. PR run 51228339882 also failed. Chromium and mobile WebKit cooperation bursts admitted one of four commands; Chromium First Light and home/field progression could not reach kiln. Root cause: unconditional 190 ms gateway throttle applied to discrete actions.
+- Correction: 5fc64be and 8a153d9 distinguish discrete actions from continuous repeat; existing command validation and bounded durable queues remain authoritative. No assertion weakened.
+- Acceptance: all original cooperation, interrupted durable queue, First Light, home/field and interruption tests pass on both engines; exact-head push and PR workflows green. Status: implemented, awaiting certification. Block further feature expansion until verified.
