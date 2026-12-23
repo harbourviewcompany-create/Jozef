@@ -1,8 +1,13 @@
+async function enableDirections(page){
+ await page.locator('#hud-menu').click();
+ await page.locator('#hud-access').click();
+ await page.locator('#hud-close').click();
+}
 const {test,expect}=require('@playwright/test');
 for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280,height:800},{width:320,height:568}]){
  test('gameplay viewport '+viewport.width+'x'+viewport.height,async({page})=>{
   await page.setViewportSize(viewport);
-  await page.goto('http://127.0.0.1:8080/');
+  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
   await expect(page.locator('#inventory')).toContainText('Earth');
   const canvas=page.locator('#world'),box=await canvas.boundingBox();
   expect(Math.abs(box.width/box.height-800/544)).toBeLessThan(.02);
@@ -23,7 +28,7 @@ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280
 }
 
 test('joystick releases movement on pointer up',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const pad=page.locator('#joystick');
  await pad.scrollIntoViewIfNeeded();
@@ -37,7 +42,7 @@ test('joystick releases movement on pointer up',async({page})=>{
 });
 
 test('joystick clears held input when the window loses focus',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const pad=page.locator('#joystick');
  await pad.scrollIntoViewIfNeeded();
@@ -52,7 +57,7 @@ test('joystick clears held input when the window loses focus',async({page})=>{
 test('environmental rendering preserves all perspective controls',async({page})=>{
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  for(let i=0;i<3;i++){
   await page.locator('#explore').click();
@@ -79,7 +84,7 @@ async function persistedPosition(page){
  }));
 }
 test('held directional movement stops durably after interruption',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const initial=await persistedPosition(page);
  const button=page.locator('[data-move="1,0"]:visible').first();
@@ -95,14 +100,14 @@ test('held directional movement stops durably after interruption',async({page})=
  await page.mouse.up();
  await page.waitForTimeout(400);
  expect(await persistedPosition(page)).toEqual(stopped);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect(await persistedPosition(page)).toEqual(stopped);
 });
 
 test('renderer context interruption returns to playable classic view',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('#explore').click();
  const canvas=page.locator('#world');
@@ -118,7 +123,7 @@ test('renderer context interruption returns to playable classic view',async({pag
 });
 
 test('profiled perspective endurance maintains bounded diagnostics and no runtime faults',async({page})=>{
- await page.goto('http://127.0.0.1:8080/?profile=1');
+ await page.goto('http://127.0.0.1:8080/?profile=1');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  for(let i=0;i<8;i++){
   await page.locator('#explore').click();
@@ -139,7 +144,7 @@ test('profiled perspective endurance maintains bounded diagnostics and no runtim
 });
 
 test('real IndexedDB write abort retains command for exact retry and durable reload',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -162,13 +167,13 @@ test('real IndexedDB write abort retains command for exact retry and durable rel
  const after=await persistedPosition(page);
  expect(after.x).toBe(before.x-1);
  await expect(page.locator('#world')).toHaveAttribute('data-committed-command',/^[a-f0-9]{32}$/);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(after.x);
 });
 
 test('staged write-ahead command survives page termination and recovers exactly once',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -184,16 +189,16 @@ test('staged write-ahead command survives page termination and recovers exactly 
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toContainText('Save failed');
  expect(await persistedPosition(page)).toEqual(before);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-1);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-1);
 });
 
 test('corrupted pending journal preserves authoritative checkpoint on startup',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>new Promise((resolve,reject)=>{
@@ -206,16 +211,16 @@ test('corrupted pending journal preserves authoritative checkpoint on startup',a
    tx.onabort=()=>{db.close();reject(tx.error);};
   };
  }));
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#status')).toContainText(/journal|checksum/i);
  expect(await persistedPosition(page)).toEqual(before);
 });
 
 test('stale concurrent local session cannot overwrite a committed command',async({page,context})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const other=await context.newPage();
- await other.goto('http://127.0.0.1:8080/');
+ await other.goto('http://127.0.0.1:8080/');await enableDirections(other);
  await expect(other.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.locator('[data-move="-1,0"]:visible').first().click();
@@ -229,7 +234,7 @@ test('stale concurrent local session cannot overwrite a committed command',async
 });
 
 test('committed command survives interruption before application acknowledgement',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -247,13 +252,13 @@ test('committed command survives interruption before application acknowledgement
  });
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-1);
 });
 
 test('durably accepted movement batch recovers its remaining suffix exactly once',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -271,16 +276,16 @@ test('durably accepted movement batch recovers its remaining suffix exactly once
  });
  await expect(page.locator('#status')).toContainText('Save failed');
  expect((await persistedPosition(page)).x).toBe(before.x-2);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-4);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-4);
 });
 
 test('committed sequence advances once per movement and survives reload',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const sequence=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
   const req=indexedDB.open('jozef-reborn',1);
@@ -299,14 +304,14 @@ test('committed sequence advances once per movement and survives reload',async({
  expect(await sequence()).toBeGreaterThan(before);
  const committed=await sequence();
  expect((await persistedPosition(page)).x).toBe(position.x-1);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect(await sequence()).toBe(committed);
  expect((await persistedPosition(page)).x).toBe(position.x-1);
 });
 
 test('invalid durable sequence fails closed without replacing saved world',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
@@ -321,14 +326,14 @@ test('invalid durable sequence fails closed without replacing saved world',async
    tx.onabort=()=>{db.close();reject(tx.error);};
   };
  }));
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#status')).toContainText('Invalid journal sequence');
  expect(await persistedPosition(page)).toEqual(before);
 });
 
 
 test('valid-looking sequence corruption is rejected against committed journal checksum',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
@@ -344,14 +349,14 @@ test('valid-looking sequence corruption is rejected against committed journal ch
    tx.onabort=()=>{db.close();reject(tx.error);};
   };
  }));
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#status')).toContainText('checkpoint mismatch');
  expect(await persistedPosition(page)).toEqual(before);
 });
 
 
 test('historical version-one committed journal remains readable and upgrades on next command',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
@@ -366,7 +371,7 @@ test('historical version-one committed journal remains readable and upgrades on 
   await new Promise((resolve,reject)=>{const tx=db.transaction('worlds','readwrite');tx.objectStore('worlds').put(JSON.stringify([payload,hash]),key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
   db.close();
  });
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect(await persistedPosition(page)).toEqual(before);
  await page.locator('[data-move="1,0"]:visible').first().click();
@@ -374,7 +379,7 @@ test('historical version-one committed journal remains readable and upgrades on 
  expect((await persistedPosition(page)).x).toBe(before.x+1);
 });
 test('quota failure during checkpoint finalization preserves accepted command for reload',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -387,17 +392,17 @@ test('quota failure during checkpoint finalization preserves accepted command fo
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toContainText('Save failed');
  expect(await persistedPosition(page)).toEqual(before);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-1);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-1);
 });
 
 
 test('competing recovery sessions cannot execute the same accepted command twice',async({page,context})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -413,14 +418,14 @@ test('competing recovery sessions cannot execute the same accepted command twice
  await Promise.all([page.reload(),other.goto('http://127.0.0.1:8080/')]);
  await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
  await other.close();
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-1);
 });
 
 
 test('quota exhaustion during admission never creates a durable command',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -433,7 +438,7 @@ test('quota exhaustion during admission never creates a durable command',async({
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toContainText('Save failed');
  expect(await persistedPosition(page)).toEqual(before);
- await page.reload();
+ await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect(await persistedPosition(page)).toEqual(before);
 });
@@ -441,7 +446,7 @@ test('quota exhaustion during admission never creates a durable command',async({
 
 for(const legacyVersion of [1,2]){
  test('historical pending journal v'+legacyVersion+' recovers exactly once',async({page})=>{
-  await page.goto('http://127.0.0.1:8080/');
+  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
   await expect(page.locator('#inventory')).toContainText('Earth');
   const before=await persistedPosition(page);
   await page.evaluate(()=>{
@@ -473,10 +478,10 @@ for(const legacyVersion of [1,2]){
    await new Promise((resolve,reject)=>{const tx=db.transaction('worlds','readwrite');tx.objectStore('worlds').put(legacy,key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
    db.close();
   },legacyVersion);
-  await page.reload();
+  await page.reload();await enableDirections(page);
   await expect(page.locator('#inventory')).toContainText('Earth');
   expect((await persistedPosition(page)).x).toBe(before.x-1);
-  await page.reload();
+  await page.reload();await enableDirections(page);
   await expect(page.locator('#inventory')).toContainText('Earth');
   expect((await persistedPosition(page)).x).toBe(before.x-1);
  });
@@ -485,7 +490,7 @@ for(const legacyVersion of [1,2]){
 
 test('deterministic recovery matrix covers every batch boundary and segment rotation',async({page})=>{
  test.setTimeout(600000);
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  const results=await page.evaluate(async()=>{
   const {openWorldDB,openSession}=await import('/packages/persistence/indexed.js');
   const {Runtime}=await import('/packages/runtime/index.js');
@@ -545,7 +550,7 @@ test('deterministic recovery matrix covers every batch boundary and segment rota
 
 
 test('simultaneous distinct admissions from same checkpoint preserve exactly one winner',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  const result=await page.evaluate(async()=>{
   const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
   const {Runtime}=await import('/packages/runtime/index.js');
@@ -578,7 +583,7 @@ test('simultaneous distinct admissions from same checkpoint preserve exactly one
 
 test('recovery reconciles an intermediate competing prefix across elapsed tick rotation',async({page})=>{
  test.setTimeout(180000);
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await page.evaluate(async()=>{
   const {openWorldDB,openSession}=await import('/packages/persistence/indexed.js');
   const {Runtime}=await import('/packages/runtime/index.js');
@@ -626,7 +631,7 @@ test('recovery reconciles an intermediate competing prefix across elapsed tick r
 
 
 test('JW120 character pose respects blocked movement, clock discontinuities and reduced motion',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await page.evaluate(async()=>{
   const {gait}=await import('/game/motion.js');
   const p={x:0,y:0,z:0},q={x:1,y:0,z:0},r={x:2,y:0,z:0};
@@ -646,7 +651,7 @@ test('JW120 character pose respects blocked movement, clock discontinuities and 
 
 
 test('JW120 interrupted and competing canvas gestures cannot admit commands in any perspective',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const canvas=page.locator('#world');
  for(const label of ['Classic world view','Valley view','First-person world']){
@@ -667,7 +672,7 @@ test('JW120 interrupted and competing canvas gestures cannot admit commands in a
 });
 
 test('JW120 perspective transitions preserve committed character position and movement authority',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const canvas=page.locator('#world');
  for(const label of ['Classic world view','Valley view','First-person world']){
@@ -680,13 +685,13 @@ test('JW120 perspective transitions preserve committed character position and mo
   await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
   await expect(page.locator('#status')).toHaveText('World saved');
  }
- const final=await persistedPosition(page);await page.reload();
+ const final=await persistedPosition(page);await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');expect(await persistedPosition(page)).toEqual(final);
 });
 
 
 test('JW120 perspective switch cancels captured targeting before command admission',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const canvas=page.locator('#world');
  await canvas.scrollIntoViewIfNeeded();
