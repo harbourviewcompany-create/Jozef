@@ -621,3 +621,84 @@ test('recovery reconciles an intermediate competing prefix across elapsed tick r
   }finally{release?.();subtle.digest=hash;IDBObjectStore.prototype.put=original;db.close();other.close();}
  });
 });
+
+
+test('JW120 character pose respects blocked movement, clock discontinuities and reduced motion',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await page.evaluate(async()=>{
+  const {gait}=await import('/game/motion.js');
+  const p={x:0,y:0,z:0},q={x:1,y:0,z:0},r={x:2,y:0,z:0};
+  const g=gait(),check=(condition,message)=>{if(!condition)throw Error(message);};
+  check(!g.sample(p,0,false).moving,'initial pose');
+  check(!g.sample(p,50,false).moving,'blocked movement must not animate');
+  check(g.sample(q,100,false).moving,'accepted step must animate');
+  const mid=g.sample(q,195,false);check(mid.visual.x>0&&mid.visual.x<1,'interpolation');
+  const settled=g.sample(q,300,false);check(!settled.moving&&settled.visual.x===1,'settled pose');
+  const suspended=g.sample(r,1500,false);check(!suspended.moving&&suspended.visual.x===2,'suspended clock');
+  const reset=g.sample(q,10,false);check(!reset.moving&&reset.visual.x===1,'reset clock');
+  const reduced=g.sample(r,20,true);check(!reduced.moving&&reduced.swing===0&&reduced.visual.x===2,'reduced motion');
+  check(!g.sample(r,30,false).moving,'no stale animation after preference change');
+  const invalid=g.sample(q,NaN,false);check(!invalid.moving&&Number.isFinite(invalid.visual.x),'invalid clock');
+ });
+});
+
+
+test('JW120 interrupted and competing canvas gestures cannot admit commands in any perspective',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const canvas=page.locator('#world');
+ for(const label of ['Classic world view','Valley view','First-person world']){
+  if(label==='Valley view')await page.locator('#view').click();
+  if(label==='First-person world')await page.locator('#explore').click();
+  await expect(canvas).toHaveAttribute('aria-label',label);
+  const before=await canvas.getAttribute('data-accepted-command');
+  await canvas.scrollIntoViewIfNeeded();const b=await canvas.boundingBox();
+  await page.mouse.move(b.x+b.width*.5,b.y+b.height*.5);await page.mouse.down();
+  await canvas.evaluate(e=>{e.dispatchEvent(new PointerEvent('pointerdown',{pointerId:999,button:0,bubbles:true}));e.dispatchEvent(new PointerEvent('pointerup',{pointerId:999,button:0,bubbles:true}));});
+  expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await page.mouse.up();
+  expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+  await page.mouse.move(b.x+b.width*.5,b.y+b.height*.5);await page.mouse.down();
+  await page.mouse.move(b.x+b.width*.6,b.y+b.height*.5);await page.mouse.up();
+  expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+ }
+});
+
+test('JW120 perspective transitions preserve committed character position and movement authority',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const canvas=page.locator('#world');
+ for(const label of ['Classic world view','Valley view','First-person world']){
+  const before=await persistedPosition(page);
+  if(label==='Valley view')await page.locator('#view').click();
+  if(label==='First-person world')await page.locator('#explore').click();
+  await expect(canvas).toHaveAttribute('aria-label',label);
+  expect(await persistedPosition(page)).toEqual(before);
+  await page.locator('[data-move="-1,0"]:visible').first().click();
+  await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
+  await expect(page.locator('#status')).toHaveText('World saved');
+ }
+ const final=await persistedPosition(page);await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');expect(await persistedPosition(page)).toEqual(final);
+});
+
+
+test('JW120 perspective switch cancels captured targeting before command admission',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const canvas=page.locator('#world');
+ await canvas.scrollIntoViewIfNeeded();
+ const b=await canvas.boundingBox();
+ const before=await canvas.getAttribute('data-accepted-command');
+ await page.mouse.move(b.x+b.width*.5,b.y+b.height*.5);await page.mouse.down();
+ await page.locator('#view').evaluate(e=>e.click());
+ await expect(canvas).toHaveAttribute('aria-label','Valley view');
+ await page.mouse.up();
+ expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+ await page.locator('#explore').click();
+ await expect(canvas).toHaveAttribute('aria-label','First-person world');
+ const c=await canvas.boundingBox();
+ await page.mouse.move(c.x+c.width*.5,c.y+c.height*.5);await page.mouse.down();
+ await page.locator('#view').evaluate(e=>e.click());await page.mouse.up();
+ expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+});
