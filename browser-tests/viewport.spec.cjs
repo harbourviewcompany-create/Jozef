@@ -225,3 +225,27 @@ test('stale concurrent local session cannot overwrite a committed command',async
  expect((await persistedPosition(page)).x).toBe(committed.x);
  await other.close();
 });
+
+test('committed command survives interruption before application acknowledgement',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBDatabase.prototype.transaction;
+  IDBDatabase.prototype.transaction=function(...args){
+   const tx=original.apply(this,args);
+   if(args[1]==='readwrite'){
+    tx.addEventListener('complete',()=>{
+     if(!document.querySelector('#world')?.dataset.acceptedCommand)return;
+     tx.oncomplete=null;
+    },{once:true});
+   }
+   return tx;
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+});
