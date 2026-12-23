@@ -1,4 +1,4 @@
-import {paintWeather} from './weather.js';
+import {weather,paintWeather} from './weather.js';
 import {paintAtmosphere} from './atmosphere.js';
 import {landscape,character,ridge,marker,villageArt} from './art.js';
 import {classicView,terrainView} from '../packages/presentation/projection.js';
@@ -12,7 +12,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const {w,actor,reduced,peerPosition,localPose,otherPose,walking,eyes,view,yaw,pitch}=frame;
  const {target,stage,lit,progress,feast,market,field,dx,dz}=frame.hud;
  const p=w.entities[actor].position;
- landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x);
+ landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x,reduced?0:weather(w.seed,w.clock).wind,reduced?0:w.clock);
  const picks:Pick[]=[];
  if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress,otherPose);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);return {projection:undefined,picks};}
  if(view==='classic'){
