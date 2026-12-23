@@ -3,6 +3,17 @@ export function openWorldDB(factory:IDBFactory=globalThis.indexedDB):Promise<IDB
 import {event,replay,segmentLimit,tickLimit} from '../runtime/replay.js';
 import type {Event} from '../runtime/replay.js';
 
+export type StorageFailureKind='transient'|'capacity'|'conflict'|'connection'|'integrity'|'unknown';
+export function classifyStorageFailure(error:unknown):StorageFailureKind{
+ const name=error instanceof Error?error.name:'';
+ const message=error instanceof Error?error.message:'';
+ if(message.includes('World changed in another session'))return 'conflict';
+ if(name==='QuotaExceededError')return 'capacity';
+ if(name==='AbortError')return 'transient';
+ if(name==='InvalidStateError'||name==='NotFoundError')return 'connection';
+ if(/checksum|replay|journal|format|encoding/i.test(message))return 'integrity';
+ return 'unknown';
+}
 type Pair={head:unknown; journal:unknown; format:unknown};
 type Segment={version:1;base:string;events:Event[];hash:string};
 type Mutation={expected:Pair;next:Pair;repair:boolean};
@@ -26,7 +37,7 @@ function transact(db:IDBDatabase,key:string,mutation?:Mutation):Promise<Pair>{
     store.put(mutation.next.format,key+':format');
    }catch(error){reason=error;tx.abort();}
   };
-  tx.onabort=()=>reject(reason??tx.error??Error('Save aborted'));
+  tx.onabort=()=>reject(reason??tx.error??new DOMException('Save aborted','AbortError'));
   tx.oncomplete=()=>resolve(mutation?.next??{head:current.result,journal:log.result,format:format.result});
  });
 }
