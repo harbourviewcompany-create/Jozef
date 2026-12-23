@@ -20,11 +20,16 @@ export function explorer(){
   key='';slow=fast=0;lastChange=performance.now();
  }
  let key='',lens:ReturnType<typeof camera>|undefined;
+ // Compare canonical geometry, not command revisions or settlement clocks.
+ let geometry:object|undefined;
+ let geometryKey='';
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
                  target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean){
   if(pendingTier!==undefined){const next=pendingTier;pendingTier=undefined;resize(next);}
   const p=w.entities[id].position;
-  const signature=[w.seed,w.revision,p.x,p.y,p.z,yaw,pitch].join('/');
+  const edits=w.version===2?w.chunks:w.edits;
+  if(geometry!==edits){geometry=edits;geometryKey=JSON.stringify(Object.entries(edits).sort(([a],[b])=>a<b?-1:a>b?1:0));}
+  const signature=[w.seed,w.generator??1,w.version,geometryKey,p.x,p.y,p.z,yaw,pitch].join('/');
   if(!lens||signature!==key){
    const started=performance.now();
    const next=camera(w,p,yaw,pitch);
@@ -70,6 +75,6 @@ export function explorer(){
    else if(fast>=30&&tier<tiers.length-1)pendingTier=tier+1;
   }
  }
- function dispose(){pendingTier=undefined;lens=undefined;key='';layer.width=0;layer.height=0;}
+ function dispose(){pendingTier=undefined;lens=undefined;geometry=undefined;geometryKey='';key='';layer.width=0;layer.height=0;}
  return {render,dispose,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }
