@@ -60,7 +60,7 @@ let saving=false,failed=false,runtimeFailed=false,lastSave=0;
 async function flush(){
  if(saving)return;
  saving=true;
- say('Saving…');
+ if(!runtimeFailed)say('Saving…');
  try{
   while(pending.length){
    const next=pending[0];
@@ -78,7 +78,7 @@ async function flush(){
  }finally{saving=false;}
 }
 function save(input:unknown=null){
- if(!failed&&!runtimeFailed&&pending.length<32){
+ if(!failed&&!runtimeFailed&&pending.length<32&&(input!==null||pending.length===0)){
   pending.push({raw:runtime.save(),input});
   lastSave=runtime.tick;
  }
@@ -87,7 +87,9 @@ function save(input:unknown=null){
 function command(c:Record<string,unknown>){
  if(lost)return;
  if(shared){send?.(c);return;}
- if(failed||runtimeFailed||pending.length>=32)return;
+ if(runtimeFailed)return;
+ if(failed){say('Save failed — use Save to retry before continuing');return;}
+ if(pending.length>=32){say('Saving backlog — wait before continuing');return;}
  try{
   const input={...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.snapshot().revision};
   runtime.dispatch(input);
