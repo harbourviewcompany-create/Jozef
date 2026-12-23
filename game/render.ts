@@ -14,7 +14,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const p=w.entities[actor].position;
  landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x,reduced?0:weather(w.seed,w.clock).wind,reduced?0:w.clock);
  const picks:Pick[]=[];
- if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress,otherPose);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);return {projection:undefined,picks};}
+ if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress,otherPose,reduced);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);return {projection:undefined,picks};}
  if(view==='classic'){
   const projection=classicView(w,actor);
   for(let r=0;r<17;r++)for(let c=0;c<25;c++){
