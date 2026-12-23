@@ -5,18 +5,27 @@ import {character,marker,villageArt} from './art.js';
 
 export function explorer(){
  const layer=document.createElement('canvas');
- const width=layer.width=300,height=layer.height=204;
+ let width=layer.width=300,height=layer.height=204;
  const context=layer.getContext('2d');
  if(!context)throw Error('3D canvas unavailable');
  const brush=context;
- const frame=brush.createImageData(width,height),pixels=frame.data;
- const depths=new Float32Array(width*height);
+ let frame=brush.createImageData(width,height),pixels=frame.data;
+ let depths=new Float32Array(width*height);
+ const tiers=[200,250,300,400] as const;
+ let tier=2,slow=0,fast=0,lastChange=-Infinity;
+ function resize(next:number){
+  const size=tiers[next];if(size===undefined||next===tier)return;
+  tier=next;width=layer.width=size;height=layer.height=Math.round(size*544/800);
+  frame=brush.createImageData(width,height);pixels=frame.data;depths=new Float32Array(width*height);
+  key='';slow=fast=0;lastChange=performance.now();
+ }
  let key='',lens:ReturnType<typeof camera>|undefined;
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
                  target:Position,peer:Position|undefined,progress:number,peerPose:Pose){
   const p=w.entities[id].position;
   const signature=[w.seed,w.revision,p.x,p.y,p.z,yaw,pitch].join('/');
   if(!lens||signature!==key){
+   const started=performance.now();
    const next=camera(w,p,yaw,pitch);
    for(let j=0;j<height;j++)for(let i=0;i<width;i++){
     const hit=next.cast((i+.5)*800/width,(j+.5)*544/height);
@@ -31,6 +40,8 @@ export function explorer(){
    }
    brush.putImageData(frame,0,0);
    key=signature;lens=next;
+   const elapsed=performance.now()-started;
+   slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
   }
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,800,544);ctx.restore();
   const sprites=[{q:target,paint:()=>marker(ctx,0,0,w.beacon?.stage??'site',w.clock)}];
@@ -52,6 +63,11 @@ export function explorer(){
   }
   ctx.fillStyle='#152f3b88';ctx.fillRect(396,268,8,8);
   ctx.fillStyle='#fff4d9';ctx.fillRect(398,270,4,4);
+  // Change quality only after painting the matching depth buffer and image.
+  if(performance.now()-lastChange>3000){
+   if(slow>=3&&tier>0)resize(tier-1);
+   else if(fast>=30&&tier<tiers.length-1)resize(tier+1);
+  }
  }
  return {render,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }
