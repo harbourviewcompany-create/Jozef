@@ -1,3 +1,4 @@
+import {adventureInput} from './input.js';
 import {landmark,shotScores} from '../packages/world-kernel/valley.js';
 import {works} from '../packages/world-kernel/content.js';
 import {gait,walkingControls} from './motion.js';
@@ -282,6 +283,7 @@ function draw(){
  }
 }
 walkingControls((dx,dz)=>command({type:'move',dx,dz}));
+adventureInput((dx,dz)=>command({type:'move',dx,dz}));
 let material:'dirt'|'stone'='dirt';
 element('#mode',HTMLElement).onclick=()=>{
  if(mode==='mine'){mode='build';material='dirt';}
