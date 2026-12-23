@@ -20,8 +20,9 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number){
   const dx=fx*flat+rx*u,dy=-s-v*c,dz=fz*flat+rz*u;
   const sx=dx<0?-1:1,sy=dy<0?-1:1,sz=dz<0?-1:1;
   const ax=1/Math.abs(dx),ay=1/Math.abs(dy),az=1/Math.abs(dz);
-  let tx=.5*ax,ty=(sy>0?.38:.62)*ay,tz=.5*az;
-  let x=p.x,y=p.y+1,z=p.z;
+  const ox=p.x+.5,oy=p.y+1.62,oz=p.z+.5;
+  let x=Math.floor(ox),y=Math.floor(oy),z=Math.floor(oz);
+  let tx=dx===0?Infinity:(sx>0?x+1-ox:ox-x)*ax,ty=dy===0?Infinity:(sy>0?y+1-oy:oy-y)*ay,tz=dz===0?Infinity:(sz>0?z+1-oz:oz-z)*az;
   const far=12/Math.hypot(dx,dy,dz);
   for(let i=0;i<32;i++){
    const depth=Math.min(tx,ty,tz);
