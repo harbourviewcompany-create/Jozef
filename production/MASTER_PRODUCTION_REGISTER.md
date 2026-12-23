@@ -179,3 +179,10 @@ Starting head ff39f767a496cb3bcf5f918f8520a46a3814ddb2. Production HOLD. Preserv
 - JW71-011: ff39f767 freezes village-art animation in reduced-motion Classic and Valley views. First-person review and browser evidence remain open.
 - JW71-001 and JW71-010 require fresh exact-head push and PR evidence; earlier passing runs do not certify subsequent commits.
 - Continue input ownership and differential HUD, then renderer/audio lifecycle, measurable budgets and endurance. Preserve independent recovery, historical save migration and physical two-iPhone gates. No merge, deployment or recurring infrastructure authorized.
+
+### JW90 continuation — HUD, input and audio
+- JW71-004: a9d573f derives project state before DOM mutation, retains stable handlers and guards hidden/disabled actions. Focus retention and contextual progression regression pending.
+- JW71-003: e6d05b0 rejects inherited keyboard mappings and keyboard movement during joystick ownership. Unified scheduler and authoritative cancellation tests remain open.
+- JW71-012: 12c37d3 fences stale asynchronous audio transitions and handles visibility, pagehide/pageshow and context closure. Dedicated audio regression and spatial mixing remain open.
+- At e6d05b0, push strict TypeScript 51227581834 and PR strict TypeScript 51227588262 passed; kernel and browser runs were still in progress at inspection. This does not certify subsequent heads.
+- Production HOLD; no merge/deployment, no historical save changes or added infrastructure. Next unify movement ownership and add outcome-based regression tests, then renderer lifecycle and performance budgets.
