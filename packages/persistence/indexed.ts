@@ -157,6 +157,19 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   }
  }
  if(pair.pending!==undefined){await drain();recovered=true;}
+ // Upgrade only after complete replay and pending-chain validation. A competing
+ // session may perform the identical upgrade; accept only the exact same state.
+ const committed=await unpack(pair.journal);
+ if(committed.version===1){
+  const sequence=committedSequence();
+  const next={...await pack(base,events,head,sequence),sequence,pending:pair.pending};
+  try{pair=await transact(db,key,{expected:pair,next,repair:false});}
+  catch(error){
+   const observed=await transact(db,key);
+   if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==next.pending||observed.sequence!==next.sequence)throw error;
+   pair=observed;
+  }
+ }
  const world=restore(head);
  let busy=false;
  async function commitBatch(batch:readonly {raw:string;input:unknown}[],onStaged?:()=>void,onCommitted?:(raw:string)=>void):Promise<void>{
