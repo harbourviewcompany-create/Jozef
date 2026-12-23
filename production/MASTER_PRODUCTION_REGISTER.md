@@ -171,3 +171,11 @@ Baseline: 3ef4d70bfc470ba6c2ee8c6d0893ff9c35d9a48b; base f0efebafc4eb5278f33c432
 | JW71-013 | High | No physical mobile endurance evidence | Measure sustained frame times and memory; physical two-iPhone gate | Open |
 
 Dependency order: compilation, regression, input/HUD lifecycle, rendering and accessibility, performance, exact-head certification. Preserve historical saves, independent backup and physical device gates; zero recurring cost. No issue is resolved until evidence is recorded. No merge or deployment authorized by this stabilization directive.
+
+## JW90 — Professional engineering completion
+Starting head ff39f767a496cb3bcf5f918f8520a46a3814ddb2. Production HOLD. Preserve the existing JW71 issue identifiers and dependency order.
+
+- JW71-003: High. Confirmed separate joystick, keyboard and directional-button schedulers could independently emit movement. Commit ab05df7166418f62035c8c8119725b0c25dab47c introduces a common 190 ms admission boundary, validates cardinal integer input and rejects hidden/context-lost movement. Partial correction only: source ownership, cancellation, lifecycle and authoritative outcome tests remain open. Acceptance: overlapping input cannot exceed the shared cadence, and interrupted input cannot dispatch further movement.
+- JW71-011: ff39f767 freezes village-art animation in reduced-motion Classic and Valley views. First-person review and browser evidence remain open.
+- JW71-001 and JW71-010 require fresh exact-head push and PR evidence; earlier passing runs do not certify subsequent commits.
+- Continue input ownership and differential HUD, then renderer/audio lifecycle, measurable budgets and endurance. Preserve independent recovery, historical save migration and physical two-iPhone gates. No merge, deployment or recurring infrastructure authorized.
