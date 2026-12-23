@@ -32,3 +32,21 @@ header>*:not(#sound){grid-column:1}
  nav button{min-height:44px}
  #status{font-size:13px;min-height:21px;padding-top:4px}
 }
+
+/* Founding Valley: compact, accessible game HUD; preserve canvas geometry and input targets. */
+[hidden]{display:none!important}
+main{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+header small{font-weight:650;letter-spacing:.19em}
+#inventory{font-variant-numeric:tabular-nums;letter-spacing:.025em}
+section{border:1px solid #779d8050;background:linear-gradient(115deg,#244844,#19373b)}
+nav[aria-label="Movement"] button{background:linear-gradient(#527b62,#31564b);font-weight:650}
+nav:not([aria-label]) button{background:#203d43;color:#e6e9d7}
+button:disabled{opacity:.55;transform:none}
+@media(max-width:480px) and (orientation:portrait){
+ main{padding-top:max(6px,env(safe-area-inset-top))}
+ header{padding-bottom:6px}
+ canvas{border-radius:8px}
+ nav[aria-label="Movement"] button{min-height:48px}
+ main>p{margin:8px 0 0;line-height:1.35}
+}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
