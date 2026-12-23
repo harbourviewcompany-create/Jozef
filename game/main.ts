@@ -203,19 +203,16 @@ element('#mode',HTMLElement).onclick=()=>{
 };
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
 element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
+canvas.addEventListener('pointerdown',e=>{if(!lost)camera.begin(e,walking);});
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);
- if(!point||!walking)return;
- const hit=eyes?.pick(point.x,point.y);
- if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material});
-});
-canvas.addEventListener('pointerdown',e=>{
+ if(!point||lost)return;
+ const {x,y}=point;
  if(walking){
-  camera.begin(e);
+  const hit=eyes?.pick(x,y);
+  if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material});
   return;
  }
- if(e.button!==0)return;
- const {x,y}=camera.point(e);
  let position:Position;
  if(view==='classic'){
   if(!projection)return;
