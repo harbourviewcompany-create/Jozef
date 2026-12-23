@@ -102,7 +102,13 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
    const nextBase=rotate?head:base;
    const nextEvents=rotate?[step]:[...events,step];
    const next=await pack(nextBase,nextEvents,raw);
-   pair=await transact(db,key,{expected:pair,next,repair:false});
+   try{pair=await transact(db,key,{expected:pair,next,repair:false});}
+   catch(error){
+    // A lost completion notification is not proof of a failed write.
+    const observed=await transact(db,key);
+    if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format)throw error;
+    pair=observed;
+   }
    base=nextBase;
    events=nextEvents;
    head=raw;
