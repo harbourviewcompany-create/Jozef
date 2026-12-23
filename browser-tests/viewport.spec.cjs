@@ -479,3 +479,54 @@ for(const legacyVersion of [1,2]){
   expect((await persistedPosition(page)).x).toBe(before.x-1);
  });
 }
+
+
+test('deterministic recovery matrix covers every batch boundary and segment rotation',async({page})=>{
+ test.setTimeout(180000);
+ await page.goto('http://127.0.0.1:8080/');
+ const results=await page.evaluate(async()=>{
+  const {openWorldDB,openSession}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const {segmentLimit}=await import('/packages/runtime/replay.js');
+  const db=await openWorldDB(),other=await openWorldDB();
+  const original=IDBObjectStore.prototype.put;
+  const outcomes=[];
+  const read=async(key)=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('worlds'),store=tx.objectStore('worlds');
+   const requests=['',':journal',':sequence',':pending'].map(s=>store.get(key+s));
+   tx.oncomplete=()=>resolve(requests.map(r=>r.result));tx.onabort=()=>reject(tx.error);
+  });
+  try{
+   for(const warmup of [0,segmentLimit-2]){
+    for(let cut=0;cut<=4;cut++){
+     const key='jw110-matrix-'+warmup+'-'+cut;
+     const runtime=new Runtime(createPhysicalWorld(17));runtime.start();
+     const session=await openSession(db,key,()=>runtime.save());
+     const prepare=(id)=>{const input={type:'move',id,actor:'p1',dx:0,dz:0,revision:runtime.revision};input.dx=runtime.revision%2===0?1:-1;return {raw:runtime.dispatchPrepared(input).raw,input};};
+     for(let i=0;i<warmup;i++){const item=prepare('warm-'+i);await session.commit(item.raw,item.input);}
+     const batch=Array.from({length:4},(_,i)=>prepare('batch-'+i));
+     const baseline=await read(key);
+     let writes=0,interrupted=false;
+     IDBObjectStore.prototype.put=function(...args){
+      if(this.name==='worlds'&&args[1]===key&&writes++===cut){interrupted=true;throw new DOMException('Injected boundary','AbortError');}
+      return original.apply(this,args);
+     };
+     try{await session.commitBatch(batch);}catch(e){if(!interrupted)throw e;}
+     finally{IDBObjectStore.prototype.put=original;}
+     const partial=await read(key);
+     if(partial[2]!==baseline[2]+cut)throw Error('Unexpected committed prefix '+cut);
+     const recovered=await Promise.all([openSession(db,key,()=>{throw Error('Missing checkpoint');}),openSession(other,key,()=>{throw Error('Missing checkpoint');})]);
+     const final=await read(key);
+     if(final[0]!==batch[3].raw||final[2]!==baseline[2]+4||final[3]!==undefined)throw Error('Incorrect recovered checkpoint '+cut);
+     if(recovered.some(s=>JSON.stringify(s.world)!==JSON.stringify(JSON.parse(final[0]))))throw Error('Recovery session disagreement');
+     const segment=JSON.parse(JSON.parse(final[1])[0]);
+     if(segment.events.length!==(warmup+4>segmentLimit?warmup+4-segmentLimit:warmup+4))throw Error('Unexpected segment rotation');
+     outcomes.push({warmup,cut,sequence:final[2]});
+    }
+   }
+  }finally{IDBObjectStore.prototype.put=original;db.close();other.close();}
+  return outcomes;
+ });
+ expect(results).toHaveLength(10);
+});
