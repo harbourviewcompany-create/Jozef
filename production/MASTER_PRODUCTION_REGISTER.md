@@ -237,3 +237,10 @@ Production HOLD; PR #4 remains draft. Certified historical head b39e4fc1d3efe604
 | Physical two-iPhone and independent restore | Open release gates |
 
 Merge gate: verify final head and current main, inspect browser evidence, resolve reproducible defects, complete outstanding persistence acceptance and obtain explicit merge authorization. No production release authorized.
+
+### JW110 exact-head evidence and risk disposition
+
+- ddd4e9b3ad519c45591d12e31f883163802a2295: all six workflows successful. Push strict 51339558408, kernel 51339558417, browser 51339558427 (job 158607013382: 88 passed, 4.3m). PR strict 51339567748, kernel 51339567784, browser 51339567797 (job 158607043464: 88 passed, 3.1m). Intermediate-prefix and elapsed-tick fixture included in green suite. GitHub reported mergeable against f0efebaf; draft remains open. Documentation-only successor requires fresh CI.
+- JW100-008 risk disposition: OPEN, not accepted. Recent green browser runs establish non-reproduction only, not root cause. Proposed conditional acceptance for integration only requires owner approval, preserved trace, targeted authoritative movement/market diagnostics, no production release, and reopening on recurrence. No approval inferred.
+- JW100-005 endurance: OPEN. Short CI runs do not establish eight-hour multiplayer or 24-hour simulation endurance. Require elapsed wall-clock evidence, authoritative command receipts, checkpoint/reload equivalence, bounded queue/resource measurements and zero lost or duplicate accepted commands. No simulated-time substitution for wall-clock acceptance.
+- Earlier JW71/JW90/JW100 open items remain open unless explicitly superseded by verified evidence. Physical device, independent backup and historical family-save gates remain unchanged.
