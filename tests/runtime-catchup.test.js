@@ -55,3 +55,17 @@ test('serialization failure rolls back prepared command and permits exact retry'
  assert.equal(prepared.revision,input.revision+1);
  assert.equal(JSON.parse(prepared.raw).receipts[input.id]!==undefined,true);
 });
+
+import {writeEdit} from '../.typed-build/packages/world-kernel/spatial.js';
+import {gait} from '../.typed-build/game/motion.js';
+test('JW120 two-block terrain wall rejects movement atomically and leaves character idle',()=>{
+ const w=createPhysicalWorld(17),p=w.entities.p1.position;
+ let chunks=w.chunks;
+ for(let dy=0;dy<3;dy++)chunks=writeEdit(chunks,{x:p.x-1,y:p.y+dy,z:p.z},'stone');
+ const r=new Runtime({...w,chunks});r.start();
+ const before=r.save(),pose=gait();pose.sample(p,0,false);
+ assert.throws(()=>r.dispatchPrepared({type:'move',id:'wall-collision',actor:'p1',dx:-1,dz:0,revision:r.revision}),/Blocked movement/);
+ assert.equal(r.save(),before);
+ assert.deepEqual(r.snapshot().entities.p1.position,p);
+ assert.equal(pose.sample(r.snapshot().entities.p1.position,50,false).moving,false);
+});
