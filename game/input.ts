@@ -40,4 +40,5 @@ export function adventureInput(move:(dx:number,dz:number)=>void){
   e.preventDefault();const now=performance.now();if(now-last<190)return;
   last=now;move(...direction);
  });
+ return stop;
 }
