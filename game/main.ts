@@ -1,3 +1,4 @@
+import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {adventureInput} from './input.js';
 import {gait,walkingControls} from './motion.js';
@@ -105,17 +106,17 @@ const climbButton=element('#climb',HTMLButtonElement);
 const sell=element('#sell',HTMLButtonElement);
 const project=element('#project',HTMLButtonElement);
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
-let eyes:ReturnType<typeof explorer>|undefined,yaw=0,pitch=.1,walking=false;
+let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButtonElement);
 const help=element('main p',HTMLElement),original=help.textContent;
-let drag:{id:number;x:number;y:number;yaw:number;pitch:number;moved:boolean}|undefined;
+const camera=createCamera(canvas,()=>{dirty=true;});
 function cameraControls(){
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
  help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
  canvas.setAttribute('aria-label',walking?'First-person world':view==='valley'?'Valley view':'Classic world view');
- drag=undefined;dirty=true;
+ camera.cancel();dirty=true;
 }
 walk.onclick=()=>{
  try{eyes??=explorer();}catch{say('3D unavailable. Other views are ready.');return;}
@@ -138,7 +139,7 @@ function draw(){
  const {target,stage,lit,progress,feast,market,field,dx,dz}=updateHud(w,actor);
  landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x);
  picks=[];
- if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress,otherPose);return;}
+ if(walking&&eyes){eyes.render(ctx,w,actor,camera.yaw,camera.pitch,target,peerPosition,progress,otherPose);return;}
  if(view==='classic'){
   projection=classicView(w,actor);
   for(let r=0;r<17;r++)for(let c=0;c<25;c++){
@@ -194,33 +195,19 @@ element('#mode',HTMLElement).onclick=()=>{
 };
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
 element('#save',HTMLElement).onclick=()=>save();
-canvas.addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId)return;
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- if(!drag.moved&&Math.hypot(dx,dy)<5)return;
- drag.moved=true;
- yaw=drag.yaw-dx*4/canvas.clientWidth;
- pitch=Math.max(-1.25,Math.min(1.45,drag.pitch-dy*2/canvas.clientHeight));
- dirty=true;
-});
-canvas.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=undefined;});
 canvas.addEventListener('pointerup',e=>{
- if(!drag||drag.id!==e.pointerId)return;
- const tap=!drag.moved;
- drag=undefined;
- if(!tap||!walking)return;
- const b=canvas.getBoundingClientRect();
- const hit=eyes?.pick((e.clientX-b.left)*800/b.width,(e.clientY-b.top)*544/b.height);
+ const point=camera.finish(e);
+ if(!point||!walking)return;
+ const hit=eyes?.pick(point.x,point.y);
  if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material});
 });
 canvas.addEventListener('pointerdown',e=>{
  if(walking){
-  if(!e.isPrimary)return;
-  canvas.setPointerCapture(e.pointerId);
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,moved:false};
+  camera.begin(e);
   return;
  }
- const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*800/b.width,y=(e.clientY-b.top)*544/b.height;
+ if(e.button!==0)return;
+ const {x,y}=camera.point(e);
  let position:Position;
  if(view==='classic'){
   if(!projection)return;
@@ -233,7 +220,7 @@ canvas.addEventListener('pointerdown',e=>{
  command({type:mode,position,...(mode==='build'?{material}:{})});
 });
 let lost=false;
-canvas.addEventListener('contextlost',()=>{lost=true;profile?.loss();say('Restoring picture…');});
+canvas.addEventListener('contextlost',()=>{lost=true;camera.cancel();profile?.loss();say('Restoring picture…');});
 canvas.addEventListener('contextrestored',()=>{
  lost=false;eyes=undefined;walking=false;cameraControls();
  say('Picture restored');
