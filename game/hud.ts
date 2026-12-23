@@ -9,9 +9,13 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  const {quest,inventory,action,climbButton,sell,project}=controls;
  climbButton.onclick=()=>command({type:'climb'});
  sell.onclick=()=>command({type:'trade',offer:'sell'});
+ let actionIntent:Record<string,unknown>|undefined,projectIntent:Record<string,unknown>|undefined;
+ action.onclick=()=>{if(!action.hidden&&!action.disabled&&actionIntent)command(actionIntent);};
+ project.onclick=()=>{if(!project.hidden&&!project.disabled&&projectIntent)command(projectIntent);};
  return function update(w:PhysicalWorld,actor:ActorId){
  const p=w.entities[actor].position,stock=w.players[actor],target=site(w.seed);
- project.hidden=true;project.disabled=false;project.onclick=null;
+ let projectHidden=true,projectDisabled=false,projectLabel=project.textContent;
+ let nextProject:Record<string,unknown>|undefined;
  const ledge=climbTarget(w,actor);
  climbButton.hidden=!ledge;
  if(ledge&&climbButton.textContent!=='Climb '+(ledge.y-p.y)+' ↑')climbButton.textContent='Climb '+(ledge.y-p.y)+' ↑';
@@ -28,7 +32,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  action.hidden=!lit&&(!close||!enough);
  const label=lit?'Return home':blueprint.label;
  if(action.textContent!==label)action.textContent=label;
- action.onclick=()=>command({type:lit?'home':stage==='site'?'found':'light'});
+ actionIntent={type:lit?'home':stage==='site'?'found':'light'};
  const village=w.settlement;
  const progress=village?(village.grain===barley.capacity?1:village.progress/barley.ticks):0;
  const feast=village?.plan==='feast';
@@ -36,14 +40,14 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  const rate=caravan.barleyPerStone;
  const stall=marketSite(w.seed),atStall=nearby(p,stall);
  sell.hidden=!village||!market||!atStall||stock.stone<1||market.grain<rate||village.grain+rate>barley.capacity;
- if(!lit)project.hidden=true;
+ if(!lit)projectHidden=true;
  if(feast&&village){
   const button=market?'Buy stone':'Invite Mira';
   if(!market||atStall){
-   if(project.textContent!==button)project.textContent=button;
-   project.hidden=market?market.stone===0||village.grain<rate:!close;
+   projectLabel=button;
+   projectHidden=market?market.stone===0||village.grain<rate:!close;
   }
-  project.onclick=()=>command({type:'trade',offer:market?'buy':'invite'});
+  nextProject={type:'trade',offer:market?'buy':'invite'};
   if(!market)objective='Bread for the valley! '+(close?'Invite a stone trader.':'Return home to invite Mira.');
   else if(!atStall){
    const offset=stall.x-p.x;
@@ -57,9 +61,9 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
   const recipe=plans.get(next);
   const cost=recipe.cost;
   const available=stock.dirt>=cost.dirt&&stock.stone>=cost.stone&&(village?.grain??0)>=cost.grain;
-  if(project.textContent!==recipe.label)project.textContent=recipe.label;
-  project.hidden=feast||!close||!available;
-  project.onclick=()=>command({type:'settle',plan:next});
+  projectLabel=recipe.label;
+  projectHidden=feast||!close||!available;
+  nextProject={type:'settle',plan:next};
   const need=[cost.dirt?cost.dirt+' earth':'',cost.stone?cost.stone+' stone':'',cost.grain?cost.grain+' barley':''].filter(Boolean).join(' and ');
   objective=!village?'Your beacon shines. Build a home for Rowan with '+need+'.':
    village.plan==='cottage'?'Rowan has arrived. Prepare a field with '+need+'.':
@@ -75,21 +79,21 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
     Math.abs(next.x-p.x)+' steps '+(next.x<p.x?'west':'east');
   if(!atStall){
    const canUse=mill?nearby(p,goal)&&(!!field||mill.flour>=works.pitch.flour):nearby(p,millSite)&&stock.stone>0;
-   project.hidden=!canUse;
+   projectHidden=!canUse;
    if(!mill){
     if(stock.stone)objective='Raise the windmill · '+guideWest;
     if(nearby(p,millSite)&&stock.stone){
      objective='Build a windmill with one stone. Ellis will grind the barley.';
-     project.hidden=false;project.onclick=()=>command({type:'mill'});
-     if(project.textContent!=='Build mill')project.textContent='Build mill';
+     projectHidden=false;nextProject={type:'mill'};
+     projectLabel='Build mill';
     }
    }else if(!field){
     objective=mill.flour<works.pitch.flour?'Ellis is milling the next harvest · '+mill.flour+'/2 flour for the opening picnic.':
      'Open the football pitch · '+guideWest;
     if(nearby(p,goal)&&mill.flour>=works.pitch.flour){
      objective='Share two sacks of flour at the opening picnic.';
-     project.hidden=false;project.onclick=()=>command({type:'pitch'});
-     if(project.textContent!=='Open pitch')project.textContent='Open pitch';
+     projectHidden=false;nextProject={type:'pitch'};
+     projectLabel='Open pitch';
     }
    }else if(nearby(p,goal)){
     const score=field.scores[actor];
@@ -98,12 +102,16 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
     const outcome=last===undefined?'Shoot down the middle when the keeper moves aside.':
       playing&&w.clock-last<12?'In flight…':shotScores(last)?'Goal!':'Saved!';
     objective=outcome+' · '+score.goals+'/'+score.attempts+' · Best streak '+score.best;
-    project.hidden=false;project.disabled=playing;project.onclick=()=>command({type:'kick'});
-    if(project.textContent!=='Shoot')project.textContent='Shoot';
+    projectHidden=false;projectDisabled=playing;nextProject={type:'kick'};
+    projectLabel='Shoot';
    }else objective='Valley football · '+guideWest;
   }else if(stock.stone&&!mill)objective+=' · Walk west to build a mill.';
  }
- if(!field||!nearby(p,landmark(w.seed,'pitch')))project.disabled=false;
+ if(!field||!nearby(p,landmark(w.seed,'pitch')))projectDisabled=false;
+ projectIntent=projectHidden?undefined:nextProject;
+ if(project.hidden!==projectHidden)project.hidden=projectHidden;
+ if(project.disabled!==projectDisabled)project.disabled=projectDisabled;
+ if(project.textContent!==projectLabel)project.textContent=projectLabel;
  if(quest.textContent!==objective)quest.textContent=objective;
  const resources='Earth '+stock.dirt+' · Stone '+stock.stone+(village?' · Barley '+village.grain:'')+(mill?' · Flour '+mill.flour:'');
  if(inventory.textContent!==resources)inventory.textContent=resources;
