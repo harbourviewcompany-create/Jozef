@@ -254,3 +254,16 @@ Baseline: PR #4 merged at e65bbac; development integration authorized, productio
 - Captured targeting cancellation across perspective transitions: regression committed at a76c900; browser verification pending.
 - Camera interpolation is presentation-only and restricted to clear level cardinal paths; climbing snaps to authoritative position. Physical-device frame latency and endurance remain unverified.
 - Final exact-head six-workflow certification remains open. No production release authorization.
+
+
+## JW130 — Immersive gameplay interface reconstruction
+Baseline: 61d59c95257b862edd2603578142b05ed9a9bb63. Production HOLD.
+| ID | Dependency-ordered work | Acceptance | State |
+|---|---|---|---|
+| JW130-001 | Viewport stage and responsive projection | Full viewport, no distortion, correct picking in all views | Stage committed; projection pending |
+| JW130-002 | HUD concept selection and overlay architecture | Compare five concepts; contextual controls, safe areas, accessible menus | Open |
+| JW130-003 | Independent input ownership | Simultaneous joystick and camera, no unintended commands, accessible alternative | Open |
+| JW130-004 | Lifecycle and standalone continuity | Resize, orientation, visibility and save continuity; bounded resources | Open |
+| JW130-005 | Browser regression certification | Chromium/WebKit portrait and landscape, six exact-head workflows | Open |
+| JW130-006 | Physical acceptance | iPhone portrait/landscape, p95 frame <=33.4ms, input <=100ms | Release gate |
+No changes to authoritative world generation, persistence format or production infrastructure authorized by this phase.
