@@ -9,6 +9,7 @@ import {explorer} from './explore.js';
 import {join} from './shared.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 import {Runtime} from '../packages/runtime/index.js';
+import {restore} from '../packages/runtime/snapshot.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
 import type {classicView} from '../packages/presentation/projection.js';
 import {loadLocal} from '../packages/persistence/local.js';
@@ -30,6 +31,7 @@ function peerAt(now:number):Position|undefined{
 }
 const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const context=canvas.getContext('2d');if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
+let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last:number|undefined,dirty=true;
 function say(s:string){status.textContent=s;}
 if(shared){
@@ -52,6 +54,7 @@ if(shared){
  const db=await openWorldDB();
  session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17)).save());
  runtime=new Runtime(session.world);
+ if('entities' in session.world)committedWorld=session.world;
  runtime.start();
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
@@ -80,7 +83,10 @@ async function flush(){
    await session.commit(next.raw,next.input,()=>{
     if(next.receipt){canvas.dataset['acceptedCommand']=next.receipt.id;canvas.dataset['acceptedRevision']=String(next.receipt.revision);}
    });
+   const committed=restore(next.raw);
+   if('entities' in committed)committedWorld=committed;
    pending.shift();
+   dirty=true;
    if(next.receipt)acknowledge(next.receipt);
   }
   if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
@@ -115,12 +121,13 @@ function command(c:Record<string,unknown>):CommandOutcome{
   lastSave=runtime.tick;
   dirty=true;
   void flush();
-  return {status:'pending-durability',id:input.id,revision:prepared.revision};
+  return {status:'submitted',id:input.id,revision:prepared.revision};
  }catch(e){return reject(message(e));}
 }
 let presented:PhysicalWorld|undefined,presentedTick=-1,presentedRevision=-1;
 function currentWorld():PhysicalWorld|undefined{
  if(shared)return remote;
+ if((pending.length||failed)&&committedWorld)return committedWorld;
  if(presented&&presentedTick===runtime.tick&&presentedRevision===runtime.revision)return presented;
  const state=runtime.snapshot();
  if(!('entities' in state))throw Error('Physical world required');
