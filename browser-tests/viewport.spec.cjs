@@ -730,3 +730,19 @@ test('JW120 perspective switch cancels captured targeting before command admissi
  await expect(page.locator('[data-move]').first()).toBeVisible();
  await expect(page.locator('#quest')).toBeHidden();
  });
+
+test('JW130 dedicated perspective selection survives orientation change without moving actor',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ for(const [id,label] of [['hud-valley','Valley view'],['hud-first','First-person world'],['hud-classic','Classic world view']]){
+  await page.locator('#hud-menu').click();await page.locator('#'+id).click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label',label);
+  await page.setViewportSize({width:844,height:390});
+  await expect.poll(()=>page.locator('#world').evaluate(e=>e.width>e.height)).toBe(true);
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.locator('#world').evaluate(e=>e.width<e.height)).toBe(true);
+ }
+ expect(await persistedPosition(page)).toEqual(before);
+});
