@@ -482,7 +482,7 @@ for(const legacyVersion of [1,2]){
 
 
 test('deterministic recovery matrix covers every batch boundary and segment rotation',async({page})=>{
- test.setTimeout(180000);
+ test.setTimeout(600000);
  await page.goto('http://127.0.0.1:8080/');
  const results=await page.evaluate(async()=>{
   const {openWorldDB,openSession}=await import('/packages/persistence/indexed.js');
@@ -499,13 +499,13 @@ test('deterministic recovery matrix covers every batch boundary and segment rota
   });
   try{
    for(const warmup of [0,segmentLimit-2]){
-    for(let cut=0;cut<=4;cut++){
+    for(let cut=0;cut<=32;cut++){
      const key='jw110-matrix-'+warmup+'-'+cut;
      const runtime=new Runtime(createPhysicalWorld(17));runtime.start();
      const session=await openSession(db,key,()=>runtime.save());
      const prepare=(id)=>{const input={type:'move',id,actor:'p1',dx:0,dz:0,revision:runtime.revision};input.dx=runtime.revision%2===0?1:-1;return {raw:runtime.dispatchPrepared(input).raw,input};};
      for(let i=0;i<warmup;i++){const item=prepare('warm-'+i);await session.commit(item.raw,item.input);}
-     const batch=Array.from({length:4},(_,i)=>prepare('batch-'+i));
+     const batch=Array.from({length:32},(_,i)=>prepare('batch-'+i));
      const baseline=await read(key);
      let writes=0,interrupted=false;
      IDBObjectStore.prototype.put=function(...args){
@@ -516,17 +516,27 @@ test('deterministic recovery matrix covers every batch boundary and segment rota
      finally{IDBObjectStore.prototype.put=original;}
      const partial=await read(key);
      if(partial[2]!==baseline[2]+cut)throw Error('Unexpected committed prefix '+cut);
-     const recovered=await Promise.all([openSession(db,key,()=>{throw Error('Missing checkpoint');}),openSession(other,key,()=>{throw Error('Missing checkpoint');})]);
+     // Freeze the first recovery after its snapshot read, before journal validation.
+     const subtle=crypto.subtle,hash=subtle.digest;
+     let release,entered;
+     const gate=new Promise(r=>{release=r;}),ready=new Promise(r=>{entered=r;});
+     subtle.digest=function(...args){subtle.digest=hash;entered();return gate.then(()=>hash.apply(subtle,args));};
+     const missing=()=>{throw Error('Missing checkpoint');};
+     const first=openSession(db,key,missing);
+     let second;
+     try{await ready;second=await openSession(other,key,missing);}
+     finally{subtle.digest=hash;release();}
+     const recovered=[await first,second];
      const final=await read(key);
-     if(final[0]!==batch[3].raw||final[2]!==baseline[2]+4||final[3]!==undefined)throw Error('Incorrect recovered checkpoint '+cut);
+     if(final[0]!==batch[31].raw||final[2]!==baseline[2]+32||final[3]!==undefined)throw Error('Incorrect recovered checkpoint '+cut);
      if(recovered.some(s=>JSON.stringify(s.world)!==JSON.stringify(JSON.parse(final[0]))))throw Error('Recovery session disagreement');
      const segment=JSON.parse(JSON.parse(final[1])[0]);
-     if(segment.events.length!==(warmup+4>segmentLimit?warmup+4-segmentLimit:warmup+4))throw Error('Unexpected segment rotation');
+     if(segment.events.length!==(warmup+32>segmentLimit?warmup+32-segmentLimit:warmup+32))throw Error('Unexpected segment rotation');
      outcomes.push({warmup,cut,sequence:final[2]});
     }
    }
   }finally{IDBObjectStore.prototype.put=original;db.close();other.close();}
   return outcomes;
  });
- expect(results).toHaveLength(10);
+ expect(results).toHaveLength(66);
 });
