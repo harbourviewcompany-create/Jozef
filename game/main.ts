@@ -94,7 +94,6 @@ async function flush(){
     pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
-   // A checkpoint identical to the committed head needs no transaction.
    if(batch.length)throw Error('Incomplete batch finalization');
    activeBatch=undefined;
   }
@@ -194,8 +193,6 @@ function draw(){
  const rendered=renderWorld(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
 }
-// All presentation movement sources share one admission boundary.
-// No queued movement survives release, visibility changes or a view switch.
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){
  if(document.hidden||!inputMode.allowsGameplay()||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
@@ -222,8 +219,8 @@ createStage(shell,canvas,{
  onResize:()=>invalidatePresentation(),
 });
 
-createOverlay(shell,{
- onOpenChange:open=>inputMode.setMode(open?'menu':'gameplay'),
+const overlay=createOverlay(shell,{
+ onOpenChange:open=>inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay'),
  onPerspective:next=>{
   if(next==='first'){try{eyes??=explorer();}catch{say('3D unavailable');return;}}
   walking=next==='first';if(next!=='first')view=next;
@@ -274,7 +271,6 @@ canvas.addEventListener('contextrestored',()=>{
 });
 function frame(now:number){
  profile?.frame(now);
- // Frame timestamps may predate module initialization or a resume event.
  const elapsed=last===undefined||now<last?0:now-last;
  const started=profile?performance.now():0;
  let n=0;
@@ -294,7 +290,7 @@ function frame(now:number){
  requestAnimationFrame(frame);
 }
 if(!shared)document.addEventListener('visibilitychange',()=>{
- if(document.hidden){cancelRetry();inputMode.setMode('hidden');void save();}
- else{inputMode.setMode('gameplay');}
+ if(document.hidden){cancelRetry();overlay.close();inputMode.setMode('hidden');void save();}
+ else{inputMode.setMode(overlay.isOpen?'menu':'gameplay');}
 });
 requestAnimationFrame(frame);
