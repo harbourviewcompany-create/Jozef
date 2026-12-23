@@ -770,3 +770,22 @@ test('JW130 concurrent movement and camera pointers cancel independently',async(
  expect(await persistedPosition(page)).toEqual(committed);
  await expect(page.locator('#inventory')).toContainText('Earth 0');
 });
+
+
+test('JW130 keyboard movement resumes after pause focus restoration',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#hud-close')).toBeFocused();
+ await page.keyboard.press('ArrowLeft');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#hud-menu')).toBeFocused();
+ await page.keyboard.press('ArrowLeft');
+ await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.keyboard.press('d');
+ await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x);
+ await expect(page.locator('#status')).toHaveText('World saved');
+});
