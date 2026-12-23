@@ -135,3 +135,32 @@ test('profiled perspective endurance maintains bounded diagnostics and no runtim
   expect(profile[name].p95).toBeLessThanOrEqual(profile[name].peak);
  }
 });
+
+test('real IndexedDB write abort retains command for exact retry and durable reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  let armed=true;
+  IDBObjectStore.prototype.put=function(...args){
+   const request=original.apply(this,args);
+   if(armed&&this.name==='worlds'&&args[1]==='jozef-reborn-world-v2'){
+    armed=false;
+    this.transaction.abort();
+   }
+   return request;
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.locator('#save').click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const after=await persistedPosition(page);
+ expect(after.x).toBe(before.x-1);
+ await expect(page.locator('#world')).toHaveAttribute('data-committed-command',/^[a-f0-9]{32}$/);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(after.x);
+});
