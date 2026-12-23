@@ -144,10 +144,10 @@ function draw(){
 // All presentation movement sources share one admission boundary.
 // No queued movement survives release, visibility changes or a view switch.
 let lastMovement=-Infinity;
-function requestMovement(dx:number,dz:number){
+function requestMovement(dx:number,dz:number,continuous=false){
  if(document.hidden||lost||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
  const now=performance.now();
- if(now-lastMovement<190)return;
+ if(continuous&&now-lastMovement<190)return;
  lastMovement=now;
  const started=profile?performance.now():0;
  command({type:'move',dx,dz});
