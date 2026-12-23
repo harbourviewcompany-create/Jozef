@@ -572,3 +572,52 @@ test('simultaneous distinct admissions from same checkpoint preserve exactly one
  });
  expect([0,1]).toContain(result);
 });
+
+
+test('recovery reconciles an intermediate competing prefix across elapsed tick rotation',async({page})=>{
+ test.setTimeout(180000);
+ await page.goto('http://127.0.0.1:8080/');
+ await page.evaluate(async()=>{
+  const {openWorldDB,openSession}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const {tickLimit}=await import('/packages/runtime/replay.js');
+  const db=await openWorldDB(),other=await openWorldDB(),key='jw110-tick-prefix';
+  const original=IDBObjectStore.prototype.put,subtle=crypto.subtle,hash=subtle.digest;
+  const read=()=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('worlds'),s=tx.objectStore('worlds');
+   const rs=['',':journal',':sequence',':pending'].map(k=>s.get(key+k));
+   tx.oncomplete=()=>resolve(rs.map(r=>r.result));tx.onabort=()=>reject(tx.error);
+  });
+  const missing=()=>{throw Error('Missing checkpoint');};
+  let release;
+  try{
+   const r=new Runtime(createPhysicalWorld(17));r.start();
+   const session=await openSession(db,key,()=>r.save());
+   const advance=(n)=>{for(let i=0;i<n;i++)r.advance(50);return {raw:r.save(),input:null};};
+   const warm=advance(tickLimit-2);await session.commit(warm.raw);
+   const batch=Array.from({length:4},()=>advance(1));
+   const baseline=await read();
+   IDBObjectStore.prototype.put=function(...args){if(this.name==='worlds'&&args[1]===key)throw new DOMException('Initial interruption','AbortError');return original.apply(this,args);};
+   try{await session.commitBatch(batch);throw Error('Expected interruption');}catch(e){if(e.name!=='AbortError')throw e;}
+   finally{IDBObjectStore.prototype.put=original;}
+   let entered;
+   const gate=new Promise(r=>{release=r;}),ready=new Promise(r=>{entered=r;});
+   subtle.digest=function(...args){subtle.digest=hash;entered();return gate.then(()=>hash.apply(subtle,args));};
+   const first=openSession(db,key,missing);
+   await ready;
+   let writes=0;
+   IDBObjectStore.prototype.put=function(...args){if(this.name==='worlds'&&args[1]===key&&writes++===3)throw new DOMException('Intermediate interruption','AbortError');return original.apply(this,args);};
+   try{await openSession(other,key,missing);throw Error('Expected intermediate interruption');}catch(e){if(e.name!=='AbortError')throw e;}
+   finally{IDBObjectStore.prototype.put=original;}
+   const partial=await read();
+   if(partial[2]!==baseline[2]+3||partial[0]!==batch[2].raw||!partial[3])throw Error('Incorrect intermediate prefix');
+   release();
+   const recovered=await first,final=await read();
+   if(final[0]!==batch[3].raw||final[2]!==baseline[2]+4||final[3]!==undefined)throw Error('Incorrect final recovery');
+   if(JSON.stringify(recovered.world)!==JSON.stringify(JSON.parse(final[0])))throw Error('Recovered world mismatch');
+   const segment=JSON.parse(JSON.parse(final[1])[0]);
+   if(segment.base!==batch[1].raw||segment.events.length!==2)throw Error('Elapsed tick rotation mismatch');
+  }finally{release?.();subtle.digest=hash;IDBObjectStore.prototype.put=original;db.close();other.close();}
+ });
+});
