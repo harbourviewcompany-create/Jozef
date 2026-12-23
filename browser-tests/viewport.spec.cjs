@@ -164,3 +164,28 @@ test('real IndexedDB write abort retains command for exact retry and durable rel
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(after.x);
 });
+
+test('staged write-ahead command survives page termination and recovers exactly once',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2'){
+    this.transaction.abort();
+    throw new DOMException('Injected finalization interruption','AbortError');
+   }
+   return original.apply(this,args);
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+});
