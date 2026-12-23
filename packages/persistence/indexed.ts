@@ -14,7 +14,7 @@ export function classifyStorageFailure(error:unknown):StorageFailureKind{
  if(/checksum|replay|journal|format|encoding/i.test(message))return 'integrity';
  return 'unknown';
 }
-type Pair={head:unknown; journal:unknown; format:unknown; pending?:unknown};
+type Pair={head:unknown; journal:unknown; format:unknown; pending?:unknown; sequence?:unknown};
 type Segment={version:1;base:string;events:Event[];hash:string};
 type Mutation={expected:Pair;next:Pair;repair:boolean;stage?:boolean};
 
@@ -24,24 +24,25 @@ function transact(db:IDBDatabase,key:string,mutation?:Mutation):Promise<Pair>{
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('worlds',mutation?'readwrite':'readonly');
   const store=tx.objectStore('worlds');
-  const current=store.get(key),log=store.get(key+':journal'),format=store.get(key+':format'),pending=store.get(key+':pending');
+  const current=store.get(key),log=store.get(key+':journal'),format=store.get(key+':format'),pending=store.get(key+':pending'),sequence=store.get(key+':sequence');
   let reason:unknown;
-  pending.onsuccess=()=>{
+  sequence.onsuccess=()=>{
    if(!mutation)return;
    try{
-    if(current.result!==mutation.expected.head||log.result!==mutation.expected.journal||format.result!==mutation.expected.format||pending.result!==mutation.expected.pending)
+    if(current.result!==mutation.expected.head||log.result!==mutation.expected.journal||format.result!==mutation.expected.format||pending.result!==mutation.expected.pending||sequence.result!==mutation.expected.sequence)
      throw Error('World changed in another session. Reload to continue.');
     if(mutation.stage){store.put(mutation.next.pending,key+':pending');return;}
     if(current.result!==undefined)store.put(current.result,key+(mutation.repair?':damaged':':previous'));
     store.put(mutation.next.head,key);
     store.put(mutation.next.journal,key+':journal');
     store.put(mutation.next.format,key+':format');
+    if(mutation.next.sequence!==undefined)store.put(mutation.next.sequence,key+':sequence');
     if(mutation.next.pending===undefined)store.delete(key+':pending');
     else store.put(mutation.next.pending,key+':pending');
    }catch(error){reason=error;try{tx.abort();}catch{/* transaction already aborted */}}
   };
   tx.onabort=()=>reject(reason??tx.error??new DOMException('Save aborted','AbortError'));
-  tx.oncomplete=()=>resolve(mutation?.next??{head:current.result,journal:log.result,format:format.result,pending:pending.result});
+  tx.oncomplete=()=>resolve(mutation?.next??{head:current.result,journal:log.result,format:format.result,pending:pending.result,sequence:sequence.result});
  });
 }
 
@@ -88,7 +89,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   head=replay(base,events);
   if(await digest(head)!==segment.hash)throw Error('World replay mismatch. Data preserved.');
   if(pair.head!==head){
-   pair=await transact(db,key,{expected:pair,next:{head,journal:pair.journal,format:1,pending:pair.pending},repair:true});
+   pair=await transact(db,key,{expected:pair,next:{head,journal:pair.journal,format:1,pending:pair.pending,sequence:pair.sequence},repair:true});
    recovered=true;
   }
  }else{
@@ -104,8 +105,14 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   base=head=replay(head,[]);
   pair=await transact(db,key,{expected:pair,next:await pack(base,[],head),repair:false});
  }
- async function encodeQueue(entries:string[]):Promise<string>{
-  const payload=JSON.stringify({version:2,entries});
+ function committedSequence():number{
+  const value=pair.sequence??0;
+  if(typeof value!=='number'||!Number.isSafeInteger(value)||value<0||value>Number.MAX_SAFE_INTEGER-32)throw Error('Invalid journal sequence');
+  return value;
+ }
+ committedSequence();
+ async function encodeQueue(entries:string[],first=committedSequence()+1):Promise<string>{
+  const payload=JSON.stringify({version:3,first,entries});
   return JSON.stringify([payload,await digest(payload)]);
  }
  async function decodeQueue(raw:unknown):Promise<string[]>{
@@ -115,7 +122,8 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   if(!Array.isArray(envelope)||typeof envelope[0]!=='string'||await digest(envelope[0])!==envelope[1])throw Error('Pending journal checksum mismatch');
   const data=JSON.parse(envelope[0]);
   if(Array.isArray(data))return [envelope[0]];
-  if(data?.version!==2||!Array.isArray(data.entries)||data.entries.length<1||data.entries.length>32||!data.entries.every((e:unknown)=>typeof e==='string'))throw Error('Invalid pending journal queue');
+  if((data?.version!==2&&data?.version!==3)||!Array.isArray(data.entries)||data.entries.length<1||data.entries.length>32||!data.entries.every((e:unknown)=>typeof e==='string'))throw Error('Invalid pending journal queue');
+  if(data.version===3&&data.first!==committedSequence()+1)throw Error('Pending journal sequence mismatch');
   return data.entries;
  }
  async function drain(onCommitted?:(raw:string)=>void){
@@ -134,11 +142,11 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
    const rotate=events.length>=segmentLimit||item.step.clock-clock(base)>tickLimit;
    const nextBase=rotate?head:base,nextEvents=rotate?[item.step]:[...events,item.step];
    const remaining=entries.slice(i+1);
-   const next={...await pack(nextBase,nextEvents,item.raw),pending:remaining.length?await encodeQueue(remaining):undefined};
+   const next={...await pack(nextBase,nextEvents,item.raw),sequence:committedSequence()+1,pending:remaining.length?await encodeQueue(remaining,committedSequence()+2):undefined};
    try{pair=await transact(db,key,{expected:pair,next,repair:false});}
    catch(error){
     const observed=await transact(db,key);
-    if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==next.pending)throw error;
+    if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==next.pending||observed.sequence!==next.sequence)throw error;
     pair=observed;
    }
    base=nextBase;events=nextEvents;head=item.raw;onCommitted?.(head);
@@ -170,7 +178,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
     try{pair=await transact(db,key,{expected:pair,next,repair:false,stage:true});}
     catch(error){
      const observed=await transact(db,key);
-     if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==next.pending)throw error;
+     if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==next.pending||observed.sequence!==next.sequence)throw error;
      pair=observed;
     }
    }
