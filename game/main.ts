@@ -55,7 +55,7 @@ if(shared){
  runtime.start();
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
-type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'pending-durability';id:string;revision:number};
+type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
 type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number}};
 const pending:PendingSave[]=[];
 function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
@@ -77,7 +77,9 @@ async function flush(){
   while(pending.length){
    const next=pending[0];
    if(!next)break;
-   await session.commit(next.raw,next.input);
+   await session.commit(next.raw,next.input,()=>{
+    if(next.receipt){canvas.dataset['acceptedCommand']=next.receipt.id;canvas.dataset['acceptedRevision']=String(next.receipt.revision);}
+   });
    pending.shift();
    if(next.receipt)acknowledge(next.receipt);
   }
