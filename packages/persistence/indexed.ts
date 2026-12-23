@@ -14,9 +14,9 @@ export function classifyStorageFailure(error:unknown):StorageFailureKind{
  if(/checksum|replay|journal|format|encoding/i.test(message))return 'integrity';
  return 'unknown';
 }
-type Pair={head:unknown; journal:unknown; format:unknown};
+type Pair={head:unknown; journal:unknown; format:unknown; pending?:unknown};
 type Segment={version:1;base:string;events:Event[];hash:string};
-type Mutation={expected:Pair;next:Pair;repair:boolean};
+type Mutation={expected:Pair;next:Pair;repair:boolean;stage?:boolean};
 
 // Read and compare both records in the same serialized transaction. No
 // asynchronous hashing or application callbacks while IndexedDB owns the lock.
@@ -24,21 +24,24 @@ function transact(db:IDBDatabase,key:string,mutation?:Mutation):Promise<Pair>{
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('worlds',mutation?'readwrite':'readonly');
   const store=tx.objectStore('worlds');
-  const current=store.get(key),log=store.get(key+':journal'),format=store.get(key+':format');
+  const current=store.get(key),log=store.get(key+':journal'),format=store.get(key+':format'),pending=store.get(key+':pending');
   let reason:unknown;
-  format.onsuccess=()=>{
+  pending.onsuccess=()=>{
    if(!mutation)return;
    try{
-    if(current.result!==mutation.expected.head||log.result!==mutation.expected.journal||format.result!==mutation.expected.format)
+    if(current.result!==mutation.expected.head||log.result!==mutation.expected.journal||format.result!==mutation.expected.format||pending.result!==mutation.expected.pending)
      throw Error('World changed in another session. Reload to continue.');
+    if(mutation.stage){store.put(mutation.next.pending,key+':pending');return;}
     if(current.result!==undefined)store.put(current.result,key+(mutation.repair?':damaged':':previous'));
     store.put(mutation.next.head,key);
     store.put(mutation.next.journal,key+':journal');
     store.put(mutation.next.format,key+':format');
+    if(mutation.next.pending===undefined)store.delete(key+':pending');
+    else store.put(mutation.next.pending,key+':pending');
    }catch(error){reason=error;tx.abort();}
   };
   tx.onabort=()=>reject(reason??tx.error??new DOMException('Save aborted','AbortError'));
-  tx.oncomplete=()=>resolve(mutation?.next??{head:current.result,journal:log.result,format:format.result});
+  tx.oncomplete=()=>resolve(mutation?.next??{head:current.result,journal:log.result,format:format.result,pending:pending.result});
  });
 }
 
@@ -84,7 +87,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   head=replay(base,events);
   if(await digest(head)!==segment.hash)throw Error('World replay mismatch. Data preserved.');
   if(pair.head!==head){
-   pair=await transact(db,key,{expected:pair,next:{head,journal:pair.journal,format:1},repair:true});
+   pair=await transact(db,key,{expected:pair,next:{head,journal:pair.journal,format:1,pending:pair.pending},repair:true});
    recovered=true;
   }
  }else{
@@ -100,6 +103,20 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   base=head=replay(head,[]);
   pair=await transact(db,key,{expected:pair,next:await pack(base,[],head),repair:false});
  }
+ if(pair.pending!==undefined){
+  if(typeof pair.pending!=='string')throw Error('Invalid pending journal');
+  const envelope:unknown=JSON.parse(pair.pending);
+  if(!Array.isArray(envelope)||typeof envelope[0]!=='string'||await digest(envelope[0])!==envelope[1])throw Error('Pending journal checksum mismatch');
+  const staged=await unpack(envelope[0]);
+  const candidate=replay(staged.base,staged.events);
+  if(await digest(candidate)!==staged.hash||staged.events.length!==1||staged.base!==head)throw Error('Pending journal replay mismatch');
+  const step=staged.events[0];
+  if(!step)throw Error('Pending journal missing event');
+  const rotate=events.length>=segmentLimit||step.clock-clock(base)>tickLimit;
+  const nextBase=rotate?head:base,nextEvents=rotate?[step]:[...events,step];
+  pair=await transact(db,key,{expected:pair,next:await pack(nextBase,nextEvents,candidate),repair:false});
+  base=nextBase;events=nextEvents;head=candidate;recovered=true;
+ }
  const world=restore(head);
  let busy=false;
  async function commit(raw:string,input:unknown=null):Promise<void>{
@@ -113,11 +130,16 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
    const nextBase=rotate?head:base;
    const nextEvents=rotate?[step]:[...events,step];
    const next=await pack(nextBase,nextEvents,raw);
+   const staged=await pack(head,[step],raw);
+   if(typeof staged.journal!=='string')throw Error('Invalid pending journal encoding');
+   const pending=JSON.stringify([staged.journal,await digest(staged.journal)]);
+   if(pair.pending!==undefined&&pair.pending!==pending)throw Error('Conflicting pending journal');
+   if(pair.pending===undefined)pair=await transact(db,key,{expected:pair,next:{...pair,pending},repair:false,stage:true});
    try{pair=await transact(db,key,{expected:pair,next,repair:false});}
    catch(error){
     // A lost completion notification is not proof of a failed write.
     const observed=await transact(db,key);
-    if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format)throw error;
+    if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==undefined)throw error;
     pair=observed;
    }
    base=nextBase;
