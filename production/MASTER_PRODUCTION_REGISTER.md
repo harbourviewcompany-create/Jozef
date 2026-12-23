@@ -191,3 +191,9 @@ Starting head ff39f767a496cb3bcf5f918f8520a46a3814ddb2. Production HOLD. Preserv
 - JW71-003: 3aa9df2, dfdfd6b, e5d879f introduced pointer cancellation; c575566, 64eb43d, fdfd5c9 supersede separate directional scheduling with a unified pointer owner and repeat timer. Directional movement now begins on press; keyboard and pointer arbitration remain subject to browser certification.
 - 7c20ab4 adds a browser regression reading actual IndexedDB player position before movement, after interruption and after reload. No existing assertion removed. Test execution pending; verify fixture direction is traversable and timing robust across engines.
 - Acceptance remains open until exact-head push and PR workflows pass, multi-pointer and perspective interruption outcomes are verified, and physical mobile gates are satisfied.
+
+### JW90 — Renderer lifecycle and performance measurement
+- JW71-005: 299e826, 75059d9, bcb5226 introduce explorer disposal and recovery; 5a3942c permits context restoration, suppresses hidden drawing and honors live reduced-motion preferences. 2c34934 adds synthetic context-loss regression; real WebKit process recovery remains unverified.
+- JW71-011: first-person sprite clock and remote interpolation now respect reduced motion; accessibility regression pending.
+- JW71-006: 36f6b7e and 849846d add bounded simulation and movement-dispatch duration metrics to opt-in diagnostics. Dispatch duration is not end-to-end input latency. Proposed provisional targets on representative physical devices: frame interval p95 <= 33.4 ms, simulation advance p95 <= 4 ms, synchronous movement dispatch p95 <= 8 ms. Targets are not certified or enforced yet; collect baselines before enforcing device-specific budgets. Memory, thermal and battery evidence outstanding.
+- At 2c34934 push Strict TypeScript 51228640075 and Kernel regression 51228639996 passed; browser and PR workflows still running. Subsequent commits require exact-head certification.
