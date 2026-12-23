@@ -12,7 +12,7 @@ import {Runtime} from '../packages/runtime/index.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
 import type {classicView} from '../packages/presentation/projection.js';
 import {loadLocal} from '../packages/persistence/local.js';
-import {openWorldDB,openSession} from '../packages/persistence/indexed.js';
+import {openWorldDB,openSession,classifyStorageFailure} from '../packages/persistence/indexed.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 function element<T extends Element>(selector:string,kind:{new():T}):T{const e=document.querySelector(selector);if(!(e instanceof kind))throw Error('Missing element '+selector);return e;}
 function message(e:unknown):string{return e instanceof Error?e.message:String(e);}
@@ -63,8 +63,14 @@ function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
  canvas.dataset['committedRevision']=String(receipt.revision);
 }
 let saving=false,failed=false,runtimeFailed=false,lastSave=0;
+let retryTimer:ReturnType<typeof setTimeout>|undefined,retryCount=0;
+function cancelRetry(){if(retryTimer!==undefined){clearTimeout(retryTimer);retryTimer=undefined;}}
+function scheduleRetry(){if(retryCount>=3||retryTimer!==undefined||document.hidden||runtimeFailed)return;
+ const delay=500*2**retryCount++;retryTimer=setTimeout(()=>{retryTimer=undefined;if(!document.hidden&&!runtimeFailed)void flush();},delay);
+}
 async function flush(){
  if(saving)return;
+ cancelRetry();
  saving=true;
  if(!runtimeFailed)say('Saving…');
  try{
@@ -76,12 +82,14 @@ async function flush(){
    if(next.receipt)acknowledge(next.receipt);
   }
   if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
-  failed=false;
+  failed=false;retryCount=0;
   if(!runtimeFailed)say('World saved');
  }catch(e){
   failed=true;
   runtime.suspend();
+  const kind=classifyStorageFailure(e);
   say('Save failed: '+message(e)+' — play paused');
+  if(kind==='transient')scheduleRetry();
  }finally{saving=false;}
 }
 function save(input:unknown=null){
@@ -180,7 +188,7 @@ element('#mode',HTMLElement).onclick=()=>{
  element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':material==='dirt'?'Build earth':'Build stone';
 };
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
-element('#save',HTMLElement).onclick=()=>save();
+element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);
  if(!point||!walking)return;
@@ -233,7 +241,7 @@ function frame(now:number){
  requestAnimationFrame(frame);
 }
 if(!shared)document.addEventListener('visibilitychange',()=>{
- if(document.hidden){runtime.suspend();void save();}
+ if(document.hidden){cancelRetry();runtime.suspend();void save();}
  else{last=undefined;if(!failed&&!runtimeFailed)runtime.start();}
 });
 requestAnimationFrame(frame);
