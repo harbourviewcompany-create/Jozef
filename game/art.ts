@@ -75,6 +75,7 @@ export function character(c:Brush,x:number,y:number,active:boolean,pose?:Pose){
  c.save();c.translate(x,y);
  c.beginPath();c.ellipse(0,27,19,5,0,0,Math.PI*2);c.fillStyle='#11263188';c.fill();
  const swing=pose?.swing??0;
+ const climbing=pose?.action==='climb';
  c.scale(pose?.facing??1,1);
  for(const side of [-1,1]){
   c.save();c.translate(side*6,12);c.rotate(side*swing*.5);
@@ -84,7 +85,7 @@ export function character(c:Brush,x:number,y:number,active:boolean,pose?:Pose){
  }
  c.translate(0,-Math.abs(swing)*2);
  for(const side of [-1,1]){
-  c.save();c.translate(side*13,1);c.rotate(side*.23-swing*.47);
+  c.save();c.translate(side*13,1);c.rotate(climbing?side*2.35-swing*.3:side*.23-swing*.47);
   c.fillStyle=active?'#b44f2e':'#378687';c.fillRect(-4,0,8,12);
   disc(c,0,13,4,'#f4b27b');c.restore();
  }
