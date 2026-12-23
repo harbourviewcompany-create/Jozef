@@ -201,7 +201,7 @@ let menuOpen=false;
 function setMenu(open:boolean){
  menuOpen=open;camera.cancel();cancelMovement();panel.hidden=!open;
  for(const e of shell.querySelectorAll<HTMLElement>('header,section,nav,canvas'))e.inert=open;
- if(!shared){if(open){runtime.suspend();void save();}else if(!failed&&!runtimeFailed&&!document.hidden){last=undefined;runtime.start();}}
+ if(!shared){if(open){runtime.suspend();}else if(!failed&&!runtimeFailed&&!document.hidden){last=undefined;runtime.start();}}
  menu.setAttribute('aria-expanded',String(open));
  if(open){element('#hud-stock',HTMLElement).textContent=element('#inventory',HTMLElement).textContent;closeMenu.focus();}
  else menu.focus();
