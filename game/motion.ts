@@ -4,18 +4,21 @@ import type {Position} from '../packages/world-kernel/contracts.js';
 // cannot edit the world or move a blocked player.
 export function gait(){
  let last:Position|undefined,started=-Infinity,side=1,facing=1;
+ let from:Position|undefined;
  function sample(position:Position,now:number,reduced:boolean){
   if(last){
    const dx=position.x-last.x,dz=position.z-last.z;
    if(dx!==0)facing=Math.sign(dx);
    if(Math.abs(dx)+Math.abs(dz)===1){
-    started=now;side*=-1;
-   }else if(dx||dz)started=-Infinity;
+    from=last;started=now;side*=-1;
+   }else if(dx||dz||position.y!==last.y){started=-Infinity;from=undefined;}
   }
   last=position;
-  if(reduced)started=-Infinity;
+  if(reduced){started=-Infinity;from=undefined;}
   const t=Math.max(0,(now-started)/190);
-  return {facing,swing:t<1?side*Math.sin(Math.PI*t):0,moving:t<1};
+  const blend=t<1&&from?1-Math.pow(1-t,3):1;
+  const visual=from&&blend<1?{x:from.x+(position.x-from.x)*blend,y:from.y+(position.y-from.y)*blend,z:from.z+(position.z-from.z)*blend}:position;
+  return {facing,swing:t<1?side*Math.sin(Math.PI*t):0,moving:t<1,visual};
  }
  return {sample};
 }
