@@ -10,7 +10,9 @@ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280
   await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
   await expect(page.locator('#inventory')).toContainText('Earth');
   const canvas=page.locator('#world'),box=await canvas.boundingBox();
-  expect(Math.abs(box.width/box.height-800/544)).toBeLessThan(.02);
+  const logical=await canvas.evaluate(e=>({width:e.width,height:e.height}));
+  expect(Math.abs(box.width/box.height-logical.width/logical.height)).toBeLessThan(.02);
+  expect(Math.max(logical.width,logical.height)).toBeLessThanOrEqual(960);
   expect(box.width).toBeGreaterThanOrEqual(viewport.width-1);
   expect(box.height).toBeGreaterThanOrEqual(viewport.height-1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width+1);
