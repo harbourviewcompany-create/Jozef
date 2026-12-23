@@ -149,3 +149,98 @@ The Node 24 isolated recovery suite passed 12 cases, including SIGKILL before th
 ## JW70-01 — WebKit shared synchronization certification
 
 2026-12-22. PR #3 head 2d4e205604de100d39b3fb7136bb3de412ed9ac9. Previous PR browser run 51179477338 failed with a WebKit access-control error during synchronization despite converged revision 6. The correction fences polling and EventSource across offline and page lifecycle transitions, aborts active requests, and resets the view cursor on recovery. Durable outbox and server authorization are unchanged. Exact runtime head passed all six hosted workflows: push TypeScript 51186892766, kernel 51186892650, browser 51186892796 (32/32); PR TypeScript 51186903748, kernel 51186903744, browser 51186903692 (32/32). The original browser assertion remains intact. This is automated regression evidence, not proof of every possible WebKit lifecycle failure. Production HOLD: physical two-iPhone acceptance, independent disaster recovery and historical family-save migration remain open. No production data or deployment changed; no recurring infrastructure added.
+
+
+## JW80 — PR #4 stabilization register
+Baseline: 3ef4d70bfc470ba6c2ee8c6d0893ff9c35d9a48b; base f0efebafc4eb5278f33c432d0dbbcc03c89e4bfe. Production HOLD. No feature expansion until stabilization. Six failed workflows: push 51211886064, 51211886084, 51211886091; PR 51211894879, 51211894910, 51211895010. Strict TS job 158180317455 reproduces TS2345 at render.ts:34,55; HUD stage literal widened. Boundary check passed; subsequent tests skipped in inspected job.
+
+| ID | Severity | Evidence / root cause | Correction and acceptance | Status |
+|---|---|---|---|---|
+| JW71-001 | Critical | TS2345 HUD stage widening | Restore domain union; all six exact-head workflows pass | Fix implemented; pending CI |
+| JW71-002 | High | CSS overlapping layout rules, separate canvas and controls | Consolidated viewport shell; responsive and touch tests | Open |
+| JW71-003 | High | input.ts and motion.ts separate movement schedulers | Single input arbitration; cancellation and multitouch tests | Open |
+| JW71-004 | High | hud.ts hides and reassigns controls each frame | Derive typed model and apply differential updates; focus and stale-action tests | Open |
+| JW71-005 | High | render.ts branches share rendering orchestration | Explicit renderer contracts and lifecycle; perspective regression | Open |
+| JW71-006 | High | explore.ts adaptive quality not benchmarked | Bounded quality transitions; measured frame times and recovery | Open |
+| JW71-007 | High | motion.ts limited transform-derived poses | Verify interpolation, discontinuities and reduced motion; action animation deferred | Open |
+| JW71-008 | High | Weather and lighting presentation only | Verify deterministic presentation; physical climate deferred to later phase | Open |
+| JW71-009 | High | No professional asset pipeline | Establish asset budgets and original art pipeline after stabilization | Deferred |
+| JW71-010 | High | No exact-head multiplayer regression evidence | Pass existing cooperation suite without weakening assertions | Open |
+| JW71-011 | Medium | Reduced motion not consistently applied to village art | Freeze nonessential animation; browser regression | Open |
+| JW71-012 | Medium | sound.ts procedural mono ambience | Verify opt-in, lifecycle and bounded audio; spatial mixing deferred | Open |
+| JW71-013 | High | No physical mobile endurance evidence | Measure sustained frame times and memory; physical two-iPhone gate | Open |
+
+Dependency order: compilation, regression, input/HUD lifecycle, rendering and accessibility, performance, exact-head certification. Preserve historical saves, independent backup and physical device gates; zero recurring cost. No issue is resolved until evidence is recorded. No merge or deployment authorized by this stabilization directive.
+
+## JW90 — Professional engineering completion
+Starting head ff39f767a496cb3bcf5f918f8520a46a3814ddb2. Production HOLD. Preserve the existing JW71 issue identifiers and dependency order.
+
+- JW71-003: High. Confirmed separate joystick, keyboard and directional-button schedulers could independently emit movement. Commit ab05df7166418f62035c8c8119725b0c25dab47c introduces a common 190 ms admission boundary, validates cardinal integer input and rejects hidden/context-lost movement. Partial correction only: source ownership, cancellation, lifecycle and authoritative outcome tests remain open. Acceptance: overlapping input cannot exceed the shared cadence, and interrupted input cannot dispatch further movement.
+- JW71-011: ff39f767 freezes village-art animation in reduced-motion Classic and Valley views. First-person review and browser evidence remain open.
+- JW71-001 and JW71-010 require fresh exact-head push and PR evidence; earlier passing runs do not certify subsequent commits.
+- Continue input ownership and differential HUD, then renderer/audio lifecycle, measurable budgets and endurance. Preserve independent recovery, historical save migration and physical two-iPhone gates. No merge, deployment or recurring infrastructure authorized.
+
+### JW90 continuation — HUD, input and audio
+- JW71-004: a9d573f derives project state before DOM mutation, retains stable handlers and guards hidden/disabled actions. Focus retention and contextual progression regression pending.
+- JW71-003: e6d05b0 rejects inherited keyboard mappings and keyboard movement during joystick ownership. Unified scheduler and authoritative cancellation tests remain open.
+- JW71-012: 12c37d3 fences stale asynchronous audio transitions and handles visibility, pagehide/pageshow and context closure. Dedicated audio regression and spatial mixing remain open.
+- At e6d05b0, push strict TypeScript 51227581834 and PR strict TypeScript 51227588262 passed; kernel and browser runs were still in progress at inspection. This does not certify subsequent heads.
+- Production HOLD; no merge/deployment, no historical save changes or added infrastructure. Next unify movement ownership and add outcome-based regression tests, then renderer lifecycle and performance budgets.
+
+### JW90 — Unified input and durable outcome certification
+- JW71-003: 3aa9df2, dfdfd6b, e5d879f introduced pointer cancellation; c575566, 64eb43d, fdfd5c9 supersede separate directional scheduling with a unified pointer owner and repeat timer. Directional movement now begins on press; keyboard and pointer arbitration remain subject to browser certification.
+- 7c20ab4 adds a browser regression reading actual IndexedDB player position before movement, after interruption and after reload. No existing assertion removed. Test execution pending; verify fixture direction is traversable and timing robust across engines.
+- Acceptance remains open until exact-head push and PR workflows pass, multi-pointer and perspective interruption outcomes are verified, and physical mobile gates are satisfied.
+
+### JW90 — Renderer lifecycle and performance measurement
+- JW71-005: 299e826, 75059d9, bcb5226 introduce explorer disposal and recovery; 5a3942c permits context restoration, suppresses hidden drawing and honors live reduced-motion preferences. 2c34934 adds synthetic context-loss regression; real WebKit process recovery remains unverified.
+- JW71-011: first-person sprite clock and remote interpolation now respect reduced motion; accessibility regression pending.
+- JW71-006: 36f6b7e and 849846d add bounded simulation and movement-dispatch duration metrics to opt-in diagnostics. Dispatch duration is not end-to-end input latency. Proposed provisional targets on representative physical devices: frame interval p95 <= 33.4 ms, simulation advance p95 <= 4 ms, synchronous movement dispatch p95 <= 8 ms. Targets are not certified or enforced yet; collect baselines before enforcing device-specific budgets. Memory, thermal and battery evidence outstanding.
+- At 2c34934 push Strict TypeScript 51228640075 and Kernel regression 51228639996 passed; browser and PR workflows still running. Subsequent commits require exact-head certification.
+
+### JW90-014 — High: discrete movement admission regression
+- Evidence: push run 51228330397, job 158235213279, head a823593: 42 passed, 6 failed. PR run 51228339882 also failed. Chromium and mobile WebKit cooperation bursts admitted one of four commands; Chromium First Light and home/field progression could not reach kiln. Root cause: unconditional 190 ms gateway throttle applied to discrete actions.
+- Correction: 5fc64be and 8a153d9 distinguish discrete actions from continuous repeat; existing command validation and bounded durable queues remain authoritative. No assertion weakened.
+- Acceptance: all original cooperation, interrupted durable queue, First Light, home/field and interruption tests pass on both engines; exact-head push and PR workflows green. Status: implemented, awaiting certification. Block further feature expansion until verified.
+
+## JW100 — Integrated Engine Completion and Professional Game Production
+Production HOLD. Existing PR #4 is the integration branch; no merge, deployment, recurring costs or historical save mutation authorized. Complete subsystems in dependency order, not feature count.
+- JW90-014: certified at 8a153d9 by all six workflows, including browser runs 51229193146 and 51229199846. Later heads require fresh certification.
+- JW100-001 High: runtime fault containment daec7a0 and audio lifecycle 27a6dac require targeted fault injection and lifecycle tests.
+- JW100-002 High: geometry cache ab3c65c uses full edit directory; scope to visible chunks and verify mining/building invalidation and unrelated command reuse.
+- JW100-003 High: interpolation 4676173 and camera/picking consistency require cross-perspective outcome tests.
+- JW100-004 High: f585813 telemetry endurance test is preliminary; enforce bounded resources and measured device budgets, not arbitrary CI timing.
+- JW100-005 High: sustained multiplayer, durable queues and civilization progression; target eight-hour multiplayer and 24-hour simulation endurance, zero lost acknowledged or duplicate committed commands.
+- JW100-006 High: original asset registry, deterministic compilation, provenance and mobile budgets; integrate into gameplay.
+- JW100-007 Critical release gate: independent recovery and physical two-iPhone certification; preserve existing saves.
+Acceptance: no unresolved critical/high release defects, all six exact-head workflows green, measured performance and recovery evidence. Proposed physical targets: frame p95 <=33.4ms, simulation p95 <=4ms, input-to-visible p95 <=100ms; not yet certified.
+
+### JW100 certification checkpoint
+- e88cbb5: all six workflows passed (push 51231175377, 51231175394, 51231175403; PR 51231181885, 51231181817, 51231181862). Spatial cache bounds implemented for v2; targeted geometry tests outstanding.
+- 27a6dac: all six workflows passed; dedicated audio and runtime fault injection still outstanding.
+- JW100-008 High: intermittent WebKit civilization market interaction. At f585813 push 51230617661/job 158242786508, 51 passed and one failed: Buy stone unavailable after market arrival and eight westward moves (game.spec.cjs:211). Subsequent head passed, but root cause remains unverified. Inspect authoritative position, market reach and movement receipts; do not weaken test or merely extend timeout. Trace artifact 17619973874. Release gate remains open.
+
+
+## JW110 — Persistence certification reconciliation (2026-12-23)
+
+Production HOLD; PR #4 remains draft. Certified historical head b39e4fc1d3efe604ec76ff70da381ededb95b77d: six successful workflows (push 51337542593, 51337542604, 51337542585; PR 51337555898, 51337555844, 51337555862). Earlier head 4e56be3: both browser logs report 84 passed. Do not transfer certification to later heads.
+
+| Gate | Evidence / status |
+|---|---|
+| Strict candidate validation | Verified by six workflows at b39e4fc |
+| Maximum batch interruption matrix | 33 boundaries x two journal configurations x two browsers; suite green at b39e4fc; per-case evidence not separately collected |
+| Distinct simultaneous admission | Test at b39e4fc; suite green |
+| Intermediate prefix and tick-limit rotation | Fixture at 4423f9d; pending exact-head CI |
+| Historical journal and quota faults | Fixtures present; suite green at b39e4fc; historical family-save provenance remains open |
+| WebKit market intermittent failure | Not reproduced in recent green runs; root cause unresolved |
+| Eight-hour multiplayer / 24-hour simulation endurance | Open; no elapsed-duration evidence |
+| Physical two-iPhone and independent restore | Open release gates |
+
+Merge gate: verify final head and current main, inspect browser evidence, resolve reproducible defects, complete outstanding persistence acceptance and obtain explicit merge authorization. No production release authorized.
+
+### JW110 exact-head evidence and risk disposition
+
+- ddd4e9b3ad519c45591d12e31f883163802a2295: all six workflows successful. Push strict 51339558408, kernel 51339558417, browser 51339558427 (job 158607013382: 88 passed, 4.3m). PR strict 51339567748, kernel 51339567784, browser 51339567797 (job 158607043464: 88 passed, 3.1m). Intermediate-prefix and elapsed-tick fixture included in green suite. GitHub reported mergeable against f0efebaf; draft remains open. Documentation-only successor requires fresh CI.
+- JW100-008 risk disposition: OPEN, not accepted. Recent green browser runs establish non-reproduction only, not root cause. Proposed conditional acceptance for integration only requires owner approval, preserved trace, targeted authoritative movement/market diagnostics, no production release, and reopening on recurrence. No approval inferred.
+- JW100-005 endurance: OPEN. Short CI runs do not establish eight-hour multiplayer or 24-hour simulation endurance. Require elapsed wall-clock evidence, authoritative command receipts, checkpoint/reload equivalence, bounded queue/resource measurements and zero lost or duplicate accepted commands. No simulated-time substitution for wall-clock acceptance.
+- Earlier JW71/JW90/JW100 open items remain open unless explicitly superseded by verified evidence. Physical device, independent backup and historical family-save gates remain unchanged.

@@ -15,4 +15,4 @@ One persistent family game. Classic side-scrolling 2D, 3D adventure, civilizatio
 Mine and build in Classic 2D, switch to 3D and civilization views, observe the same terrain and inventory, reload and recover the same revision. Then certify two simultaneous players using different perspectives.
 
 ## Status
-Foundational charter only. No gameplay, deployment, migration or physical-device certification is claimed yet.
+The Founding Valley development build supports Classic 2D, isometric valley and first-person exploration of the same canonical world, mining and construction, settlement progression, farming, trade, milling and football practice. Local persistence and private two-player synchronization are implemented. Main baseline f0efebaf passed hosted TypeScript, kernel and browser workflows. Production remains on hold pending physical two-iPhone acceptance, independent disaster recovery and historical family-save verification.

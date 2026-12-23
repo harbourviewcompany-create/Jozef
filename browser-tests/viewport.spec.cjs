@@ -1,0 +1,623 @@
+const {test,expect}=require('@playwright/test');
+for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280,height:800},{width:320,height:568}]){
+ test('gameplay viewport '+viewport.width+'x'+viewport.height,async({page})=>{
+  await page.setViewportSize(viewport);
+  await page.goto('http://127.0.0.1:8080/');
+  await expect(page.locator('#inventory')).toContainText('Earth');
+  const canvas=page.locator('#world'),box=await canvas.boundingBox();
+  expect(Math.abs(box.width/box.height-800/544)).toBeLessThan(.02);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width+1);
+  for(const button of await page.locator('nav button:visible').all()){
+   const b=await button.boundingBox();
+   expect(b.height).toBeGreaterThanOrEqual(44);
+   expect(b.x).toBeGreaterThanOrEqual(0);
+   expect(b.x+b.width).toBeLessThanOrEqual(viewport.width+1);
+  }
+  await page.locator('#view').click();
+  await expect(canvas).toHaveAttribute('aria-label','Valley view');
+  await page.locator('#explore').click();
+  await expect(canvas).toHaveAttribute('aria-label','First-person world');
+ });
+}
+
+test('joystick releases movement on pointer up',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const pad=page.locator('#joystick');
+ await pad.scrollIntoViewIfNeeded();
+ const box=await pad.boundingBox();
+ await page.mouse.move(box.x+box.width*.8,box.y+box.height*.5);
+ await page.mouse.down();
+ await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jx'))).not.toBe('0px');
+ await page.mouse.up();
+ await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jx'))).toBe('0px');
+ await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jy'))).toBe('0px');
+});
+
+test('joystick clears held input when the window loses focus',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const pad=page.locator('#joystick');
+ await pad.scrollIntoViewIfNeeded();
+ const box=await pad.boundingBox();
+ await page.mouse.move(box.x+box.width*.8,box.y+box.height*.5);
+ await page.mouse.down();
+ await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jx'))).not.toBe('0px');
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+ await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jx'))).toBe('0px');
+ await page.mouse.up();
+});
+test('environmental rendering preserves all perspective controls',async({page})=>{
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ for(let i=0;i<3;i++){
+  await page.locator('#explore').click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');
+  await page.locator('#view').click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label','Classic world view');
+  await page.locator('#view').click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label','Valley view');
+ }
+ expect(errors).toEqual([]);
+});
+
+async function persistedPosition(page){
+ return page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('worlds','readonly');
+   const get=tx.objectStore('worlds').get('jozef-reborn-world-v2');
+   get.onerror=()=>reject(get.error);
+   get.onsuccess=()=>resolve(JSON.parse(get.result).entities.p1.position);
+   tx.oncomplete=()=>db.close();
+  };
+ }));
+}
+test('held directional movement stops durably after interruption',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const initial=await persistedPosition(page);
+ const button=page.locator('[data-move="1,0"]:visible').first();
+ await button.scrollIntoViewIfNeeded();
+ const box=await button.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.down();
+ await expect.poll(()=>persistedPosition(page)).not.toEqual(initial);
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const stopped=await persistedPosition(page);
+ await page.waitForTimeout(800);
+ await page.mouse.up();
+ await page.waitForTimeout(400);
+ expect(await persistedPosition(page)).toEqual(stopped);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect(await persistedPosition(page)).toEqual(stopped);
+});
+
+test('renderer context interruption returns to playable classic view',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('#explore').click();
+ const canvas=page.locator('#world');
+ await expect(canvas).toHaveAttribute('aria-label','First-person world');
+ const cancelled=await canvas.evaluate(e=>!e.dispatchEvent(new Event('contextlost',{cancelable:true})));
+ expect(cancelled).toBe(true);
+ await expect(page.locator('#status')).toContainText('Restoring picture');
+ await canvas.evaluate(e=>e.dispatchEvent(new Event('contextrestored')));
+ await expect(canvas).toHaveAttribute('aria-label','Classic world view');
+ await page.locator('#explore').click();
+ await expect(canvas).toHaveAttribute('aria-label','First-person world');
+ expect(errors).toEqual([]);
+});
+
+test('profiled perspective endurance maintains bounded diagnostics and no runtime faults',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/?profile=1');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ for(let i=0;i<8;i++){
+  await page.locator('#explore').click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');
+  await page.locator('#view').click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label','Classic world view');
+  await page.locator('#view').click();
+  await expect(page.locator('#world')).toHaveAttribute('aria-label','Valley view');
+ }
+ await expect.poll(async()=>JSON.parse(await page.locator('#profile').textContent()).walking.count).toBeGreaterThan(0);
+ const profile=JSON.parse(await page.locator('#profile').textContent());
+ expect(profile.failures).toBe(0);
+ for(const name of ['frame','simulation','classic','valley','walking']){
+  expect(profile[name].count).toBeGreaterThan(0);
+  expect(Number.isFinite(profile[name].p95)).toBe(true);
+  expect(profile[name].p95).toBeLessThanOrEqual(profile[name].peak);
+ }
+});
+
+test('real IndexedDB write abort retains command for exact retry and durable reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  let armed=true;
+  IDBObjectStore.prototype.put=function(...args){
+   const request=original.apply(this,args);
+   if(armed&&this.name==='worlds'&&args[1]==='jozef-reborn-world-v2'){
+    armed=false;
+    this.transaction.abort();
+   }
+   return request;
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.locator('#save').click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const after=await persistedPosition(page);
+ expect(after.x).toBe(before.x-1);
+ await expect(page.locator('#world')).toHaveAttribute('data-committed-command',/^[a-f0-9]{32}$/);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(after.x);
+});
+
+test('staged write-ahead command survives page termination and recovers exactly once',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2'){
+    this.transaction.abort();
+    throw new DOMException('Injected finalization interruption','AbortError');
+   }
+   return original.apply(this,args);
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+});
+
+test('corrupted pending journal preserves authoritative checkpoint on startup',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('worlds','readwrite');
+   tx.objectStore('worlds').put(JSON.stringify(['corrupted','invalid-checksum']),'jozef-reborn-world-v2:pending');
+   tx.oncomplete=()=>{db.close();resolve();};
+   tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ }));
+ await page.reload();
+ await expect(page.locator('#status')).toContainText(/journal|checksum/i);
+ expect(await persistedPosition(page)).toEqual(before);
+});
+
+test('stale concurrent local session cannot overwrite a committed command',async({page,context})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const other=await context.newPage();
+ await other.goto('http://127.0.0.1:8080/');
+ await expect(other.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const committed=await persistedPosition(page);
+ expect(committed.x).toBe(before.x-1);
+ await other.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(other.locator('#status')).toContainText('Save failed');
+ expect((await persistedPosition(page)).x).toBe(committed.x);
+ await other.close();
+});
+
+test('committed command survives interruption before application acknowledgement',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBDatabase.prototype.transaction;
+  IDBDatabase.prototype.transaction=function(...args){
+   const tx=original.apply(this,args);
+   if(args[1]==='readwrite'){
+    tx.addEventListener('complete',()=>{
+     if(!document.querySelector('#world')?.dataset.acceptedCommand)return;
+     tx.oncomplete=null;
+    },{once:true});
+   }
+   return tx;
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+});
+
+test('durably accepted movement batch recovers its remaining suffix exactly once',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  let writes=0;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2'&&++writes>=3){
+    this.transaction.abort();
+    throw new DOMException('Injected batch interruption','AbortError');
+   }
+   return original.apply(this,args);
+  };
+  const button=document.querySelector('[data-move="-1,0"]');
+  for(let i=0;i<4;i++)button.click();
+ });
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect((await persistedPosition(page)).x).toBe(before.x-2);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-4);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-4);
+});
+
+test('committed sequence advances once per movement and survives reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const sequence=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('worlds','readonly');
+   const get=tx.objectStore('worlds').get('jozef-reborn-world-v2:sequence');
+   tx.oncomplete=()=>{db.close();resolve(get.result??0);};
+   tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ }));
+ const before=await sequence();
+ const position=await persistedPosition(page);
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ expect(await sequence()).toBeGreaterThan(before);
+ const committed=await sequence();
+ expect((await persistedPosition(page)).x).toBe(position.x-1);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect(await sequence()).toBe(committed);
+ expect((await persistedPosition(page)).x).toBe(position.x-1);
+});
+
+test('invalid durable sequence fails closed without replacing saved world',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('worlds','readwrite');
+   tx.objectStore('worlds').put(-1,'jozef-reborn-world-v2:sequence');
+   tx.oncomplete=()=>{db.close();resolve();};
+   tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ }));
+ await page.reload();
+ await expect(page.locator('#status')).toContainText('Invalid journal sequence');
+ expect(await persistedPosition(page)).toEqual(before);
+});
+
+
+test('valid-looking sequence corruption is rejected against committed journal checksum',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('worlds','readwrite'),store=tx.objectStore('worlds');
+   const get=store.get('jozef-reborn-world-v2:sequence');
+   get.onsuccess=()=>store.put(get.result+1,'jozef-reborn-world-v2:sequence');
+   tx.oncomplete=()=>{db.close();resolve();};
+   tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ }));
+ await page.reload();
+ await expect(page.locator('#status')).toContainText('checkpoint mismatch');
+ expect(await persistedPosition(page)).toEqual(before);
+});
+
+
+test('historical version-one committed journal remains readable and upgrades on next command',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const before=await persistedPosition(page);
+ await page.evaluate(async()=>{
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('jozef-reborn',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  const key='jozef-reborn-world-v2:journal';
+  const raw=await new Promise((resolve,reject)=>{const r=db.transaction('worlds').objectStore('worlds').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  const segment=JSON.parse(JSON.parse(raw)[0]);segment.version=1;delete segment.sequence;
+  const payload=JSON.stringify(segment);
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))),v=>v.toString(16).padStart(2,'0')).join('');
+  await new Promise((resolve,reject)=>{const tx=db.transaction('worlds','readwrite');tx.objectStore('worlds').put(JSON.stringify([payload,hash]),key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
+  db.close();
+ });
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.locator('[data-move="1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ expect((await persistedPosition(page)).x).toBe(before.x+1);
+});
+test('quota failure during checkpoint finalization preserves accepted command for reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2')throw new DOMException('Injected quota exhaustion','QuotaExceededError');
+   return original.apply(this,args);
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+});
+
+
+test('competing recovery sessions cannot execute the same accepted command twice',async({page,context})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2')throw new DOMException('Injected interruption','AbortError');
+   return original.apply(this,args);
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toContainText('Save failed');
+ const other=await context.newPage();
+ await Promise.all([page.reload(),other.goto('http://127.0.0.1:8080/')]);
+ await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
+ await other.close();
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+});
+
+
+test('quota exhaustion during admission never creates a durable command',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2:pending')throw new DOMException('Injected admission quota','QuotaExceededError');
+   return original.apply(this,args);
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect(await persistedPosition(page)).toEqual(before);
+});
+
+
+for(const legacyVersion of [1,2]){
+ test('historical pending journal v'+legacyVersion+' recovers exactly once',async({page})=>{
+  await page.goto('http://127.0.0.1:8080/');
+  await expect(page.locator('#inventory')).toContainText('Earth');
+  const before=await persistedPosition(page);
+  await page.evaluate(()=>{
+   const original=IDBObjectStore.prototype.put;
+   IDBObjectStore.prototype.put=function(...args){
+    if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2')throw new DOMException('Injected interruption','AbortError');
+    return original.apply(this,args);
+   };
+  });
+  await page.locator('[data-move="-1,0"]:visible').first().click();
+  await expect(page.locator('#status')).toContainText('Save failed');
+  await page.evaluate(async(version)=>{
+   const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('jozef-reborn',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+   const key='jozef-reborn-world-v2:pending';
+   const raw=await new Promise((resolve,reject)=>{const r=db.transaction('worlds').objectStore('worlds').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+   const queue=JSON.parse(JSON.parse(raw)[0]);
+   if(queue.entries.length!==1)throw Error('Expected single staged command');
+   let legacy;
+   if(version===1)legacy=queue.entries[0];
+   else {
+    const payload=JSON.stringify({version:2,entries:queue.entries});
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))),v=>v.toString(16).padStart(2,'0')).join('');
+    legacy=JSON.stringify([payload,hash]);
+   }
+   if(version===1){
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(legacy))),v=>v.toString(16).padStart(2,'0')).join('');
+    legacy=JSON.stringify([legacy,hash]);
+   }
+   await new Promise((resolve,reject)=>{const tx=db.transaction('worlds','readwrite');tx.objectStore('worlds').put(legacy,key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
+   db.close();
+  },legacyVersion);
+  await page.reload();
+  await expect(page.locator('#inventory')).toContainText('Earth');
+  expect((await persistedPosition(page)).x).toBe(before.x-1);
+  await page.reload();
+  await expect(page.locator('#inventory')).toContainText('Earth');
+  expect((await persistedPosition(page)).x).toBe(before.x-1);
+ });
+}
+
+
+test('deterministic recovery matrix covers every batch boundary and segment rotation',async({page})=>{
+ test.setTimeout(600000);
+ await page.goto('http://127.0.0.1:8080/');
+ const results=await page.evaluate(async()=>{
+  const {openWorldDB,openSession}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const {segmentLimit}=await import('/packages/runtime/replay.js');
+  const db=await openWorldDB(),other=await openWorldDB();
+  const original=IDBObjectStore.prototype.put;
+  const outcomes=[];
+  const read=async(key)=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('worlds'),store=tx.objectStore('worlds');
+   const requests=['',':journal',':sequence',':pending'].map(s=>store.get(key+s));
+   tx.oncomplete=()=>resolve(requests.map(r=>r.result));tx.onabort=()=>reject(tx.error);
+  });
+  try{
+   for(const warmup of [0,segmentLimit-2]){
+    for(let cut=0;cut<=32;cut++){
+     const key='jw110-matrix-'+warmup+'-'+cut;
+     const runtime=new Runtime(createPhysicalWorld(17));runtime.start();
+     const session=await openSession(db,key,()=>runtime.save());
+     const prepare=(id)=>{const input={type:'move',id,actor:'p1',dx:0,dz:0,revision:runtime.revision};input.dx=runtime.revision%2===0?1:-1;return {raw:runtime.dispatchPrepared(input).raw,input};};
+     for(let i=0;i<warmup;i++){const item=prepare('warm-'+i);await session.commit(item.raw,item.input);}
+     const batch=Array.from({length:32},(_,i)=>prepare('batch-'+i));
+     const baseline=await read(key);
+     let writes=0,interrupted=false;
+     IDBObjectStore.prototype.put=function(...args){
+      if(this.name==='worlds'&&args[1]===key&&writes++===cut){interrupted=true;throw new DOMException('Injected boundary','AbortError');}
+      return original.apply(this,args);
+     };
+     try{await session.commitBatch(batch);}catch(e){if(!interrupted)throw e;}
+     finally{IDBObjectStore.prototype.put=original;}
+     const partial=await read(key);
+     if(partial[2]!==baseline[2]+cut)throw Error('Unexpected committed prefix '+cut);
+     // Freeze the first recovery after its snapshot read, before journal validation.
+     const subtle=crypto.subtle,hash=subtle.digest;
+     let release,entered;
+     const gate=new Promise(r=>{release=r;}),ready=new Promise(r=>{entered=r;});
+     subtle.digest=function(...args){subtle.digest=hash;entered();return gate.then(()=>hash.apply(subtle,args));};
+     const missing=()=>{throw Error('Missing checkpoint');};
+     const first=openSession(db,key,missing);
+     let second;
+     try{await ready;second=await openSession(other,key,missing);}
+     finally{subtle.digest=hash;release();}
+     const recovered=[await first,second];
+     const final=await read(key);
+     if(final[0]!==batch[31].raw||final[2]!==baseline[2]+32||final[3]!==undefined)throw Error('Incorrect recovered checkpoint '+cut);
+     if(recovered.some(s=>JSON.stringify(s.world)!==JSON.stringify(JSON.parse(final[0]))))throw Error('Recovery session disagreement');
+     const segment=JSON.parse(JSON.parse(final[1])[0]);
+     if(segment.events.length!==(warmup+32>segmentLimit?warmup+32-segmentLimit:warmup+32))throw Error('Unexpected segment rotation');
+     outcomes.push({warmup,cut,sequence:final[2]});
+    }
+   }
+  }finally{IDBObjectStore.prototype.put=original;db.close();other.close();}
+  return outcomes;
+ });
+ expect(results).toHaveLength(66);
+});
+
+
+test('simultaneous distinct admissions from same checkpoint preserve exactly one winner',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const result=await page.evaluate(async()=>{
+  const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const db=await openWorldDB(),other=await openWorldDB(),key='jw110-admission-race';
+  try{
+   const initial=new Runtime(createPhysicalWorld(17));initial.start();
+   const a=await openSession(db,key,()=>initial.save());
+   const b=await openSession(other,key,()=>{throw Error('Missing checkpoint');});
+   const prepare=(session,id,dx)=>{
+    const r=new Runtime(session.world);r.start();
+    const input={type:'move',id,actor:'p1',dx,dz:0,revision:r.revision};
+    return {raw:r.dispatchPrepared(input).raw,input};
+   };
+   const left=prepare(a,'race-left',-1),right=prepare(b,'race-right',1);
+   const results=await Promise.allSettled([a.commitBatch([left]),b.commitBatch([right])]);
+   const winner=results.findIndex(r=>r.status==='fulfilled');
+   if(results.filter(r=>r.status==='fulfilled').length!==1)throw Error('Expected exactly one successful admission');
+   const final=await readCheckpoint(db,key);
+   const expected=JSON.parse(winner===0?left.raw:right.raw);
+   if(JSON.stringify(final)!==JSON.stringify(expected))throw Error('Winner checkpoint mismatch');
+   const reopened=await openSession(other,key,()=>{throw Error('Missing checkpoint');});
+   if(JSON.stringify(reopened.world)!==JSON.stringify(expected))throw Error('Unexpected pending loser');
+   return winner;
+  }finally{db.close();other.close();}
+ });
+ expect([0,1]).toContain(result);
+});
+
+
+test('recovery reconciles an intermediate competing prefix across elapsed tick rotation',async({page})=>{
+ test.setTimeout(180000);
+ await page.goto('http://127.0.0.1:8080/');
+ await page.evaluate(async()=>{
+  const {openWorldDB,openSession}=await import('/packages/persistence/indexed.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const {tickLimit}=await import('/packages/runtime/replay.js');
+  const db=await openWorldDB(),other=await openWorldDB(),key='jw110-tick-prefix';
+  const original=IDBObjectStore.prototype.put,subtle=crypto.subtle,hash=subtle.digest;
+  const read=()=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('worlds'),s=tx.objectStore('worlds');
+   const rs=['',':journal',':sequence',':pending'].map(k=>s.get(key+k));
+   tx.oncomplete=()=>resolve(rs.map(r=>r.result));tx.onabort=()=>reject(tx.error);
+  });
+  const missing=()=>{throw Error('Missing checkpoint');};
+  let release;
+  try{
+   const r=new Runtime(createPhysicalWorld(17));r.start();
+   const session=await openSession(db,key,()=>r.save());
+   const advance=(n)=>{for(let i=0;i<n;i++)r.advance(50);return {raw:r.save(),input:null};};
+   const warm=advance(tickLimit-2);await session.commit(warm.raw);
+   const batch=Array.from({length:4},()=>advance(1));
+   const baseline=await read();
+   IDBObjectStore.prototype.put=function(...args){if(this.name==='worlds'&&args[1]===key)throw new DOMException('Initial interruption','AbortError');return original.apply(this,args);};
+   try{await session.commitBatch(batch);throw Error('Expected interruption');}catch(e){if(e.name!=='AbortError')throw e;}
+   finally{IDBObjectStore.prototype.put=original;}
+   let entered;
+   const gate=new Promise(r=>{release=r;}),ready=new Promise(r=>{entered=r;});
+   subtle.digest=function(...args){subtle.digest=hash;entered();return gate.then(()=>hash.apply(subtle,args));};
+   const first=openSession(db,key,missing);
+   await ready;
+   let writes=0;
+   IDBObjectStore.prototype.put=function(...args){if(this.name==='worlds'&&args[1]===key&&writes++===3)throw new DOMException('Intermediate interruption','AbortError');return original.apply(this,args);};
+   try{await openSession(other,key,missing);throw Error('Expected intermediate interruption');}catch(e){if(e.name!=='AbortError')throw e;}
+   finally{IDBObjectStore.prototype.put=original;}
+   const partial=await read();
+   if(partial[2]!==baseline[2]+3||partial[0]!==batch[2].raw||!partial[3])throw Error('Incorrect intermediate prefix');
+   release();
+   const recovered=await first,final=await read();
+   if(final[0]!==batch[3].raw||final[2]!==baseline[2]+4||final[3]!==undefined)throw Error('Incorrect final recovery');
+   if(JSON.stringify(recovered.world)!==JSON.stringify(JSON.parse(final[0])))throw Error('Recovered world mismatch');
+   const segment=JSON.parse(JSON.parse(final[1])[0]);
+   if(segment.base!==batch[1].raw||segment.events.length!==2)throw Error('Elapsed tick rotation mismatch');
+  }finally{release?.();subtle.digest=hash;IDBObjectStore.prototype.put=original;db.close();other.close();}
+ });
+});

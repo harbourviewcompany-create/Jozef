@@ -30,11 +30,18 @@ function compact(world:State):State{
 export class Runtime{
  #world:State;#phase:Phase='ready';#acc=0;#tick=tick(0);
  constructor(world:State){this.#world=compact(restore(encode(world)));this.#tick=tick('clock' in this.#world?this.#world.clock:0);}
+ get revision():Revision{return this.#world.revision;}
  get phase():Phase{return this.#phase;}get tick():Tick{return this.#tick;}
  snapshot():State{return structuredClone(this.#world);}
  start():void{if(this.#phase==='closed')throw Error('Closed runtime');this.#phase='running';}
  suspend():void{if(this.#phase==='running'){this.#phase='suspended';this.#acc=0;}}
  close():void{this.#phase='closed';this.#acc=0;}
+ // Prepare the durable representation before publishing the candidate state.
+ dispatchPrepared(input:unknown):{revision:Revision;raw:string}{
+  const previous=this.#world;
+  try{const revision=this.dispatch(input);return {revision,raw:this.save()};}
+  catch(error){this.#world=previous;throw error;}
+ }
  dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
   if(command.type==='move'||command.type==='climb'){
    if(!('entities' in this.#world))throw Error('Physical world required');
@@ -61,6 +68,6 @@ export class Runtime{
   }
   this.#world=compact(next);
   return revision(this.#world.revision);}
- advance(ms:number):number{if(!Number.isFinite(ms)||ms<0)throw Error('Invalid elapsed time');if(this.#phase!=='running')return 0;this.#acc+=Math.min(milliseconds(ms),250);let n=0;while(this.#acc>=50){this.#acc-=50;if('clock' in this.#world)this.#world=stepPhysical(this.#world);this.#tick=nextTick(this.#tick);n++;}return n;}
+ advance(ms:number):number{if(!Number.isFinite(ms)||ms<0)throw Error('Invalid elapsed time');if(this.#phase!=='running')return 0;this.#acc=Math.min(this.#acc+milliseconds(ms),2000);let n=0;while(this.#acc>=50&&n<5){this.#acc-=50;if('clock' in this.#world)this.#world=stepPhysical(this.#world);this.#tick=nextTick(this.#tick);n++;}return n;}
  save():string{return encode(this.#world);}
 }
