@@ -250,6 +250,8 @@ test('first person mines and replaces a Classic tile, drag only rotates',async({
  await expect(canvas).toHaveAttribute('aria-label','First-person world');
  const b=await canvas.boundingBox();
  const position={x:b.width*.5,y:b.height*485/544};
+ // Keep terrain targeting independent of the optional movement cluster.
+ await page.locator('#hud-menu').click();await page.locator('#hud-access').click();await page.locator('#hud-close').click();
  await page.screenshot({path:testInfo.outputPath('walk-3d.png')});
  await canvas.click({position});
  await expect(inventory).toContainText('Earth 1');
