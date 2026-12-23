@@ -35,14 +35,14 @@ export function sound(button:HTMLButtonElement){
   button.textContent=enabled?'Sound on':'Sound off';
  }
  function unavailable(){enabled=false;reflect();}
- let generation=0,closed=false;
+ let generation=0,closed=false,pageSuspended=false;
  async function reconcile(){
   const bus=audio,version=++generation;
   if(!bus||closed)return;
   try{
-   if(enabled&&!document.hidden){
+   if(enabled&&!document.hidden&&!pageSuspended){
     await bus.resume();
-    if(version!==generation||closed||!enabled||document.hidden)return;
+    if(version!==generation||closed||!enabled||document.hidden||pageSuspended)return;
     startAmbience(bus);
    }else await bus.suspend();
   }catch{
@@ -58,13 +58,13 @@ export function sound(button:HTMLButtonElement){
  };
  document.addEventListener('visibilitychange',()=>{void reconcile();});
  window.addEventListener('pagehide',event=>{
-  if(event.persisted){++generation;if(audio)void audio.suspend().catch(unavailable);return;}
+  if(event.persisted){pageSuspended=true;void reconcile();return;}
   closed=true;++generation;enabled=false;reflect();
   if(audio)void audio.close().catch(()=>{});
  });
- window.addEventListener('pageshow',()=>{void reconcile();});
+ window.addEventListener('pageshow',()=>{pageSuspended=false;void reconcile();});
  return (w:PhysicalWorld,id:ActorId)=>{
-  if(enabled&&audio?.state==='running'&&ambient){
+  if(enabled&&!document.hidden&&!pageSuspended&&audio?.state==='running'&&ambient){
    const {rain,wind}=weather(w.seed,w.clock);
    ambient.gain.setTargetAtTime(.015+rain*.12+Math.abs(wind)*.035,audio.currentTime,.25);
   }
