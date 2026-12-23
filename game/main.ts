@@ -149,7 +149,9 @@ function requestMovement(dx:number,dz:number){
  const now=performance.now();
  if(now-lastMovement<190)return;
  lastMovement=now;
+ const started=profile?performance.now():0;
  command({type:'move',dx,dz});
+ profile?.input(started);
 }
 const cancelMovement=adventureInput(requestMovement);
 let material:'dirt'|'stone'='dirt';
@@ -195,7 +197,9 @@ function frame(now:number){
  profile?.frame(now);
  // Frame timestamps may predate module initialization or a resume event.
  const elapsed=last===undefined||now<last?0:now-last;
+ const started=profile?performance.now():0;
  const n=shared?0:runtime.advance(elapsed);
+ if(!shared)profile?.simulation(started);
  last=now;
  if(!shared&&runtime.tick-lastSave>=600&&!saving)void save();
  if(!document.hidden&&!lost&&(n||dirty||travel||animating)){
