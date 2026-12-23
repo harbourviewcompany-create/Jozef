@@ -186,3 +186,8 @@ Starting head ff39f767a496cb3bcf5f918f8520a46a3814ddb2. Production HOLD. Preserv
 - JW71-012: 12c37d3 fences stale asynchronous audio transitions and handles visibility, pagehide/pageshow and context closure. Dedicated audio regression and spatial mixing remain open.
 - At e6d05b0, push strict TypeScript 51227581834 and PR strict TypeScript 51227588262 passed; kernel and browser runs were still in progress at inspection. This does not certify subsequent heads.
 - Production HOLD; no merge/deployment, no historical save changes or added infrastructure. Next unify movement ownership and add outcome-based regression tests, then renderer lifecycle and performance budgets.
+
+### JW90 — Unified input and durable outcome certification
+- JW71-003: 3aa9df2, dfdfd6b, e5d879f introduced pointer cancellation; c575566, 64eb43d, fdfd5c9 supersede separate directional scheduling with a unified pointer owner and repeat timer. Directional movement now begins on press; keyboard and pointer arbitration remain subject to browser certification.
+- 7c20ab4 adds a browser regression reading actual IndexedDB player position before movement, after interruption and after reload. No existing assertion removed. Test execution pending; verify fixture direction is traversable and timing robust across engines.
+- Acceptance remains open until exact-head push and PR workflows pass, multi-pointer and perspective interruption outcomes are verified, and physical mobile gates are satisfied.
