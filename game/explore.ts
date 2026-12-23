@@ -1,4 +1,5 @@
 import type {Pose} from './motion.js';
+import {voxel} from '../packages/world-kernel/index.js';
 import {CHUNK_SIZE} from '../packages/world-kernel/spatial.js';
 import {camera} from '../packages/presentation/camera.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
@@ -25,9 +26,17 @@ export function explorer(){
  let geometry:object|undefined;
  let geometryKey='',regionKey='';
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
-                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean){
+                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,localPose:Pose){
   if(pendingTier!==undefined){const next=pendingTier;pendingTier=undefined;resize(next);}
-  const p=w.entities[id].position;
+  const authoritative=w.entities[id].position;
+  const candidate=localPose.visual;
+  // Only interpolate level cardinal steps; climbing and obstructed eye paths snap.
+  const dx=candidate.x-authoritative.x,dz=candidate.z-authoritative.z;
+  const safe=!reduced&&candidate.y===authoritative.y&&Math.abs(dx)+Math.abs(dz)<=1&&(!dx||!dz)&&[0,.25,.5,.75,1].every(t=>{
+   const x=Math.floor(authoritative.x+dx*t+.5),z=Math.floor(authoritative.z+dz*t+.5);
+   return voxel(w,{x,y:authoritative.y,z})===null&&voxel(w,{x,y:authoritative.y+1,z})===null;
+  });
+  const p=safe?candidate:authoritative;
   const edits=w.version===2?w.chunks:w.edits;
   // Conservative bounds include the 12-unit ray range, eye offset and grass neighbor.
   const bounds=[Math.floor((p.x-14)/CHUNK_SIZE),Math.floor((p.x+14)/CHUNK_SIZE),
