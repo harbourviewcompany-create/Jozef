@@ -435,3 +435,47 @@ test('quota exhaustion during admission never creates a durable command',async({
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect(await persistedPosition(page)).toEqual(before);
 });
+
+
+for(const legacyVersion of [1,2]){
+ test('historical pending journal v'+legacyVersion+' recovers exactly once',async({page})=>{
+  await page.goto('http://127.0.0.1:8080/');
+  await expect(page.locator('#inventory')).toContainText('Earth');
+  const before=await persistedPosition(page);
+  await page.evaluate(()=>{
+   const original=IDBObjectStore.prototype.put;
+   IDBObjectStore.prototype.put=function(...args){
+    if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2')throw new DOMException('Injected interruption','AbortError');
+    return original.apply(this,args);
+   };
+  });
+  await page.locator('[data-move="-1,0"]:visible').first().click();
+  await expect(page.locator('#status')).toContainText('Save failed');
+  await page.evaluate(async(version)=>{
+   const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('jozef-reborn',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+   const key='jozef-reborn-world-v2:pending';
+   const raw=await new Promise((resolve,reject)=>{const r=db.transaction('worlds').objectStore('worlds').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+   const queue=JSON.parse(JSON.parse(raw)[0]);
+   if(queue.entries.length!==1)throw Error('Expected single staged command');
+   let legacy;
+   if(version===1)legacy=queue.entries[0];
+   else {
+    const payload=JSON.stringify({version:2,entries:queue.entries});
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))),v=>v.toString(16).padStart(2,'0')).join('');
+    legacy=JSON.stringify([payload,hash]);
+   }
+   if(version===1){
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(legacy))),v=>v.toString(16).padStart(2,'0')).join('');
+    legacy=JSON.stringify([legacy,hash]);
+   }
+   await new Promise((resolve,reject)=>{const tx=db.transaction('worlds','readwrite');tx.objectStore('worlds').put(legacy,key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
+   db.close();
+  },legacyVersion);
+  await page.reload();
+  await expect(page.locator('#inventory')).toContainText('Earth');
+  expect((await persistedPosition(page)).x).toBe(before.x-1);
+  await page.reload();
+  await expect(page.locator('#inventory')).toContainText('Earth');
+  expect((await persistedPosition(page)).x).toBe(before.x-1);
+ });
+}
