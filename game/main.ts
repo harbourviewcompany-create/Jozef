@@ -91,16 +91,19 @@ function command(c:Record<string,unknown>){
  if(failed){say('Save failed — use Save to retry before continuing');return;}
  if(pending.length>=32){say('Saving backlog — wait before continuing');return;}
  try{
-  const input={...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.snapshot().revision};
+  const input={...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.revision};
   runtime.dispatch(input);
   dirty=true;
   void save(input);
  }catch(e){say(message(e));}
 }
+let presented:PhysicalWorld|undefined,presentedTick=-1,presentedRevision=-1;
 function currentWorld():PhysicalWorld|undefined{
  if(shared)return remote;
+ if(presented&&presentedTick===runtime.tick&&presentedRevision===runtime.revision)return presented;
  const state=runtime.snapshot();
  if(!('entities' in state))throw Error('Physical world required');
+ presented=state;presentedTick=runtime.tick;presentedRevision=runtime.revision;
  return state;
 }
 const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonElement);
@@ -129,6 +132,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  reducedMotion.addEventListener('change',()=>{dirty=true;});
 let animating=false;
 let picks:{x:number;y:number;position:Position}[]=[];
+let lastHudWorld:PhysicalWorld|undefined,lastHudActor:ActorId|undefined,lastHud:ReturnType<typeof updateHud>|undefined;
 function draw(){
  const w=currentWorld();
  if(!w)return;
@@ -139,7 +143,8 @@ function draw(){
  const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced),p2:actors.p2.sample(w.entities.p2.position,now,reduced)};
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;
- const hud=updateHud(w,actor);
+ const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
+ lastHudWorld=w;lastHudActor=actor;lastHud=hud;
  const rendered=renderWorld(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;
 }
