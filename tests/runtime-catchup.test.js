@@ -69,3 +69,17 @@ test('JW120 two-block terrain wall rejects movement atomically and leaves charac
  assert.deepEqual(r.snapshot().entities.p1.position,p);
  assert.equal(pose.sample(r.snapshot().entities.p1.position,50,false).moving,false);
 });
+
+import {camera} from '../.typed-build/packages/presentation/camera.js';
+test('JW120 fractional camera ray targets the same solid face with continuous depth',()=>{
+ const w=createPhysicalWorld(17),p=w.entities.p1.position;
+ let chunks=w.chunks;
+ for(let dy=0;dy<3;dy++)chunks=writeEdit(chunks,{x:p.x-2,y:p.y+dy,z:p.z},'stone');
+ for(let dx=0;dx<=1;dx++)for(let dy=0;dy<2;dy++)chunks=writeEdit(chunks,{x:p.x-dx,y:p.y+dy,z:p.z},null);
+ const world={...w,chunks};
+ for(const offset of [0,.25,.5,.75,1]){
+  const hit=camera(world,{...p,x:p.x-offset},0,0).cast(400,272);
+  assert.deepEqual(hit?.position,{x:p.x-2,y:p.y+1,z:p.z});
+  assert.ok(Math.abs(hit.depth-(1.5-offset))<1e-9);
+ }
+});
