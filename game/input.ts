@@ -1,5 +1,5 @@
 // Single presentation input owner and repeat scheduler. World authority remains in the command gateway.
-export function adventureInput(move:(dx:number,dz:number)=>void){
+export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>void){
  const pad=document.querySelector<HTMLButtonElement>('#joystick');
  if(!pad)throw Error('Missing joystick');
  type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number};
@@ -11,7 +11,7 @@ export function adventureInput(move:(dx:number,dz:number)=>void){
  }
  function repeat(){
   if(!owner||document.hidden||!owner.element.hasPointerCapture(owner.id)){stop();return;}
-  if(owner.dx||owner.dz)move(owner.dx,owner.dz);
+  if(owner.dx||owner.dz)move(owner.dx,owner.dz,true);
   timer=window.setTimeout(repeat,190);
  }
  function begin(element:HTMLButtonElement,e:PointerEvent,dx:number,dz:number){
@@ -28,7 +28,7 @@ export function adventureInput(move:(dx:number,dz:number)=>void){
   pad!.style.setProperty('--jx',x*scale+'px');pad!.style.setProperty('--jy',y*scale+'px');
   const dx=length<10?0:Math.abs(x)>=Math.abs(y)?Math.sign(x):0;
   const dz=length<10?0:Math.abs(y)>Math.abs(x)?Math.sign(y):0;
-  if(dx!==owner.dx||dz!==owner.dz){owner.dx=dx;owner.dz=dz;if(dx||dz)move(dx,dz);}
+  if(dx!==owner.dx||dz!==owner.dz){owner.dx=dx;owner.dz=dz;if(dx||dz)move(dx,dz,true);}
  }
  function bindEnd(element:HTMLButtonElement){
   for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)
@@ -53,7 +53,7 @@ export function adventureInput(move:(dx:number,dz:number)=>void){
  window.addEventListener('keydown',e=>{
   if(owner||e.altKey||e.ctrlKey||e.metaKey||document.hidden||e.target instanceof HTMLElement&&e.target.closest('button,input,textarea,select,[contenteditable]'))return;
   const direction=Object.prototype.hasOwnProperty.call(keys,e.key)?keys[e.key]:undefined;
-  if(direction){e.preventDefault();move(...direction);}
+  if(direction){e.preventDefault();move(direction[0],direction[1],e.repeat);}
  });
  return stop;
 }
