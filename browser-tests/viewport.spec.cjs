@@ -213,7 +213,7 @@ test('corrupted pending journal preserves authoritative checkpoint on startup',a
    tx.onabort=()=>{db.close();reject(tx.error);};
   };
  }));
- await page.reload();await enableDirections(page);
+ await page.reload();
  await expect(page.locator('#status')).toContainText(/journal|checksum/i);
  expect(await persistedPosition(page)).toEqual(before);
 });
@@ -328,7 +328,7 @@ test('invalid durable sequence fails closed without replacing saved world',async
    tx.onabort=()=>{db.close();reject(tx.error);};
   };
  }));
- await page.reload();await enableDirections(page);
+ await page.reload();
  await expect(page.locator('#status')).toContainText('Invalid journal sequence');
  expect(await persistedPosition(page)).toEqual(before);
 });
@@ -351,7 +351,7 @@ test('valid-looking sequence corruption is rejected against committed journal ch
    tx.onabort=()=>{db.close();reject(tx.error);};
   };
  }));
- await page.reload();await enableDirections(page);
+ await page.reload();
  await expect(page.locator('#status')).toContainText('checkpoint mismatch');
  expect(await persistedPosition(page)).toEqual(before);
 });
