@@ -849,3 +849,41 @@ test('JW150 native Chromium two-contact movement and camera interruption',async(
   await expect(page.locator('#inventory')).toContainText('Earth 0');
  }finally{await context.close();}
 });
+
+
+async function persistedWorld(page){
+ return page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{const db=req.result,tx=db.transaction('worlds','readonly'),get=tx.objectStore('worlds').get('jozef-reborn-world-v2');
+   get.onsuccess=()=>resolve(JSON.parse(get.result));get.onerror=()=>reject(get.error);tx.oncomplete=()=>db.close();};
+ }));
+}
+for(const [view,expectedOffset] of [['classic',{x:0,y:-1,z:0}],['valley',{x:1,y:-1,z:0}]]){
+ test('JW150 independent committed terrain coordinate '+view,async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('http://127.0.0.1:8080/');
+  await expect(page.locator('#inventory')).toContainText('Earth 0');
+  const before=await persistedWorld(page),p=before.entities.p1.position;
+  const target={x:p.x+expectedOffset.x,y:p.y+expectedOffset.y,z:p.z+expectedOffset.z};
+  if(view==='valley')await page.locator('#view').click();
+  const canvas=page.locator('#world');
+  await page.setViewportSize({width:844,height:390});
+  await expect.poll(()=>canvas.evaluate(e=>e.width>e.height)).toBe(true);
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const position=await canvas.evaluate((e,view)=>{
+   const x=view==='classic'?(Math.floor(Math.ceil(e.width/32)/2)+.5)*32:e.width/2+19;
+   const y=view==='classic'?(Math.floor(Math.ceil(e.height/32)/2)+1.5)*32:e.height/2+8;
+   return {x:x*e.clientWidth/e.width,y:y*e.clientHeight/e.height};
+  },view);
+  await canvas.click({position});
+  await expect(page.locator('#inventory')).toContainText('Earth 1');
+  const after=await persistedWorld(page);
+  const material=await page.evaluate(async({before,after,target})=>{
+   const {voxel}=await import('/packages/world-kernel/index.js');
+   return [voxel(before,target),voxel(after,target)];
+  },{before,after,target});
+  expect(material).toEqual(['dirt',null]);
+  expect(after.revision).toBe(before.revision+1);
+ });
+}
