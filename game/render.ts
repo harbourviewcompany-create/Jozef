@@ -1,3 +1,4 @@
+import {paintWeather} from './weather.js';
 import {paintAtmosphere} from './atmosphere.js';
 import {landscape,character,ridge,marker,villageArt} from './art.js';
 import {classicView,terrainView} from '../packages/presentation/projection.js';
@@ -13,7 +14,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const p=w.entities[actor].position;
  landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x);
  const picks:Pick[]=[];
- if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress,otherPose);paintAtmosphere(ctx,w.clock);return {projection:undefined,picks};}
+ if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress,otherPose);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);return {projection:undefined,picks};}
  if(view==='classic'){
   const projection=classicView(w,actor);
   for(let r=0;r<17;r++)for(let c=0;c<25;c++){
@@ -37,7 +38,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
    const q=e.id===actor?localPose.visual:peerPosition??e.position;
    character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor,e.id===actor?localPose:otherPose);
   }
-  paintAtmosphere(ctx,w.clock);
+  paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);
   return {projection,picks};
  }else{
   const v=terrainView(w,actor);
@@ -59,6 +60,6 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
   }
   for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?localPose.visual:peerPosition??e.position);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
  }
- paintAtmosphere(ctx,w.clock);
+ paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);
  return {projection:undefined,picks};
 }
