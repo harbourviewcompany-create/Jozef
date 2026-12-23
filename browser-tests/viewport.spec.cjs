@@ -392,3 +392,26 @@ test('quota failure during checkpoint finalization preserves accepted command fo
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-1);
 });
+
+
+test('competing recovery sessions cannot execute the same accepted command twice',async({page,context})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2')throw new DOMException('Injected interruption','AbortError');
+   return original.apply(this,args);
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toContainText('Save failed');
+ const other=await context.newPage();
+ await Promise.all([page.reload(),other.goto('http://127.0.0.1:8080/')]);
+ await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
+ await other.close();
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+});
