@@ -31,9 +31,9 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
    }
    ctx.strokeStyle='#142d352c';ctx.strokeRect(x,y,32,32);
   }
-  if(p.z===target.z)marker(ctx,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,w.clock);
+  if(p.z===target.z)marker(ctx,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,reduced?0:w.clock);
   for(const e of projection.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen')))
-   villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,w.clock,market?.stone,field?.scores);
+   villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,reduced?0:w.clock,market?.stone,field?.scores);
   for(const e of projection.entities)if(e.kind==='player'){
    const q=e.id===actor?localPose.visual:peerPosition??e.position;
    character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor,e.id===actor?localPose:otherPose);
@@ -52,11 +52,11 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
    ctx.strokeStyle='#34544355';ctx.stroke();
    picks.push({x,y,position:{x:b.x,y:b.y,z:b.z}});
   }
-  if(Math.abs(dx)<=8&&Math.abs(dz)<=8){const [x,y]=iso(target);marker(ctx,x,y+20,stage,w.clock);}
+  if(Math.abs(dx)<=8&&Math.abs(dz)<=8){const [x,y]=iso(target);marker(ctx,x,y+20,stage,reduced?0:w.clock);}
   for(const e of v.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen'))){
    if(Math.abs(e.position.x-p.x)>8||Math.abs(e.position.z-p.z)>8)continue;
    const [x,y]=iso(e.position);
-   ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,w.clock,market?.stone,field?.scores);ctx.restore();
+   ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,reduced?0:w.clock,market?.stone,field?.scores);ctx.restore();
   }
   for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?localPose.visual:peerPosition??e.position);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
  }
