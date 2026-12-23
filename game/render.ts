@@ -33,7 +33,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
   for(const e of projection.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen')))
    villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,w.clock,market?.stone,field?.scores);
   for(const e of projection.entities)if(e.kind==='player'){
-   const q=e.id===actor?e.position:peerPosition??e.position;
+   const q=e.id===actor?localPose.visual:peerPosition??e.position;
    character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor,e.id===actor?localPose:otherPose);
   }
   return {projection,picks};
@@ -55,7 +55,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
    const [x,y]=iso(e.position);
    ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,w.clock,market?.stone,field?.scores);ctx.restore();
   }
-  for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?e.position:peerPosition??e.position);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
+  for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?localPose.visual:peerPosition??e.position);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
  }
  return {projection:undefined,picks};
 }
