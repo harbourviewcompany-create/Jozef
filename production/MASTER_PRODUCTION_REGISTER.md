@@ -260,10 +260,10 @@ Baseline: PR #4 merged at e65bbac; development integration authorized, productio
 Baseline: 61d59c95257b862edd2603578142b05ed9a9bb63. Production HOLD.
 | ID | Dependency-ordered work | Acceptance | State |
 |---|---|---|---|
-| JW130-001 | Viewport stage and responsive projection | Full viewport, no distortion, correct picking in all views | Stage committed; projection pending |
-| JW130-002 | HUD concept selection and overlay architecture | Compare five concepts; contextual controls, safe areas, accessible menus | Open |
-| JW130-003 | Independent input ownership | Simultaneous joystick and camera, no unintended commands, accessible alternative | Open |
-| JW130-004 | Lifecycle and standalone continuity | Resize, orientation, visibility and save continuity; bounded resources | Open |
+| JW130-001 | Viewport stage and responsive projection | Full viewport, no distortion, correct picking in all views | Stage and responsive projection committed; independent picking acceptance open |
+| JW130-002 | HUD concept selection and overlay architecture | Compare five concepts; contextual controls, safe areas, accessible menus | Overlay committed; five-concept and acceptance evidence open |
+| JW130-003 | Independent input ownership | Simultaneous joystick and camera, no unintended commands, accessible alternative | Input ownership committed; adversarial acceptance open |
+| JW130-004 | Lifecycle and standalone continuity | Resize, orientation, visibility and save continuity; bounded resources | Lifecycle implementation committed; suspension and endurance acceptance open |
 | JW130-005 | Browser regression certification | Chromium/WebKit portrait and landscape, six exact-head workflows | Open |
 | JW130-006 | Physical acceptance | iPhone portrait/landscape, p95 frame <=33.4ms, input <=100ms | Release gate |
 No changes to authoritative world generation, persistence format or production infrastructure authorized by this phase.
@@ -283,3 +283,9 @@ Owner directive: complete vertical subsystems through architecture, implementati
 | JW150-007 | Critical | Operational infrastructure / all subsystems | Six passing exact-head workflows, independent restoration, physical iPhone and endurance gates; production HOLD. |
 
 Baseline evidence: PR #6 head 0014e7489c52da4b2efe1d2632ec09629b15c8b9, push TypeScript 51407881236 and kernel 51407881261 passed; PR TypeScript 51407901191 and kernel 51407901297 passed. Browser runs 51407881264 and 51407901209 in progress at inspection. This evidence does not certify subsequent commits. Existing JW100/JW130 gates remain authoritative and are not superseded.
+
+
+### JW130 independent review reconciliation — 2026-12-23
+- CodeRabbit review of f215629 identified keyboard focus restoration defect and potential asynchronous HUD initialization race. Keyboard filter correction f324a82 and regression a58f66e committed. At a58f66e474a84a3e9546617842cf5eb16c59398f all six workflows passed: push strict 51429678815, kernel 51429681041, browser 51429678792; PR strict 51429689460, kernel 51429687395, browser 51429687265 (job 158919053567: 104 passed in 3.7m). Individual test log evidence not separately established.
+- Readiness guards committed in c763a79 and 0283fd6; fresh exact-head certification required. Independent reviewer confirmation remains open.
+- Expanded adversarial acceptance remains OPEN: simultaneous touch and orientation, background admission interruption, repeated overlay transitions, independent three-view picking, measured rendering endurance and active multiplayer reconnect. Physical device, independent recovery and existing endurance release gates remain unchanged. Production HOLD.
