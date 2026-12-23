@@ -249,3 +249,30 @@ test('committed command survives interruption before application acknowledgement
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-1);
 });
+
+test('durably accepted movement batch recovers its remaining suffix exactly once',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  let writes=0;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2'&&++writes>=3){
+    this.transaction.abort();
+    throw new DOMException('Injected batch interruption','AbortError');
+   }
+   return original.apply(this,args);
+  };
+  const button=document.querySelector('[data-move="-1,0"]');
+  for(let i=0;i<4;i++)button.click();
+ });
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect((await persistedPosition(page)).x).toBe(before.x-2);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-4);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-4);
+});
