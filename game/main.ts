@@ -87,11 +87,11 @@ async function flush(){
     if(!next||next.raw!==raw)throw Error('Committed queue order mismatch');
     const committed=restore(raw);
     if('entities' in committed)committedWorld=committed;
-    pending.shift();activeBatch?.shift();dirty=true;
+    pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
    // A checkpoint identical to the committed head needs no transaction.
-   if(activeBatch.length)throw Error('Incomplete batch finalization');
+   if(batch.length)throw Error('Incomplete batch finalization');
    activeBatch=undefined;
   }
   if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
