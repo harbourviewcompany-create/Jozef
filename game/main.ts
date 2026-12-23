@@ -92,9 +92,11 @@ function command(c:Record<string,unknown>){
  if(pending.length>=32){say('Saving backlog — wait before continuing');return;}
  try{
   const input={...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.revision};
-  runtime.dispatch(input);
+  const prepared=runtime.dispatchPrepared(input);
+  pending.push({raw:prepared.raw,input});
+  lastSave=runtime.tick;
   dirty=true;
-  void save(input);
+  void flush();
  }catch(e){say(message(e));}
 }
 let presented:PhysicalWorld|undefined,presentedTick=-1,presentedRevision=-1;
