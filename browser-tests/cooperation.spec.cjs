@@ -35,12 +35,13 @@ test('two private sessions share edits across views, offline recovery and host r
   await b.locator('#view').click();
   await expect(b.locator('#view')).toHaveText('Classic 2D');
   const canvas=a.locator('#world'),box=await canvas.boundingBox();
-  await canvas.click({position:{x:box.width*12.5/25,y:box.height*9.5/17}});
+  await canvas.click({position:await canvas.evaluate(e=>({x:(Math.floor(Math.ceil(e.width/32)/2)+.5)*32*e.clientWidth/e.width,y:(Math.floor(Math.ceil(e.height/32)/2)+1.5)*32*e.clientHeight/e.height}))});
   await expect(a.locator('#inventory')).toContainText('Earth 1');
   await expect(b.locator('#world')).toHaveAttribute('data-revision','1');
   await expect(b.locator('#inventory')).toContainText('Earth 0');
   await one.setOffline(true);
   await expect(a.locator('#status')).toContainText('Reconnecting');
+  await b.locator('#hud-menu').click();await b.locator('#hud-access').click();await b.locator('#hud-close').click();
   await b.locator('[data-move="1,0"]').click();
   await expect(b.locator('#world')).toHaveAttribute('data-revision','2');
   await one.setOffline(false);
@@ -88,7 +89,7 @@ test('lost acknowledgement survives page reload without awarding the block twice
   await page.goto(base+'/shared#'+key);
   await expect(page.locator('#status')).toContainText('Player 1');
   const canvas=page.locator('#world'),box=await canvas.boundingBox();
-  await canvas.click({position:{x:box.width*12.5/25,y:box.height*9.5/17}});
+  await canvas.click({position:await canvas.evaluate(e=>({x:(Math.floor(Math.ceil(e.width/32)/2)+.5)*32*e.clientWidth/e.width,y:(Math.floor(Math.ceil(e.height/32)/2)+1.5)*32*e.clientHeight/e.height}))});
   await expect(page.locator('#status')).toContainText('Reconnecting');
   expect(results[0]).toBe('accepted');
   await page.goto('about:blank');
