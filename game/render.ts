@@ -13,7 +13,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const {target,stage,lit,progress,feast,market,field,dx,dz}=frame.hud;
  const p=w.entities[actor].position;
  const width=ctx.canvas.width,height=ctx.canvas.height;
- ctx.save();try{ctx.scale(width/800,height/544);landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x,reduced?0:weather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}
+ ctx.save();try{const scale=Math.max(width/800,height/544);ctx.translate((width-800*scale)/2,(height-544*scale)/2);ctx.scale(scale,scale);landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x,reduced?0:weather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}
  function atmosphere(){ctx.save();try{ctx.scale(width/800,height/544);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);}finally{ctx.restore();}}
  const picks:Pick[]=[];
  if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose);atmosphere();return {projection:undefined,picks};}
