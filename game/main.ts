@@ -61,6 +61,7 @@ if(shared){
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
 type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number}};
 const pending:PendingSave[]=[];
+let activeBatch:PendingSave[]|undefined;
 function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
  canvas.dataset['committedCommand']=receipt.id;
  canvas.dataset['committedRevision']=String(receipt.revision);
@@ -78,19 +79,20 @@ async function flush(){
  if(!runtimeFailed)say('Saving…');
  try{
   while(pending.length){
-   const batch=pending.slice();
-   await session.commitBatch(batch,()=>{
+   const batch=activeBatch??=pending.slice();
+   await session.commitBatch(batch.slice(),()=>{
     for(const next of batch)if(next.receipt){canvas.dataset['acceptedCommand']=next.receipt.id;canvas.dataset['acceptedRevision']=String(next.receipt.revision);}
    },raw=>{
     const next=pending[0];
     if(!next||next.raw!==raw)throw Error('Committed queue order mismatch');
     const committed=restore(raw);
     if('entities' in committed)committedWorld=committed;
-    pending.shift();dirty=true;
+    pending.shift();activeBatch?.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
    // A checkpoint identical to the committed head needs no transaction.
-   if(pending[0]===batch[0]&&batch[0]?.input===null){pending.shift();dirty=true;}
+   if(activeBatch.length)throw Error('Incomplete batch finalization');
+   activeBatch=undefined;
   }
   if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
   failed=false;retryCount=0;
