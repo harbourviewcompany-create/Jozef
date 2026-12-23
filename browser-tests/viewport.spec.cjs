@@ -97,3 +97,20 @@ test('held directional movement stops durably after interruption',async({page})=
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect(await persistedPosition(page)).toEqual(stopped);
 });
+
+test('renderer context interruption returns to playable classic view',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('#explore').click();
+ const canvas=page.locator('#world');
+ await expect(canvas).toHaveAttribute('aria-label','First-person world');
+ const cancelled=await canvas.evaluate(e=>!e.dispatchEvent(new Event('contextlost',{cancelable:true})));
+ expect(cancelled).toBe(true);
+ await expect(page.locator('#status')).toContainText('Restoring picture');
+ await canvas.evaluate(e=>e.dispatchEvent(new Event('contextrestored')));
+ await expect(canvas).toHaveAttribute('aria-label','Classic world view');
+ await page.locator('#explore').click();
+ await expect(canvas).toHaveAttribute('aria-label','First-person world');
+ expect(errors).toEqual([]);
+});
