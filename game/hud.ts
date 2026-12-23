@@ -15,7 +15,8 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  const ledge=climbTarget(w,actor);
  climbButton.hidden=!ledge;
  if(ledge&&climbButton.textContent!=='Climb '+(ledge.y-p.y)+' ↑')climbButton.textContent='Climb '+(ledge.y-p.y)+' ↑';
- const stage=w.beacon?.stage??'site',lit=stage==='lit';
+ const stage:NonNullable<PhysicalWorld['beacon']>['stage']|'site'=w.beacon?.stage??'site';
+ const lit=stage==='lit';
  const blueprint=plans.get(stage==='site'?'kiln':'light');
  const enough=stock.dirt>=blueprint.cost.dirt&&stock.stone>=blueprint.cost.stone;
  const close=nearby(p,target);
