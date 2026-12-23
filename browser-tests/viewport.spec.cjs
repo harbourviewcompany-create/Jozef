@@ -302,3 +302,24 @@ test('committed sequence advances once per movement and survives reload',async({
  expect(await sequence()).toBe(committed);
  expect((await persistedPosition(page)).x).toBe(position.x-1);
 });
+
+test('invalid durable sequence fails closed without replacing saved world',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('worlds','readwrite');
+   tx.objectStore('worlds').put(-1,'jozef-reborn-world-v2:sequence');
+   tx.oncomplete=()=>{db.close();resolve();};
+   tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ }));
+ await page.reload();
+ await expect(page.locator('#status')).toContainText('Invalid journal sequence');
+ expect(await persistedPosition(page)).toEqual(before);
+});
