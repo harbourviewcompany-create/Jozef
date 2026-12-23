@@ -35,8 +35,8 @@ export function adventureInput(move:(dx:number,dz:number)=>void){
  const keys:Record<string,readonly [number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
  let last=-Infinity;
  window.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||document.hidden||e.target instanceof HTMLElement&&e.target.closest('button,input,textarea,select,[contenteditable]'))return;
-  const direction=keys[e.key];if(!direction)return;
+  if(pointer!==undefined||e.altKey||e.ctrlKey||e.metaKey||document.hidden||e.target instanceof HTMLElement&&e.target.closest('button,input,textarea,select,[contenteditable]'))return;
+  const direction=Object.prototype.hasOwnProperty.call(keys,e.key)?keys[e.key]:undefined;if(!direction)return;
   e.preventDefault();const now=performance.now();if(now-last<190)return;
   last=now;move(...direction);
  });
