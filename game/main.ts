@@ -186,7 +186,7 @@ canvas.addEventListener('pointerdown',e=>{
 let lost=false;
 canvas.addEventListener('contextlost',()=>{lost=true;camera.cancel();cancelMovement();profile?.loss();say('Restoring picture…');});
 canvas.addEventListener('contextrestored',()=>{
- lost=false;eyes=undefined;walking=false;cameraControls();
+ lost=false;eyes?.dispose();eyes=undefined;walking=false;cameraControls();
  say('Picture restored');
 });
 function frame(now:number){
@@ -201,7 +201,7 @@ function frame(now:number){
   try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
   catch(error){
    profile?.error();
-   if(walking){walking=false;cameraControls();say('3D interrupted. Returned to the previous view.');}
+   if(walking){eyes?.dispose();eyes=undefined;walking=false;cameraControls();say('3D interrupted. Returned to the previous view.');}
    else{say('Drawing interrupted. '+message(error));dirty=false;}
   }
  }
