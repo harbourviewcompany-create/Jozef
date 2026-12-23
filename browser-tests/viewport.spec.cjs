@@ -815,3 +815,37 @@ test('JW130 repeated overlay and orientation transitions cancel captured terrain
   expect(await persistedPosition(page)).toEqual(before);
  }
 });
+
+
+test('JW150 native Chromium two-contact movement and camera interruption',async({browser,browserName})=>{
+ test.skip(browserName!=='chromium','Native CDP touch injection is Chromium-only; physical WebKit remains a release gate');
+ const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ try{
+  const page=await context.newPage(),cdp=await context.newCDPSession(page);
+  await page.goto('http://127.0.0.1:8080/');
+  await expect(page.locator('#inventory')).toContainText('Earth');
+  await page.locator('#explore').click();
+  const pad=page.locator('#joystick'),canvas=page.locator('#world');
+  const p=await pad.boundingBox(),c=await canvas.boundingBox();
+  const movement={id:1,x:p.x+p.width*.2,y:p.y+p.height*.5};
+  const camera={id:2,x:c.x+c.width*.5,y:c.y+c.height*.5};
+  const before=await persistedPosition(page);
+  await page.evaluate(()=>{window.__touchEvidence=[];document.addEventListener('pointerdown',e=>window.__touchEvidence.push({trusted:e.isTrusted,type:e.pointerType,target:e.target.id}),true);});
+  const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await send('touchStart',[movement]);
+  await send('touchStart',[movement,camera]);
+  await send('touchMove',[movement,{...camera,x:camera.x+40}]);
+  await expect.poll(async()=>(await persistedPosition(page)).x).toBeLessThan(before.x);
+  const evidence=await page.evaluate(()=>window.__touchEvidence);
+  expect(evidence).toEqual(expect.arrayContaining([{trusted:true,type:'touch',target:'joystick'},{trusted:true,type:'touch',target:'world'}]));
+  await page.setViewportSize({width:844,height:390});
+  await expect.poll(()=>canvas.evaluate(e=>e.width>e.height)).toBe(true);
+  await send('touchCancel',[]);
+  await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jx'))).toBe('0px');
+  await expect(page.locator('#status')).toHaveText('World saved');
+  const stopped=await persistedPosition(page);
+  await page.waitForTimeout(650);
+  expect(await persistedPosition(page)).toEqual(stopped);
+  await expect(page.locator('#inventory')).toContainText('Earth 0');
+ }finally{await context.close();}
+});
