@@ -44,7 +44,7 @@ export function explorer(){
    const elapsed=performance.now()-started;
    slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
   }
-  ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,800,544);ctx.restore();
+  ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,800,544);}finally{ctx.restore();}
   const sprites=[{q:target,paint:()=>marker(ctx,0,0,w.beacon?.stage??'site',(reduced?0:w.clock))}];
   for(const e of Object.values(w.entities)){
    if(e.id===id)continue;
@@ -60,7 +60,7 @@ export function explorer(){
    const {x,y,depth,scale}=screen;
    const i=Math.floor(x*width/800),j=Math.floor((y-scale*.6)*height/544);
    if(i<0||i>=width||j<0||j>=height||(depths[j*width+i]??0)<depth-.3)continue;
-   ctx.save();ctx.translate(x,y);ctx.scale(scale/24,scale/24);paint();ctx.restore();
+   ctx.save();try{ctx.translate(x,y);ctx.scale(scale/24,scale/24);paint();}finally{ctx.restore();}
   }
   ctx.fillStyle='#152f3b88';ctx.fillRect(396,268,8,8);
   ctx.fillStyle='#fff4d9';ctx.fillRect(398,270,4,4);
