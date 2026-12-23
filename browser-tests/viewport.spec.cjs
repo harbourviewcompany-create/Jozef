@@ -276,3 +276,29 @@ test('durably accepted movement batch recovers its remaining suffix exactly once
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-4);
 });
+
+test('committed sequence advances once per movement and survives reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const sequence=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('worlds','readonly');
+   const get=tx.objectStore('worlds').get('jozef-reborn-world-v2:sequence');
+   tx.oncomplete=()=>{db.close();resolve(get.result??0);};
+   tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ }));
+ const before=await sequence();
+ const position=await persistedPosition(page);
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ expect(await sequence()).toBeGreaterThan(before);
+ const committed=await sequence();
+ expect((await persistedPosition(page)).x).toBe(position.x-1);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect(await sequence()).toBe(committed);
+ expect((await persistedPosition(page)).x).toBe(position.x-1);
+});
