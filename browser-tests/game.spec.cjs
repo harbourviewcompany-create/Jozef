@@ -1,3 +1,4 @@
+async function classicPoint(canvas,column,row){return canvas.evaluate((e,{column,row})=>{const b=e.getBoundingClientRect(),cols=Math.ceil(e.width/32),rows=Math.ceil(e.height/32);return {x:(Math.floor(cols/2)+column-12+.5)*32*b.width/e.width,y:(Math.floor(rows/2)+row-8+.5)*32*b.height/e.height};},{column,row});}
 async function enableDirections(page){
  await page.locator('#hud-menu').click();
  await page.locator('#hud-access').click();
@@ -9,7 +10,7 @@ test('Founding Valley loads, mines, switches and restores',async({page})=>{
  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
  const canvas=page.locator('#world');const b=await canvas.boundingBox();
- await canvas.click({position:{x:b.width*12.5/25,y:b.height*9.5/17}});
+ await canvas.click({position:await classicPoint(canvas,12,9)});
  await expect(page.locator('#inventory')).toHaveText('Earth 1 · Stone 0');
  await page.locator('#view').click();await expect(page.locator('#view')).toHaveText('Classic 2D');
  await page.locator('#view').click();await page.locator('#save').click();
@@ -109,7 +110,7 @@ test('First Light is playable through the canvas and survives a return visit',as
  const canvas=page.locator('#world');
  for(const row of [8,9,11]){
   const b=await canvas.boundingBox();
-  await canvas.click({position:{x:b.width*13.5/25,y:b.height*(row+.5)/17}});
+  await canvas.click({position:await classicPoint(canvas,13,row)});
  }
  await expect(page.locator('#inventory')).toHaveText('Earth 2 · Stone 1');
  for(let i=0;i<4;i++)await page.locator('[data-move="-1,0"]').click();
@@ -132,12 +133,12 @@ test('a Valley surface edit changes Classic and can be rebuilt there',async({pag
  const canvas=page.locator('#world');
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
  let b=await canvas.boundingBox();
- await canvas.click({position:{x:b.width*419/800,y:b.height*280/544}});
+ await canvas.click({position:await canvas.evaluate(e=>({x:(e.width/2+19)*e.clientWidth/e.width,y:(e.height/2+8)*e.clientHeight/e.height}))});
  await expect(page.locator('#inventory')).toContainText('Earth 1');
  await page.locator('#view').click();
  await page.locator('#mode').click();
  b=await canvas.boundingBox();
- await canvas.click({position:{x:b.width*13.5/25,y:b.height*8.5/17}});
+ await canvas.click({position:await classicPoint(canvas,13,8)});
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  await expect(page.locator('#status')).toHaveText('World saved');
 });
@@ -148,7 +149,7 @@ test('escape a mining shaft before the beacon and keep the stone on reload',asyn
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  for(let i=1;i<=4;i++){
   const box=await canvas.boundingBox();
-  await canvas.click({position:{x:box.width/2,y:box.height*9.5/17}});
+  await canvas.click({position:await classicPoint(canvas,12,9)});
   await expect(page.locator('#inventory')).toHaveText('Earth '+Math.min(i,3)+' · Stone '+(i===4?1:0));
   await expect(climb).toHaveText('Climb '+(i+1)+' ↑');
  }
@@ -191,7 +192,7 @@ test('build a home and a working field from mined resources, then bake and reloa
  await expect(page.locator('#quest')).toContainText('First Light');
  async function mine(column,row){
   const b=await canvas.boundingBox();
-  await canvas.click({position:{x:b.width*(column+.5)/25,y:b.height*(row+.5)/17}});
+  await canvas.click({position:await classicPoint(canvas,column,row)});
  }
  for(const row of [8,9,11])await mine(13,row);
  for(let i=0;i<4;i++)await page.locator('[data-move="-1,0"]').click();
@@ -267,7 +268,7 @@ test('first person mines and replaces a Classic tile, drag only rotates',async({
  await expect(page.locator('#status')).toHaveText('World saved');
  await page.reload();await enableDirections(page);
  await expect(inventory).toContainText('Earth 0');
- await canvas.click({position:{x:b.width*11.5/25,y:b.height*8.5/17}});
+ await canvas.click({position:await classicPoint(canvas,11,8)});
  await expect(inventory).toContainText('Earth 1');
  expect(errors).toEqual([]);
 });
@@ -291,7 +292,7 @@ test('local profile records camera work and canvas recovery without changing pro
  const canvas=page.locator('#world'),inventory=page.locator('#inventory');
  await expect(inventory).toContainText('Earth 0');
  const b=await canvas.boundingBox();
- await canvas.click({position:{x:b.width*11.5/25,y:b.height*8.5/17}});
+ await canvas.click({position:await classicPoint(canvas,11,8)});
  await expect(inventory).toContainText('Earth 1');
  await page.locator('#explore').click();
  const read=()=>page.locator('#profile').evaluate(e=>JSON.parse(e.textContent));
