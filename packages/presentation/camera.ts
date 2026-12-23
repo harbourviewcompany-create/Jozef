@@ -3,9 +3,10 @@ import type {PhysicalWorld,Position} from '../world-kernel/contracts.js';
 
 // Coordinates in the 800 by 544 logical canvas. Both picking and rasterization
 // traverse the same voxel faces. The eye is inside the two-cell player volume.
-export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number){
+export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,width=800,height=544){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw Error('Invalid camera viewport');
  const fx=-Math.cos(yaw),fz=-Math.sin(yaw),rx=-fz,rz=fx;
- const c=Math.cos(pitch),s=Math.sin(pitch),focal=505;
+ const c=Math.cos(pitch),s=Math.sin(pitch),focal=505*height/544;
  const cache=new Uint8Array(32**3);
  function sample(x:number,y:number,z:number){
   if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>100000)return 1;
@@ -16,7 +17,7 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number){
   return cache[i]=m===null?1:m==='dirt'?2:3;
  }
  function cast(column:number,row:number){
-  const u=(column-400)/focal,v=(row-272)/focal,flat=c-v*s;
+  const u=(column-width/2)/focal,v=(row-height/2)/focal,flat=c-v*s;
   const dx=fx*flat+rx*u,dy=-s-v*c,dz=fz*flat+rz*u;
   const sx=dx<0?-1:1,sy=dy<0?-1:1,sz=dz<0?-1:1;
   const ax=1/Math.abs(dx),ay=1/Math.abs(dy),az=1/Math.abs(dz);
@@ -51,7 +52,7 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number){
   const along=x*fx+z*fz,depth=along*c-y*s;
   if(depth<.35||Math.hypot(x,y,z)>12)return;
   const scale=focal/depth;
-  return {x:400+scale*(x*rx+z*rz),y:272-scale*(along*s+y*c),depth,scale};
+  return {x:width/2+scale*(x*rx+z*rz),y:height/2-scale*(along*s+y*c),depth,scale};
  }
  return {cast,project};
 }
