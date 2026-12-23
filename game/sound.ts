@@ -35,20 +35,34 @@ export function sound(button:HTMLButtonElement){
   button.textContent=enabled?'Sound on':'Sound off';
  }
  function unavailable(){enabled=false;reflect();}
- button.onclick=async()=>{
+ let generation=0,closed=false;
+ async function reconcile(){
+  const bus=audio,version=++generation;
+  if(!bus||closed)return;
   try{
-   audio??=new AudioContext();
-   enabled=!enabled;reflect();
-   if(enabled){await audio.resume();startAmbience(audio);play([330,494,659]);}
-   else await audio.suspend();
-  }catch{unavailable();button.textContent='No audio';button.disabled=true;}
+   if(enabled&&!document.hidden){
+    await bus.resume();
+    if(version!==generation||closed||!enabled||document.hidden)return;
+    startAmbience(bus);
+   }else await bus.suspend();
+  }catch{
+   if(version===generation&&!closed){unavailable();button.textContent='No audio';button.disabled=true;}
+  }
+ }
+ button.onclick=()=>{
+  if(closed)return;
+  try{audio??=new AudioContext();}
+  catch{unavailable();button.textContent='No audio';button.disabled=true;return;}
+  enabled=!enabled;reflect();
+  void reconcile();
  };
- document.addEventListener('visibilitychange',()=>{
-  if(audio&&enabled)void (document.hidden?audio.suspend():audio.resume()).catch(unavailable);
- });
+ document.addEventListener('visibilitychange',()=>{void reconcile();});
  window.addEventListener('pagehide',event=>{
-  if(!event.persisted&&audio){enabled=false;void audio.close().catch(unavailable);}
+  if(event.persisted){++generation;if(audio)void audio.suspend().catch(unavailable);return;}
+  closed=true;++generation;enabled=false;reflect();
+  if(audio)void audio.close().catch(()=>{});
  });
+ window.addEventListener('pageshow',()=>{void reconcile();});
  return (w:PhysicalWorld,id:ActorId)=>{
   if(enabled&&audio?.state==='running'&&ambient){
    const {rain,wind}=weather(w.seed,w.clock);
