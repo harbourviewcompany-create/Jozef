@@ -681,3 +681,24 @@ test('JW120 perspective transitions preserve committed character position and mo
  const final=await persistedPosition(page);await page.reload();
  await expect(page.locator('#inventory')).toContainText('Earth');expect(await persistedPosition(page)).toEqual(final);
 });
+
+
+test('JW120 perspective switch cancels captured targeting before command admission',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const canvas=page.locator('#world');
+ await canvas.scrollIntoViewIfNeeded();
+ const b=await canvas.boundingBox();
+ const before=await canvas.getAttribute('data-accepted-command');
+ await page.mouse.move(b.x+b.width*.5,b.y+b.height*.5);await page.mouse.down();
+ await page.locator('#view').evaluate(e=>e.click());
+ await expect(canvas).toHaveAttribute('aria-label','Valley view');
+ await page.mouse.up();
+ expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+ await page.locator('#explore').click();
+ await expect(canvas).toHaveAttribute('aria-label','First-person world');
+ const c=await canvas.boundingBox();
+ await page.mouse.move(c.x+c.width*.5,c.y+c.height*.5);await page.mouse.down();
+ await page.locator('#view').evaluate(e=>e.click());await page.mouse.up();
+ expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+});
