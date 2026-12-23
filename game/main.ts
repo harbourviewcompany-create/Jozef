@@ -124,6 +124,7 @@ walk.onclick=()=>{
 };
 const actors={p1:gait(),p2:gait()};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ reducedMotion.addEventListener('change',()=>{dirty=true;});
 let animating=false;
 let picks:{x:number;y:number;position:Position}[]=[];
 function draw(){
@@ -131,7 +132,8 @@ function draw(){
  if(!w)return;
  listen(w,actor);
  const now=performance.now(),reduced=reducedMotion.matches;
- const peerPosition=peerAt(now);
+ const interpolatedPeer=peerAt(now);
+ const peerPosition=reduced?undefined:interpolatedPeer;
  const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced),p2:actors.p2.sample(w.entities.p2.position,now,reduced)};
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;
@@ -184,7 +186,7 @@ canvas.addEventListener('pointerdown',e=>{
  command({type:mode,position,...(mode==='build'?{material}:{})});
 });
 let lost=false;
-canvas.addEventListener('contextlost',()=>{lost=true;camera.cancel();cancelMovement();profile?.loss();say('Restoring picture…');});
+canvas.addEventListener('contextlost',event=>{event.preventDefault();lost=true;camera.cancel();cancelMovement();profile?.loss();say('Restoring picture…');});
 canvas.addEventListener('contextrestored',()=>{
  lost=false;eyes?.dispose();eyes=undefined;walking=false;cameraControls();
  say('Picture restored');
@@ -196,7 +198,7 @@ function frame(now:number){
  const n=shared?0:runtime.advance(elapsed);
  last=now;
  if(!shared&&runtime.tick-lastSave>=600&&!saving)void save();
- if(!lost&&(n||dirty||travel||animating)){
+ if(!document.hidden&&!lost&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
   try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
   catch(error){
