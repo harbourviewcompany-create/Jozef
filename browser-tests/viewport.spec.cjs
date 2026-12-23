@@ -346,3 +346,49 @@ test('valid-looking sequence corruption is rejected against committed journal ch
  await expect(page.locator('#status')).toContainText('checkpoint mismatch');
  expect(await persistedPosition(page)).toEqual(before);
 });
+
+
+test('historical version-one committed journal remains readable and upgrades on next command',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const before=await persistedPosition(page);
+ await page.evaluate(async()=>{
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('jozef-reborn',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  const key='jozef-reborn-world-v2:journal';
+  const raw=await new Promise((resolve,reject)=>{const r=db.transaction('worlds').objectStore('worlds').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  const segment=JSON.parse(JSON.parse(raw)[0]);segment.version=1;delete segment.sequence;
+  const payload=JSON.stringify(segment);
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))),v=>v.toString(16).padStart(2,'0')).join('');
+  await new Promise((resolve,reject)=>{const tx=db.transaction('worlds','readwrite');tx.objectStore('worlds').put(JSON.stringify([payload,hash]),key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});
+  db.close();
+ });
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.locator('[data-move="1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ expect((await persistedPosition(page)).x).toBe(before.x+1);
+});
+test('quota failure during checkpoint finalization preserves accepted command for reload',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2')throw new DOMException('Injected quota exhaustion','QuotaExceededError');
+   return original.apply(this,args);
+  };
+ });
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect((await persistedPosition(page)).x).toBe(before.x-1);
+});
