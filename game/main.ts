@@ -78,16 +78,19 @@ async function flush(){
  if(!runtimeFailed)say('Saving…');
  try{
   while(pending.length){
-   const next=pending[0];
-   if(!next)break;
-   await session.commit(next.raw,next.input,()=>{
-    if(next.receipt){canvas.dataset['acceptedCommand']=next.receipt.id;canvas.dataset['acceptedRevision']=String(next.receipt.revision);}
+   const batch=pending.slice();
+   await session.commitBatch(batch,()=>{
+    for(const next of batch)if(next.receipt){canvas.dataset['acceptedCommand']=next.receipt.id;canvas.dataset['acceptedRevision']=String(next.receipt.revision);}
+   },raw=>{
+    const next=pending[0];
+    if(!next||next.raw!==raw)throw Error('Committed queue order mismatch');
+    const committed=restore(raw);
+    if('entities' in committed)committedWorld=committed;
+    pending.shift();dirty=true;
+    if(next.receipt)acknowledge(next.receipt);
    });
-   const committed=restore(next.raw);
-   if('entities' in committed)committedWorld=committed;
-   pending.shift();
-   dirty=true;
-   if(next.receipt)acknowledge(next.receipt);
+   // A checkpoint identical to the committed head needs no transaction.
+   if(pending[0]===batch[0]&&batch[0]?.input===null){pending.shift();dirty=true;}
   }
   if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
   failed=false;retryCount=0;
