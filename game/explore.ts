@@ -21,7 +21,7 @@ export function explorer(){
  }
  let key='',lens:ReturnType<typeof camera>|undefined;
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
-                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose){
+                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean){
   const p=w.entities[id].position;
   const signature=[w.seed,w.revision,p.x,p.y,p.z,yaw,pitch].join('/');
   if(!lens||signature!==key){
@@ -44,12 +44,12 @@ export function explorer(){
    slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
   }
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,800,544);ctx.restore();
-  const sprites=[{q:target,paint:()=>marker(ctx,0,0,w.beacon?.stage??'site',w.clock)}];
+  const sprites=[{q:target,paint:()=>marker(ctx,0,0,w.beacon?.stage??'site',(reduced?0:w.clock))}];
   for(const e of Object.values(w.entities)){
    if(e.id===id)continue;
    const player=e.kind==='player';
    sprites.push({q:player?peer??e.position:e.position,paint:()=>player?character(ctx,0,-28,false,peerPose):
-    villageArt(ctx,e.id,0,0,progress,w.settlement?.plan==='feast',w.clock,w.settlement?.market?.stone,w.settlement?.mill?.pitch?.scores)});
+    villageArt(ctx,e.id,0,0,progress,w.settlement?.plan==='feast',reduced?0:w.clock,w.settlement?.market?.stone,w.settlement?.mill?.pitch?.scores)});
   }
   const active=lens;
   const ordered=sprites.map(item=>({...item,screen:active.project(item.q)}));
@@ -69,5 +69,6 @@ export function explorer(){
    else if(fast>=30&&tier<tiers.length-1)resize(tier+1);
   }
  }
- return {render,pick:(x:number,y:number)=>lens?.cast(x,y)};
+ function dispose(){lens=undefined;key='';layer.width=0;layer.height=0;}
+ return {render,dispose,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }
