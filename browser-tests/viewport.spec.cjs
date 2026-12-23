@@ -940,3 +940,42 @@ test('JW150 interrupted accepted command survives page closure and recovers once
  expect(again.revision).toBe(after.revision);
  expect(again.receipts).toEqual(after.receipts);
 });
+
+
+test('JW150 Chromium lifecycle freeze preserves accepted journal across replacement',async({page,context,browserName})=>{
+ test.skip(browserName!=='chromium','CDP lifecycle freeze is Chromium-only');
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedWorld(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2'){
+    this.transaction.abort();throw new DOMException('Interrupted finalization','AbortError');
+   }
+   return original.apply(this,args);
+  };
+ });
+ await page.keyboard.press('ArrowLeft');
+ await expect(page.locator('#status')).toContainText('Save failed');
+ const id=await page.locator('#world').getAttribute('data-accepted-command');
+ expect(id).toMatch(/^[a-f0-9]{32}$/);
+ const cdp=await context.newCDPSession(page);
+ await cdp.send('Page.setWebLifecycleState',{state:'frozen'});
+ try{
+  const replacement=await context.newPage();
+  await replacement.goto('http://127.0.0.1:8080/');
+  await expect(replacement.locator('#inventory')).toContainText('Earth');
+  const recovered=await persistedWorld(replacement);
+  expect(recovered.revision).toBe(before.revision+1);
+  expect(recovered.entities.p1.position.x).toBe(before.entities.p1.position.x-1);
+  expect(Object.keys(recovered.receipts).filter(key=>!Object.hasOwn(before.receipts,key))).toEqual([id]);
+  await cdp.send('Page.setWebLifecycleState',{state:'active'});
+  await page.close();
+  await replacement.reload();
+  await expect(replacement.locator('#inventory')).toContainText('Earth');
+  const final=await persistedWorld(replacement);
+  expect(final.revision).toBe(recovered.revision);
+  expect(final.receipts).toEqual(recovered.receipts);
+ }finally{if(!page.isClosed())await cdp.send('Page.setWebLifecycleState',{state:'active'});}
+});
