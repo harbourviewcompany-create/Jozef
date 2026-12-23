@@ -158,6 +158,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
      let matched=false;
      for(let j=i+1;j<verified.length;j++){
       const candidate=verified[j];
+      if(!candidate)throw Error('Missing verified recovery candidate');
       const rotate=candidateEvents.length>=segmentLimit||candidate.step.clock-clock(candidateBase)>tickLimit;
       candidateBase=rotate?candidateHead:candidateBase;
       candidateEvents=rotate?[candidate.step]:[...candidateEvents,candidate.step];
