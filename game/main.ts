@@ -116,7 +116,7 @@ function cameraControls(){
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
  help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
  canvas.setAttribute('aria-label',walking?'First-person world':view==='valley'?'Valley view':'Classic world view');
- camera.cancel();dirty=true;
+ camera.cancel();cancelMovement();dirty=true;
 }
 walk.onclick=()=>{
  try{eyes??=explorer();}catch{say('3D unavailable. Other views are ready.');return;}
@@ -149,8 +149,9 @@ function requestMovement(dx:number,dz:number){
  lastMovement=now;
  command({type:'move',dx,dz});
 }
-walkingControls(requestMovement);
-adventureInput(requestMovement);
+const stopDirectional=walkingControls(requestMovement);
+const stopJoystick=adventureInput(requestMovement);
+function cancelMovement(){stopDirectional();stopJoystick();}
 let material:'dirt'|'stone'='dirt';
 element('#mode',HTMLElement).onclick=()=>{
  if(mode==='mine'){mode='build';material='dirt';}
@@ -185,7 +186,7 @@ canvas.addEventListener('pointerdown',e=>{
  command({type:mode,position,...(mode==='build'?{material}:{})});
 });
 let lost=false;
-canvas.addEventListener('contextlost',()=>{lost=true;camera.cancel();profile?.loss();say('Restoring picture…');});
+canvas.addEventListener('contextlost',()=>{lost=true;camera.cancel();cancelMovement();profile?.loss();say('Restoring picture…');});
 canvas.addEventListener('contextrestored',()=>{
  lost=false;eyes=undefined;walking=false;cameraControls();
  say('Picture restored');
