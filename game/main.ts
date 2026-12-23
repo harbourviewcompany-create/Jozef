@@ -154,7 +154,7 @@ function cameraControls(){
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
  help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
  canvas.setAttribute('aria-label',walking?'First-person world':view==='valley'?'Valley view':'Classic world view');
- camera.cancel();cancelMovement();dirty=true;
+ camera.cancel();cancelMovement();projection=undefined;picks=[];presentedWorld=undefined;dirty=true;
 }
 walk.onclick=()=>{
  try{eyes??=explorer();}catch{say('3D unavailable. Other views are ready.');return;}
@@ -164,6 +164,7 @@ const actors={p1:gait(),p2:gait()};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  reducedMotion.addEventListener('change',()=>{dirty=true;});
 let animating=false;
+let presentedWorld:PhysicalWorld|undefined;
 let picks:{x:number;y:number;position:Position}[]=[];
 let lastHudWorld:PhysicalWorld|undefined,lastHudActor:ActorId|undefined,lastHud:ReturnType<typeof updateHud>|undefined;
 function draw(){
@@ -179,7 +180,7 @@ function draw(){
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
  const rendered=renderWorld(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
- projection=rendered.projection;picks=rendered.picks;
+ projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
 }
 // All presentation movement sources share one admission boundary.
 // No queued movement survives release, visibility changes or a view switch.
@@ -206,7 +207,9 @@ element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
 canvas.addEventListener('pointerdown',e=>{if(!lost)camera.begin(e,walking);});
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);
- if(!point||lost)return;
+ if(!point||lost||dirty||!presentedWorld)return;
+ const current=currentWorld();
+ if(!current||current.revision!==presentedWorld.revision||current.entities[actor].position.x!==presentedWorld.entities[actor].position.x||current.entities[actor].position.y!==presentedWorld.entities[actor].position.y||current.entities[actor].position.z!==presentedWorld.entities[actor].position.z)return;
  const {x,y}=point;
  if(walking){
   const hit=eyes?.pick(x,y);
