@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280,height:800},{width:320,height:568}]){
  test('gameplay viewport '+viewport.width+'x'+viewport.height,async({page})=>{
   await page.setViewportSize(viewport);
-  await page.goto('/');
+  await page.goto('http://127.0.0.1:8080/');
   await expect(page.locator('#inventory')).toContainText('Earth');
   const canvas=page.locator('#world'),box=await canvas.boundingBox();
   expect(Math.abs(box.width/box.height-800/544)).toBeLessThan(.02);
@@ -21,7 +21,7 @@ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280
 }
 
 test('joystick releases movement on pointer up',async({page})=>{
- await page.goto('/');
+ await page.goto('http://127.0.0.1:8080/');
  await expect(page.locator('#inventory')).toContainText('Earth');
  const pad=page.locator('#joystick');
  await pad.scrollIntoViewIfNeeded();
@@ -35,7 +35,7 @@ test('joystick releases movement on pointer up',async({page})=>{
 });
 
 test('joystick clears held input when the window loses focus',async({page})=>{
- await page.goto('/');
+ await page.goto('http://127.0.0.1:8080/');
  await expect(page.locator('#inventory')).toContainText('Earth');
  const pad=page.locator('#joystick');
  await pad.scrollIntoViewIfNeeded();
@@ -50,7 +50,7 @@ test('joystick clears held input when the window loses focus',async({page})=>{
 test('environmental rendering preserves all perspective controls',async({page})=>{
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/');
+ await page.goto('http://127.0.0.1:8080/');
  await expect(page.locator('#inventory')).toContainText('Earth');
  for(let i=0;i<3;i++){
   await page.locator('#explore').click();
