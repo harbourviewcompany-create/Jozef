@@ -189,3 +189,22 @@ test('staged write-ahead command survives page termination and recovers exactly 
  await expect(page.locator('#inventory')).toContainText('Earth');
  expect((await persistedPosition(page)).x).toBe(before.x-1);
 });
+
+test('corrupted pending journal preserves authoritative checkpoint on startup',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('worlds','readwrite');
+   tx.objectStore('worlds').put(JSON.stringify(['corrupted','invalid-checksum']),'jozef-reborn-world-v2:pending');
+   tx.oncomplete=()=>{db.close();resolve();};
+   tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ }));
+ await page.reload();
+ await expect(page.locator('#status')).toContainText(/journal|checksum/i);
+ expect(await persistedPosition(page)).toEqual(before);
+});
