@@ -150,7 +150,30 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
    try{pair=await transact(db,key,{expected:pair,next,repair:false});}
    catch(error){
     const observed=await transact(db,key);
-    if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==next.pending||observed.sequence!==next.sequence)throw error;
+    if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==next.pending||observed.sequence!==next.sequence){
+     // Only accept a later checkpoint if it is an exact deterministic prefix
+     // of the original verified queue, including the remaining durable suffix.
+     if(onCommitted)throw error;
+     let candidateBase=nextBase,candidateEvents=nextEvents,candidateHead=item.raw;
+     let matched=false;
+     for(let j=i+1;j<verified.length;j++){
+      const candidate=verified[j];
+      const rotate=candidateEvents.length>=segmentLimit||candidate.step.clock-clock(candidateBase)>tickLimit;
+      candidateBase=rotate?candidateHead:candidateBase;
+      candidateEvents=rotate?[candidate.step]:[...candidateEvents,candidate.step];
+      candidateHead=candidate.raw;
+      const sequence=committedSequence()+j-i+1;
+      const suffix=entries.slice(j+1);
+      const expected={...await pack(candidateBase,candidateEvents,candidateHead,sequence),sequence,pending:suffix.length?await encodeQueue(suffix,sequence+1):undefined};
+      if(observed.head===expected.head&&observed.journal===expected.journal&&observed.format===expected.format&&observed.sequence===expected.sequence&&observed.pending===expected.pending){
+       pair=observed;base=candidateBase;events=candidateEvents;head=candidateHead;
+       matched=true;break;
+      }
+     }
+     if(!matched)throw error;
+     // Restart from the verified durable suffix, never from the stale prefix.
+     await drain();return;
+    }
     pair=observed;
    }
    base=nextBase;events=nextEvents;head=item.raw;onCommitted?.(head);
