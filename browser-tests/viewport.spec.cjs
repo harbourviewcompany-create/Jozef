@@ -621,3 +621,23 @@ test('recovery reconciles an intermediate competing prefix across elapsed tick r
   }finally{release?.();subtle.digest=hash;IDBObjectStore.prototype.put=original;db.close();other.close();}
  });
 });
+
+
+test('JW120 character pose respects blocked movement, clock discontinuities and reduced motion',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await page.evaluate(async()=>{
+  const {gait}=await import('/game/motion.js');
+  const p={x:0,y:0,z:0},q={x:1,y:0,z:0},r={x:2,y:0,z:0};
+  const g=gait(),check=(condition,message)=>{if(!condition)throw Error(message);};
+  check(!g.sample(p,0,false).moving,'initial pose');
+  check(!g.sample(p,50,false).moving,'blocked movement must not animate');
+  check(g.sample(q,100,false).moving,'accepted step must animate');
+  const mid=g.sample(q,195,false);check(mid.visual.x>0&&mid.visual.x<1,'interpolation');
+  const settled=g.sample(q,300,false);check(!settled.moving&&settled.visual.x===1,'settled pose');
+  const suspended=g.sample(r,1500,false);check(!suspended.moving&&suspended.visual.x===2,'suspended clock');
+  const reset=g.sample(q,10,false);check(!reset.moving&&reset.visual.x===1,'reset clock');
+  const reduced=g.sample(r,20,true);check(!reduced.moving&&reduced.swing===0&&reduced.visual.x===2,'reduced motion');
+  check(!g.sample(r,30,false).moving,'no stale animation after preference change');
+  const invalid=g.sample(q,NaN,false);check(!invalid.moving&&Number.isFinite(invalid.visual.x),'invalid clock');
+ });
+});
