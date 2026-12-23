@@ -12,12 +12,14 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const {w,actor,reduced,peerPosition,localPose,otherPose,walking,eyes,view,yaw,pitch}=frame;
  const {target,stage,lit,progress,feast,market,field,dx,dz}=frame.hud;
  const p=w.entities[actor].position;
- landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x,reduced?0:weather(w.seed,w.clock).wind,reduced?0:w.clock);
+ const width=ctx.canvas.width,height=ctx.canvas.height;
+ ctx.save();try{ctx.scale(width/800,height/544);landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x,reduced?0:weather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}
+ function atmosphere(){ctx.save();try{ctx.scale(width/800,height/544);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);}finally{ctx.restore();}}
  const picks:Pick[]=[];
- if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);return {projection:undefined,picks};}
+ if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose);atmosphere();return {projection:undefined,picks};}
  if(view==='classic'){
-  const projection=classicView(w,actor);
-  for(let r=0;r<17;r++)for(let c=0;c<25;c++){
+  const projection=classicView(w,actor,Math.ceil(width/32),Math.ceil(height/32));
+  for(let r=0;r<projection.height;r++)for(let c=0;c<projection.width;c++){
    const m=projection.tiles[r]?.[c];
    if(!m)continue;
    const x=c*32,y=r*32,variant=Math.floor(Math.abs(Math.sin((projection.x+c)*131+(projection.y-r)*31))*2.99);
@@ -38,11 +40,11 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
    const q=e.id===actor?localPose.visual:peerPosition??otherPose.visual;
    character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor,e.id===actor?localPose:otherPose);
   }
-  paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);
+  atmosphere();
   return {projection,picks};
  }else{
   const v=terrainView(w,actor);
-  const iso=(q:Position):[number,number]=>[400+(q.x-p.x-q.z+p.z)*19,270+(q.x-p.x+q.z-p.z)*10-(q.y-p.y)*20];
+  const iso=(q:Position):[number,number]=>[width/2+(q.x-p.x-q.z+p.z)*19,height/2-2+(q.x-p.x+q.z-p.z)*10-(q.y-p.y)*20];
   for(const b of v.blocks.sort((a,b)=>a.x+a.z-b.x-b.z||a.y-b.y)){
    const [x,y]=iso(b);
    ctx.fillStyle=b.material==='dirt'?'#784d39':'#344a5b';
@@ -60,6 +62,6 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
   }
   for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?localPose.visual:peerPosition??otherPose.visual);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
  }
- paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);
+ atmosphere();
  return {projection:undefined,picks};
 }
