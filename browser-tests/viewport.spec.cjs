@@ -6,6 +6,8 @@ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280
   await expect(page.locator('#inventory')).toContainText('Earth');
   const canvas=page.locator('#world'),box=await canvas.boundingBox();
   expect(Math.abs(box.width/box.height-800/544)).toBeLessThan(.02);
+  expect(box.width).toBeGreaterThanOrEqual(viewport.width-1);
+  expect(box.height).toBeGreaterThanOrEqual(viewport.height-1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width+1);
   for(const button of await page.locator('nav button:visible').all()){
    const b=await button.boundingBox();
@@ -702,3 +704,22 @@ test('JW120 perspective switch cancels captured targeting before command admissi
  await page.locator('#view').evaluate(e=>e.click());await page.mouse.up();
  expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
 });
+
+ test('JW130 pause menu contains focus and exposes accessible movement alternatives',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await expect(page.locator('[data-move]').first()).toBeHidden();
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#hud-panel')).toBeVisible();
+ await expect(page.locator('#hud-close')).toBeFocused();
+ const before=await persistedPosition(page);
+ await page.keyboard.press('ArrowLeft');
+ expect(await persistedPosition(page)).toEqual(before);
+ await page.locator('#hud-access').click();
+ await page.locator('#hud-objectives').click();
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#hud-panel')).toBeHidden();
+ await expect(page.locator('#hud-menu')).toBeFocused();
+ await expect(page.locator('[data-move]').first()).toBeVisible();
+ await expect(page.locator('#quest')).toBeHidden();
+ });
