@@ -219,3 +219,21 @@ Acceptance: no unresolved critical/high release defects, all six exact-head work
 - e88cbb5: all six workflows passed (push 51231175377, 51231175394, 51231175403; PR 51231181885, 51231181817, 51231181862). Spatial cache bounds implemented for v2; targeted geometry tests outstanding.
 - 27a6dac: all six workflows passed; dedicated audio and runtime fault injection still outstanding.
 - JW100-008 High: intermittent WebKit civilization market interaction. At f585813 push 51230617661/job 158242786508, 51 passed and one failed: Buy stone unavailable after market arrival and eight westward moves (game.spec.cjs:211). Subsequent head passed, but root cause remains unverified. Inspect authoritative position, market reach and movement receipts; do not weaken test or merely extend timeout. Trace artifact 17619973874. Release gate remains open.
+
+
+## JW110 — Persistence certification reconciliation (2026-12-23)
+
+Production HOLD; PR #4 remains draft. Certified historical head b39e4fc1d3efe604ec76ff70da381ededb95b77d: six successful workflows (push 51337542593, 51337542604, 51337542585; PR 51337555898, 51337555844, 51337555862). Earlier head 4e56be3: both browser logs report 84 passed. Do not transfer certification to later heads.
+
+| Gate | Evidence / status |
+|---|---|
+| Strict candidate validation | Verified by six workflows at b39e4fc |
+| Maximum batch interruption matrix | 33 boundaries x two journal configurations x two browsers; suite green at b39e4fc; per-case evidence not separately collected |
+| Distinct simultaneous admission | Test at b39e4fc; suite green |
+| Intermediate prefix and tick-limit rotation | Fixture at 4423f9d; pending exact-head CI |
+| Historical journal and quota faults | Fixtures present; suite green at b39e4fc; historical family-save provenance remains open |
+| WebKit market intermittent failure | Not reproduced in recent green runs; root cause unresolved |
+| Eight-hour multiplayer / 24-hour simulation endurance | Open; no elapsed-duration evidence |
+| Physical two-iPhone and independent restore | Open release gates |
+
+Merge gate: verify final head and current main, inspect browser evidence, resolve reproducible defects, complete outstanding persistence acceptance and obtain explicit merge authorization. No production release authorized.
