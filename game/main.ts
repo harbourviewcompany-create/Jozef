@@ -207,6 +207,14 @@ function setMenu(open:boolean){
  else menu.focus();
  dirty=true;
 }
+function selectPerspective(next:'classic'|'valley'|'first'){
+ if(next==='first'){try{eyes??=explorer();}catch{say('3D unavailable');return;}}
+ walking=next==='first';if(next!=='first')view=next;
+ cameraControls();setMenu(false);
+}
+element('#hud-classic',HTMLButtonElement).onclick=()=>selectPerspective('classic');
+element('#hud-valley',HTMLButtonElement).onclick=()=>selectPerspective('valley');
+element('#hud-first',HTMLButtonElement).onclick=()=>selectPerspective('first');
 menu.onclick=()=>setMenu(!menuOpen);closeMenu.onclick=()=>setMenu(false);
 objectiveToggle.onclick=()=>{const next=shell.dataset['objectives']!=='true';shell.dataset['objectives']=String(next);objectiveToggle.setAttribute('aria-pressed',String(next));};
 accessToggle.onclick=()=>{cancelMovement();const next=shell.dataset['accessibleMovement']!=='true';shell.dataset['accessibleMovement']=String(next);accessToggle.setAttribute('aria-pressed',String(next));};
