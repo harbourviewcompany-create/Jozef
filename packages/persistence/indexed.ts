@@ -103,52 +103,76 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   base=head=replay(head,[]);
   pair=await transact(db,key,{expected:pair,next:await pack(base,[],head),repair:false});
  }
- if(pair.pending!==undefined){
-  if(typeof pair.pending!=='string')throw Error('Invalid pending journal');
-  const envelope:unknown=JSON.parse(pair.pending);
-  if(!Array.isArray(envelope)||typeof envelope[0]!=='string'||await digest(envelope[0])!==envelope[1])throw Error('Pending journal checksum mismatch');
-  const staged=await unpack(envelope[0]);
-  const candidate=replay(staged.base,staged.events);
-  if(await digest(candidate)!==staged.hash||staged.events.length!==1||staged.base!==head)throw Error('Pending journal replay mismatch');
-  const step=staged.events[0];
-  if(!step)throw Error('Pending journal missing event');
-  const rotate=events.length>=segmentLimit||step.clock-clock(base)>tickLimit;
-  const nextBase=rotate?head:base,nextEvents=rotate?[step]:[...events,step];
-  pair=await transact(db,key,{expected:pair,next:await pack(nextBase,nextEvents,candidate),repair:false});
-  base=nextBase;events=nextEvents;head=candidate;recovered=true;
+ async function encodeQueue(entries:string[]):Promise<string>{
+  const payload=JSON.stringify({version:2,entries});
+  return JSON.stringify([payload,await digest(payload)]);
  }
- const world=restore(head);
- let busy=false;
- async function commit(raw:string,input:unknown=null,onStaged?:()=>void):Promise<void>{
-  if(busy)throw Error('Concurrent session commit');
-  busy=true;
-  try{
-   if(raw===head&&input===null)return;
-   const step=event(clock(raw),input);
-   if(replay(head,[step])!==raw)throw Error('Save does not match command replay');
-   const rotate=events.length>=segmentLimit||step.clock-clock(base)>tickLimit;
-   const nextBase=rotate?head:base;
-   const nextEvents=rotate?[step]:[...events,step];
-   const next=await pack(nextBase,nextEvents,raw);
-   const staged=await pack(head,[step],raw);
-   if(typeof staged.journal!=='string')throw Error('Invalid pending journal encoding');
-   const pending=JSON.stringify([staged.journal,await digest(staged.journal)]);
-   if(pair.pending!==undefined&&pair.pending!==pending)throw Error('Conflicting pending journal');
-   if(pair.pending===undefined)pair=await transact(db,key,{expected:pair,next:{...pair,pending},repair:false,stage:true});
-   onStaged?.();
+ async function decodeQueue(raw:unknown):Promise<string[]>{
+  if(raw===undefined)return [];
+  if(typeof raw!=='string')throw Error('Invalid pending journal');
+  const envelope:unknown=JSON.parse(raw);
+  if(!Array.isArray(envelope)||typeof envelope[0]!=='string'||await digest(envelope[0])!==envelope[1])throw Error('Pending journal checksum mismatch');
+  const data=JSON.parse(envelope[0]);
+  if(Array.isArray(data))return [envelope[0]];
+  if(data?.version!==2||!Array.isArray(data.entries)||data.entries.length<1||data.entries.length>32||!data.entries.every((e:unknown)=>typeof e==='string'))throw Error('Invalid pending journal queue');
+  return data.entries;
+ }
+ async function drain(onCommitted?:(raw:string)=>void){
+  const entries=await decodeQueue(pair.pending);
+  // Validate the entire chain before modifying any authoritative record.
+  let cursor=head;
+  const verified:{step:Event;raw:string}[]=[];
+  for(const entry of entries){
+   const staged=await unpack(entry);
+   const candidate=replay(staged.base,staged.events);
+   const step=staged.events[0];
+   if(!step||staged.events.length!==1||staged.base!==cursor||await digest(candidate)!==staged.hash)throw Error('Pending journal replay mismatch');
+   verified.push({step,raw:candidate});cursor=candidate;
+  }
+  for(const [i,item] of verified.entries()){
+   const rotate=events.length>=segmentLimit||item.step.clock-clock(base)>tickLimit;
+   const nextBase=rotate?head:base,nextEvents=rotate?[item.step]:[...events,item.step];
+   const remaining=entries.slice(i+1);
+   const next={...await pack(nextBase,nextEvents,item.raw),pending:remaining.length?await encodeQueue(remaining):undefined};
    try{pair=await transact(db,key,{expected:pair,next,repair:false});}
    catch(error){
-    // A lost completion notification is not proof of a failed write.
     const observed=await transact(db,key);
-    if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==undefined)throw error;
+    if(observed.head!==next.head||observed.journal!==next.journal||observed.format!==next.format||observed.pending!==next.pending)throw error;
     pair=observed;
    }
-   base=nextBase;
-   events=nextEvents;
-   head=raw;
+   base=nextBase;events=nextEvents;head=item.raw;onCommitted?.(head);
+  }
+ }
+ if(pair.pending!==undefined){await drain();recovered=true;}
+ const world=restore(head);
+ let busy=false;
+ async function commitBatch(batch:readonly {raw:string;input:unknown}[],onStaged?:()=>void,onCommitted?:(raw:string)=>void):Promise<void>{
+  if(busy)throw Error('Concurrent session commit');
+  if(batch.length<1||batch.length>32)throw Error('Pending journal capacity exceeded');
+  busy=true;
+  try{
+   const existing=await decodeQueue(pair.pending);
+   const entries:string[]=[];
+   let cursor=head;
+   for(const item of batch){
+    if(item.raw===cursor&&item.input===null)continue;
+    const step=event(clock(item.raw),item.input);
+    if(replay(cursor,[step])!==item.raw)throw Error('Save does not match command replay');
+    const staged=await pack(cursor,[step],item.raw);
+    if(typeof staged.journal!=='string')throw Error('Invalid pending journal encoding');
+    entries.push(staged.journal);cursor=item.raw;
+   }
+   if(!entries.length)return;
+   if(existing.length&&JSON.stringify(existing)!==JSON.stringify(entries))throw Error('Conflicting pending journal');
+   if(!existing.length)pair=await transact(db,key,{expected:pair,next:{...pair,pending:await encodeQueue(entries)},repair:false,stage:true});
+   onStaged?.();
+   await drain(onCommitted);
   }finally{busy=false;}
  }
- return {world,recovered,commit};
+ async function commit(raw:string,input:unknown=null,onStaged?:()=>void):Promise<void>{
+  await commitBatch([{raw,input}],onStaged);
+ }
+ return {world,recovered,commit,commitBatch};
 }
 
 export async function readCheckpoint(db:IDBDatabase,key:string){
