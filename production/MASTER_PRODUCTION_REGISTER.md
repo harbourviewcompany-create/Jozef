@@ -214,3 +214,8 @@ Production HOLD. Existing PR #4 is the integration branch; no merge, deployment,
 - JW100-006 High: original asset registry, deterministic compilation, provenance and mobile budgets; integrate into gameplay.
 - JW100-007 Critical release gate: independent recovery and physical two-iPhone certification; preserve existing saves.
 Acceptance: no unresolved critical/high release defects, all six exact-head workflows green, measured performance and recovery evidence. Proposed physical targets: frame p95 <=33.4ms, simulation p95 <=4ms, input-to-visible p95 <=100ms; not yet certified.
+
+### JW100 certification checkpoint
+- e88cbb5: all six workflows passed (push 51231175377, 51231175394, 51231175403; PR 51231181885, 51231181817, 51231181862). Spatial cache bounds implemented for v2; targeted geometry tests outstanding.
+- 27a6dac: all six workflows passed; dedicated audio and runtime fault injection still outstanding.
+- JW100-008 High: intermittent WebKit civilization market interaction. At f585813 push 51230617661/job 158242786508, 51 passed and one failed: Buy stone unavailable after market arrival and eight westward moves (game.spec.cjs:211). Subsequent head passed, but root cause remains unverified. Inspect authoritative position, market reach and movement receipts; do not weaken test or merely extend timeout. Trace artifact 17619973874. Release gate remains open.
