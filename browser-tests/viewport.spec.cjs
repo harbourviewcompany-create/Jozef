@@ -887,3 +887,56 @@ for(const [view,expectedOffset] of [['classic',{x:0,y:-1,z:0}],['valley',{x:1,y:
   expect(after.revision).toBe(before.revision+1);
  });
 }
+
+
+test('JW150 first-person committed target matches fixed west-facing spawn fixture',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ const before=await persistedWorld(page),p=before.entities.p1.position;
+ const target={x:p.x-1,y:p.y,z:p.z};
+ await page.locator('#explore').click();
+ const canvas=page.locator('#world');
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const box=await canvas.boundingBox();
+ await canvas.click({position:{x:box.width*.5,y:box.height*485/544}});
+ await expect(page.locator('#inventory')).toContainText('Earth 1');
+ const after=await persistedWorld(page);
+ const added=Object.keys(after.receipts).filter(id=>!Object.hasOwn(before.receipts,id));
+ expect(added).toHaveLength(1);
+ expect(JSON.parse(after.receipts[added[0]])).toEqual(['p1','mine',target.x,target.y,target.z,null,before.revision]);
+ expect(after.revision).toBe(before.revision+1);
+});
+
+test('JW150 interrupted accepted command survives page closure and recovers once',async({page,context})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedWorld(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2'){
+    this.transaction.abort();throw new DOMException('Interrupted finalization','AbortError');
+   }
+   return original.apply(this,args);
+  };
+ });
+ await page.keyboard.press('ArrowLeft');
+ await expect(page.locator('#status')).toContainText('Save failed');
+ const id=await page.locator('#world').getAttribute('data-accepted-command');
+ expect(id).toMatch(/^[a-f0-9]{32}$/);
+ expect((await persistedWorld(page)).revision).toBe(before.revision);
+ await page.close();
+ const recovered=await context.newPage();
+ await recovered.goto('http://127.0.0.1:8080/');
+ await expect(recovered.locator('#inventory')).toContainText('Earth');
+ const after=await persistedWorld(recovered);
+ expect(after.revision).toBe(before.revision+1);
+ expect(after.entities.p1.position.x).toBe(before.entities.p1.position.x-1);
+ expect(Object.keys(after.receipts).filter(key=>!Object.hasOwn(before.receipts,key))).toEqual([id]);
+ await recovered.reload();
+ await expect(recovered.locator('#inventory')).toContainText('Earth');
+ const again=await persistedWorld(recovered);
+ expect(again.revision).toBe(after.revision);
+ expect(again.receipts).toEqual(after.receipts);
+});
