@@ -746,3 +746,27 @@ test('JW130 dedicated perspective selection survives orientation change without 
  }
  expect(await persistedPosition(page)).toEqual(before);
 });
+
+// Synthetic independent pointer streams exercise ownership and cancellation on both engines.
+test('JW130 concurrent movement and camera pointers cancel independently',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('#explore').click();
+ const before=await persistedPosition(page);
+ await page.evaluate(()=>{
+  const pad=document.querySelector('#joystick'),canvas=document.querySelector('#world');
+  for(const el of [pad,canvas]){const held=new Set();el.setPointerCapture=id=>held.add(id);el.hasPointerCapture=id=>held.has(id);el.releasePointerCapture=id=>held.delete(id);}
+  const p=pad.getBoundingClientRect(),c=canvas.getBoundingClientRect();
+  const emit=(el,type,id,x,y)=>el.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',button:0,bubbles:true,clientX:x,clientY:y}));
+  emit(pad,'pointerdown',11,p.left+p.width*.2,p.top+p.height*.5);
+  emit(canvas,'pointerdown',22,c.left+c.width*.5,c.top+c.height*.5);
+  emit(canvas,'pointermove',22,c.left+c.width*.7,c.top+c.height*.5);
+  emit(canvas,'pointercancel',22,c.left+c.width*.7,c.top+c.height*.5);
+  emit(pad,'pointerup',11,p.left+p.width*.2,p.top+p.height*.5);
+ });
+ await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
+ const committed=await persistedPosition(page);
+ await page.waitForTimeout(600);
+ expect(await persistedPosition(page)).toEqual(committed);
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+});
