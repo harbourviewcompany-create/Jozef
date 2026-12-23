@@ -94,7 +94,7 @@ async function flush(){
    if(batch.length)throw Error('Incomplete batch finalization');
    activeBatch=undefined;
   }
-  if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
+  if(failed&&!runtimeFailed&&!document.hidden&&!menuOpen)runtime.start();
   failed=false;retryCount=0;
   if(!runtimeFailed)say('World saved');
  }catch(e){
@@ -200,6 +200,8 @@ const closeMenu=element('#hud-close',HTMLButtonElement),objectiveToggle=element(
 let menuOpen=false;
 function setMenu(open:boolean){
  menuOpen=open;camera.cancel();cancelMovement();panel.hidden=!open;
+ for(const e of shell.querySelectorAll<HTMLElement>('header,section,nav,canvas'))e.inert=open;
+ if(!shared){if(open){runtime.suspend();void save();}else if(!failed&&!runtimeFailed&&!document.hidden){last=undefined;runtime.start();}}
  menu.setAttribute('aria-expanded',String(open));
  if(open){element('#hud-stock',HTMLElement).textContent=element('#inventory',HTMLElement).textContent;closeMenu.focus();}
  else menu.focus();
@@ -208,7 +210,8 @@ function setMenu(open:boolean){
 menu.onclick=()=>setMenu(!menuOpen);closeMenu.onclick=()=>setMenu(false);
 objectiveToggle.onclick=()=>{const next=shell.dataset['objectives']!=='true';shell.dataset['objectives']=String(next);objectiveToggle.setAttribute('aria-pressed',String(next));};
 accessToggle.onclick=()=>{cancelMovement();const next=shell.dataset['accessibleMovement']!=='true';shell.dataset['accessibleMovement']=String(next);accessToggle.setAttribute('aria-pressed',String(next));};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen){e.preventDefault();setMenu(false);}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen){e.preventDefault();setMenu(false);}
+ if(e.key==='Tab'&&menuOpen){const buttons=[menu,...panel.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];const i=buttons.indexOf(document.activeElement as HTMLButtonElement);e.preventDefault();buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();}});
 window.addEventListener('resize',()=>{camera.cancel();cancelMovement();projection=undefined;picks=[];presentedWorld=undefined;dirty=true;});
 
 let material:'dirt'|'stone'='dirt';
@@ -255,7 +258,7 @@ function frame(now:number){
  const elapsed=last===undefined||now<last?0:now-last;
  const started=profile?performance.now():0;
  let n=0;
- if(!shared&&!runtimeFailed){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
+ if(!shared&&!runtimeFailed&&!menuOpen){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
@@ -272,6 +275,6 @@ function frame(now:number){
 }
 if(!shared)document.addEventListener('visibilitychange',()=>{
  if(document.hidden){cancelRetry();runtime.suspend();void save();}
- else{last=undefined;if(!failed&&!runtimeFailed)runtime.start();}
+ else{last=undefined;if(!failed&&!runtimeFailed&&!menuOpen)runtime.start();}
 });
 requestAnimationFrame(frame);
