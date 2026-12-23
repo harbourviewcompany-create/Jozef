@@ -12,7 +12,7 @@ export function explorer(){
  let frame=brush.createImageData(width,height),pixels=frame.data;
  let depths=new Float32Array(width*height);
  const tiers=[200,250,300,400] as const;
- let tier=2,slow=0,fast=0,lastChange=-Infinity;
+ let tier=2,slow=0,fast=0,lastChange=-Infinity,pendingTier:number|undefined;
  function resize(next:number){
   const size=tiers[next];if(size===undefined||next===tier)return;
   tier=next;width=layer.width=size;height=layer.height=Math.round(size*544/800);
@@ -22,6 +22,7 @@ export function explorer(){
  let key='',lens:ReturnType<typeof camera>|undefined;
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
                  target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean){
+  if(pendingTier!==undefined){const next=pendingTier;pendingTier=undefined;resize(next);}
   const p=w.entities[id].position;
   const signature=[w.seed,w.revision,p.x,p.y,p.z,yaw,pitch].join('/');
   if(!lens||signature!==key){
@@ -63,12 +64,12 @@ export function explorer(){
   }
   ctx.fillStyle='#152f3b88';ctx.fillRect(396,268,8,8);
   ctx.fillStyle='#fff4d9';ctx.fillRect(398,270,4,4);
-  // Change quality only after painting the matching depth buffer and image.
+  // Defer allocation until the next render; retain the displayed image and picking lens.
   if(performance.now()-lastChange>3000){
-   if(slow>=3&&tier>0)resize(tier-1);
-   else if(fast>=30&&tier<tiers.length-1)resize(tier+1);
+   if(slow>=3&&tier>0)pendingTier=tier-1;
+   else if(fast>=30&&tier<tiers.length-1)pendingTier=tier+1;
   }
  }
- function dispose(){lens=undefined;key='';layer.width=0;layer.height=0;}
+ function dispose(){pendingTier=undefined;lens=undefined;key='';layer.width=0;layer.height=0;}
  return {render,dispose,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }
