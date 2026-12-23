@@ -9,7 +9,8 @@ import {replay,event} from '../.typed-build/packages/runtime/replay.js';
 import {createPhysicalWorld} from '../.typed-build/packages/world-kernel/physical.js';
 import {grow} from '../.typed-build/packages/world-kernel/settlement.js';
 import {registry} from '../.typed-build/packages/world-kernel/content.js';
-import {initialize,openAuthority,backup,recover} from '../.typed-build/server/world.js';
+import {initialize,openAuthority,backup,recover,verifiedRecord} from '../.typed-build/server/world.js';
+import {playerCommand} from '../.typed-build/server/actions.js';
 import {classicView,terrainView} from '../.typed-build/packages/presentation/projection.js';
 
 function settle(act){
@@ -271,3 +272,41 @@ test('simultaneous kicks survive host restart, compaction and a million simulate
  assert.deepEqual(after.settlement,grow(before,1000000).settlement);
  assert.ok(Object.keys(after.receipts).length<=128);
 });
+
+test('replay reproduces terrain, inventory, construction and offline harvest at a known restart time',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'valley-farm-replay-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const db=join(dir,'world'),id=initialize(db);
+ const genesis=join(dir,'genesis'),archive=join(dir,'before-restart');
+ backup(db,genesis);
+ const host=openAuthority(db,()=>0,()=>1000);
+ let revision=0;
+ try{
+  settle(action=>{
+   const input={version:2,world:id,expectedActor:'p1',sequence:revision+1,revision,action};
+   assert.equal(host.sync('p1',input).result,'accepted');
+   revision++;
+  });
+  backup(db,archive);
+ }finally{host.close();}
+ const before=verifiedRecord(archive,id);
+ const replayed=new Runtime(verifiedRecord(genesis,id).raw);
+ replayed.start();
+ for(const entry of before.events){
+  const [,rev,tick,actor,sequence,action]=JSON.parse(entry);
+  while(replayed.tick<tick)replayed.advance(50);
+  replayed.dispatch(playerCommand(action,actor,sequence,rev-1));
+ }
+ assert.deepEqual(restore(replayed.save()),before.raw);
+ const restartTime=17000;
+ const expected=grow(replayed.snapshot(),Math.floor((restartTime-before.farmAt)/50));
+ assert.equal(expected.settlement.grain,2);
+ const dest=join(dir,'restored');
+ recover(archive,dest,id);
+ for(let i=0;i<2;i++){
+  const resumed=openAuthority(dest,()=>0,()=>restartTime);
+  try{assert.deepEqual(JSON.parse(resumed.sync('p2').raw),expected);}
+  finally{resumed.close();}
+ }
+});
+

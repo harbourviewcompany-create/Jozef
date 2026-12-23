@@ -8,8 +8,7 @@ import {decodeReply} from '../packages/runtime/cooperation.js';
 import type {Intent} from '../packages/runtime/cooperation.js';
 import type {ActorId,PhysicalWorld} from '../packages/world-kernel/contracts.js';
 
-async function post(path:string,data:unknown,cursor=''){
- const controller=new AbortController();
+async function post(path:string,data:unknown,cursor='',controller=new AbortController()){
  const timer=setTimeout(()=>controller.abort(),4000);
  try{
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Valley-View':cursor},body:JSON.stringify(data),signal:controller.signal});
@@ -35,9 +34,11 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
  let confirmed:PhysicalWorld|undefined;
  let stream:EventSource|undefined;
  let refresh=false;
+ let suspended=false;
+ let active:AbortController|undefined;
 
  function listen(){
-  if(stopped||document.hidden||stream||!window.EventSource)return;
+  if(stopped||suspended||!navigator.onLine||document.hidden||stream||!window.EventSource)return;
   stream=new EventSource('/changes');
   stream.onmessage=()=>{if(busy)refresh=true;else void poll();};
  }
@@ -62,12 +63,15 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   say(reason);
  }
  async function poll(){
-  if(busy||stopped)return;
+  if(busy||stopped||suspended||document.hidden||!navigator.onLine)return;
   clearTimeout(timer);
   busy=true;
   const sent=pending[0]??null;
+  const controller=new AbortController();
+  active=controller;
   try{
-   const start=performance.now(),body=await post('/sync',sent,view.cursor());
+   const start=performance.now(),body=await post('/sync',sent,view.cursor(),controller);
+   if(suspended||controller.signal.aborted)return;
    const reply=decodeReply(view.receive(JSON.parse(body)),sent);
    if(world&&(world!==reply.world||actor!==reply.actor||sequence>reply.sequence||revision>reply.state.revision))
     return pause('World or player changed. Reload to continue.');
@@ -89,6 +93,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
     reply.result==='invalid'?'Action unavailable':pending.length?'Confirming saved action…':'Connected · Player '+actor.slice(1));
    ready=true;delay=500;listen();
   }catch(error){
+   if(suspended||document.hidden)return;
    profile?.interruption();
    view.reset();disconnect();if(confirmed&&actor)update(actor,confirmed);
    if(error instanceof Error){
@@ -97,8 +102,8 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
    }
    ready=false;delay=Math.min(4000,delay*2);say('Reconnecting…');
   }finally{
-   busy=false;
-   if(!stopped&&!document.hidden){
+   active=undefined;busy=false;
+   if(!stopped&&!suspended&&!document.hidden&&navigator.onLine){
     const soon=refresh||ready&&pending.length>0;
     refresh=false;
     timer=window.setTimeout(poll,soon?0:delay);
@@ -106,14 +111,25 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
    }
   }
  }
+ function suspend(){
+  suspended=true;clearTimeout(timer);disconnect();active?.abort();
+ }
+ function resume(){
+  suspended=false;view.reset();refresh=true;void poll();
+ }
  document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){clearTimeout(timer);disconnect();}
-  else void poll();
+  if(document.hidden)suspend();else resume();
  });
- window.addEventListener('online',()=>void poll());
+ window.addEventListener('pagehide',suspend);
+ window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
+ window.addEventListener('offline',()=>{
+  clearTimeout(timer);disconnect();active?.abort();view.reset();ready=false;
+  profile?.interruption();say('Reconnecting…');
+ });
+ window.addEventListener('online',()=>{refresh=true;void poll();});
  await poll();
  return (action:Record<string,unknown>)=>{
-  if(!ready||stopped||!actor||!queue||document.hidden)return;
+  if(!ready||stopped||suspended||!navigator.onLine||!actor||!queue||document.hidden)return;
   if(pending.length+writing>=8){say('Waiting for the host to catch up');return;}
   writing++;
   // Start storage immediately even if a previous acknowledgement is delayed.

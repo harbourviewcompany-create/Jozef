@@ -1,14 +1,15 @@
 import {anchor,append,digest,entries,ownership,validateHistory,type Anchor} from './history.js';
 import {grow} from '../packages/world-kernel/settlement.js';
 import {terrain} from './terrain.js';
-import {readFileSync,writeFileSync,statSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,statSync,existsSync,mkdirSync,linkSync,rmSync,openSync,closeSync,fsyncSync} from 'node:fs';
+import {dirname,join} from 'node:path';
 import {isIntent,protocol} from '../packages/runtime/cooperation.js';
 import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
-import {decodeCommand} from '../packages/world-kernel/commands.js';
+import {allowsPeerAdvance,playerCommand,peerWindow} from './actions.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 
 type Cursor={sequence:number;last:string};
@@ -46,11 +47,9 @@ function read(row:unknown,storage?:ReturnType<typeof terrain>,full=false):{state
 function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
  if(!isIntent(input)||input.world!==state.id||input.expectedActor!==actor)return 'invalid';
  const {action,sequence,revision}=input;
- const expected=action['type']==='trade'?'offer|type':action['type']==='settle'?'plan|type':['found','light','home','climb','mill','pitch','kick'].includes(String(action['type']))?'type':action['type']==='move'?'dx|dz|type':action['type']==='build'?'material|position|type':'position|type';
- if(Object.keys(action).sort().join('|')!==expected)return 'invalid';
  const previous=state[actor];
  try{
-  const command=decodeCommand({...action,id:actor+'_'+sequence,actor,revision});
+  const command=playerCommand(action,actor,sequence,revision);
   const fingerprint=hash(JSON.stringify(command));
   if(sequence===previous.sequence&&fingerprint===previous.last)return 'duplicate';
   const live=runtime.snapshot();
@@ -61,11 +60,11 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
   const prior:unknown=state.prior?JSON.parse(state.prior):undefined;
   const history:unknown[]=object(prior)?[
    {actor:prior['actor'],other:prior['other'],tile:prior['tile']},
-   ...(Array.isArray(prior['tail'])?prior['tail'].slice(0,7):[])
+   ...(Array.isArray(prior['tail'])?prior['tail'].slice(0,peerWindow-1):[])
   ]:[];
   if(stale){
    const gap=live.revision-revision;
-   if(gap<1||gap>history.length||(!('position' in command)&&command.type!=='move'&&command.type!=='kick'))return 'conflict';
+   if(gap<1||gap>history.length||!allowsPeerAdvance(command))return 'conflict';
    const p=live.entities[actor].position;
    for(const entry of history.slice(0,gap)){
     if(!object(entry)||entry['actor']!==(actor==='p1'?'p2':'p1')||
@@ -86,7 +85,7 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
   }
   try{runtime.dispatch({...command,revision:live.revision});}
   catch{return stale?'conflict':'invalid';}
-  state.prior=JSON.stringify({actor,tail:history.slice(0,7),other:JSON.stringify(live.entities[actor==='p1'?'p2':'p1'].position),
+  state.prior=JSON.stringify({actor,tail:history.slice(0,peerWindow-1),other:JSON.stringify(live.entities[actor==='p1'?'p2':'p1'].position),
    tile:'position' in command?JSON.stringify(command.position):command.type==='move'?null:command.type==='kick'?'kick':'beacon'});
   state[actor]={sequence,last:fingerprint};
   return 'accepted';
@@ -96,8 +95,8 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
 function storeFor(db:DatabaseSync){
  return db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='terrain'").get()?terrain(db):undefined;
 }
-function checked(path:string,expected?:string){
- const db=new DatabaseSync(path,{readOnly:true});
+function checked(path:string,expected?:string,readOnly=true){
+ const db=new DatabaseSync(path,{readOnly});
  try{
   db.exec('BEGIN');
   if(db.prepare('PRAGMA integrity_check').get()?.['integrity_check']!=='ok')throw Error('SQLite integrity failure');
@@ -147,28 +146,78 @@ export function pinLegacy(path:string,id:string){
  checked(path,id);
  writeFileSync(path+'.id',id,{flag:'wx',mode:0o600,flush:true});
 }
-export function verifiedRecord(path:string,id:string){
- const {state}=read(JSON.parse(readFileSync(path,'utf8')));
- const raw=restore(state.raw);
- if(state.id!==id||!('entities' in raw))throw Error('Wrong backup identity');
- return {...state,raw};
-}
 function archive(path:string,id:string){
- const raw=readFileSync(path,'utf8');
- const row:unknown=JSON.parse(raw);
+ const row:unknown=JSON.parse(readFileSync(path,'utf8'));
  const {state}=read(row);
  if(state.id!==id||!object(row)||typeof row['body']!=='string')throw Error('Wrong backup identity');
- return row['body'];
+ // A live database stores events in a separate table. A portable record must
+ // carry the entire chain before the installer reserves either destination.
+ if(state.head&&!state.events)throw Error('Missing archive history');
+ return {body:row['body'],state};
+}
+export function verifiedRecord(path:string,id:string){
+ const {state}=archive(path,id);
+ const raw=restore(state.raw);
+ if(!('entities' in raw))throw Error('Physical world required');
+ return {...state,raw};
 }
 export function backup(path:string,destination:string){
  const id=readFileSync(path+'.id','utf8');
  const {row}=checked(path,id);
  writeFileSync(destination,JSON.stringify(row),{flag:'wx',mode:0o600,flush:true});
- if(archive(destination,id)!==row?.['body'])throw Error('Backup verification failed');
+ if(archive(destination,id).body!==row?.['body'])throw Error('Backup verification failed');
  return id;
 }
+function syncDirectory(path:string){
+ const fd=openSync(path,'r');
+ try{fsyncSync(fd);}finally{closeSync(fd);}
+}
 export function recover(source:string,destination:string,id:string){
- return install(destination,archive(source,id),id);
+ const {body}=archive(source,id);
+ const stage=destination+'.restore-'+hash(body);
+ const staged=join(stage,'world');
+ const pin=destination+'.id';
+ const lock=new DatabaseSync(destination+'.restore-lock');
+ try{
+  lock.exec('BEGIN EXCLUSIVE');
+  // A hard link proves ownership of an interrupted publication. A matching
+  // world ID alone cannot distinguish it from a previously installed world.
+  const sameFile=(a:string,b:string)=>{
+   if(!existsSync(a)||!existsSync(b))return false;
+   const left=statSync(a),right=statSync(b);
+   return left.dev===right.dev&&left.ino===right.ino;
+  };
+  const pinned=sameFile(pin,staged+'.id');
+  const published=sameFile(destination,staged);
+  if(existsSync(destination)&&!published){
+   // A crash during staging cleanup can leave the pin witness after the
+   // database has only its public link. Accept only the exact restored record.
+   if(pinned&&!existsSync(staged)&&checked(destination,id).row.body===body){
+    rmSync(stage,{recursive:true});
+    return id;
+   }
+   throw Error('Destination already exists');
+  }
+  if(published&&!pinned)throw Error('Destination identity mismatch');
+  if(existsSync(pin)&&!pinned)throw Error('Destination identity already exists');
+  if(!pinned){
+   // No published file refers to this archive-specific staging directory.
+   if(existsSync(stage))rmSync(stage,{recursive:true});
+   mkdirSync(stage,{mode:0o700});
+   install(staged,body,id);
+   syncDirectory(stage);
+   syncDirectory(dirname(destination));
+   linkSync(staged+'.id',pin);
+   syncDirectory(dirname(destination));
+  }
+  if(!published)linkSync(staged,destination);
+  syncDirectory(dirname(destination));
+  // Drop the database's staging link first: authority startup requires a
+  // single-link database. Both public entries are already durable.
+  rmSync(staged);
+  rmSync(stage,{recursive:true});
+  return id;
+ }finally{lock.close();}
 }
 export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number,point:Anchor)=>void){
  const id=readFileSync(path+'.id','utf8');
@@ -176,7 +225,9 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
  const lease=ownership(path);
  let opened:DatabaseSync|undefined;
  try{
- const current=checked(path,id).state;
+ // SQLite must roll back a hot journal before the first integrity read.
+ // Only the host holding the world ownership lock opens this check writable.
+ const current=checked(path,id,false).state;
  const db=opened=new DatabaseSync(path);
  remember?.(id,current.p1.sequence,current.p2.sequence,anchor(db,current,JSON.parse(current.raw).clock));
  db.exec('PRAGMA busy_timeout=3000; PRAGMA synchronous=FULL');
@@ -251,3 +302,4 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
  return {sync,pulse,close(){try{db.close();}finally{lease.close();}}};
  }catch(error){opened?.close();lease.close();throw error;}
 }
+

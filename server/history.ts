@@ -1,3 +1,4 @@
+import {allowsPeerAdvance,playerCommand,peerWindow} from './actions.js';
 import {DatabaseSync} from 'node:sqlite';
 import {realpathSync,statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -32,6 +33,8 @@ export function validateHistory(s:Progress,events:unknown,clock:number){
  const total=s.p1.sequence+s.p2.sequence;
  let revision=total-events.length;
  if(!Number.isSafeInteger(total)||revision<0)throw Error('Invalid history length');
+ const fingerprints:Partial<Record<'p1'|'p2',string>>={};
+ const applied:Partial<Record<'p1'|'p2',number>>={};
  const seen:Partial<Record<'p1'|'p2',number>>={};
  for(const entry of events){
   if(typeof entry!=='string')throw Error('Damaged history');
@@ -43,11 +46,26 @@ export function validateHistory(s:Progress,events:unknown,clock:number){
   const actor=row[3] as 'p1'|'p2',sequence=row[4] as number,last=seen[actor];
   if(sequence>s[actor].sequence||(last!==undefined&&sequence!==last+1))
    throw Error('Broken actor history sequence');
-  seen[actor]=sequence;
+  const command=playerCommand(row[5],actor,sequence,revision-1);
+  // Earlier clients recorded the applied revision and the action, but the
+  // receipt was computed from the issuing revision. A peer may have advanced
+  // the world between these two. Only inspect that bounded window.
+  if(sequence===s[actor].sequence){
+   const window=allowsPeerAdvance(command)?peerWindow:0;
+   const earliest=Math.max(applied[actor]??(sequence-1),command.revision-window);
+   for(let issued=command.revision as number;issued>=earliest;issued--){
+    const candidate=digest(JSON.stringify({...command,revision:issued}));
+    if(candidate===s[actor].last){fingerprints[actor]=candidate;break;}
+   }
+  }
+  seen[actor]=sequence;applied[actor]=revision;
   previous=digest(entry);time=row[2];
  }
  for(const actor of ['p1','p2'] as const){
   if(seen[actor]!==undefined&&seen[actor]!==s[actor].sequence)throw Error('History cursor mismatch');
+ }
+ for(const actor of ['p1','p2'] as const){
+  if(seen[actor]!==undefined&&!fingerprints[actor])throw Error('History fingerprint mismatch');
  }
  if(previous!==s.head)throw Error('History head mismatch');
  return events as string[];
