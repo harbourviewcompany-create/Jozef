@@ -62,3 +62,38 @@ test('environmental rendering preserves all perspective controls',async({page})=
  }
  expect(errors).toEqual([]);
 });
+
+async function persistedPosition(page){
+ return page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);
+  req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{
+   const db=req.result,tx=db.transaction('worlds','readonly');
+   const get=tx.objectStore('worlds').get('jozef-reborn-world-v2');
+   get.onerror=()=>reject(get.error);
+   get.onsuccess=()=>resolve(JSON.parse(get.result).entities.p1.position);
+   tx.oncomplete=()=>db.close();
+  };
+ }));
+}
+test('held directional movement stops durably after interruption',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const initial=await persistedPosition(page);
+ const button=page.locator('[data-move="1,0"]:visible').first();
+ await button.scrollIntoViewIfNeeded();
+ const box=await button.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.down();
+ await expect.poll(()=>persistedPosition(page)).not.toEqual(initial);
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const stopped=await persistedPosition(page);
+ await page.waitForTimeout(800);
+ await page.mouse.up();
+ await page.waitForTimeout(400);
+ expect(await persistedPosition(page)).toEqual(stopped);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect(await persistedPosition(page)).toEqual(stopped);
+});
