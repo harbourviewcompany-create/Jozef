@@ -212,7 +212,18 @@ objectiveToggle.onclick=()=>{const next=shell.dataset['objectives']!=='true';she
 accessToggle.onclick=()=>{cancelMovement();const next=shell.dataset['accessibleMovement']!=='true';shell.dataset['accessibleMovement']=String(next);accessToggle.setAttribute('aria-pressed',String(next));};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen){e.preventDefault();setMenu(false);}
  if(e.key==='Tab'&&menuOpen){const buttons=[menu,...panel.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];const i=buttons.indexOf(document.activeElement as HTMLButtonElement);e.preventDefault();buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length]?.focus();}});
-window.addEventListener('resize',()=>{camera.cancel();cancelMovement();projection=undefined;picks=[];presentedWorld=undefined;dirty=true;});
+function resizeViewport(){
+ const bounds=shell.getBoundingClientRect();
+ if(bounds.width<=0||bounds.height<=0)return;
+ const scale=Math.min(1,960/Math.max(bounds.width,bounds.height));
+ const width=Math.max(1,Math.round(bounds.width*scale)),height=Math.max(1,Math.round(bounds.height*scale));
+ if(canvas.width===width&&canvas.height===height)return;
+ camera.cancel();cancelMovement();projection=undefined;picks=[];presentedWorld=undefined;
+ canvas.width=width;canvas.height=height;dirty=true;
+}
+window.addEventListener('resize',resizeViewport);
+const viewportObserver=new ResizeObserver(resizeViewport);viewportObserver.observe(shell);
+resizeViewport();
 
 let material:'dirt'|'stone'='dirt';
 element('#mode',HTMLElement).onclick=()=>{
