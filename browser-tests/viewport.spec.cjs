@@ -208,3 +208,20 @@ test('corrupted pending journal preserves authoritative checkpoint on startup',a
  await expect(page.locator('#status')).toContainText(/journal|checksum/i);
  expect(await persistedPosition(page)).toEqual(before);
 });
+
+test('stale concurrent local session cannot overwrite a committed command',async({page,context})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const other=await context.newPage();
+ await other.goto('http://127.0.0.1:8080/');
+ await expect(other.locator('#inventory')).toContainText('Earth');
+ const before=await persistedPosition(page);
+ await page.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(page.locator('#status')).toHaveText('World saved');
+ const committed=await persistedPosition(page);
+ expect(committed.x).toBe(before.x-1);
+ await other.locator('[data-move="-1,0"]:visible').first().click();
+ await expect(other.locator('#status')).toContainText('Save failed');
+ expect((await persistedPosition(page)).x).toBe(committed.x);
+ await other.close();
+});
