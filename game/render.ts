@@ -14,7 +14,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const p=w.entities[actor].position;
  landscape(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x,reduced?0:weather(w.seed,w.clock).wind,reduced?0:w.clock);
  const picks:Pick[]=[];
- if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition,progress,otherPose,reduced);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);return {projection:undefined,picks};}
+ if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);return {projection:undefined,picks};}
  if(view==='classic'){
   const projection=classicView(w,actor);
   for(let r=0;r<17;r++)for(let c=0;c<25;c++){
@@ -35,7 +35,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
   for(const e of projection.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen')))
    villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,reduced?0:w.clock,market?.stone,field?.scores);
   for(const e of projection.entities)if(e.kind==='player'){
-   const q=e.id===actor?localPose.visual:peerPosition??e.position;
+   const q=e.id===actor?localPose.visual:peerPosition??otherPose.visual;
    character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor,e.id===actor?localPose:otherPose);
   }
   paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);
@@ -58,7 +58,7 @@ export function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
    const [x,y]=iso(e.position);
    ctx.save();ctx.translate(x,y+20);ctx.scale(.72,.72);villageArt(ctx,e.id,0,0,progress,feast,reduced?0:w.clock,market?.stone,field?.scores);ctx.restore();
   }
-  for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?localPose.visual:peerPosition??e.position);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
+  for(const e of v.entities)if(e.kind==='player'){const [x,y]=iso(e.id===actor?localPose.visual:peerPosition??otherPose.visual);character(ctx,x,y-8,e.id===actor,e.id===actor?localPose:otherPose);}
  }
  paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);
  return {projection:undefined,picks};
