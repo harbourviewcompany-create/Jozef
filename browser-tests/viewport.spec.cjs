@@ -1,0 +1,21 @@
+const {test,expect}=require('@playwright/test');
+for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280,height:800},{width:320,height:568}]){
+ test('gameplay viewport '+viewport.width+'x'+viewport.height,async({page})=>{
+  await page.setViewportSize(viewport);
+  await page.goto('/');
+  await expect(page.locator('#inventory')).toContainText('Earth');
+  const canvas=page.locator('#world'),box=await canvas.boundingBox();
+  expect(Math.abs(box.width/box.height-800/544)).toBeLessThan(.02);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width+1);
+  for(const button of await page.locator('nav button:visible').all()){
+   const b=await button.boundingBox();
+   expect(b.height).toBeGreaterThanOrEqual(44);
+   expect(b.x).toBeGreaterThanOrEqual(0);
+   expect(b.x+b.width).toBeLessThanOrEqual(viewport.width+1);
+  }
+  await page.locator('#view').click();
+  await expect(canvas).toHaveAttribute('aria-label','Valley view');
+  await page.locator('#explore').click();
+  await expect(canvas).toHaveAttribute('aria-label','First-person world');
+ });
+}
