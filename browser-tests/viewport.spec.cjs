@@ -641,3 +641,43 @@ test('JW120 character pose respects blocked movement, clock discontinuities and 
   const invalid=g.sample(q,NaN,false);check(!invalid.moving&&Number.isFinite(invalid.visual.x),'invalid clock');
  });
 });
+
+
+test('JW120 interrupted and competing canvas gestures cannot admit commands in any perspective',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const canvas=page.locator('#world');
+ for(const label of ['Classic world view','Valley view','First-person world']){
+  if(label==='Valley view')await page.locator('#view').click();
+  if(label==='First-person world')await page.locator('#explore').click();
+  await expect(canvas).toHaveAttribute('aria-label',label);
+  const before=await canvas.getAttribute('data-accepted-command');
+  await canvas.scrollIntoViewIfNeeded();const b=await canvas.boundingBox();
+  await page.mouse.move(b.x+b.width*.5,b.y+b.height*.5);await page.mouse.down();
+  await canvas.evaluate(e=>{e.dispatchEvent(new PointerEvent('pointerdown',{pointerId:999,button:0,bubbles:true}));e.dispatchEvent(new PointerEvent('pointerup',{pointerId:999,button:0,bubbles:true}));});
+  expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await page.mouse.up();
+  expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+  await page.mouse.move(b.x+b.width*.5,b.y+b.height*.5);await page.mouse.down();
+  await page.mouse.move(b.x+b.width*.6,b.y+b.height*.5);await page.mouse.up();
+  expect(await canvas.getAttribute('data-accepted-command')).toBe(before);
+ }
+});
+
+test('JW120 perspective transitions preserve committed character position and movement authority',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const canvas=page.locator('#world');
+ for(const label of ['Classic world view','Valley view','First-person world']){
+  const before=await persistedPosition(page);
+  if(label==='Valley view')await page.locator('#view').click();
+  if(label==='First-person world')await page.locator('#explore').click();
+  await expect(canvas).toHaveAttribute('aria-label',label);
+  expect(await persistedPosition(page)).toEqual(before);
+  await page.locator('[data-move="-1,0"]:visible').first().click();
+  await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
+  await expect(page.locator('#status')).toHaveText('World saved');
+ }
+ const final=await persistedPosition(page);await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');expect(await persistedPosition(page)).toEqual(final);
+});
