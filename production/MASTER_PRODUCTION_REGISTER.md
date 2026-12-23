@@ -247,3 +247,10 @@ Merge gate: verify final head and current main, inspect browser evidence, resolv
 
 ## JW120 — Professional character and gameplay engine
 Baseline: PR #4 merged at e65bbac; development integration authorized, production HOLD. Standing contract: original persistent family adventure, unified gameplay, strict typed authority, evidence-backed incremental integration. First subsystem: character movement and camera presentation. Audit identified stale interpolation across suspended presentation clocks, cardinal-only input, fixed cadence and camera lifecycle gaps. Clock discontinuity correction implemented; targeted regression and exact-head CI pending. Next: test clock reset, blocked movement, reduced motion, camera ownership and cross-perspective continuity before extending movement mechanics. Preserve save format and outstanding production gates.
+
+
+### JW120 integration evidence — 2026-12-23
+- Terrain wall rejection, atomic rollback, fractional ray depth, step traversal, overhead obstruction and ledge climbing: push kernel 51352945263 and PR kernel 51352959837 passed at 6e9a82b. Strict TypeScript 51352945312 and 51352959863 passed at the same head.
+- Captured targeting cancellation across perspective transitions: regression committed at a76c900; browser verification pending.
+- Camera interpolation is presentation-only and restricted to clear level cardinal paths; climbing snaps to authoritative position. Physical-device frame latency and endurance remain unverified.
+- Final exact-head six-workflow certification remains open. No production release authorization.
