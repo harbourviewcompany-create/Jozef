@@ -155,7 +155,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
    const entries:string[]=[];
    let cursor=head;
    for(const item of batch){
-    if(item.raw===cursor&&item.input===null)continue;
+    if(item.raw===cursor&&item.input===null){if(entries.length)throw Error('Unexpected redundant checkpoint');onCommitted?.(cursor);continue;}
     const step=event(clock(item.raw),item.input);
     if(replay(cursor,[step])!==item.raw)throw Error('Save does not match command replay');
     const staged=await pack(cursor,[step],item.raw);
