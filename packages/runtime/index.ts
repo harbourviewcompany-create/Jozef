@@ -36,6 +36,12 @@ export class Runtime{
  start():void{if(this.#phase==='closed')throw Error('Closed runtime');this.#phase='running';}
  suspend():void{if(this.#phase==='running'){this.#phase='suspended';this.#acc=0;}}
  close():void{this.#phase='closed';this.#acc=0;}
+ // Prepare the durable representation before publishing the candidate state.
+ dispatchPrepared(input:unknown):{revision:Revision;raw:string}{
+  const previous=this.#world;
+  try{const revision=this.dispatch(input);return {revision,raw:this.save()};}
+  catch(error){this.#world=previous;throw error;}
+ }
  dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
   if(command.type==='move'||command.type==='climb'){
    if(!('entities' in this.#world))throw Error('Physical world required');
