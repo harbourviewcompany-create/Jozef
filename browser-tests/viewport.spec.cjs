@@ -790,3 +790,28 @@ test('JW130 keyboard movement resumes after pause focus restoration',async({page
  await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x);
  await expect(page.locator('#status')).toHaveText('World saved');
 });
+
+
+test('JW130 repeated overlay and orientation transitions cancel captured terrain input',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const canvas=page.locator('#world');
+ const before=await persistedPosition(page);
+ const accepted=await canvas.getAttribute('data-accepted-command');
+ for(let i=0;i<6;i++){
+  const b=await canvas.boundingBox();
+  await page.mouse.move(b.x+b.width*.5,b.y+b.height*.5);
+  await page.mouse.down();
+  await page.setViewportSize(i%2===0?{width:844,height:390}:{width:390,height:844});
+  await expect.poll(()=>canvas.evaluate(e=>e.width>e.height)).toBe(i%2===0);
+  await page.locator('#hud-menu').evaluate(e=>e.click());
+  await expect(page.locator('#hud-panel')).toBeVisible();
+  await page.mouse.up();
+  await page.keyboard.press('ArrowLeft');
+  await page.locator(['#hud-valley','#hud-first','#hud-classic'][i%3]).click();
+  await expect(page.locator('#hud-panel')).toBeHidden();
+  expect(await canvas.getAttribute('data-accepted-command')).toBe(accepted);
+  expect(await persistedPosition(page)).toEqual(before);
+ }
+});
