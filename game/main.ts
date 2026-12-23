@@ -70,7 +70,7 @@ async function flush(){
   }
   if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
   failed=false;
-  say('World saved');
+  if(!runtimeFailed)say('World saved');
  }catch(e){
   failed=true;
   runtime.suspend();
@@ -78,7 +78,7 @@ async function flush(){
  }finally{saving=false;}
 }
 function save(input:unknown=null){
- if(!failed&&!runtimeFailed){
+ if(!failed&&!runtimeFailed&&pending.length<32){
   pending.push({raw:runtime.save(),input});
   lastSave=runtime.tick;
  }
@@ -202,7 +202,7 @@ function frame(now:number){
  if(!shared&&!runtimeFailed){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
- if(!shared&&!runtimeFailed&&runtime.tick-lastSave>=600&&!saving)void save();
+ if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
  if(!document.hidden&&!lost&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
   try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
