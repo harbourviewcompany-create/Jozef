@@ -76,3 +76,9 @@ main>nav button{min-width:0;overflow-wrap:anywhere}
 @media (max-height:600px) and (orientation:portrait){
  main{grid-template-rows:auto auto auto auto auto auto auto}
 }
+
+#joystick{position:relative;flex:0 0 80px;width:80px;height:80px;min-height:80px;border-radius:50%;touch-action:none;background:radial-gradient(circle,#172f32cc,#365b55);border:1px solid #b3c8a4;user-select:none;-webkit-user-select:none}
+#joystick span{position:absolute;left:50%;top:50%;width:34px;height:34px;border-radius:50%;background:#d4dfc3;box-shadow:0 2px 8px #102523;transform:translate(calc(-50% + var(--jx,0px)),calc(-50% + var(--jy,0px)));pointer-events:none}
+main>nav[aria-label="Movement"]{align-items:center;flex-wrap:wrap}
+main>nav[aria-label="Movement"] [data-move]{min-width:44px}
+@media(max-width:480px){main>nav[aria-label="Movement"]{gap:4px}#joystick{flex-basis:64px;width:64px;height:64px;min-height:64px}}
