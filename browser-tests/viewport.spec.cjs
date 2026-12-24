@@ -1033,3 +1033,29 @@ test('JW150 sustained frame and simulation acceptance budgets',async({page})=>{
  expect(report.losses).toBe(0);
  expect(report.frame.windowCount).toBeLessThanOrEqual(512);
 });
+
+
+test('JW150 contextual construction reflects committed resources and survives orientation',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#hud-earth')).toBeDisabled();
+ await expect(page.locator('#hud-stone')).toBeDisabled();
+ await expect(page.locator('#hud-mine')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#hud-close').click();
+ const canvas=page.locator('#world');
+ await canvas.click({position:await canvas.evaluate(e=>({x:(Math.floor(Math.ceil(e.width/32)/2)+.5)*32*e.clientWidth/e.width,y:(Math.floor(Math.ceil(e.height/32)/2)+1.5)*32*e.clientHeight/e.height}))});
+ await expect(page.locator('#inventory')).toContainText('Earth 1');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#hud-earth')).toBeEnabled();
+ await expect(page.locator('#hud-stone')).toBeDisabled();
+ await page.locator('#hud-earth').click();
+ await expect(page.locator('#hud-earth')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#hud-build-note')).toContainText('valid adjacent surface');
+ await page.setViewportSize({width:844,height:390});
+ await expect(page.locator('#hud-earth')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#hud-close').click();
+ await expect(page.locator('#mode')).toHaveText('Build earth');
+ await expect(page.locator('#hud-panel')).toBeHidden();
+});
