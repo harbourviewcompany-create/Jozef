@@ -36,7 +36,7 @@ export function explorer(){
   const candidate=localPose.visual;
   // Only interpolate level cardinal steps; climbing and obstructed eye paths snap.
   const dx=candidate.x-authoritative.x,dz=candidate.z-authoritative.z;
-  const safe=!reduced&&candidate.y===authoritative.y&&Math.abs(dx)+Math.abs(dz)<=1&&(!dx||!dz)&&[0,.25,.5,.75,1].every(t=>{
+  const safe=!reduced&&(dx!==0||dz!==0)&&candidate.y===authoritative.y&&Math.abs(dx)+Math.abs(dz)<=1&&(!dx||!dz)&&[0,.25,.5,.75,1].every(t=>{
    const x=Math.floor(authoritative.x+dx*t+.5),z=Math.floor(authoritative.z+dz*t+.5);
    return voxel(w,{x,y:authoritative.y,z})===null&&voxel(w,{x,y:authoritative.y+1,z})===null;
   });
