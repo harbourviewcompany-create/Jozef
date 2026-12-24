@@ -9,7 +9,7 @@ function samples(){
  }
  function report(){
   const window=values.slice(0,Math.min(count,values.length)).sort();
-  return {count,p95:Math.ceil(window[Math.ceil(window.length*.95)-1]??0),peak:Math.ceil(peak)};
+  return {count,windowCount:window.length,p99:Math.ceil(window[Math.ceil(window.length*.99)-1]??0),p95:Math.ceil(window[Math.ceil(window.length*.95)-1]??0),peak:Math.ceil(peak)};
  }
  return {add,report};
 }
@@ -21,9 +21,12 @@ export function diagnostics(){
  const simulation=samples(),input=samples(),frames=samples(),classic=samples(),valley=samples(),walking=samples(),switches=samples(),sync=samples(),recovery=samples();
  let previous:number|undefined,switched:number|undefined,offline:number|undefined;
  let failures=0,resumes=0,losses=0,revision=0,bytes=0,retries=0;
+ const budgets={frameP95:33.4,frameP99:66.7,simulationP95:4,inputP95:100};
+ function assess(value:ReturnType<ReturnType<typeof samples>['report']>,metric:'p95'|'p99',limit:number){return {limit,observed:value[metric],samples:value.windowCount,status:value.windowCount<120?'insufficient-samples':value[metric]<=limit?'pass':'fail'};}
  function publish(){
   if(document.hidden)return;
-  output.textContent=JSON.stringify({revision,failures,resumes,losses,retries,bytes,
+  const frame=frames.report(),sim=simulation.report(),latency=input.report();
+  output.textContent=JSON.stringify({budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95)},revision,failures,resumes,losses,retries,bytes,
    simulation:simulation.report(),input:input.report(),frame:frames.report(),classic:classic.report(),valley:valley.report(),walking:walking.report(),
    switches:switches.report(),sync:sync.report(),recovery:recovery.report()},null,1);
  }
