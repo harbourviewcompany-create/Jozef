@@ -18,7 +18,8 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
  }
  const ox=p.x+.5,oy=p.y+1.62,oz=p.z+.5;
  const originX=Math.floor(ox),originY=Math.floor(oy),originZ=Math.floor(oz);
- type Hit={position:Position;adjacent:Position;depth:number;shade:number;color:number};
+ type MutablePoint={x:number;y:number;z:number};
+ type Hit={position:MutablePoint;adjacent:MutablePoint;depth:number;shade:number;color:number};
  function cast(column:number,row:number,out?:Hit):Hit|undefined{
   const u=(column-width/2)/focal,v=(row-height/2)/focal,flat=c-v*s;
   const dx=fx*flat+rx*u,dy=-s-v*c,dz=fz*flat+rz*u;
