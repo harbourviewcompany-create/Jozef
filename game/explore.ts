@@ -62,8 +62,9 @@ export function explorer(){
   if(!lens||signature!==key){
    const started=performance.now();
    const next=camera(w,p,yaw,pitch,logicalWidth,logicalHeight);
+   const hitBuffer={position:{x:0,y:0,z:0},adjacent:{x:0,y:0,z:0},depth:0,shade:0,color:0};
    for(let j=0;j<height;j++)for(let i=0;i<width;i++){
-    const hit=next.cast((i+.5)*logicalWidth/width,(j+.5)*logicalHeight/height);
+    const hit=next.cast((i+.5)*logicalWidth/width,(j+.5)*logicalHeight/height,hitBuffer);
     const index=j*width+i,k=index*4;
     depths[index]=hit?.depth??Infinity;
     if(!hit){pixels[k+3]=0;continue;}
