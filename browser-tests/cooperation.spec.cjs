@@ -148,3 +148,48 @@ test('an interrupted burst resumes the entire durable queue exactly once',async(
   rmSync(dir,{recursive:true,force:true});
  }
 });
+
+
+test('JW150 lost acknowledgement while peer advances authority recovers without overwrite',async({browser})=>{
+ const dir=mkdtempSync(join(tmpdir(),'valley-concurrent-recovery-'));
+ const {initialize}=await import('../.typed-build/server/world.js');
+ initialize(join(dir,'shared.sqlite'));
+ const keys=[randomBytes(32).toString('hex'),randomBytes(32).toString('hex')];
+ const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:keys[0],VALLEY_P2:keys[1]}});
+ const one=await browser.newContext(),two=await browser.newContext();
+ try{
+  const [port]=await once(child,'message'),base='http://127.0.0.1:'+port;
+  const a=await one.newPage(),b=await two.newPage();
+  let drop=true;const seen=[];
+  await a.route('**/sync',async route=>{
+   if(route.request().postData()==='null')return route.continue();
+   const response=await route.fetch(),reply=await response.json();
+   seen.push([reply.sequence,reply.result]);
+   if(drop)return route.abort();
+   await route.fulfill({response});
+  });
+  await Promise.all([a.goto(base+'/shared#'+keys[0]),b.goto(base+'/shared#'+keys[1])]);
+  await expect(a.locator('#status')).toContainText('Player 1');
+  await expect(b.locator('#status')).toContainText('Player 2');
+  await a.keyboard.press('ArrowLeft');
+  await expect(a.locator('#status')).toContainText('Reconnecting');
+  expect(seen).toContainEqual([1,'accepted']);
+  await expect(b.locator('#world')).toHaveAttribute('data-revision','1');
+  await b.keyboard.press('ArrowRight');
+  await expect(b.locator('#world')).toHaveAttribute('data-revision','2');
+  await a.goto('about:blank');drop=false;
+  await a.goto(base+'/shared');
+  await expect(a.locator('#world')).toHaveAttribute('data-revision','2');
+  await expect.poll(()=>seen.some(r=>r[0]===1&&r[1]==='duplicate')).toBe(true);
+  await a.keyboard.press('ArrowLeft');
+  await expect(a.locator('#world')).toHaveAttribute('data-revision','3');
+  await expect(b.locator('#world')).toHaveAttribute('data-revision','3');
+  expect(seen.filter(r=>r[1]==='accepted').map(r=>r[0])).toEqual([1,2]);
+  await Promise.all([a.reload(),b.reload()]);
+  for(const page of [a,b])await expect(page.locator('#world')).toHaveAttribute('data-revision','3');
+ }finally{
+  await one.close();await two.close();
+  if(child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}
+  rmSync(dir,{recursive:true,force:true});
+ }
+});
