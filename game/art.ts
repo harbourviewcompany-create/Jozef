@@ -65,10 +65,30 @@ export function landscape(ctx:Brush,lit:boolean,time:number){
   disc(ctx,x,y,1.55+Math.sin(time*.16+i),'#ffe794cf');
  }
 }
+// Rasterize the invariant tree artwork once; animate the original foliage
+// transform at composition time. Trunks remain stationary.
+let ridgeFoliage:HTMLCanvasElement|undefined;
+function foliage(){
+ if(ridgeFoliage)return ridgeFoliage;
+ const layer=document.createElement('canvas');layer.width=64;layer.height=84;
+ const c=layer.getContext('2d');if(!c)throw Error('Foliage canvas unavailable');
+ c.translate(32,82);
+ for(let i=0;i<4;i++){
+  const top=-80+i*13,w=9+i*4;
+  shape(c,'#173c40',[[0,top],[-w,top+31],[0,top+27],[w,top+31]]);
+  shape(c,'#316056',[[0,top],[0,top+27],[w,top+31],[w*.46,top+20],[w*.6,top+22]]);
+ }
+ ridgeFoliage=layer;return layer;
+}
 export function ridge(c:Brush,offset:number,wind=0,tick=0){
+ const layer=foliage();
  for(let i=-2;i<13;i++){
-  const x= i*74-((offset*5)%74);
-  if(x<160||x>645)fir(c,x,306,120+38*Math.cos(i*13.2),true,wind*.035+Math.sin(tick*.08+i)*Math.abs(wind)*.025);
+  const x=i*74-((offset*5)%74);
+  if(x>=160&&x<=645)continue;
+  const h=120+38*Math.cos(i*13.2),sway=wind*.035+Math.sin(tick*.08+i)*Math.abs(wind)*.025;
+  c.save();c.translate(x,306);c.scale(h/80,h/80);
+  c.fillStyle='#273e42';c.fillRect(-3,-29,6,30);
+  c.transform(1,0,sway,1,0,0);c.drawImage(layer,-32,-82);c.restore();
  }
 }
 export function character(c:Brush,x:number,y:number,active:boolean,pose?:Pose){
