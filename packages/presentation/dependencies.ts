@@ -2,6 +2,7 @@ type Node<K>={parents:readonly K[];revision:number;dirty:boolean;tokens:readonly
 export class RenderingDependencies<K extends string>{
  private readonly nodes=new Map<K,Node<K>>();
  private epoch=0;
+ private executing=false;
  constructor(definitions:Readonly<Record<K,readonly K[]>>){
   for(const id of Object.keys(definitions) as K[])this.nodes.set(id,{parents:[...definitions[id]],revision:0,dirty:true,tokens:undefined});
   this.order();
@@ -26,6 +27,9 @@ export class RenderingDependencies<K extends string>{
  revision(id:K){return this.node(id).revision;}
  isDirty(id:K){return this.node(id).dirty;}
  execute(targets:readonly K[],rebuild:(id:K,revision:number)=>void){
-  for(const id of this.order(targets)){const n=this.node(id);if(!n.dirty)continue;const revision=n.revision;rebuild(id,revision);if(n.revision!==revision)throw Error('Dependency changed during rendering: '+id);n.dirty=false;}
+  if(this.executing)throw Error('Reentrant rendering execution');
+  this.executing=true;
+  try{for(const id of this.order(targets)){const n=this.node(id);if(!n.dirty)continue;const revision=n.revision;rebuild(id,revision);if(n.revision!==revision)throw Error('Dependency changed during rendering: '+id);n.dirty=false;}
+  }finally{this.executing=false;}
  }
 }
