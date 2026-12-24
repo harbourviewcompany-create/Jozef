@@ -178,6 +178,7 @@ let animating=false;
 let presentedWorld:PhysicalWorld|undefined;
 let picks:{x:number;y:number;position:Position}[]=[];
 let lastHudWorld:PhysicalWorld|undefined,lastHudActor:ActorId|undefined,lastHud:ReturnType<typeof updateHud>|undefined;
+let lastConstructionWorld:PhysicalWorld|undefined,lastConstructionActor:ActorId|undefined;
 function draw(){
  const w=currentWorld();
  if(!w)return;
@@ -190,7 +191,9 @@ function draw(){
  animating=localPose.moving||otherPose.moving;
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
- updateConstruction(w);
+ if(lastConstructionWorld!==w||lastConstructionActor!==actor){
+  updateConstruction(w);lastConstructionWorld=w;lastConstructionActor=actor;
+ }
  const rendered=renderWorld(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
 }
@@ -238,8 +241,9 @@ function updateConstruction(w:PhysicalWorld){
  const stock=w.players[actor];
  earthChoice.disabled=stock.dirt<1;
  stoneChoice.disabled=stock.stone<1;
- earthChoice.textContent='Build earth · '+stock.dirt;
- stoneChoice.textContent='Build stone · '+stock.stone;
+ const earthLabel='Build earth · '+stock.dirt,stoneLabel='Build stone · '+stock.stone;
+ if(earthChoice.textContent!==earthLabel)earthChoice.textContent=earthLabel;
+ if(stoneChoice.textContent!==stoneLabel)stoneChoice.textContent=stoneLabel;
  const note=element('#hud-build-note',HTMLElement);
  const guidance=mode==='mine'?'Tap terrain to collect resources.':(material==='dirt'?stock.dirt:stock.stone)>0?'Resume and tap a valid adjacent surface to build.':'Selected material depleted. Mine more or select another material.';
  if(note.textContent!==guidance)note.textContent=guidance;
@@ -265,7 +269,10 @@ element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
 canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay())camera.begin(e,walking);});
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);
- if(!point||!inputMode.allowsGameplay()||dirty||!presentedWorld)return;
+ // A pending cosmetic redraw is not a geometry invalidation. Resize and
+ // perspective changes clear presentedWorld; authoritative revision and actor
+ // coordinates are checked below before using the last rendered hit map.
+ if(!point||!inputMode.allowsGameplay()||!presentedWorld)return;
  const current=currentWorld();
  if(!current||current.revision!==presentedWorld.revision||current.entities[actor].position.x!==presentedWorld.entities[actor].position.x||current.entities[actor].position.y!==presentedWorld.entities[actor].position.y||current.entities[actor].position.z!==presentedWorld.entities[actor].position.z)return;
  const {x,y}=point;
