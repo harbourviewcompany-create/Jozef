@@ -37,7 +37,7 @@ const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),sta
 const context=canvas.getContext('2d');if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last:number|undefined,dirty=true;
-function say(s:string){status.textContent=s;}
+function say(s:string){status.textContent=s;element('#hud-sync',HTMLElement).textContent=(shared?'Shared valley · ':'Solo valley · ')+s;}
 if(shared){
  element('#save',HTMLElement).hidden=true;
  element('main p',HTMLElement).textContent='Shared valley · Progress saves automatically';
@@ -232,11 +232,21 @@ const overlay=createOverlay(shell,{
 });
 
 let material:'dirt'|'stone'='dirt';
+const mineChoice=element('#hud-mine',HTMLButtonElement),earthChoice=element('#hud-earth',HTMLButtonElement),stoneChoice=element('#hud-stone',HTMLButtonElement);
+function updateTerrainMode(){
+ element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':material==='dirt'?'Build earth':'Build stone';
+ mineChoice.setAttribute('aria-pressed',String(mode==='mine'));
+ earthChoice.setAttribute('aria-pressed',String(mode==='build'&&material==='dirt'));
+ stoneChoice.setAttribute('aria-pressed',String(mode==='build'&&material==='stone'));
+}
+mineChoice.onclick=()=>{mode='mine';updateTerrainMode();};
+earthChoice.onclick=()=>{mode='build';material='dirt';updateTerrainMode();};
+stoneChoice.onclick=()=>{mode='build';material='stone';updateTerrainMode();};
 element('#mode',HTMLElement).onclick=()=>{
  if(mode==='mine'){mode='build';material='dirt';}
  else if(material==='dirt'&&currentWorld()?.players[actor].stone)material='stone';
  else mode='mine';
- element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':material==='dirt'?'Build earth':'Build stone';
+ updateTerrainMode();
 };
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
 element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
