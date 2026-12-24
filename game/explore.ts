@@ -13,6 +13,7 @@ export function explorer(){
  const brush=context;
  let frame=brush.createImageData(width,height),pixels=frame.data;
  let depths=new Float32Array(width*height);
+ let disposed=false;
  const tiers=[200,250,300,400] as const;
  let tier=2,slow=0,fast=0,lastChange=-Infinity,pendingTier:number|undefined;
  let logicalWidth=800,logicalHeight=544;
@@ -28,6 +29,7 @@ export function explorer(){
  const graph=new RenderingDependencies<'region'|'view'|'raster'>({region:[],view:[],raster:['region','view']});
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
                  target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,localPose:Pose){
+  if(disposed)throw Error('First-person renderer disposed');
   if(ctx.canvas.width!==logicalWidth||ctx.canvas.height!==logicalHeight){logicalWidth=ctx.canvas.width;logicalHeight=ctx.canvas.height;resize(tier,true);}
   if(pendingTier!==undefined){const next=pendingTier;pendingTier=undefined;resize(next);}
   const authoritative=w.entities[id].position;
@@ -90,6 +92,12 @@ export function explorer(){
    else if(fast>=30&&tier<tiers.length-1)pendingTier=tier+1;
   }
  }
- function dispose(){pendingTier=undefined;lens=undefined;graph.invalidate('raster');layer.width=0;layer.height=0;}
- return {render,dispose,pick:(x:number,y:number)=>lens?.cast(x,y)};
+ function dispose(){
+  if(disposed)return;
+  disposed=true;pendingTier=undefined;lens=undefined;graph.invalidate('raster');
+  layer.width=0;layer.height=0;
+  frame=brush.createImageData(1,1);pixels=frame.data;depths=new Float32Array(0);
+ }
+ function resourceUsage(){return {disposed,pixelBytes:pixels.byteLength,depthBytes:depths.byteLength,canvasPixels:layer.width*layer.height};}
+ return {render,dispose,resourceUsage,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }
