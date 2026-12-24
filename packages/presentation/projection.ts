@@ -7,10 +7,12 @@ type TerrainGeometry=(Position&{material:Material})[];
 let classicCache:{geometry:object;key:string;value:ClassicGeometry}|undefined;
 let terrainCache:{geometry:object;key:string;value:TerrainGeometry}|undefined;
 function identity(world:PhysicalWorld){return world.version===2?world.chunks:world.edits;}
+// Include canonical terrain content so in-place edits cannot retain stale geometry.
+function terrainSignature(world:PhysicalWorld){return JSON.stringify(identity(world));}
 export function classicView(world:PhysicalWorld,actor:ActorId,width=25,height=17){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width*height>4096)throw Error('Invalid viewport');
  const p=world.entities[actor].position,x=p.x-Math.floor(width/2),y=p.y+Math.floor(height/2);
- const geometry=identity(world),key=[world.seed,world.generator??1,world.version,x,y,p.z,width,height].join('/');
+ const geometry=identity(world),key=[world.seed,world.generator??1,world.version,terrainSignature(world),x,y,p.z,width,height].join('/');
  if(classicCache?.geometry!==geometry||classicCache.key!==key){
   classicCache={geometry,key,value:{x,y,z:p.z,width,height,tiles:Array.from({length:height},(_,r)=>Array.from({length:width},(_,c)=>voxel(world,{x:x+c,y:y-r,z:p.z})))}};
  }
@@ -19,7 +21,7 @@ export function classicView(world:PhysicalWorld,actor:ActorId,width=25,height=17
 }
 export function terrainView(world:PhysicalWorld,actor:ActorId,radius=8){
  if(!Number.isInteger(radius)||radius<1||radius>16)throw Error('Invalid radius');
- const p=world.entities[actor].position,geometry=identity(world),key=[world.seed,world.generator??1,world.version,p.x,p.y,p.z,radius].join('/');
+ const p=world.entities[actor].position,geometry=identity(world),key=[world.seed,world.generator??1,world.version,terrainSignature(world),p.x,p.y,p.z,radius].join('/');
  if(terrainCache?.geometry!==geometry||terrainCache.key!==key){
   const blocks:TerrainGeometry=[];
   for(let x=p.x-radius;x<=p.x+radius;x++)for(let z=p.z-radius;z<=p.z+radius;z++)for(let y=p.y-4;y<=p.y+4;y++){
