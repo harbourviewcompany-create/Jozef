@@ -1015,3 +1015,21 @@ test('JW150 aborted admission never becomes an accepted command after replacemen
  expect(final.entities.p1.position.x).toBe(before.entities.p1.position.x-1);
  expect(Object.keys(final.receipts).filter(id=>!Object.hasOwn(before.receipts,id))).toHaveLength(1);
 });
+
+
+test('JW150 sustained frame and simulation acceptance budgets',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('http://127.0.0.1:8080/?profile=1');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('#explore').click();
+ const read=async()=>JSON.parse(await page.locator('#profile').textContent());
+ await expect.poll(async()=>(await read()).budgets?.frameP95.samples??0,{timeout:40000}).toBeGreaterThanOrEqual(120);
+ const report=await read();
+ for(const key of ['frameP95','frameP99','simulationP95']){
+  expect(report.budgets[key].samples,key).toBeGreaterThanOrEqual(120);
+  expect(report.budgets[key].status,JSON.stringify(report.budgets[key])).toBe('pass');
+ }
+ expect(report.failures).toBe(0);
+ expect(report.losses).toBe(0);
+ expect(report.frame.windowCount).toBeLessThanOrEqual(512);
+});
