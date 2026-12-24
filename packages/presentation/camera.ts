@@ -18,7 +18,8 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
  }
  const ox=p.x+.5,oy=p.y+1.62,oz=p.z+.5;
  const originX=Math.floor(ox),originY=Math.floor(oy),originZ=Math.floor(oz);
- function cast(column:number,row:number){
+ type Hit={position:Position;adjacent:Position;depth:number;shade:number;color:number};
+ function cast(column:number,row:number,out?:Hit):Hit|undefined{
   const u=(column-width/2)/focal,v=(row-height/2)/focal,flat=c-v*s;
   const dx=fx*flat+rx*u,dy=-s-v*c,dz=fz*flat+rz*u;
   const sx=dx<0?-1:1,sy=dy<0?-1:1,sz=dz<0?-1:1;
@@ -44,6 +45,7 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
    const shade=(top?1:b<y?.45:a!==x?.82:.68)*(grain===0?1.14:.91+grain*.009)*
     (Math.min(uFace,1-uFace,vFace,1-vFace)<.018?.83:1);
    const color=m===3?0x68869a:grass&&(top||h>.83)?(grain<4?0xb4bd62:0x91ae59):0xb87850;
+   if(out){out.position.x=x;out.position.y=y;out.position.z=z;out.adjacent.x=a;out.adjacent.y=b;out.adjacent.z=d;out.depth=depth;out.shade=shade;out.color=color;return out;}
    return {position:{x,y,z},adjacent:{x:a,y:b,z:d},depth,shade,color};
   }
   return;
