@@ -190,6 +190,7 @@ function draw(){
  animating=localPose.moving||otherPose.moving;
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
+ updateConstruction(w);
  const rendered=renderWorld(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
 }
@@ -233,11 +234,22 @@ const overlay=createOverlay(shell,{
 
 let material:'dirt'|'stone'='dirt';
 const mineChoice=element('#hud-mine',HTMLButtonElement),earthChoice=element('#hud-earth',HTMLButtonElement),stoneChoice=element('#hud-stone',HTMLButtonElement);
+function updateConstruction(w:PhysicalWorld){
+ const stock=w.players[actor];
+ earthChoice.disabled=stock.dirt<1;
+ stoneChoice.disabled=stock.stone<1;
+ earthChoice.textContent='Build earth · '+stock.dirt;
+ stoneChoice.textContent='Build stone · '+stock.stone;
+ const note=element('#hud-build-note',HTMLElement);
+ const guidance=mode==='mine'?'Tap terrain to collect resources.':(material==='dirt'?stock.dirt:stock.stone)>0?'Resume and tap a valid adjacent surface to build.':'Selected material depleted. Mine more or select another material.';
+ if(note.textContent!==guidance)note.textContent=guidance;
+}
 function updateTerrainMode(){
  element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':material==='dirt'?'Build earth':'Build stone';
  mineChoice.setAttribute('aria-pressed',String(mode==='mine'));
  earthChoice.setAttribute('aria-pressed',String(mode==='build'&&material==='dirt'));
  stoneChoice.setAttribute('aria-pressed',String(mode==='build'&&material==='stone'));
+ const w=currentWorld();if(w)updateConstruction(w);
 }
 mineChoice.onclick=()=>{mode='mine';updateTerrainMode();};
 earthChoice.onclick=()=>{mode='build';material='dirt';updateTerrainMode();};
