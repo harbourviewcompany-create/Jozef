@@ -1,6 +1,6 @@
 import type {Pose} from './motion.js';
-import {voxel} from '../packages/world-kernel/index.js';
-import {CHUNK_SIZE} from '../packages/world-kernel/spatial.js';
+import {voxel,terrainDependencies} from '../packages/world-kernel/index.js';
+import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {camera} from '../packages/presentation/camera.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import {character,marker,villageArt} from './art.js';
@@ -22,12 +22,10 @@ export function explorer(){
   width=layer.width=Math.max(1,Math.round(size*Math.min(1,ratio)));
   height=layer.height=Math.max(1,Math.round(size*Math.min(1,1/ratio)));
   frame=brush.createImageData(width,height);pixels=frame.data;depths=new Float32Array(width*height);
-  key='';slow=fast=0;lastChange=performance.now();
+  graph.invalidate('raster');slow=fast=0;lastChange=performance.now();
  }
- let key='',lens:ReturnType<typeof camera>|undefined;
- // Compare canonical geometry, not command revisions or settlement clocks.
- let geometry:object|undefined;
- let geometryKey='',regionKey='';
+ let lens:ReturnType<typeof camera>|undefined;
+ const graph=new RenderingDependencies<'region'|'view'|'raster'>({region:[],view:[],raster:['region','view']});
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
                  target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,localPose:Pose){
   if(ctx.canvas.width!==logicalWidth||ctx.canvas.height!==logicalHeight){logicalWidth=ctx.canvas.width;logicalHeight=ctx.canvas.height;resize(tier,true);}
@@ -41,25 +39,11 @@ export function explorer(){
    return voxel(w,{x,y:authoritative.y,z})===null&&voxel(w,{x,y:authoritative.y+1,z})===null;
   });
   const p=safe?candidate:authoritative;
-  const edits=w.version===2?w.chunks:w.edits;
-  // Conservative bounds include the 12-unit ray range, eye offset and grass neighbor.
-  const bounds=[Math.floor((p.x-14)/CHUNK_SIZE),Math.floor((p.x+14)/CHUNK_SIZE),
-   Math.floor((p.y-14)/CHUNK_SIZE),Math.floor((p.y+16)/CHUNK_SIZE),
-   Math.floor((p.z-14)/CHUNK_SIZE),Math.floor((p.z+14)/CHUNK_SIZE)] as const;
-  const region=bounds.join(',');
-  if(geometry!==edits||regionKey!==region){
-   geometry=edits;regionKey=region;
-   if(w.version===2){
-    const visible=[];
-    for(let x=bounds[0];x<=bounds[1];x++)for(let y=bounds[2];y<=bounds[3];y++)for(let z=bounds[4];z<=bounds[5];z++){
-     const k=[x,y,z].join(','),chunk=w.chunks[k];
-     if(chunk)visible.push([k,chunk]);
-    }
-    geometryKey=JSON.stringify(visible);
-   }else geometryKey=JSON.stringify(Object.entries(w.edits).sort(([a],[b])=>a<b?-1:a>b?1:0));
-  }
-  const signature=[w.seed,w.generator??1,w.version,geometryKey,p.x,p.y,p.z,yaw,pitch].join('/');
-  if(!lens||signature!==key){
+  const dependencies=terrainDependencies(w,{x:Math.floor(p.x-14),y:Math.floor(p.y-14),z:Math.floor(p.z-14)},{x:Math.ceil(p.x+14),y:Math.ceil(p.y+16),z:Math.ceil(p.z+14)});
+  graph.observe('region',[w.seed,w.generator,w.version,...dependencies]);
+  graph.observe('view',[p.x,p.y,p.z,yaw,pitch,logicalWidth,logicalHeight,width,height]);
+  graph.execute(['raster'],node=>{
+   if(node!=='raster')return;
    const started=performance.now();
    const next=camera(w,p,yaw,pitch,logicalWidth,logicalHeight);
    const hitBuffer={position:{x:0,y:0,z:0},adjacent:{x:0,y:0,z:0},depth:0,shade:0,color:0};
@@ -75,10 +59,11 @@ export function explorer(){
     pixels[k+3]=255;
    }
    brush.putImageData(frame,0,0);
-   key=signature;lens=next;
+   lens=next;
    const elapsed=performance.now()-started;
    slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
-  }
+  });
+  if(!lens)throw Error('Missing first-person raster');
   ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,logicalWidth,logicalHeight);}finally{ctx.restore();}
   const sprites=[{q:target,paint:()=>marker(ctx,0,0,w.beacon?.stage??'site',(reduced?0:w.clock))}];
   for(const e of Object.values(w.entities)){
@@ -105,6 +90,6 @@ export function explorer(){
    else if(fast>=30&&tier<tiers.length-1)pendingTier=tier+1;
   }
  }
- function dispose(){pendingTier=undefined;lens=undefined;geometry=undefined;geometryKey='';regionKey='';key='';layer.width=0;layer.height=0;}
+ function dispose(){pendingTier=undefined;lens=undefined;graph.invalidate('raster');layer.width=0;layer.height=0;}
  return {render,dispose,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }
