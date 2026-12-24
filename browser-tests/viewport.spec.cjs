@@ -982,3 +982,36 @@ test('JW150 Chromium lifecycle freeze preserves accepted journal across replacem
   expect(final.receipts).toEqual(recovered.receipts);
  }finally{if(!page.isClosed())await cdp.send('Page.setWebLifecycleState',{state:'active'});}
 });
+
+
+test('JW150 aborted admission never becomes an accepted command after replacement',async({page,context})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const before=await persistedWorld(page);
+ await page.evaluate(()=>{
+  const original=IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put=function(...args){
+   if(this.name==='worlds'&&args[1]==='jozef-reborn-world-v2:pending'){
+    this.transaction.abort();throw new DOMException('Interrupted admission','AbortError');
+   }
+   return original.apply(this,args);
+  };
+ });
+ await page.keyboard.press('ArrowLeft');
+ await expect(page.locator('#status')).toContainText('Save failed');
+ expect(await page.locator('#world').getAttribute('data-accepted-command')).toBeNull();
+ expect((await persistedWorld(page)).receipts).toEqual(before.receipts);
+ await page.close();
+ const replacement=await context.newPage();
+ await replacement.goto('http://127.0.0.1:8080/');
+ await expect(replacement.locator('#inventory')).toContainText('Earth');
+ const recovered=await persistedWorld(replacement);
+ expect(recovered.revision).toBe(before.revision);
+ expect(recovered.receipts).toEqual(before.receipts);
+ expect(recovered.entities.p1.position).toEqual(before.entities.p1.position);
+ await replacement.keyboard.press('ArrowLeft');
+ await expect.poll(async()=>(await persistedWorld(replacement)).revision).toBe(before.revision+1);
+ const final=await persistedWorld(replacement);
+ expect(final.entities.p1.position.x).toBe(before.entities.p1.position.x-1);
+ expect(Object.keys(final.receipts).filter(id=>!Object.hasOwn(before.receipts,id))).toHaveLength(1);
+});
