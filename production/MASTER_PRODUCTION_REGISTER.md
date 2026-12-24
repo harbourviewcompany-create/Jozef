@@ -309,3 +309,8 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
 - Failed candidate a25c1a3b0617e90a144e7e78bb6daf37b01a580d, PR browser run 51475150898: 120 passed, 2 skipped, 4 failed. Both WebKit cooperation failures occurred at initial terrain admission; persistence failure not established. Frame p95 reported 34 ms Chromium and 51 ms WebKit against 33.4 ms budget.
 - d9a1645 preserves unrounded percentile measurements and reuses diagnostic aggregates. 0af3ace separates pending cosmetic redraw from terrain admission while retaining presented-world revision and actor-position checks and explicit geometry invalidation; avoids redundant construction HUD updates. Root-cause hypothesis and performance improvements require browser verification; no pass claimed.
 - Final exact-head six-workflow certification, targeted terrain regression, multiplayer acknowledgement recovery and measured endurance remain open. No production release or threshold relaxation.
+
+
+### JW165 — Rendering architecture certification
+- Exact head `af7d2aa58ce49bd5c67943e7f9d61e92741b4cc2`: six failed workflows; strict PR run 51490554988 reports six TS2540 errors in camera hit-buffer writes. Corrected in `55e720b5924f50225fbb5adc192eb9a54fd8ebca` by separating mutable raster coordinates from immutable domain positions. Certification pending.
+- Independent layer invalidation, cached/uncached equivalence, bounded memory and WebKit performance remain open. No performance threshold or release gate relaxed. Production HOLD.
