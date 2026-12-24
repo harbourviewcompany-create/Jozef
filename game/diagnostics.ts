@@ -9,7 +9,7 @@ function samples(){
  }
  function report(){
   const window=values.slice(0,Math.min(count,values.length)).sort();
-  return {count,windowCount:window.length,p99:Math.ceil(window[Math.ceil(window.length*.99)-1]??0),p95:Math.ceil(window[Math.ceil(window.length*.95)-1]??0),peak:Math.ceil(peak)};
+  return {count,windowCount:window.length,p99:window[Math.ceil(window.length*.99)-1]??0,p95:window[Math.ceil(window.length*.95)-1]??0,peak:Math.ceil(peak)};
  }
  return {add,report};
 }
@@ -27,7 +27,7 @@ export function diagnostics(){
   if(document.hidden)return;
   const frame=frames.report(),sim=simulation.report(),latency=input.report();
   output.textContent=JSON.stringify({budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95)},revision,failures,resumes,losses,retries,bytes,
-   simulation:simulation.report(),input:input.report(),frame:frames.report(),classic:classic.report(),valley:valley.report(),walking:walking.report(),
+   simulation:sim,input:latency,frame,classic:classic.report(),valley:valley.report(),walking:walking.report(),
    switches:switches.report(),sync:sync.report(),recovery:recovery.report()},null,1);
  }
  document.addEventListener('visibilitychange',()=>{
