@@ -1,0 +1,180 @@
+// The Living Frontier, asset library v1. Original procedural geometry; presentation
+// only. The caller owns typed arrays/GPU uploads and supplies canonical ground.
+export type FrontierMesh={positions:Float32Array;normals:Float32Array;colors:Float32Array};
+type Point={x:number;y:number;z:number};
+type Color=readonly [number,number,number];
+type Triangle=readonly [Point,Point,Point];
+export const FRONTIER_ASSET_VERSION=1;
+export const MAX_DECOR_TRIANGLES=24000;
+const moss:Color=[.29,.44,.27],pine:Color=[.13,.31,.27],leaf:Color=[.43,.57,.31],
+ bark:Color=[.31,.21,.15],stone:Color=[.43,.49,.49],timber:Color=[.51,.32,.18],
+ plaster:Color=[.77,.68,.48],roof:Color=[.22,.32,.33],snow:Color=[.84,.87,.82];
+function tint(c:Color,f:number):Color{return [Math.min(1,c[0]*f),Math.min(1,c[1]*f),Math.min(1,c[2]*f)];}
+function finite(...values:number[]){if(!values.every(Number.isFinite))throw Error('Invalid frontier asset coordinates');}
+function seedValue(seed:number){if(!Number.isSafeInteger(seed))throw Error('Invalid frontier asset seed');}
+function position(p:Point){finite(p.x,p.y,p.z);if(Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))>101000)throw Error('Frontier asset coordinate limit');}
+function random(seed:number){let n=seed|0;return ()=>{n=Math.imul(n+0x6d2b79f5,1);let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+class Mesh {
+ readonly p:number[]=[];readonly n:number[]=[];readonly c:number[]=[];
+ constructor(private readonly limit=MAX_DECOR_TRIANGLES){}
+ triangle(a:Point,b:Point,c:Point,color:Color){
+  if(this.p.length/9>=this.limit)throw Error('Frontier geometry budget exceeded');
+  const ax=b.x-a.x,ay=b.y-a.y,az=b.z-a.z,bx=c.x-a.x,by=c.y-a.y,bz=c.z-a.z;
+  const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,length=Math.hypot(x,y,z);
+  if(length<1e-10)return;
+  for(const p of [a,b,c]){this.p.push(p.x,p.y,p.z);this.n.push(x/length,y/length,z/length);this.c.push(...color);}
+ }
+ quad(a:Point,b:Point,c:Point,d:Point,color:Color){this.triangle(a,b,c,color);this.triangle(a,c,d,color);}
+ box(x:number,y:number,z:number,w:number,h:number,d:number,color:Color,transform?:(p:Point)=>Point){
+  const point=(i:number,j:number,k:number)=>{const p={x:x+(i-.5)*w,y:y+j*h,z:z+(k-.5)*d};return transform?transform(p):p;};
+  const p000=point(0,0,0),p001=point(0,0,1),p010=point(0,1,0),p011=point(0,1,1),p100=point(1,0,0),p101=point(1,0,1),p110=point(1,1,0),p111=point(1,1,1);
+  this.quad(p001,p101,p111,p011,color);this.quad(p100,p000,p010,p110,color);
+  this.quad(p000,p001,p011,p010,color);this.quad(p101,p100,p110,p111,color);
+  this.quad(p010,p011,p111,p110,color);this.quad(p000,p100,p101,p001,color);
+ }
+ cone(x:number,y:number,z:number,r:number,h:number,color:Color,sides=7,turn=0){
+  const peak={x,y:y+h,z};
+  for(let i=0;i<sides;i++){
+   const a=turn+i*Math.PI*2/sides,b=turn+(i+1)*Math.PI*2/sides;
+   const pa={x:x+Math.cos(a)*r,y,z:z+Math.sin(a)*r},pb={x:x+Math.cos(b)*r,y,z:z+Math.sin(b)*r};
+   this.triangle(pa,peak,pb,tint(color,.86+(i%3)*.09));
+   this.triangle(pa,pb,{x,y,z},tint(color,.72));
+  }
+ }
+ finish():FrontierMesh{return {positions:new Float32Array(this.p),normals:new Float32Array(this.n),colors:new Float32Array(this.c)};}
+}
+function tree(mesh:Mesh,x:number,y:number,z:number,h:number,variant:number){
+ const birch=variant>.78;
+ mesh.box(x,y,z,h*.075,h*.79,h*.075,birch?[.74,.71,.57]:bark);
+ if(birch){
+  mesh.cone(x,y+h*.4,z,h*.24,h*.42,tint(leaf,.85+variant*.2),7,variant);
+  mesh.cone(x+h*.1,y+h*.58,z,h*.2,h*.38,leaf,7,variant+.4);
+  mesh.box(x+h*.055,y+h*.53,z,h*.13,h*.035,h*.065,bark);
+ }else for(let i=0;i<4;i++)mesh.cone(x,y+h*(.2+i*.165),z,h*(.29-i*.052),h*.4,tint(pine,.8+i*.1+variant*.18),7,variant);
+}
+function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
+ const top={x:x-size*.15,y:y+size,z:z+size*.12},bottom={x,y:y-size*.1,z};
+ for(let i=0;i<6;i++){
+  const a=i*Math.PI/3,b=(i+1)*Math.PI/3;
+  const p={x:x+Math.cos(a)*size*.72,y:y+size*.22,z:z+Math.sin(a)*size*.55},q={x:x+Math.cos(b)*size*.72,y:y+size*.22,z:z+Math.sin(b)*size*.55};
+  mesh.triangle(p,top,q,tint(color,.8+(i%3)*.12));mesh.triangle(p,q,bottom,tint(color,.7));
+ }
+}
+/** Bounded decorative vegetation grounded on the caller's canonical terrain.
+ * The central eight-block radius stays clear of spawn/settlement interactions.
+ * Distant skyline is a visual backdrop at radius 130+, never collision authority.
+ * No river is invented: waterMesh is an explicit separate caller-authorized asset.
+ */
+export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number):FrontierMesh{
+ seedValue(seed);position(center);
+ const mesh=new Mesh(),r=random(seed),baseX=Math.floor(center.x/16)*16,baseZ=Math.floor(center.z/16)*16;
+ const height=(x:number,z:number)=>{const y=ground(Math.floor(x),Math.floor(z));finite(y);if(Math.abs(y)>100000)throw Error('Invalid frontier ground');return y;};
+ for(let i=0;i<136;i++){
+  const angle=r()*Math.PI*2,distance=9+r()*39,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
+  if(Math.hypot(x-center.x,z-center.z)<8)continue;
+  tree(mesh,x,height(x,z),z,3.2+r()*4.6,r());
+ }
+ for(let i=0;i<52;i++){
+  const angle=r()*Math.PI*2,distance=7+r()*36,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
+  boulder(mesh,x,height(x,z),z,.3+r()*.65,tint(stone,.85+r()*.3));
+ }
+ for(let i=0;i<320;i++){
+  const x=baseX+(r()-.5)*76,z=baseZ+(r()-.5)*76,y=height(x,z),h=.15+r()*.4,turn=r()*Math.PI;
+  for(let j=0;j<2;j++){
+   const a=turn+j*Math.PI/2,dx=Math.cos(a)*.13,dz=Math.sin(a)*.13;
+   mesh.triangle({x:x-dx,y,z:z-dz},{x:x+dx*.3,y:y+h,z:z+dz*.3},{x:x+dx,y,z:z+dz},tint(moss,.85+r()*.4));
+  }
+ }
+ // Deliberate mountain composition: three alternating layers of broad, faceted
+ // peaks. Snowcaps use the same triangles at their upper quarter, no texture.
+ for(let i=0;i<22;i++){
+  const angle=i*Math.PI*2/22+.12,distance=136+(i%3)*24,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
+  const y=center.y-18,h=28+r()*35,radius=20+r()*17,peak={x:x+radius*.18,y:y+h,z:z-radius*.14};
+  for(let side=0;side<7;side++){
+   const a=side*Math.PI*2/7,b=(side+1)*Math.PI*2/7;
+   const pa={x:x+Math.cos(a)*radius,y,z:z+Math.sin(a)*radius},pb={x:x+Math.cos(b)*radius,y,z:z+Math.sin(b)*radius};
+   const snowA={x:peak.x+(pa.x-peak.x)*.24,y:peak.y+(pa.y-peak.y)*.24,z:peak.z+(pa.z-peak.z)*.24};
+   const snowB={x:peak.x+(pb.x-peak.x)*.24,y:peak.y+(pb.y-peak.y)*.24,z:peak.z+(pb.z-peak.z)*.24};
+   mesh.quad(pa,snowA,snowB,pb,tint([.34,.44,.49],.73+(side%3)*.12));
+   mesh.triangle(snowA,peak,snowB,tint(snow,.84+(side%3)*.08));
+  }
+ }
+ return mesh.finish();
+}
+function roofMesh(mesh:Mesh,x:number,y:number,z:number,w:number,d:number){
+ const a={x:x-w/2,y,z:z-d/2},b={x:x+w/2,y,z:z-d/2},c={x:x+w/2,y,z:z+d/2},e={x:x-w/2,y,z:z+d/2};
+ const peakA={x,y:y+.85,z:z-d/2},peakB={x,y:y+.85,z:z+d/2};
+ mesh.quad(a,peakA,peakB,e,roof);mesh.quad(peakA,b,c,peakB,tint(roof,1.2));
+ mesh.triangle(a,b,peakA,plaster);mesh.triangle(e,peakB,c,plaster);
+}
+/** Canonical building visual; caller must supply the entity's actual identity
+ * and position. This function never creates a building in the simulation. */
+export function buildingMesh(kind:string,x:number,y:number,z:number):FrontierMesh{
+ finite(x,y,z);const mesh=new Mesh(4000);
+ if(kind==='farm'||kind==='field'){
+  mesh.box(x,y,z,2.8,.08,2.4,[.26,.18,.11]);
+  for(let row=0;row<4;row++)for(let col=0;col<6;col++){
+   const px=x-1.1+col*.44,pz=z-.85+row*.56;
+   mesh.box(px,y+.08,pz,.04,.42,.04,leaf);
+   mesh.cone(px,y+.26,pz,.11,.25,[.75,.67,.30],4);
+  }
+ }else if(kind==='kiln'||kind==='beacon'){
+  mesh.box(x,y,z,1.2,1.1,1.2,stone);mesh.box(x,y+1.1,z,.7,1.1,.7,tint(stone,.82));
+  mesh.box(x,y+.12,z+.606,.5,.68,.035,[.13,.12,.10]);
+  mesh.box(x,y+.18,z+.63,.3,.14,.03,[.96,.51,.17]);
+ }else if(kind==='market'||kind==='store'){
+  for(const dx of [-1,1])for(const dz of [-.7,.7])mesh.box(x+dx,y,z+dz,.12,1.7,.12,bark);
+  mesh.box(x,y+.6,z,2.2,.15,1.5,timber);roofMesh(mesh,x,y+1.7,z,2.5,1.8);
+  for(let i=0;i<4;i++)mesh.box(x-.75+i*.5,y+.75,z,.32,.26,.4,i%2?moss:[.74,.46,.2]);
+ }else{
+  mesh.box(x,y,z,2.7,.32,2.3,stone);mesh.box(x,y+.32,z,2.4,1.65,2.0,plaster);
+  for(const dx of [-1.17,1.17])for(const dz of [-.97,.97])mesh.box(x+dx,y+.3,z+dz,.16,1.7,.16,timber);
+  for(let level=0;level<5;level++)mesh.box(x,y+.4+level*.3,z+1.012,2.4,.065,.04,timber);
+  mesh.box(x,y+.32,z+1.045,.6,1.1,.06,[.27,.19,.13]);
+  for(const dx of [-.76,.76]){mesh.box(x+dx,y+1.05,z+1.045,.42,.5,.05,[.94,.69,.3]);mesh.box(x+dx,y+1.05,z+1.08,.035,.5,.025,timber);}
+  roofMesh(mesh,x,y+1.97,z,2.95,2.55);mesh.box(x+.72,y+2.2,z-.4,.36,.85,.4,stone);
+  mesh.box(x,y+.05,z+1.25,1.1,.16,.55,timber);
+  if(kind==='mill'){
+   mesh.box(x+1.42,y+.7,z,.15,1.1,.15,timber);
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,py=y+1.2+Math.cos(a)*.7,pz=z+Math.sin(a)*.7;
+    mesh.box(x+1.45,py,pz,.18,.18,.24,timber);
+   }
+  }
+ }
+ return mesh.finish();
+}
+/** Two original family silhouettes. true is Daddy, false Jozef; do not use the
+ * boolean for local/remote identity. Limbs rotate about hip/shoulder joints. */
+export function characterMesh(daddy:boolean,phase:number):FrontierMesh{
+ finite(phase);const mesh=new Mesh(1500),scale=daddy?1:.78,coat:Color=daddy?[.29,.39,.43]:[.64,.39,.19],skin:Color=[.83,.61,.43];
+ const limb=(x:number,y:number,z:number,w:number,h:number,d:number,color:Color,angle=0,pivot=y+h)=>{
+  mesh.box(x,y,z,w,h,d,color,p=>({x:p.x*scale,y:(pivot+(p.y-pivot)*Math.cos(angle)-(p.z-z)*Math.sin(angle))*scale,z:(z+(p.y-pivot)*Math.sin(angle)+(p.z-z)*Math.cos(angle))*scale}));
+ };
+ const swing=Math.sin(phase)*.42;
+ limb(-.16,.12,0,.19,.63,.23,[.20,.25,.26],swing);limb(.16,.12,0,.19,.63,.23,[.20,.25,.26],-swing);
+ limb(-.16,.03,.035,.23,.15,.32,[.22,.17,.12],swing,.75);limb(.16,.03,.035,.23,.15,.32,[.22,.17,.12],-swing,.75);
+ limb(0,.74,0,.6,.65,.33,coat);limb(0,.79,-.24,.4,.48,.18,[.36,.25,.14]);
+ limb(-.4,.85,0,.18,.52,.2,coat,-swing);limb(.4,.85,0,.18,.52,.2,coat,swing);
+ limb(-.4,.77,.04,.16,.16,.16,skin,-swing,1.37);limb(.4,.77,.04,.16,.16,.16,skin,swing,1.37);
+ limb(0,1.4,0,.21,.13,.22,skin);limb(0,1.49,0,.38,.41,.36,skin);
+ limb(0,1.81,-.02,.4,.12,.38,daddy?[.23,.18,.13]:[.34,.23,.13]);
+ if(daddy){limb(0,1.45,.16,.32,.17,.04,[.31,.21,.14]);limb(0,1.3,.21,.17,.21,.06,[.72,.36,.20]);}
+ else{limb(0,1.85,0,.5,.065,.48,[.39,.46,.27]);limb(0,1.91,-.02,.38,.12,.34,[.39,.46,.27]);}
+ for(const x of [-.09,.09])limb(x,1.69,.185,.045,.05,.025,[.12,.17,.16]);
+ return mesh.finish();
+}
+/** Explicit surface asset only: caller must establish a real watercourse before
+ * placing it. No ground deformation, collision, agriculture or water resource is
+ * inferred by this mesh. width/length are bounded and planes are two-sided. */
+export function waterMesh(x:number,y:number,z:number,width:number,length:number,phase=0):FrontierMesh{
+ finite(x,y,z,width,length,phase);if(width<=0||length<=0||width>64||length>128)throw Error('Invalid water surface bounds');
+ const mesh=new Mesh(3000),segments=Math.min(48,Math.ceil(length));
+ for(let i=0;i<segments;i++){
+  const za=z-length/2+i*length/segments,zb=z-length/2+(i+1)*length/segments;
+  const color:Color=i%6===0?[.49,.7,.66]:[.18,.45+.03*Math.sin(phase+i),.49];
+  const a={x:x-width/2,y,z:za},b={x:x+width/2,y,z:za},c={x:x+width/2,y,z:zb},d={x:x-width/2,y,z:zb};
+  mesh.quad(a,d,c,b,color);mesh.quad(b,c,d,a,color);
+ }
+ return mesh.finish();
+}

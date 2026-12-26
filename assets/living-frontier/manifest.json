@@ -1,0 +1,23 @@
+{
+  "library": "The Living Frontier",
+  "version": 1,
+  "source": "game/frontier-assets.ts",
+  "authorship": "Original procedural geometry authored for Jozef's World Reborn in JW310; no external models, textures or recordings used.",
+  "license": "Project-owned original source; no third-party asset license obligations.",
+  "representation": "Non-indexed triangle meshes, Float32 positions/normals/linear vertex palette; no texture downloads.",
+  "budgets": {
+    "decorTriangleLimit": 24000,
+    "decorOwnedCpuBytesLimit": 3145728,
+    "buildingTriangleLimit": 4000,
+    "characterTriangleLimit": 1500,
+    "textures": 0,
+    "externalAssetRequests": 0
+  },
+  "assets": [
+    {"id": "frontier-region-decor-v1", "content": "Seeded pine/birch stands, grass, boulders, faceted snow mountain backdrop", "authority": "Decorative only; ground callback must read canonical terrain; no resource or collision authority"},
+    {"id": "frontier-settlement-kit-v1", "content": "Timber/plaster/stone cottage, kiln, market, farm, mill", "authority": "Render only existing canonical entities"},
+    {"id": "frontier-family-v1", "content": "Distinct Daddy and Jozef models with joint-centered procedural locomotion", "authority": "Presentation only; Daddy=true maps consistently to p1, Jozef=false to p2"},
+    {"id": "frontier-water-v1", "content": "Explicit optional bounded water surface", "authority": "Not included in regional decor; caller must establish canonical water placement first"}
+  ],
+  "acceptance": "Geometry/regression evidence only. Cinematic visual acceptance, native iPhone performance, skeletal animation production acceptance and final art polish remain open."
+}
