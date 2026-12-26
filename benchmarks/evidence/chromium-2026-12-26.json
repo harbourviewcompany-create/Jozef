@@ -1,0 +1,210 @@
+[
+  {
+    "kind": "cpu",
+    "fixture": {
+      "seed": 17,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "worldRevision": 0,
+      "vertices": 4332,
+      "triangles": 1444,
+      "fixtureMs": 41.700000000186265
+    },
+    "environment": {
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.7390.37 Safari/537.36",
+      "viewport": {
+        "width": 390,
+        "height": 664,
+        "dpr": 1
+      },
+      "renderer": "Existing explorer CPU ray pass"
+    },
+    "initMs": 1,
+    "draw": {
+      "samples": 120,
+      "p50": 11.5,
+      "p95": 48,
+      "p99": 77,
+      "peak": 94.60000000009313
+    },
+    "frame": {
+      "samples": 119,
+      "p50": 16.700000000000045,
+      "p95": 50,
+      "p99": 83.30199999999991,
+      "peak": 116.70000000000005
+    },
+    "estimatedBufferBytes": 633600,
+    "canvasColorDepthEstimate": 2071680,
+    "screenshotEvidence": {
+      "distinctSampledColors": 619,
+      "checksum": 2249493587
+    },
+    "geometryFeatures": {
+      "canonicalSurfaceFaces": true,
+      "editableState": true,
+      "fog": true,
+      "materials": "flat vertex-color, equivalent mesh shader",
+      "pbr": false,
+      "shadows": false,
+      "instancing": false
+    },
+    "limits": {
+      "frameP95": 33.4,
+      "frameP99": 66.7
+    },
+    "caveats": [
+      "draw measures synchronous JS submission, not GPU completion",
+      "CPU ray raster is adaptive lower resolution; GPU mesh uses viewport resolution",
+      "CPU includes existing sprites; mesh comparison does not include sprites",
+      "Desktop/CI renderer is not physical iPhone evidence"
+    ],
+    "disposal": {
+      "disposed": true,
+      "estimatedBufferBytes": 0
+    }
+  },
+  {
+    "kind": "webgl2",
+    "fixture": {
+      "seed": 17,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "worldRevision": 0,
+      "vertices": 4332,
+      "triangles": 1444,
+      "fixtureMs": 23.300000000279397
+    },
+    "environment": {
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.7390.37 Safari/537.36",
+      "viewport": {
+        "width": 390,
+        "height": 664,
+        "dpr": 1
+      },
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)"
+    },
+    "initMs": 23.899999999906868,
+    "draw": {
+      "samples": 120,
+      "p50": 0.09999999962747097,
+      "p95": 0.20000000018626451,
+      "p99": 1.2000000001862645,
+      "peak": 1.2999999998137355
+    },
+    "frame": {
+      "samples": 119,
+      "p50": 16.699999999999818,
+      "p95": 33.400000000000546,
+      "p99": 33.400000000000546,
+      "peak": 50.06999999999971
+    },
+    "estimatedBufferBytes": 155952,
+    "canvasColorDepthEstimate": 2071680,
+    "screenshotEvidence": {
+      "distinctSampledColors": 136,
+      "checksum": 689897066
+    },
+    "geometryFeatures": {
+      "canonicalSurfaceFaces": true,
+      "editableState": true,
+      "fog": true,
+      "materials": "flat vertex-color, equivalent mesh shader",
+      "pbr": false,
+      "shadows": false,
+      "instancing": false
+    },
+    "limits": {
+      "frameP95": 33.4,
+      "frameP99": 66.7
+    },
+    "caveats": [
+      "draw measures synchronous JS submission, not GPU completion",
+      "CPU ray raster is adaptive lower resolution; GPU mesh uses viewport resolution",
+      "CPU includes existing sprites; mesh comparison does not include sprites",
+      "Desktop/CI renderer is not physical iPhone evidence"
+    ],
+    "disposal": {
+      "disposed": true,
+      "estimatedBufferBytes": 0
+    }
+  },
+  {
+    "kind": "babylon",
+    "fixture": {
+      "seed": 17,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "worldRevision": 0,
+      "vertices": 4332,
+      "triangles": 1444,
+      "fixtureMs": 13.200000000186265
+    },
+    "environment": {
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.7390.37 Safari/537.36",
+      "viewport": {
+        "width": 390,
+        "height": 664,
+        "dpr": 1
+      },
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)"
+    },
+    "initMs": 77.39999999990687,
+    "draw": {
+      "samples": 120,
+      "p50": 0.3000000002793968,
+      "p95": 1.8999999999068677,
+      "p99": 7.899999999906868,
+      "peak": 14.399999999906868
+    },
+    "frame": {
+      "samples": 119,
+      "p50": 16.699999999999818,
+      "p95": 33.399999999999636,
+      "p99": 50.100000000000364,
+      "peak": 66.60000000000036
+    },
+    "estimatedBufferBytes": 173280,
+    "canvasColorDepthEstimate": 2071680,
+    "screenshotEvidence": {
+      "distinctSampledColors": 136,
+      "checksum": 4019298175
+    },
+    "geometryFeatures": {
+      "canonicalSurfaceFaces": true,
+      "editableState": true,
+      "fog": true,
+      "materials": "flat vertex-color, equivalent mesh shader",
+      "pbr": false,
+      "shadows": false,
+      "instancing": false
+    },
+    "limits": {
+      "frameP95": 33.4,
+      "frameP99": 66.7
+    },
+    "caveats": [
+      "draw measures synchronous JS submission, not GPU completion",
+      "CPU ray raster is adaptive lower resolution; GPU mesh uses viewport resolution",
+      "CPU includes existing sprites; mesh comparison does not include sprites",
+      "Desktop/CI renderer is not physical iPhone evidence"
+    ],
+    "disposal": {
+      "disposed": true,
+      "estimatedBufferBytes": 0
+    }
+  }
+]
