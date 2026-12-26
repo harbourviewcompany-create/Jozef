@@ -3,25 +3,33 @@ import type {PhysicalWorld,Position} from '../world-kernel/contracts.js';
 
 // Coordinates in the 800 by 544 logical canvas. Both picking and rasterization
 // traverse the same voxel faces. The eye is inside the two-cell player volume.
-export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number){
+export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,width=800,height=544){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw Error('Invalid camera viewport');
  const fx=-Math.cos(yaw),fz=-Math.sin(yaw),rx=-fz,rz=fx;
- const c=Math.cos(pitch),s=Math.sin(pitch),focal=505;
+ const c=Math.cos(pitch),s=Math.sin(pitch),focal=505*height/544;
  const cache=new Uint8Array(32**3);
+ // All traversals are bounded to twelve world blocks plus the adjacent grass
+ // sample. Interior rays cannot cross the world edge; avoid three abs calls
+ // and a max on every DDA step while keeping the exact boundary behavior.
+ const interior=Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=99984;
  function sample(x:number,y:number,z:number){
-  if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>100000)return 1;
+  if(!interior&&Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>100000)return 1;
   const i=((x&31)<<10)|((y&31)<<5)|(z&31);
   const known=cache[i];
   if(known)return known;
   const m=voxel(world,{x,y,z});
   return cache[i]=m===null?1:m==='dirt'?2:3;
  }
- function cast(column:number,row:number){
-  const u=(column-400)/focal,v=(row-272)/focal,flat=c-v*s;
+ const ox=p.x+.5,oy=p.y+1.62,oz=p.z+.5;
+ const originX=Math.floor(ox),originY=Math.floor(oy),originZ=Math.floor(oz);
+ type MutablePoint={x:number;y:number;z:number};
+ type Hit={position:MutablePoint;adjacent:MutablePoint;depth:number;shade:number;color:number};
+ function cast(column:number,row:number,out?:Hit):Hit|undefined{
+  const u=(column-width/2)/focal,v=(row-height/2)/focal,flat=c-v*s;
   const dx=fx*flat+rx*u,dy=-s-v*c,dz=fz*flat+rz*u;
   const sx=dx<0?-1:1,sy=dy<0?-1:1,sz=dz<0?-1:1;
   const ax=1/Math.abs(dx),ay=1/Math.abs(dy),az=1/Math.abs(dz);
-  const ox=p.x+.5,oy=p.y+1.62,oz=p.z+.5;
-  let x=Math.floor(ox),y=Math.floor(oy),z=Math.floor(oz);
+  let x=originX,y=originY,z=originZ;
   let tx=dx===0?Infinity:(sx>0?x+1-ox:ox-x)*ax,ty=dy===0?Infinity:(sy>0?y+1-oy:oy-y)*ay,tz=dz===0?Infinity:(sz>0?z+1-oz:oz-z)*az;
   const far=12/Math.hypot(dx,dy,dz);
   for(let i=0;i<32;i++){
@@ -42,6 +50,7 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number){
    const shade=(top?1:b<y?.45:a!==x?.82:.68)*(grain===0?1.14:.91+grain*.009)*
     (Math.min(uFace,1-uFace,vFace,1-vFace)<.018?.83:1);
    const color=m===3?0x68869a:grass&&(top||h>.83)?(grain<4?0xb4bd62:0x91ae59):0xb87850;
+   if(out){out.position.x=x;out.position.y=y;out.position.z=z;out.adjacent.x=a;out.adjacent.y=b;out.adjacent.z=d;out.depth=depth;out.shade=shade;out.color=color;return out;}
    return {position:{x,y,z},adjacent:{x:a,y:b,z:d},depth,shade,color};
   }
   return;
@@ -51,7 +60,7 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number){
   const along=x*fx+z*fz,depth=along*c-y*s;
   if(depth<.35||Math.hypot(x,y,z)>12)return;
   const scale=focal/depth;
-  return {x:400+scale*(x*rx+z*rz),y:272-scale*(along*s+y*c),depth,scale};
+  return {x:width/2+scale*(x*rx+z*rz),y:height/2-scale*(along*s+y*c),depth,scale};
  }
  return {cast,project};
 }

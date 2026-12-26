@@ -254,3 +254,70 @@ Baseline: PR #4 merged at e65bbac; development integration authorized, productio
 - Captured targeting cancellation across perspective transitions: regression committed at a76c900; browser verification pending.
 - Camera interpolation is presentation-only and restricted to clear level cardinal paths; climbing snaps to authoritative position. Physical-device frame latency and endurance remain unverified.
 - Final exact-head six-workflow certification remains open. No production release authorization.
+
+
+## JW130 — Immersive gameplay interface reconstruction
+Baseline: 61d59c95257b862edd2603578142b05ed9a9bb63. Production HOLD.
+| ID | Dependency-ordered work | Acceptance | State |
+|---|---|---|---|
+| JW130-001 | Viewport stage and responsive projection | Full viewport, no distortion, correct picking in all views | Stage and responsive projection committed; independent picking acceptance open |
+| JW130-002 | HUD concept selection and overlay architecture | Compare five concepts; contextual controls, safe areas, accessible menus | Overlay committed; five-concept and acceptance evidence open |
+| JW130-003 | Independent input ownership | Simultaneous joystick and camera, no unintended commands, accessible alternative | Input ownership committed; adversarial acceptance open |
+| JW130-004 | Lifecycle and standalone continuity | Resize, orientation, visibility and save continuity; bounded resources | Lifecycle implementation committed; suspension and endurance acceptance open |
+| JW130-005 | Browser regression certification | Chromium/WebKit portrait and landscape, six exact-head workflows | Open |
+| JW130-006 | Physical acceptance | iPhone portrait/landscape, p95 frame <=33.4ms, input <=100ms | Release gate |
+No changes to authoritative world generation, persistence format or production infrastructure authorized by this phase.
+
+## JW150 — Permanent integrated subsystem engineering contract
+
+Owner directive: complete vertical subsystems through architecture, implementation, integration, adversarial testing, optimization, regression and operational certification. Preserve existing saves, strict TypeScript, deterministic authority, zero-dollar infrastructure and production HOLD. No release-gate weakening.
+
+| ID | Severity | Subsystem / dependency | Acceptance and outstanding evidence |
+|---|---|---|---|
+| JW150-001 | Critical | World authority / persistence | Zero lost accepted commands, duplicates or unauthorized overwrites; historical compatibility and interruption recovery; revalidate JW130 pause and concurrent-session tests. |
+| JW150-002 | Critical | Rendering, character, input / JW130 | Responsive three-perspective targeting, independent pointer ownership, bounded buffers and lifecycle recovery; browser and physical-device evidence pending. |
+| JW150-003 | High | Gameplay interface / JW150-002 | Contextual HUD, inventory, crafting, construction, objectives and perspective management; complete vertical integration before expansion. |
+| JW150-004 | Critical | Multiplayer / JW150-001,002 | Private pairing, ordered synchronization, reconnect, shared progression and eight-hour endurance; browser regression certification pending. |
+| JW150-005 | High | World generation and civilization / certified JW130 | JW140 living geography, streaming, biomes, wildlife, citizens, economy and infrastructure; not started under this contract. |
+| JW150-006 | High | Asset pipeline / rendering | Original reusable assets, animation and bounded mobile delivery; provenance and performance evidence required. |
+| JW150-007 | Critical | Operational infrastructure / all subsystems | Six passing exact-head workflows, independent restoration, physical iPhone and endurance gates; production HOLD. |
+
+Baseline evidence: PR #6 head 0014e7489c52da4b2efe1d2632ec09629b15c8b9, push TypeScript 51407881236 and kernel 51407881261 passed; PR TypeScript 51407901191 and kernel 51407901297 passed. Browser runs 51407881264 and 51407901209 in progress at inspection. This evidence does not certify subsequent commits. Existing JW100/JW130 gates remain authoritative and are not superseded.
+
+
+### JW130 independent review reconciliation — 2026-12-23
+- CodeRabbit review of f215629 identified keyboard focus restoration defect and potential asynchronous HUD initialization race. Keyboard filter correction f324a82 and regression a58f66e committed. At a58f66e474a84a3e9546617842cf5eb16c59398f all six workflows passed: push strict 51429678815, kernel 51429681041, browser 51429678792; PR strict 51429689460, kernel 51429687395, browser 51429687265 (job 158919053567: 104 passed in 3.7m). Individual test log evidence not separately established.
+- Readiness guards committed in c763a79 and 0283fd6; fresh exact-head certification required. Independent reviewer confirmation remains open.
+- Expanded adversarial acceptance remains OPEN: simultaneous touch and orientation, background admission interruption, repeated overlay transitions, independent three-view picking, measured rendering endurance and active multiplayer reconnect. Physical device, independent recovery and existing endurance release gates remain unchanged. Production HOLD.
+
+### JW130 certification gate reconciliation — 2026-12-23
+- Inspected head `4ace0904212cbc232c80460287956159f22bfced`: keyboard filter permits HUD menu focus; viewport regression asserts paused rejection, Escape focus restoration, ArrowLeft and WASD durable movement. CodeRabbit thread PRRT_kwDOWX6B687ITCgq resolved after source revalidation. Three PR workflows reported success at this head; push workflows and individual job logs not independently checked in this review.
+- JW130-003 remains OPEN: require native browser touch injection with independent movement and camera contacts, cancellation in both orders, orientation while both held, no unintended terrain commands; synthetic capture mocks are supplementary only.
+- JW130-004 remains OPEN: suspend during admission and after durable journal write; recover exact accepted prefix/suffix with zero duplicate or lost accepted commands. Require actual background lifecycle evidence separately from dispatched visibility events.
+- Proposed physical-device rendering budgets (not certified): frame interval p95 <=33.4 ms, p99 <=66.7 ms, input-to-visible p95 <=100 ms; after warmup, retained JS heap growth <=16 MiB over 30 minutes where reliable heap measurement is available. Record platform, sample count, quality and measurement method; unavailable heap instrumentation is not a pass. Existing eight-hour multiplayer and 24-hour simulation gates remain.
+- JW130-001 remains OPEN: independently derive expected world targets from fixed fixtures for Classic, Valley and first-person views, including resize and occlusion; verify committed coordinates, not only inventory totals.
+- JW150-004 remains OPEN: disconnect during active movement and command admission, reconnect with pending acknowledgements, compare authoritative revisions and receipts across two sessions, verify no duplicate execution or lost accepted commands.
+- Keep draft and production HOLD until expanded tests and six exact-head workflows pass; documentation commit requires fresh CI. Physical iPhone and independent restoration gates remain unchanged.
+
+### JW150 integration readiness review — 2026-12-23
+Reviewed PR #6 head 90d5a2f8ad5efe024f9ded3541f48e19fa7e3a4a against base 61d59c9. All six workflows passed: push strict 51455483597, kernel 51455483582, browser 51455483579 (job 159007338006, 106 passed); PR strict 51455494733, kernel 51455494775, browser 51455494808 (job 159007374107, 106 passed). JW130-005 browser CI satisfied for that head only. Keyboard focus correction and repeated captured-pointer overlay/orientation regression present in source. Synthetic pointer capture mocks do not certify native multi-touch. JW130-001 independent coordinate assertions, JW130-002 five-concept/contextual interface evidence, JW130-003 native simultaneous touch, JW130-004 interrupted background admission, JW150-004 active multiplayer reconnect and measured endurance remain open. Integration disposition: draft retained; expanded acceptance and independent reviewer confirmation required before merge. Production HOLD, physical devices, historical save provenance and independent restore gates retained. This documentation successor requires fresh exact-head CI.
+
+### JW150 expanded adversarial certification — 2026-12-23
+Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflows (push strict 51464327053, kernel 51464326982, browser 51464326927; PR strict 51464336666, kernel 51464336637, browser 51464336639). Browser jobs 159037329739 and 159037361890 each report 116 passed, 2 skipped, zero failures. Valley fixture elevation corrected after reproduced failures on both engines; exact receipt, material and revision assertions retained. Native Chromium trusted two-contact and lifecycle freeze tests passed; WebKit skips those CDP-specific cases only. Classic, Valley and first-person authoritative coordinate assertions and interrupted page closure passed. Physical iPhone native touch/backgrounding, pre-admission interruption, active multiplayer interruption expansion, independent reviewer confirmation, measured endurance and independent restore remain outstanding. No production authorization. Documentation successor requires fresh exact-head CI.
+
+### JW160 corrective integration — 2026-12-23
+- Failed candidate a25c1a3b0617e90a144e7e78bb6daf37b01a580d, PR browser run 51475150898: 120 passed, 2 skipped, 4 failed. Both WebKit cooperation failures occurred at initial terrain admission; persistence failure not established. Frame p95 reported 34 ms Chromium and 51 ms WebKit against 33.4 ms budget.
+- d9a1645 preserves unrounded percentile measurements and reuses diagnostic aggregates. 0af3ace separates pending cosmetic redraw from terrain admission while retaining presented-world revision and actor-position checks and explicit geometry invalidation; avoids redundant construction HUD updates. Root-cause hypothesis and performance improvements require browser verification; no pass claimed.
+- Final exact-head six-workflow certification, targeted terrain regression, multiplayer acknowledgement recovery and measured endurance remain open. No production release or threshold relaxation.
+
+
+### JW165 — Rendering architecture certification
+- Exact head `af7d2aa58ce49bd5c67943e7f9d61e92741b4cc2`: six failed workflows; strict PR run 51490554988 reports six TS2540 errors in camera hit-buffer writes. Corrected in `55e720b5924f50225fbb5adc192eb9a54fd8ebca` by separating mutable raster coordinates from immutable domain positions. Certification pending.
+- Independent layer invalidation, cached/uncached equivalence, bounded memory and WebKit performance remain open. No performance threshold or release gate relaxed. Production HOLD.
+
+
+### JW170 — Rendering resource lifecycle corrective checkpoint — 2026-12-26
+- Continuity: PR #6 draft head `ada07eaf38f0b70a16995988c7f430ba11f4bcac`, main `61d59c95257b862edd2603578142b05ed9a9bb63`; PR #4 merged. Exact baseline had five passing workflows (push strict 51633119787, kernel 51633119763, browser 51633119759; PR strict 51633128552, kernel 51633128573). PR browser 51633128617/job 159597131842 failed: 123 passed, 2 skipped, 1 failed, WebKit frame p95 46 ms/126 samples vs 33.4 ms.
+- Corrective successor: stable detached immutable presentation terrain identities across ticks and edits, independently invalidated static background and Classic/Valley terrain surfaces using the existing dependency engine, bounded first-person raster/depth reuse, deterministic disposal on perspective exit/context loss/page exit, cached Valley picks, legacy-generator distinction and nonserialized numeric geometry keys, fewer redundant DOM mutations. Authoritative save, journal, multiplayer protocol and simulation formats unchanged. Explicit owned surface/raster estimate limit 9,292,800 bytes (not total GPU/JS heap, excludes stage and pre-existing fixed art buffers).
+- Local exact source tests before commit: strict TypeScript/boundary build and 92/92 kernel/unit tests passed. Five targeted Chromium and three targeted WebKit-mobile functional tests passed, including cached-versus-fresh pixel/pick equivalence across terrain edits and orientation, first-person committed targeting, disposal and renderer context interruption. Chromium frame gate failed p99=133.3 ms/154 samples (limit 66.7); WebKit-mobile frame gate failed p95=219 ms/125 samples (limit 33.4). Unmodified baseline in same local WPE compatibility environment also failed p95=163 ms; these are not controlled device or hosted-runner comparisons, and performance improvement is NOT established. Discarded speculative compositor-layer layout, viewport resolution cap and cosmetic pacing experiments; preserved original thresholds and frame scheduling. The diagnostic overlay is bounded and opaque; no timing samples discarded. Neither physical Safari nor 30-minute retained heap, total GPU allocation, repeated native backgrounding, multiplayer endurance, full independent dynamic/weather/light/character/overlay surface separation, or zero-leak certification is established.
+- Disposition: lifecycle/geometry advances verified locally, performance gate OPEN; exact-head hosted workflows and independent integrated review pending. Investigate first-person compositor/raster upload and actual hosted WebKit timing before further surface expansion or merge. Preserve draft, zero recurring cost, historical saves, earlier physical-device/restore/endurance gates and production HOLD. No release or merge authorization inferred.

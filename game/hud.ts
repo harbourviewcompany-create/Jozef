@@ -17,7 +17,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  let projectHidden=true,projectDisabled=false,projectLabel=project.textContent;
  let nextProject:Record<string,unknown>|undefined;
  const ledge=climbTarget(w,actor);
- climbButton.hidden=!ledge;
+ if(climbButton.hidden!==!ledge)climbButton.hidden=!ledge;
  if(ledge&&climbButton.textContent!=='Climb '+(ledge.y-p.y)+' ↑')climbButton.textContent='Climb '+(ledge.y-p.y)+' ↑';
  const stage:NonNullable<PhysicalWorld['beacon']>['stage']|'site'=w.beacon?.stage??'site';
  const lit=stage==='lit';
@@ -29,7 +29,8 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  let objective=lit?'First Light · Your beacon shines. You can return from anywhere.':
   !enough?(stage==='site'?'First Light · Mine two brown earth blocks for a kiln.':'Find a blue stone below the earth to kindle the beacon.'):
   !close?'Reach the gold marker · '+guide:'The valley is waiting for its first light.';
- action.hidden=!lit&&(!close||!enough);
+ const actionHidden=!lit&&(!close||!enough);
+ if(action.hidden!==actionHidden)action.hidden=actionHidden;
  const label=lit?'Return home':blueprint.label;
  if(action.textContent!==label)action.textContent=label;
  actionIntent={type:lit?'home':stage==='site'?'found':'light'};
@@ -39,7 +40,8 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  const market=village?.market;
  const rate=caravan.barleyPerStone;
  const stall=marketSite(w.seed),atStall=nearby(p,stall);
- sell.hidden=!village||!market||!atStall||stock.stone<1||market.grain<rate||village.grain+rate>barley.capacity;
+ const sellHidden=!village||!market||!atStall||stock.stone<1||market.grain<rate||village.grain+rate>barley.capacity;
+ if(sell.hidden!==sellHidden)sell.hidden=sellHidden;
  if(!lit)projectHidden=true;
  if(feast&&village){
   const button=market?'Buy stone':'Invite Mira';

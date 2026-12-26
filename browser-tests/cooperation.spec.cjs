@@ -35,12 +35,13 @@ test('two private sessions share edits across views, offline recovery and host r
   await b.locator('#view').click();
   await expect(b.locator('#view')).toHaveText('Classic 2D');
   const canvas=a.locator('#world'),box=await canvas.boundingBox();
-  await canvas.click({position:{x:box.width*12.5/25,y:box.height*9.5/17}});
+  await canvas.click({position:await canvas.evaluate(e=>({x:(Math.floor(Math.ceil(e.width/32)/2)+.5)*32*e.clientWidth/e.width,y:(Math.floor(Math.ceil(e.height/32)/2)+1.5)*32*e.clientHeight/e.height}))});
   await expect(a.locator('#inventory')).toContainText('Earth 1');
   await expect(b.locator('#world')).toHaveAttribute('data-revision','1');
   await expect(b.locator('#inventory')).toContainText('Earth 0');
   await one.setOffline(true);
   await expect(a.locator('#status')).toContainText('Reconnecting');
+  await b.locator('#hud-menu').click();await b.locator('#hud-access').click();await b.locator('#hud-close').click();
   await b.locator('[data-move="1,0"]').click();
   await expect(b.locator('#world')).toHaveAttribute('data-revision','2');
   await one.setOffline(false);
@@ -88,7 +89,7 @@ test('lost acknowledgement survives page reload without awarding the block twice
   await page.goto(base+'/shared#'+key);
   await expect(page.locator('#status')).toContainText('Player 1');
   const canvas=page.locator('#world'),box=await canvas.boundingBox();
-  await canvas.click({position:{x:box.width*12.5/25,y:box.height*9.5/17}});
+  await canvas.click({position:await canvas.evaluate(e=>({x:(Math.floor(Math.ceil(e.width/32)/2)+.5)*32*e.clientWidth/e.width,y:(Math.floor(Math.ceil(e.height/32)/2)+1.5)*32*e.clientHeight/e.height}))});
   await expect(page.locator('#status')).toContainText('Reconnecting');
   expect(results[0]).toBe('accepted');
   await page.goto('about:blank');
@@ -143,6 +144,51 @@ test('an interrupted burst resumes the entire durable queue exactly once',async(
   expect(seen.filter(r=>r[1]==='accepted').map(r=>r[0])).toEqual([1,2,3,4]);
   expect(seen).toContainEqual([1,'duplicate']);
  }finally{
+  if(child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}
+  rmSync(dir,{recursive:true,force:true});
+ }
+});
+
+
+test('JW150 lost acknowledgement while peer advances authority recovers without overwrite',async({browser})=>{
+ const dir=mkdtempSync(join(tmpdir(),'valley-concurrent-recovery-'));
+ const {initialize}=await import('../.typed-build/server/world.js');
+ initialize(join(dir,'shared.sqlite'));
+ const keys=[randomBytes(32).toString('hex'),randomBytes(32).toString('hex')];
+ const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:keys[0],VALLEY_P2:keys[1]}});
+ const one=await browser.newContext(),two=await browser.newContext();
+ try{
+  const [port]=await once(child,'message'),base='http://127.0.0.1:'+port;
+  const a=await one.newPage(),b=await two.newPage();
+  let drop=true;const seen=[];
+  await a.route('**/sync',async route=>{
+   if(route.request().postData()==='null')return route.continue();
+   const response=await route.fetch(),reply=await response.json();
+   seen.push([reply.sequence,reply.result]);
+   if(drop)return route.abort();
+   await route.fulfill({response});
+  });
+  await Promise.all([a.goto(base+'/shared#'+keys[0]),b.goto(base+'/shared#'+keys[1])]);
+  await expect(a.locator('#status')).toContainText('Player 1');
+  await expect(b.locator('#status')).toContainText('Player 2');
+  await a.keyboard.press('ArrowLeft');
+  await expect(a.locator('#status')).toContainText('Reconnecting');
+  expect(seen).toContainEqual([1,'accepted']);
+  await expect(b.locator('#world')).toHaveAttribute('data-revision','1');
+  await b.keyboard.press('ArrowRight');
+  await expect(b.locator('#world')).toHaveAttribute('data-revision','2');
+  await a.goto('about:blank');drop=false;
+  await a.goto(base+'/shared');
+  await expect(a.locator('#world')).toHaveAttribute('data-revision','2');
+  await expect.poll(()=>seen.some(r=>r[0]===1&&r[1]==='duplicate')).toBe(true);
+  await a.keyboard.press('ArrowLeft');
+  await expect(a.locator('#world')).toHaveAttribute('data-revision','3');
+  await expect(b.locator('#world')).toHaveAttribute('data-revision','3');
+  expect(seen.filter(r=>r[1]==='accepted').map(r=>r[0])).toEqual([1,2]);
+  await Promise.all([a.reload(),b.reload()]);
+  for(const page of [a,b])await expect(page.locator('#world')).toHaveAttribute('data-revision','3');
+ }finally{
+  await one.close();await two.close();
   if(child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}
   rmSync(dir,{recursive:true,force:true});
  }

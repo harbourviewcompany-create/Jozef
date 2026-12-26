@@ -25,3 +25,12 @@ export function apply(world:State,c:TerrainCommand):State{
  return next.version===2?{...next,chunks:writeEdit(next.chunks,c.position,value)}:{...next,edits:{...next.edits,[key(c.position)]:value}};
 }
 export function slice(world:State,z:number,x:number,y:number,width:number,height:number):Voxel[][]{if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width*height>4096)throw Error('Invalid slice');return Array.from({length:height},(_,r)=>Array.from({length:width},(_,c)=>voxel(world,{x:x+c,y:y-r,z})));}
+
+// Public regional dependency contract; immutable chunk references are revision tokens.
+export function terrainDependencies(world:State,min:Position,max:Position):readonly (object|undefined)[]{
+ if(!valid(min)||!valid(max)||min.x>max.x||min.y>max.y||min.z>max.z)throw Error('Invalid terrain region');
+ if(world.version===1)return [world.edits];
+ const out:(object|undefined)[]=[];
+ for(let x=Math.floor(min.x/16);x<=Math.floor(max.x/16);x++)for(let y=Math.floor(min.y/16);y<=Math.floor(max.y/16);y++)for(let z=Math.floor(min.z/16);z<=Math.floor(max.z/16);z++)out.push(world.chunks[[x,y,z].join(',')]);
+ return out;
+}
