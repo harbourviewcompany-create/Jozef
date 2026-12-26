@@ -7,6 +7,7 @@ export class RenderingSurface {
  private layer:HTMLCanvasElement|undefined;
  private brush:CanvasRenderingContext2D|undefined;
  private disposed=false;
+ private painting=false;
  private rebuilds=0;
  private composites=0;
  private peakBytes=0;
@@ -14,6 +15,9 @@ export class RenderingSurface {
  constructor(private readonly createCanvas=()=>document.createElement('canvas')){}
  paint(target:CanvasRenderingContext2D,tokens:readonly unknown[],rebuild:(brush:CanvasRenderingContext2D)=>void){
   if(this.disposed)throw Error('Rendering surface disposed');
+  if(this.painting)throw Error('Reentrant surface paint');
+  this.painting=true;
+  try{
   const {width,height}=target.canvas;
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width*height>MAX_SURFACE_PIXELS)throw Error('Rendering surface budget exceeded');
   if(!this.layer){
@@ -38,11 +42,14 @@ export class RenderingSurface {
     rebuild(brush);this.rebuilds++;
    }finally{brush.restore();}
   });
+  if(this.disposed)throw Error('Rendering surface disposed during paint');
   target.drawImage(layer,0,0);this.composites++;
+  }finally{this.painting=false;}
  }
  report(){return {bytes:(this.layer?.width??0)*(this.layer?.height??0)*4,peakBytes:this.peakBytes,rebuilds:this.rebuilds,composites:this.composites,disposed:this.disposed};}
  dispose(){
   if(this.disposed)return;
+  if(this.painting)throw Error('Cannot dispose rendering surface during paint');
   this.disposed=true;
   if(this.layer){this.layer.width=0;this.layer.height=0;}
   this.layer=undefined;this.brush=undefined;
