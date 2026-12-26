@@ -1,1 +1,155 @@
 JW200 source b1b7614ea0bb339a663ba6b680825cb062f3554f. Baseline main 61d59c95257b862edd2603578142b05ed9a9bb63, prior PR source 07add246b2969da0643d5b4330270441020330bf. Local strict boundary/build and 98 tests passed; Chromium art slice 64/64, final targeted rendering 2/2 and retained performance artifact case 1/1. Hosted strict push 51984200967 and PR 51984205160 success; kernel push 51984200988 and PR 51984205212 success. Browser push 51984200990 and PR 51984205163 in progress at this checkpoint. Production HOLD; no merge/deploy. Next: inspect hosted WebKit performance JSON and exact-head browser outcomes; full independent surfaces, native iPhone, historical saves, independent restore and endurance remain open.
+
+JW200 final exact-head evidence: b1b7614ea0bb339a663ba6b680825cb062f3554f
+
+Production HOLD; PR #6 remains draft and unmerged. Verdict PARTIAL, not certified.
+Push strict 51984200967, kernel 51984200988, browser 51984200990: SUCCESS.
+PR strict 51984205160, kernel 51984205212: SUCCESS.
+PR browser 51984205163: FAILURE. Five of six workflows pass.
+Push browser job 160727397636 checked out source b1b7614ea0bb339a663ba6b680825cb062f3554f:
+126 passed, 2 skipped (3.5m).
+PR browser job 160727410545 checked out synthetic merge a4b5fb767065aedd03bbd03bc545f6c79be9cd1e
+(Merge source into main 61d59c95257b862edd2603578142b05ed9a9bb63):
+125 passed, 2 skipped, 1 failure (4.4m). WebKit sustained frame p95 39ms/148 samples,
+p99 75ms vs limits 33.4/66.7. Walking synchronous draw p95 1ms/73 samples, peak37ms;
+simulation p95 0ms/149 samples (coarse browser timer). 2,791,296 estimated owned bytes,
+76 resource samples. Zero input-latency samples; unverified. No performance pass inferred.
+
+Artifact https://github.com/harbourviewcompany-create/Jozef/actions/runs/51984205163/artifacts/17926417477
+ZIP digest 1a5e7f64d7016fb99ce8e3536df0760fd16233f342fd386de737e7dfff12a233
+Push artifact 17926292921, ZIP digest 2dbd856015715fb53070170acec0aad06c78e605c472abd3f6f40d3583fa77a3.
+The same source passing push and failing PR does not prove environmental root cause.
+Cold raster, compositor/upload, browser scheduling and host contention require controlled isolation.
+No retry-to-green, discarded samples or threshold relaxation performed.
+
+Next executable task: collect matched WebKit rAF baseline and presented first-person timing
+on an environment with working WebKit libraries. Isolate raster, draw/compositing and
+host scheduling before modifying architecture. Local Debian 13 cannot run pinned WebKit:
+missing GTK4, Graphene, WOFF2, Harfbuzz-ICU, Hyphen, Manette and GLES; sudo unavailable.
+Physical iPhone Safari, historical family-save provenance, independent restore and real
+8h multiplayer/24h simulation endurance remain external acceptance dependencies.
+Full independent dynamic/light/weather/character/overlay surfaces and unified allocation
+admission remain unfinished. Continue roadmap order; do not expand civilization yet.
+
+Retrieve this record: git fetch origin refs/notes/jw200:refs/notes/jw200;
+git notes --ref=jw200 show b1b7614ea0bb339a663ba6b680825cb062f3554f
+
+Retained hosted WebKit JSON report:
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+    "viewport": {
+      "width": 390,
+      "height": 664,
+      "dpr": 3
+    },
+    "canvas": {
+      "width": 390,
+      "height": 664
+    }
+  },
+  "report": {
+    "renderResources": {
+      "bytes": 2791296,
+      "peakBytes": 2791296,
+      "limit": 9292800,
+      "samples": 76,
+      "status": "pass"
+    },
+    "budgets": {
+      "frameP95": {
+        "limit": 33.4,
+        "observed": 39,
+        "samples": 148,
+        "status": "fail"
+      },
+      "frameP99": {
+        "limit": 66.7,
+        "observed": 75,
+        "samples": 148,
+        "status": "fail"
+      },
+      "simulationP95": {
+        "limit": 4,
+        "observed": 0,
+        "samples": 149,
+        "status": "pass"
+      },
+      "inputP95": {
+        "limit": 100,
+        "observed": 0,
+        "samples": 0,
+        "status": "insufficient-samples"
+      }
+    },
+    "revision": 0,
+    "failures": 0,
+    "resumes": 0,
+    "losses": 0,
+    "retries": 0,
+    "bytes": 0,
+    "simulation": {
+      "count": 149,
+      "windowCount": 149,
+      "p99": 1,
+      "p95": 0,
+      "peak": 1
+    },
+    "input": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "frame": {
+      "count": 148,
+      "windowCount": 148,
+      "p99": 75,
+      "p95": 39,
+      "peak": 175
+    },
+    "classic": {
+      "count": 3,
+      "windowCount": 3,
+      "p99": 18,
+      "p95": 18,
+      "peak": 18
+    },
+    "valley": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "walking": {
+      "count": 73,
+      "windowCount": 73,
+      "p99": 37,
+      "p95": 1.0000000000002274,
+      "peak": 37
+    },
+    "switches": {
+      "count": 1,
+      "windowCount": 1,
+      "p99": 70.99999999999994,
+      "p95": 70.99999999999994,
+      "peak": 71
+    },
+    "sync": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "recovery": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  }
+}
