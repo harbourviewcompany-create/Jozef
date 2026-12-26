@@ -1,4 +1,4 @@
-# Authoritative JW200 engineering roadmap
+# Authoritative JW300/JW310 production roadmap
 
 Objective: Daddy and Jozef explore, build, develop settlements and advance one
 persistent shared world across generations. Existing implementation is retained;
@@ -9,6 +9,7 @@ Current exact state and next command live in production/ENGINEERING_CHECKPOINT.m
 | Order | Milestone | Exit criteria / dependency |
 |---|---|---|
 | 0 | PR #6 stabilization | Unified rendering dependencies, bounded owned resources, independent surfaces, deterministic composition/regional invalidation; character/camera/targeting, contextual controls, simultaneous touch and interruption recovery. Reproduce and repair material defects; six exact-head hosted workflows; retain native device and release gates. Active. |
+| 0a | Cinematic rendering and asset production (independent lane authorized by JW310) | Bounded shared allocation authority, measured Canvas/WebGL2/Babylon comparison, versioned original meshes, canonical-terrain GPU view with durable interaction, recovery and real screenshot review; private iPhone preview. Source integration active; native visual/GPU acceptance remains open. No duplicate world authority. |
 | 1 | World authority and spatial runtime | Extend existing canonical kernel only after 0: deterministic replay, collision/spatial consistency, transactional persistence, legacy compatibility, multiplayer convergence; concurrency/fault tests and resource bounds. |
 | 2 | Geography and regional streaming | Versioned procedural geography, bounded working set and cold/warm regional transitions; save/replay equivalence and streaming benchmarks. Depends on 1. |
 | 3 | Character and interaction | Continuous professional movement/physics, animation and authoritative interactions integrated across perspectives; native touch/camera interruption tests. Depends on 1–2. |
@@ -26,3 +27,8 @@ family data. CI performance thresholds remain frame p95 <=33.4ms, p99 <=66.7ms,
 simulation p95 <=4ms and input-to-visible p95 <=100ms with adequate samples.
 Physical-device, memory and longer endurance gates in the register remain open.
 No merge or production activation is implied by passing development tests.
+
+JW310 prioritizes the playable Founding Valley over breadth. Next graphics work is
+true material/shadow quality, regional LOD/instancing, authored water/caves through
+versioned canonical geography, and character/controls polish. These remain open;
+the first GPU forest projection does not complete cinematic environmental acceptance.

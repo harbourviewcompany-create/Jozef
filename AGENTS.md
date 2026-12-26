@@ -1,6 +1,8 @@
-# JW200 permanent engineering instructions
+# JW300 permanent game production instructions
 
 Build Jozef’s World Reborn as one persistent family civilization adventure.
+Follow docs/MASTER_GAME_PRODUCTION_CONTRACT.md (JW300/JW310). Check any active
+production/JW310_INTEGRATION.json lease before modifying shared renderer files.
 Read docs/DEVELOPMENT_ROADMAP.md, production/ENGINEERING_CHECKPOINT.md and the
 latest entries of production/MASTER_PRODUCTION_REGISTER.md before changing code.
 The roadmap is the sole dependency-ordered work queue; the register is historical
@@ -31,3 +33,8 @@ evidence, not a competing plan. Keep prior open gates open until directly proven
   Never fabricate certification or claim inaccessible device/restore tests passed.
 - Finish each dependency operationally and test it before expanding dependents.
   Original assets/audio only; no conventional player accounts or paid services.
+
+Independent artistic production and renderer benchmarks may proceed alongside
+certification under JW310. Never claim software GPU evidence is native hardware.
+Benchmark SDK downloads remain test-only and pinned; production must work offline
+after static assets load. Keep private previews separate from production HOLD.

@@ -346,3 +346,38 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   successor. Full independent dynamic/light/weather/character/overlay surfaces
   remain unfinished. Preserve draft, historical saves, zero recurring cost, native
   devices, independent restore and prior endurance gates. Production HOLD.
+
+
+### JW310 — Interactive Living Frontier graphics production
+- Baseline main61d59c9, PR6 b1b7614; prior five/six workflows and WebKit39ms frame
+  failure preserved in refs/notes/jw200. No merge or production activation.
+- Integrated source ccbcd1ddb8ff849ab250d048ec5dc34007d79fb0 retains original mesh
+  asset library, shared9,292,800-byte backing admission, reproducible CPU/WebGL2/
+  Babylon comparison, and actual GPU exploration of the existing persistent world.
+- Original alpine/vegetation/architecture/family geometry has versioned provenance
+  and budgets. Near terrain comes directly from canonical voxels; distant apron
+  uses bounded canonical height queries. No world generator, save schema, commands,
+  private pairing or multiplayer storage changes. Production works without Babylon.
+- New first/third-person view available at ?frontier=1 with same input/commands and
+  existing fallback perspectives. Independent review repaired focus, hidden leases,
+  failed-frame picks, menu routing, perspective restoration, repeated context loss
+  and stale GL state. Shared budget includes GPU buffers and estimated color/depth;
+  excludes main display, transient JS arrays and unknown platform overhead.
+- Fresh local strict build/boundaries and112 tests pass. Chromium suite68 passed;
+  three optional comparison cases skipped there but separately passed3/3. Final
+  GPU cases5/5 pass, including960-square round trips, two loss/restore cycles and
+  exact canonical mined receipt. Same33.4/66.7/4ms gates retained in GPU frame test.
+- Comparative software SwiftShader results and limitations are in
+  docs/GRAPHICS_BENCHMARK.md; these do not establish native hardware speedup.
+  Hosted workflow enables comparative WebKit/Chromium runs. One worker controls
+  test interference; no threshold relaxation, retry-to-green or dropped samples.
+- Real portrait/landscape/desktop captures saved in production/evidence/jw310.
+  Visually PARTIAL: simplified materials, missing shadows/water/caves/wildlife/LOD,
+  repetitive vegetation and character framing remain below cinematic standard.
+  Supplied cinematic attachment unavailable; no reference-comparison pass claimed.
+- Private owner-only port3000 preview supports solo local persistence for iPhone
+  review; no public/shared production host activated. Actual native two-device,
+  endurance, historical family-save and independent restore gates remain OPEN.
+- JW300 standing contract recorded; one roadmap and resumable checkpoint updated.
+  Hourly automation coordination/lease established. Six final-head workflows and
+  final independent/native visual acceptance are pending. Production HOLD.

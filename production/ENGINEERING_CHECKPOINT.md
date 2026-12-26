@@ -1,3 +1,79 @@
+# JW310 current resumable production checkpoint
+
+Production HOLD. No merge, production activation, spending or historical-save writes.
+
+## Exact continuation
+- Authoritative main: 61d59c95257b862edd2603578142b05ed9a9bb63.
+- Prior PR #6 source: b1b7614ea0bb339a663ba6b680825cb062f3554f (five/six CI passes;
+  PR WebKit frame p95 39ms/p99 75ms; full report preserved in refs/notes/jw200).
+- Integrated graphics source: ccbcd1ddb8ff849ab250d048ec5dc34007d79fb0.
+- Integration worktree /workspace/Jozef-jw310, branch engineering/jw310-frontier.
+- Assets 6c58a2b, aggregate authority 2f7ca61, benchmark 4b9a15f are retained parents.
+- Final documentation/evidence successor needs fresh six-workflow hosted checks.
+  Read git notes --ref=jw200 show HEAD for post-commit exact-head results when present.
+
+## Implemented and directly exercised
+- Shared RenderingResources hard9,292,800-byte admission across owned Canvas backing,
+  foliage, CPU raster/depth arrays, GPU vertex buffers and estimated GPU color/depth
+  backing. Transactional replacement, rejection before allocation and terminal release.
+  Scope excludes main display canvas, transient JS mesh arrays and unknown driver/heap
+  overhead. This is not total-process/GPU memory certification.
+- Raw WebGL2 opt-in production view ?frontier=1 projects canonical voxel terrain and
+  canonical entities. Terrain edits, inventory, commands, IndexedDB and private shared
+  authority remain unchanged. Near exact faces, bounded far apron, original vegetation,
+  alpine background meshes, atmospheric shaders and articulated family models integrated.
+- First/third-person camera, existing joystick/touch ownership, Classic/Valley fallback,
+  same saved world, mine/build picks via shared camera traversal. Lost/recreated GL state
+  cleans attributes/programs/buffers; stale picks never publish on failed frames.
+- Independent review corrected camera-button focus, hidden allocation retention, stale
+  failed-frame lens, preserved perspective, repeated context-loss listener ordering,
+  menu backend routing and stale GL attributes after perspective round trips.
+- Benchmark-only pinned integrity-checked Babylon8.39 SDK; no SDK in production entry.
+  Comparison uses canonical fixture and retains real screenshots/metrics. Raw mesh
+  selection is provisional, not a final PBR/shadow/animation architecture verdict.
+
+## Fresh local verification on integrated source
+- npm test: exit0, strict TS/boundaries/build and112/112 tests passed.
+- Full Chromium before final viewport-admission test addition:68 passed,3 optional
+  comparative cases skipped (benchmark was separately exercised3/3 by its owner).
+- Final GPU integration cases:5/5 passed, including960x960 perspective round trip,
+  keyboard after camera-button focus, durable reload, allocation rejection/retry,
+  two context-loss/restore cycles, unchanged frame/simulation budgets and exact
+  independently specified spawn-voxel receipt after GPU picking.
+- Local pinned WebKit cannot launch: required system libraries absent; sudo unavailable.
+  Hosted browser workflow installs its dependencies and enables comparative benchmarks.
+- Playwright now uses one worker: same scenes/samples/thresholds, no retries or sample
+  omission. This isolates suite contention; root cause of prior WebKit failure is NOT
+  established by this runner change. Hosted outcomes remain required.
+
+## Visual evidence and private preview
+Actual seed17 gameplay captures at source ccbcd1d: production/evidence/jw310/
+390x844.png,844x390.png,1280x800.png and captures.json. Headless Chromium with touch
+capability, NOT native iPhone evidence. All three captures had zero page errors.
+Private owner-only Cloud preview serves .typed-build at port3000, ?frontier=1.
+The preview launcher restarts it on environment wake. It is solo browser-local save
+storage; no public multiplayer endpoint or production infrastructure was activated.
+
+Visual verdict: PARTIAL. Original real geometry is playable, but repetitive silhouettes,
+coarse voxel ledges, simplified materials/lighting and character occlusion remain below
+cinematic quality. No reference attachment was accessible for comparison. No claim of
+completed PBR, real shadows, compressed textures, regional LOD/instancing, authored
+rivers/waterfalls/caves, wildlife, skeletal animation asset pipeline or premium HUD.
+Existing settlement/economy/sport systems remain canonical, not replaced by demos.
+
+## Next executable dependency
+Inspect six hosted checks for the final exact head and retained frame/benchmark reports.
+Repair reproducible faults without weakening limits. Then improve scene composition,
+measured material/shadow/LOD pipeline and versioned canonical geography/water rather
+than inventing non-authoritative interactive terrain. Continue independent art work.
+Native multi-touch, physical two-iPhone multiplayer,8h/24h wall-clock endurance,
+historical family-save provenance and independent disaster recovery remain OPEN.
+Hourly automation was reconciled and now observes the integration lease/non-force
+remote-head check. Maintain one roadmap; do not create competing rendering authorities.
+
+---
+## Retained prior checkpoint (historical, not current certification)
+
 # JW200 resumable engineering checkpoint
 
 Production HOLD. PR #6 remains draft and unmerged. No production data touched.

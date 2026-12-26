@@ -1,0 +1,13 @@
+{
+  "owner": "engineering/jw310-frontier",
+  "base": "b1b7614ea0bb339a663ba6b680825cb062f3554f",
+  "reserved": [
+    "game/main.ts",
+    "game/frontier*.ts",
+    "game/render*.ts",
+    "game/art.ts",
+    "game/explore.ts"
+  ],
+  "expires": "2026-12-26T19:00:00Z",
+  "policy": "Independent worktrees only. Integration owner alone updates PR6. Non-force push after remote-head comparison. Production HOLD."
+}
