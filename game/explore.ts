@@ -1,3 +1,4 @@
+import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import type {Pose} from './motion.js';
 import {voxel,terrainDependencies} from '../packages/world-kernel/index.js';
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
@@ -5,7 +6,7 @@ import {camera} from '../packages/presentation/camera.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import {character,marker,villageArt} from './art.js';
 
-export function explorer(){
+export function explorer(resources=new RenderingResources()){
  const layer=document.createElement('canvas');
  let width=0,height=0;
  layer.width=0;layer.height=0;
@@ -15,16 +16,29 @@ export function explorer(){
  let frame:ImageData|undefined,depths:Float32Array|undefined;
  let rebuilds=0,peakBytes=0;
  let disposed=false;
+ let allocation:RenderingAllocation|undefined;
  const tiers=[200,250,300,400] as const;
  let tier=2,slow=0,fast=0,lastChange=-Infinity,pendingTier:number|undefined;
  let logicalWidth=800,logicalHeight=544;
  function resize(next:number,force=false){
   const size=tiers[next];if(size===undefined||next===tier&&!force&&frame)return;
-  tier=next;const ratio=logicalWidth/logicalHeight;
-  width=Math.max(1,Math.round(size*Math.min(1,ratio)));
-  height=Math.max(1,Math.round(size*Math.min(1,1/ratio)));
-  layer.width=0;layer.height=0;layer.width=width;layer.height=height;
-  frame=brush.createImageData(width,height);depths=new Float32Array(width*height);
+  const ratio=logicalWidth/logicalHeight;
+  const nextWidth=Math.max(1,Math.round(size*Math.min(1,ratio)));
+  const nextHeight=Math.max(1,Math.round(size*Math.min(1,1/ratio)));
+  // Both generations coexist while typed buffers are constructed. Admit the
+  // full replacement before allocating, retain the old generation on rejection.
+  const reserved=resources.reserve(nextWidth*nextHeight*12,'first-person raster');
+  try{
+   const nextFrame=brush.createImageData(nextWidth,nextHeight);
+   const nextDepths=new Float32Array(nextWidth*nextHeight);
+   layer.width=0;layer.height=0;layer.width=nextWidth;layer.height=nextHeight;
+   allocation?.release();allocation=reserved;
+   frame=nextFrame;depths=nextDepths;width=nextWidth;height=nextHeight;tier=next;
+  }catch(error){
+   layer.width=0;layer.height=0;frame=undefined;depths=undefined;lens=undefined;
+   allocation?.release();allocation=undefined;reserved.release();
+   graph.invalidate('raster');throw error;
+  }
   peakBytes=Math.max(peakBytes,width*height*12);
   graph.invalidate('raster');slow=fast=0;lastChange=performance.now();
  }
@@ -104,7 +118,7 @@ export function explorer(){
   if(disposed)return;
   disposed=true;pendingTier=undefined;lens=undefined;graph.invalidate('raster');
   layer.width=0;layer.height=0;
-  frame=undefined;depths=undefined;
+  frame=undefined;depths=undefined;allocation?.release();allocation=undefined;
  }
  function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4,peakBytes,rebuilds};}
  return {render,dispose,resourceUsage,pick:(x:number,y:number)=>lens?.cast(x,y)};

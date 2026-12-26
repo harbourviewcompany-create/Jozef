@@ -1,3 +1,4 @@
+import {RenderingResources} from './render-resources.js';
 import {weather,paintWeather} from './weather.js';
 import {paintAtmosphere} from './atmosphere.js';
 import {landscapeBase,landscapeDetails,character,createArtResources,marker,villageArt} from './art.js';
@@ -9,8 +10,8 @@ import type {explorer} from './explore.js';
 import {RenderingSurface} from './render-surface.js';
 export type Pick={x:number;y:number;position:Position};
 type Frame={w:PhysicalWorld;actor:ActorId;reduced:boolean;peerPosition:Position|undefined;localPose:Pose;otherPose:Pose;hud:ReturnType<ReturnType<typeof createHud>>;walking:boolean;eyes:ReturnType<typeof explorer>|undefined;view:'classic'|'valley';yaw:number;pitch:number};
-export function createWorldRenderer(){
- const background=new RenderingSurface(),terrain=new RenderingSurface(),art=createArtResources();
+export function createWorldRenderer(resources=new RenderingResources()){
+ const background=new RenderingSurface(undefined,resources),terrain=new RenderingSurface(undefined,resources),art=createArtResources(undefined,resources);
  let valleyPicks:Pick[]=[];
  function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const {w,actor,reduced,peerPosition,localPose,otherPose,walking,eyes,view,yaw,pitch}=frame;
