@@ -2,6 +2,8 @@ name: Browser gameplay
 on: [push, pull_request]
 jobs:
   browser:
+    env:
+      JW_GRAPHICS_BENCHMARK: 1
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

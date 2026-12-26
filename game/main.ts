@@ -1,3 +1,5 @@
+import {RenderingResources} from './render-resources.js';
+import {createFrontierGPU} from './frontier-gpu.js';
 import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
@@ -148,7 +150,20 @@ const sell=element('#sell',HTMLButtonElement);
 const project=element('#project',HTMLButtonElement);
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
-let renderer=createWorldRenderer();
+const renderingResources=new RenderingResources();
+let renderer=createWorldRenderer(renderingResources);
+const frontierRequested=new URLSearchParams(location.search).get('frontier')==='1';
+const frontierCanvas=document.createElement('canvas');frontierCanvas.id='frontier';frontierCanvas.hidden=true;
+frontierCanvas.setAttribute('aria-hidden','true');frontierCanvas.style.pointerEvents='none';
+canvas.after(frontierCanvas);
+let frontier:ReturnType<typeof createFrontierGPU>;
+let frontierThird=true;
+const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
+frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
+element('main',HTMLElement).append(frontierView);
+if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources);frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+frontierCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();camera.cancel();cancelMovement();frontier?.dispose();frontier=undefined;walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');});
+frontierCanvas.addEventListener('webglcontextrestored',()=>{frontier?.dispose();try{frontier=createFrontierGPU(frontierCanvas,renderingResources);frontier?.setThirdPerson(frontierThird);}catch{frontier=undefined;}dirty=true;});
 let closed=false;
 const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButtonElement);
 const help=element('main p',HTMLElement),original=help.textContent;
@@ -162,6 +177,10 @@ function invalidatePresentation(){
  dirty=true;
 }
 function cameraControls(){
+ if(!walking&&frontier){frontier.dispose();frontier=undefined;}
+ const cinematic=!!frontier&&walking;
+ frontierCanvas.hidden=!cinematic;frontierView.hidden=!cinematic;canvas.style.opacity=cinematic?'0':'1';
+ document.body.classList.toggle('frontier-active',cinematic);
  if(!walking){eyes?.dispose();eyes=undefined;}
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
@@ -170,8 +189,16 @@ function cameraControls(){
  canvas.setAttribute('aria-label',walking?'First-person world':view==='valley'?'Valley view':'Classic world view');
  invalidatePresentation();
 }
+function prepareExplorer(first=false){
+ if(first)frontierThird=false;
+ if(frontierRequested&&!frontier)frontier=createFrontierGPU(frontierCanvas,renderingResources);
+ frontier?.setThirdPerson(frontierThird);
+ if(frontier){renderer.dispose();renderer=createWorldRenderer(renderingResources);}
+ frontierView.textContent=frontierThird?'First person':'Third person';
+ if(!frontier)eyes??=explorer(renderingResources);
+}
 walk.onclick=()=>{
- try{eyes??=explorer();}catch{say('3D unavailable. Other views are ready.');return;}
+ try{if(!walking)prepareExplorer();}catch{say('3D unavailable. Other views are ready.');return;}
  walking=!walking;cameraControls();
 };
 const actors={p1:gait(),p2:gait()};
@@ -197,9 +224,17 @@ function draw(){
  if(lastConstructionWorld!==w||lastConstructionActor!==actor){
   updateConstruction(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
+ if(frontier&&walking){
+  const ratio=Math.min(1,720/Math.max(canvas.width,canvas.height));
+  frontier.resize(Math.round(canvas.width*ratio),Math.round(canvas.height*ratio));
+  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose);
+  projection=undefined;picks=[];presentedWorld=w;
+  profile?.resources(renderingResources.report().bytes,renderingResources.report().peakBytes);
+  return;
+ }
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
- if(profile){const usage=renderer.resourceUsage();profile.resources(usage.background.bytes+usage.terrain.bytes+usage.art.bytes+(eyes?.resourceUsage().bytes??0));}
+ if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes);}
 }
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){
@@ -230,7 +265,7 @@ createStage(shell,canvas,{
 const overlay=createOverlay(shell,{
  onOpenChange:open=>inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay'),
  onPerspective:next=>{
-  if(next==='first'){try{eyes??=explorer();}catch{say('3D unavailable');return;}}
+  if(next==='first'){try{prepareExplorer(true);}catch{say('3D unavailable');return;}}
   walking=next==='first';if(next!=='first')view=next;
   cameraControls();
  },
@@ -281,7 +316,7 @@ canvas.addEventListener('pointerup',e=>{
  if(!current||current.revision!==presentedWorld.revision||current.entities[actor].position.x!==presentedWorld.entities[actor].position.x||current.entities[actor].position.y!==presentedWorld.entities[actor].position.y||current.entities[actor].position.z!==presentedWorld.entities[actor].position.z)return;
  const {x,y}=point;
  if(walking){
-  const hit=eyes?.pick(x,y);
+  const hit=frontier&&walking?frontier.pick(x*frontierCanvas.width/canvas.width,y*frontierCanvas.height/canvas.height):eyes?.pick(x,y);
   if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material});
   return;
  }
@@ -298,12 +333,12 @@ canvas.addEventListener('pointerup',e=>{
 });
 canvas.addEventListener('contextlost',event=>{event.preventDefault();renderer.dispose();eyes?.dispose();eyes=undefined;inputMode.setMode('lost');profile?.loss();say('Restoring picture…');});
 canvas.addEventListener('contextrestored',()=>{
- renderer.dispose();renderer=createWorldRenderer();
+ renderer.dispose();renderer=createWorldRenderer(renderingResources);
  eyes?.dispose();eyes=undefined;walking=false;cameraControls();
  inputMode.setMode(document.hidden?'hidden':'gameplay');
  say('Picture restored');
 });
-window.addEventListener('pagehide',event=>{if(!event.persisted){closed=true;renderer.dispose();eyes?.dispose();eyes=undefined;}});
+window.addEventListener('pagehide',event=>{if(!event.persisted){closed=true;renderer.dispose();eyes?.dispose();eyes=undefined;frontier?.dispose();}});
 function frame(now:number){
  if(closed)return;
  profile?.frame(now);
@@ -330,3 +365,5 @@ if(!shared)document.addEventListener('visibilitychange',()=>{
  else{inputMode.setMode(overlay.isOpen?'menu':'gameplay');}
 });
 requestAnimationFrame(frame);
+
+if(frontierRequested&&frontier){walking=true;cameraControls();}

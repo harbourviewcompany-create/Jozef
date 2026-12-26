@@ -83,3 +83,16 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #hud-build-note,#hud-sync,#hud-stock{font-size:13px;line-height:1.4;overflow-wrap:anywhere;margin:0;color:#d4dfc3}
 #hud-close{position:sticky;bottom:0;box-shadow:0 -4px 8px #10282d}
 @media(orientation:landscape) and (max-height:500px){#hud-panel{top:max(10px,env(safe-area-inset-top));max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));width:min(340px,48%)}}
+
+/* The Living Frontier: the world remains the largest visual element. */
+#frontier{z-index:0;background:#91a9a8}
+#frontier-view{position:absolute;z-index:2;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 122px);min-height:44px;padding:8px 12px;border:1px solid #b4ba8d88;border-radius:24px;color:#f3ecd5;background:#152e32dd;font:12px system-ui;touch-action:manipulation}
+.frontier-active main>header{background:linear-gradient(100deg,#142a2de8,#172f3166);border:1px solid #d0c19333;border-radius:4px 20px 20px 4px;max-width:280px;padding:12px 16px}
+.frontier-active main>header h1{font:500 23px/1.1 Georgia,serif;letter-spacing:.02em;color:#f3e1b7}
+.frontier-active #inventory{font-size:12px;color:#ccdab5}
+.frontier-active main>section{background:#142b2dc9;border-color:#cfbd8544;border-radius:4px 14px 14px 4px;font-size:12px;max-width:245px}
+.frontier-active #sound{display:none}
+.frontier-active #joystick{background:#142b2d66;border:1px solid #d4d9b777;box-shadow:inset 0 0 0 12px #192e2d22}
+.frontier-active #joystick span{background:#f0e7c9bb}
+.frontier-active main>nav:not([aria-label]) button{border-radius:24px;background:#142b2ddc;border-color:#c9c39d77;letter-spacing:.035em}
+@media(orientation:landscape){.frontier-active main>header{max-width:250px}.frontier-active main>section{top:calc(max(10px,env(safe-area-inset-top)) + 80px)}}

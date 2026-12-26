@@ -1,0 +1,98 @@
+const {test,expect}=require('@playwright/test');
+
+test('JW310 GPU gameplay shares durable movement and restores perspectives',async({page},info)=>{
+ await page.setViewportSize({width:960,height:960});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8080/?frontier=1');
+ await expect(page.locator('#frontier')).toBeVisible();
+ await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','0');
+ await page.keyboard.press('ArrowLeft');
+ await expect(page.locator('#world')).toHaveAttribute('data-committed-revision','1');
+ await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','1');
+ await page.screenshot({path:info.outputPath('living-frontier-gameplay.png')});
+ await page.locator('#frontier-view').click();await expect(page.locator('#frontier-view')).toHaveText('Third person');
+ await page.keyboard.press('ArrowLeft');await expect(page.locator('#world')).toHaveAttribute('data-committed-revision','2');
+ await page.locator('#view').click();await expect(page.locator('#frontier')).toBeHidden();
+ await expect(page.locator('#world')).toHaveAttribute('aria-label','Classic world view');
+ await page.locator('#explore').click();await expect(page.locator('#frontier')).toBeVisible();
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','2');
+ expect(errors).toEqual([]);
+});
+
+test('JW310 GPU authority invalidates canonical edits and releases all owned resources',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const report=await page.evaluate(async()=>{
+  const {RenderingResources}=await import('/game/render-resources.js');
+  const {createFrontierGPU}=await import('/game/frontier-gpu.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const owner=new RenderingResources(),canvas=document.createElement('canvas'),gpu=createFrontierGPU(canvas,owner);
+  if(!gpu)throw Error('WebGL2 unavailable');
+  const rt=new Runtime(createPhysicalWorld(17));rt.start();const first=rt.presentationSnapshot(),p=first.entities.p1.position;
+  gpu.resize(390,664);gpu.render(first,'p1',0,.1,p);const before=gpu.report();
+  rt.dispatch({id:'gpu-mine',actor:'p1',revision:rt.revision,type:'mine',position:{...p,y:p.y-1}});
+  gpu.render(rt.presentationSnapshot(),'p1',0,.1,p);const after=gpu.report();
+  const held=owner.reserve(owner.limit-owner.report().bytes,'fault injection');
+  rt.dispatch({id:'gpu-mine-second',actor:'p1',revision:rt.revision,type:'mine',position:{x:p.x-1,y:p.y-1,z:p.z}});
+  let blocked=false;try{gpu.render(rt.presentationSnapshot(),'p1',0,.1,p);}catch{blocked=true;}
+  const stalePick=gpu.pick(195,330)!==undefined;held.release();
+  gpu.render(rt.presentationSnapshot(),'p1',0,.1,p);
+  const usage=owner.report();gpu.dispose();gpu.dispose();
+  return {before,after,blocked,stalePick,usage,released:owner.report(),disposed:gpu.report()};
+ });
+ expect(report.after.rebuilds).toBe(report.before.rebuilds+1);
+ expect(report.blocked).toBe(true);expect(report.stalePick).toBe(false);
+ expect(report.usage.peakBytes).toBeLessThanOrEqual(report.usage.limit);
+ expect(report.released.bytes).toBe(0);expect(report.released.allocations).toBe(0);expect(report.disposed.disposed).toBe(true);
+});
+
+test('JW310 GPU context loss falls back safely and permits graphics recovery',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/?frontier=1');
+ await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','0');
+ await page.locator('#frontier-view').click();
+ for(let cycle=0;cycle<2;cycle++){
+ await page.evaluate(()=>{
+  const canvas=document.querySelector('#frontier'),gl=canvas.getContext('webgl2'),loss=gl.getExtension('WEBGL_lose_context');
+  if(!loss)throw Error('Context loss injection unavailable');
+  loss.loseContext();setTimeout(()=>loss.restoreContext(),150);
+ });
+ await expect(page.locator('#world')).toHaveAttribute('aria-label','Classic world view');
+ await expect(page.locator('#status')).toContainText('preserves your world');
+ await page.waitForTimeout(400);await page.locator('#explore').click();
+ await expect(page.locator('#frontier')).toBeVisible();
+ await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','0');
+ await expect(page.locator('#frontier-view')).toHaveText('Third person');
+ }
+});
+
+test('JW310 playable GPU mode retains unchanged frame and simulation gates',async({page},info)=>{
+ test.setTimeout(60000);
+ await page.goto('http://127.0.0.1:8080/?frontier=1&profile=1');
+ await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','0');
+ const read=async()=>JSON.parse(await page.locator('#profile').textContent());
+ await expect.poll(async()=>(await read()).budgets.frameP95.samples,{timeout:40000}).toBeGreaterThanOrEqual(120);
+ const report=await read();const path=info.outputPath('frontier-performance.json');
+ await require('node:fs/promises').writeFile(path,JSON.stringify(report,null,2));
+ await info.attach('frontier-performance',{path,contentType:'application/json'});
+ for(const key of ['frameP95','frameP99','simulationP95'])expect(report.budgets[key].status,JSON.stringify(report.budgets[key])).toBe('pass');
+ expect(report.renderResources.status).toBe('pass');expect(report.failures).toBe(0);
+});
+
+test('JW310 GPU first-person picking commits the independently specified spawn voxel',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:8080/?frontier=1');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ const saved=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('jozef-reborn',1);req.onerror=()=>reject(req.error);
+  req.onsuccess=()=>{const db=req.result,tx=db.transaction('worlds','readonly'),get=tx.objectStore('worlds').get('jozef-reborn-world-v2');
+   get.onsuccess=()=>resolve(JSON.parse(get.result));get.onerror=()=>reject(get.error);tx.oncomplete=()=>db.close();};
+ }));
+ const before=await saved(),p=before.entities.p1.position;
+ await page.locator('#frontier-view').click();
+ const box=await page.locator('#world').boundingBox();
+ await page.locator('#world').click({position:{x:box.width*.5,y:box.height*485/544}});
+ await expect(page.locator('#inventory')).toContainText('Earth 1');
+ const after=await saved(),added=Object.keys(after.receipts).filter(id=>!Object.hasOwn(before.receipts,id));
+ expect(added).toHaveLength(1);
+ expect(JSON.parse(after.receipts[added[0]])).toEqual(['p1','mine',p.x-1,p.y,p.z,null,before.revision]);
+});

@@ -18,7 +18,7 @@ function samples(){
  return {add,report};
 }
 export function diagnostics(){
- if(location.search!=='?profile=1')return;
+ if(new URLSearchParams(location.search).get('profile')!=='1')return;
  const output=document.createElement('pre');
  output.id='profile';output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px';
  document.querySelector('main')?.append(output);
@@ -58,7 +58,7 @@ export function diagnostics(){
    ({classic,valley,walking})[view].add(end-start);
    if(switched!==undefined){switches.add(end-switched);switched=undefined;}
   },
-  resources(ownedBytes:number){renderBytes=ownedBytes;peakRenderBytes=Math.max(peakRenderBytes,ownedBytes);renderSamples++;},
+  resources(ownedBytes:number,ownedPeak=ownedBytes){renderBytes=ownedBytes;peakRenderBytes=Math.max(peakRenderBytes,ownedPeak);renderSamples++;},
   error(){failures++;},
   loss(){losses++;},
   interruption(){retries++;offline??=performance.now();},
