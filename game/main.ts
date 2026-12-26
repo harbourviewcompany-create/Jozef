@@ -1,4 +1,4 @@
-import {renderWorld} from './render.js';
+import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {adventureInput} from './input.js';
@@ -34,7 +34,7 @@ function peerAt(now:number):Position|undefined{
  return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t};
 }
 const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
-const context=canvas.getContext('2d');if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
+const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last:number|undefined,dirty=true;
 function say(s:string){status.textContent=s;element('#hud-sync',HTMLElement).textContent=(shared?'Shared valley · ':'Solo valley · ')+s;}
@@ -137,7 +137,7 @@ function currentWorld():PhysicalWorld|undefined{
  if(shared)return remote;
  if((pending.length||failed)&&committedWorld)return committedWorld;
  if(presented&&presentedTick===runtime.tick&&presentedRevision===runtime.revision)return presented;
- const state=runtime.snapshot();
+ const state=runtime.presentationSnapshot();
  if(!('entities' in state))throw Error('Physical world required');
  presented=state;presentedTick=runtime.tick;presentedRevision=runtime.revision;
  return state;
@@ -148,6 +148,8 @@ const sell=element('#sell',HTMLButtonElement);
 const project=element('#project',HTMLButtonElement);
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
+let renderer=createWorldRenderer();
+let closed=false;
 const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButtonElement);
 const help=element('main p',HTMLElement),original=help.textContent;
 const camera=createCamera(canvas,()=>{dirty=true;});
@@ -160,6 +162,7 @@ function invalidatePresentation(){
  dirty=true;
 }
 function cameraControls(){
+ if(!walking){eyes?.dispose();eyes=undefined;}
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
@@ -194,8 +197,9 @@ function draw(){
  if(lastConstructionWorld!==w||lastConstructionActor!==actor){
   updateConstruction(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
- const rendered=renderWorld(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
+ const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
+ if(profile){const usage=renderer.resourceUsage();profile.resources(usage.background.bytes+usage.terrain.bytes+(eyes?.resourceUsage().bytes??0));}
 }
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){
@@ -239,8 +243,8 @@ let material:'dirt'|'stone'='dirt';
 const mineChoice=element('#hud-mine',HTMLButtonElement),earthChoice=element('#hud-earth',HTMLButtonElement),stoneChoice=element('#hud-stone',HTMLButtonElement);
 function updateConstruction(w:PhysicalWorld){
  const stock=w.players[actor];
- earthChoice.disabled=stock.dirt<1;
- stoneChoice.disabled=stock.stone<1;
+ if(earthChoice.disabled!==(stock.dirt<1))earthChoice.disabled=stock.dirt<1;
+ if(stoneChoice.disabled!==(stock.stone<1))stoneChoice.disabled=stock.stone<1;
  const earthLabel='Build earth · '+stock.dirt,stoneLabel='Build stone · '+stock.stone;
  if(earthChoice.textContent!==earthLabel)earthChoice.textContent=earthLabel;
  if(stoneChoice.textContent!==stoneLabel)stoneChoice.textContent=stoneLabel;
@@ -292,13 +296,16 @@ canvas.addEventListener('pointerup',e=>{
  }
  command({type:mode,position,...(mode==='build'?{material}:{})});
 });
-canvas.addEventListener('contextlost',event=>{event.preventDefault();inputMode.setMode('lost');profile?.loss();say('Restoring picture…');});
+canvas.addEventListener('contextlost',event=>{event.preventDefault();renderer.dispose();eyes?.dispose();eyes=undefined;inputMode.setMode('lost');profile?.loss();say('Restoring picture…');});
 canvas.addEventListener('contextrestored',()=>{
+ renderer.dispose();renderer=createWorldRenderer();
  eyes?.dispose();eyes=undefined;walking=false;cameraControls();
  inputMode.setMode(document.hidden?'hidden':'gameplay');
  say('Picture restored');
 });
+window.addEventListener('pagehide',event=>{if(!event.persisted){closed=true;renderer.dispose();eyes?.dispose();eyes=undefined;}});
 function frame(now:number){
+ if(closed)return;
  profile?.frame(now);
  const elapsed=last===undefined||now<last?0:now-last;
  const started=profile?performance.now():0;

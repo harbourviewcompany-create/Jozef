@@ -23,9 +23,9 @@ function fir(c:Brush,x:number,y:number,h:number,near:boolean,sway=0){
 }
 // Cache the two light states. Only the foreground tracks the camera.
 let sky:HTMLCanvasElement|undefined,daylight=false;
-export function landscape(ctx:Brush,lit:boolean,time:number){
+export function landscapeBase(ctx:Brush,lit:boolean){
  if(!sky||daylight!==lit){
-  daylight=lit;sky=document.createElement('canvas');sky.width=800;sky.height=544;
+  daylight=lit;sky??=document.createElement('canvas');sky.width=800;sky.height=544;
   const c=sky.getContext('2d');
   if(!c)throw Error('Landscape canvas unavailable');
   const g=c.createLinearGradient(0,0,0,330);
@@ -55,6 +55,8 @@ export function landscape(ctx:Brush,lit:boolean,time:number){
   }
  }
  ctx.drawImage(sky,0,0);
+}
+export function landscapeDetails(ctx:Brush,lit:boolean,time:number){
  for(let i=0;i<3;i++){
   const x=(476+i*28+time*1.35)%940-60,y=63+12*Math.sin(i*2+time*.015);
   const flap=6*Math.sin(time*.45+i);
@@ -65,6 +67,7 @@ export function landscape(ctx:Brush,lit:boolean,time:number){
   disc(ctx,x,y,1.55+Math.sin(time*.16+i),'#ffe794cf');
  }
 }
+export function landscape(ctx:Brush,lit:boolean,time:number){landscapeBase(ctx,lit);landscapeDetails(ctx,lit,time);}
 // Rasterize the invariant tree artwork once; animate the original foliage
 // transform at composition time. Trunks remain stationary.
 let ridgeFoliage:HTMLCanvasElement|undefined;

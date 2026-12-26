@@ -8,8 +8,12 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
  const fx=-Math.cos(yaw),fz=-Math.sin(yaw),rx=-fz,rz=fx;
  const c=Math.cos(pitch),s=Math.sin(pitch),focal=505*height/544;
  const cache=new Uint8Array(32**3);
+ // All traversals are bounded to twelve world blocks plus the adjacent grass
+ // sample. Interior rays cannot cross the world edge; avoid three abs calls
+ // and a max on every DDA step while keeping the exact boundary behavior.
+ const interior=Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=99984;
  function sample(x:number,y:number,z:number){
-  if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>100000)return 1;
+  if(!interior&&Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>100000)return 1;
   const i=((x&31)<<10)|((y&31)<<5)|(z&31);
   const known=cache[i];
   if(known)return known;

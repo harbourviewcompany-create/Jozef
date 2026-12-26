@@ -1032,6 +1032,9 @@ test('JW150 sustained frame and simulation acceptance budgets',async({page})=>{
  expect(report.failures).toBe(0);
  expect(report.losses).toBe(0);
  expect(report.frame.windowCount).toBeLessThanOrEqual(512);
+ expect(report.renderResources.samples).toBeGreaterThan(0);
+ expect(report.renderResources.status,JSON.stringify(report.renderResources)).toBe('pass');
+ expect(report.renderResources.bytes).toBeGreaterThan(0);
 });
 
 

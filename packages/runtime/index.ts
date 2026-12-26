@@ -7,6 +7,7 @@ import type {Tick,Revision} from '../world-kernel/domain.js';
 import {climb,move,stepPhysical} from '../world-kernel/physical.js';
 import {apply} from '../world-kernel/index.js';
 import {restore,encode} from './snapshot.js';
+import {PresentationSnapshots} from './presentation.js';
 import type {World,PhysicalWorld} from '../world-kernel/contracts.js';
 import {decodeCommand} from '../world-kernel/commands.js';
 type State=World|PhysicalWorld;
@@ -28,11 +29,15 @@ function compact(world:State):State{
  return {...world,receiptFloor:floor,receipts:Object.fromEntries(retained)};
 }
 export class Runtime{
+ #presentation=new PresentationSnapshots();
  #world:State;#phase:Phase='ready';#acc=0;#tick=tick(0);
  constructor(world:State){this.#world=compact(restore(encode(world)));this.#tick=tick('clock' in this.#world?this.#world.clock:0);}
  get revision():Revision{return this.#world.revision;}
  get phase():Phase{return this.#phase;}get tick():Tick{return this.#tick;}
  snapshot():State{return structuredClone(this.#world);}
+ // Frozen detached terrain is reused across presentation ticks; ordinary
+ // snapshots still return independent copies for persistence and consumers.
+ presentationSnapshot():State{return this.#presentation.copy(this.#world);}
  start():void{if(this.#phase==='closed')throw Error('Closed runtime');this.#phase='running';}
  suspend():void{if(this.#phase==='running'){this.#phase='suspended';this.#acc=0;}}
  close():void{this.#phase='closed';this.#acc=0;}

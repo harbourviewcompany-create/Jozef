@@ -1,4 +1,7 @@
 // Session-local aggregates only. Never collect URLs, names, positions or payloads.
+import {MAX_SURFACE_PIXELS} from './render-surface.js';
+// Two viewport surfaces plus one bounded RGBA raster, pixel and depth buffer.
+const renderBytesLimit=2*MAX_SURFACE_PIXELS*4+400*400*12;
 function samples(){
  const values=new Float64Array(512);
  let count=0,peak=0;
@@ -16,17 +19,18 @@ function samples(){
 export function diagnostics(){
  if(location.search!=='?profile=1')return;
  const output=document.createElement('pre');
- output.id='profile';output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px';
+ output.id='profile';output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px';
  document.querySelector('main')?.append(output);
  const simulation=samples(),input=samples(),frames=samples(),classic=samples(),valley=samples(),walking=samples(),switches=samples(),sync=samples(),recovery=samples();
  let previous:number|undefined,switched:number|undefined,offline:number|undefined;
  let failures=0,resumes=0,losses=0,revision=0,bytes=0,retries=0;
+ let renderBytes=0,peakRenderBytes=0,renderSamples=0;
  const budgets={frameP95:33.4,frameP99:66.7,simulationP95:4,inputP95:100};
  function assess(value:ReturnType<ReturnType<typeof samples>['report']>,metric:'p95'|'p99',limit:number){return {limit,observed:value[metric],samples:value.windowCount,status:value.windowCount<120?'insufficient-samples':value[metric]<=limit?'pass':'fail'};}
  function publish(){
   if(document.hidden)return;
   const frame=frames.report(),sim=simulation.report(),latency=input.report();
-  output.textContent=JSON.stringify({budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95)},revision,failures,resumes,losses,retries,bytes,
+  output.textContent=JSON.stringify({renderResources:{bytes:renderBytes,peakBytes:peakRenderBytes,limit:renderBytesLimit,samples:renderSamples,status:renderSamples===0?'insufficient-samples':peakRenderBytes<=renderBytesLimit?'pass':'fail'},budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95)},revision,failures,resumes,losses,retries,bytes,
    simulation:sim,input:latency,frame,classic:classic.report(),valley:valley.report(),walking:walking.report(),
    switches:switches.report(),sync:sync.report(),recovery:recovery.report()},null,1);
  }
@@ -53,6 +57,7 @@ export function diagnostics(){
    ({classic,valley,walking})[view].add(end-start);
    if(switched!==undefined){switches.add(end-switched);switched=undefined;}
   },
+  resources(ownedBytes:number){renderBytes=ownedBytes;peakRenderBytes=Math.max(peakRenderBytes,ownedBytes);renderSamples++;},
   error(){failures++;},
   loss(){losses++;},
   interruption(){retries++;offline??=performance.now();},
