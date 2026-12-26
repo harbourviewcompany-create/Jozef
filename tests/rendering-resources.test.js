@@ -87,3 +87,16 @@ test('failed reconstruction never composites and retries; oversized surface is r
  assert.equal(calls.composites,1);assert.equal(calls.creates,1);
 });
 
+
+test('surface rejects nested paint and disposal during reconstruction, then recovers',()=>{
+ const {calls,target,surface}=fixture();
+ assert.throws(()=>surface.paint(target,['a'],()=>surface.paint(target,['b'],()=>{})),/Reentrant surface paint/);
+ assert.equal(calls.composites,0);
+ assert.throws(()=>surface.paint(target,['a'],()=>surface.dispose()),/during paint/);
+ assert.equal(surface.report().disposed,false);
+ assert.equal(calls.composites,0);
+ surface.paint(target,['a'],()=>{});
+ assert.equal(calls.composites,1);
+ surface.dispose();
+ assert.equal(surface.report().bytes,0);
+});
