@@ -21,9 +21,12 @@ export class RenderingSurface {
   const {width,height}=target.canvas;
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width*height>MAX_SURFACE_PIXELS)throw Error('Rendering surface budget exceeded');
   if(!this.layer){
-   const layer=this.createCanvas(),brush=layer.getContext('2d');
-   if(!brush)throw Error('Rendering surface unavailable');
-   this.layer=layer;this.brush=brush;
+   const layer=this.createCanvas();
+   try{
+    const brush=layer.getContext('2d');
+    if(!brush)throw Error('Rendering surface unavailable');
+    this.layer=layer;this.brush=brush;
+   }catch(error){layer.width=0;layer.height=0;throw error;}
   }
   const layer=this.layer,brush=this.brush;
   if(!brush)throw Error('Missing rendering surface context');

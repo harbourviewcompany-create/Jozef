@@ -100,3 +100,23 @@ test('surface rejects nested paint and disposal during reconstruction, then reco
  surface.dispose();
  assert.equal(surface.report().bytes,0);
 });
+
+test('failed surface context acquisition releases attempted backing and permits retry',()=>{
+ for(const failure of ['null','throw']){
+  const layers=[];
+  const surface=new RenderingSurface(()=>{
+   const layer={width:300,height:150,getContext(){
+    if(layers.length===1){if(failure==='throw')throw Error('interrupted context');return null;}
+    return {save(){},restore(){},setTransform(){},clearRect(){}};
+   }};
+   layers.push(layer);return layer;
+  });
+  const target={canvas:{width:390,height:844},drawImage(){}};
+  assert.throws(()=>surface.paint(target,[],()=>{}),/unavailable|interrupted/);
+  assert.equal(layers[0].width*layers[0].height,0);
+  assert.equal(surface.report().bytes,0);
+  surface.paint(target,[],()=>{});
+  assert.equal(surface.report().bytes,390*844*4);
+  surface.dispose();assert.equal(layers[1].width*layers[1].height,0);
+ }
+});

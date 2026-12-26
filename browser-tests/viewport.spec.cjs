@@ -1025,6 +1025,14 @@ test('JW150 sustained frame and simulation acceptance budgets',async({page})=>{
  const read=async()=>JSON.parse(await page.locator('#profile').textContent());
  await expect.poll(async()=>(await read()).budgets?.frameP95.samples??0,{timeout:40000}).toBeGreaterThanOrEqual(120);
  const report=await read();
+ // Retain stage/camera timings and sample counts on passing and failing runs.
+ // This separates synchronous drawing cost from browser scheduling evidence.
+ const environment=await page.evaluate(()=>({userAgent:navigator.userAgent,
+  viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},
+  canvas:{width:document.querySelector('#world').width,height:document.querySelector('#world').height}}));
+ const reportPath=test.info().outputPath('frame-budget-report.json');
+ await require('node:fs/promises').writeFile(reportPath,JSON.stringify({environment,report},null,2));
+ await test.info().attach('frame-budget-report',{path:reportPath,contentType:'application/json'});
  for(const key of ['frameP95','frameP99','simulationP95']){
   expect(report.budgets[key].samples,key).toBeGreaterThanOrEqual(120);
   expect(report.budgets[key].status,JSON.stringify(report.budgets[key])).toBe('pass');

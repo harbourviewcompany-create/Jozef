@@ -1,6 +1,7 @@
 // Session-local aggregates only. Never collect URLs, names, positions or payloads.
 import {MAX_SURFACE_PIXELS} from './render-surface.js';
-// Two viewport surfaces plus one bounded RGBA raster, pixel and depth buffer.
+// Existing total allocation gate, now also counting renderer-owned foliage.
+// Includes two viewport surfaces and the bounded RGBA raster/pixel/depth buffers.
 const renderBytesLimit=2*MAX_SURFACE_PIXELS*4+400*400*12;
 function samples(){
  const values=new Float64Array(512);

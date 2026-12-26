@@ -1,2 +1,28 @@
-# Roadmap
-1. Canonical kernel and tests. 2. Playable 2D/3D mining and building with reload. 3. Two-player cross-perspective synchronization. 4. Living settlements. 5. Civilization progression. 6. Integrated sports. 7. Expansion and polish. 8. Verified legacy migration and release. Each milestone requires playable evidence.
+# Authoritative JW200 engineering roadmap
+
+Objective: Daddy and Jozef explore, build, develop settlements and advance one
+persistent shared world across generations. Existing implementation is retained;
+this queue consolidates earlier roadmap and JW130/JW150 priorities. Historical
+claims and open release gates remain in production/MASTER_PRODUCTION_REGISTER.md.
+Current exact state and next command live in production/ENGINEERING_CHECKPOINT.md.
+
+| Order | Milestone | Exit criteria / dependency |
+|---|---|---|
+| 0 | PR #6 stabilization | Unified rendering dependencies, bounded owned resources, independent surfaces, deterministic composition/regional invalidation; character/camera/targeting, contextual controls, simultaneous touch and interruption recovery. Reproduce and repair material defects; six exact-head hosted workflows; retain native device and release gates. Active. |
+| 1 | World authority and spatial runtime | Extend existing canonical kernel only after 0: deterministic replay, collision/spatial consistency, transactional persistence, legacy compatibility, multiplayer convergence; concurrency/fault tests and resource bounds. |
+| 2 | Geography and regional streaming | Versioned procedural geography, bounded working set and cold/warm regional transitions; save/replay equivalence and streaming benchmarks. Depends on 1. |
+| 3 | Character and interaction | Continuous professional movement/physics, animation and authoritative interactions integrated across perspectives; native touch/camera interruption tests. Depends on 1–2. |
+| 4 | Citizens and civilization | Extend existing settlement slice with bounded autonomous scheduling, settlements and deterministic progression; replay and cadence tests. Depends on 1–3. |
+| 5 | Construction and production | Shared resource costs, occupancy, infrastructure and production chains; atomic rejection/retry and reload tests. Depends on 4. |
+| 6 | Economy and technology | Persistent trade, production and technology; conservation, progression, recovery and multiplayer tests. Depends on 5. |
+| 7 | Environment and agriculture | Ecosystems, seasons, environment and agriculture integrated with deterministic simulation and bounded scheduling. Depends on 4–6. |
+| 8 | Sports and careers | Extend existing sports slice with occupations and career progression in the same economy; durable rewards and convergence tests. Depends on 6–7. |
+| 9 | Art and audio | Original assets, provenance, animation, environmental presentation, accessible opt-in audio and deterministic disposal within measured mobile budgets. Integrate only against stable prior contracts. |
+| 10 | Complete solo/private multiplayer | Persistent solo and private account-free two-player completion; historical family-save preservation, independent restore, eight-hour multiplayer and 24-hour simulation wall-clock evidence, native iPhone Safari, zero recurring expenditure. Depends on all prior milestones. |
+
+Every exit requires operational vertical integration, meaningful automated regression
+and independent requirement-based review. Synthetic saves do not certify historical
+family data. CI performance thresholds remain frame p95 <=33.4ms, p99 <=66.7ms,
+simulation p95 <=4ms and input-to-visible p95 <=100ms with adequate samples.
+Physical-device, memory and longer endurance gates in the register remain open.
+No merge or production activation is implied by passing development tests.

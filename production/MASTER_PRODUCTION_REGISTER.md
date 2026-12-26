@@ -321,3 +321,28 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
 - Corrective successor: stable detached immutable presentation terrain identities across ticks and edits, independently invalidated static background and Classic/Valley terrain surfaces using the existing dependency engine, bounded first-person raster/depth reuse, deterministic disposal on perspective exit/context loss/page exit, cached Valley picks, legacy-generator distinction and nonserialized numeric geometry keys, fewer redundant DOM mutations. Authoritative save, journal, multiplayer protocol and simulation formats unchanged. Explicit owned surface/raster estimate limit 9,292,800 bytes (not total GPU/JS heap, excludes stage and pre-existing fixed art buffers).
 - Local exact source tests before commit: strict TypeScript/boundary build and 92/92 kernel/unit tests passed. Five targeted Chromium and three targeted WebKit-mobile functional tests passed, including cached-versus-fresh pixel/pick equivalence across terrain edits and orientation, first-person committed targeting, disposal and renderer context interruption. Chromium frame gate failed p99=133.3 ms/154 samples (limit 66.7); WebKit-mobile frame gate failed p95=219 ms/125 samples (limit 33.4). Unmodified baseline in same local WPE compatibility environment also failed p95=163 ms; these are not controlled device or hosted-runner comparisons, and performance improvement is NOT established. Discarded speculative compositor-layer layout, viewport resolution cap and cosmetic pacing experiments; preserved original thresholds and frame scheduling. The diagnostic overlay is bounded and opaque; no timing samples discarded. Neither physical Safari nor 30-minute retained heap, total GPU allocation, repeated native backgrounding, multiplayer endurance, full independent dynamic/weather/light/character/overlay surface separation, or zero-leak certification is established.
 - Disposition: lifecycle/geometry advances verified locally, performance gate OPEN; exact-head hosted workflows and independent integrated review pending. Investigate first-person compositor/raster upload and actual hosted WebKit timing before further surface expansion or merge. Preserve draft, zero recurring cost, historical saves, earlier physical-device/restore/endurance gates and production HOLD. No release or merge authorization inferred.
+
+
+### JW200 continuity and rendering ownership milestone
+- Inspected main `61d59c95257b862edd2603578142b05ed9a9bb63`, PR #6 source
+  `07add246b2969da0643d5b4330270441020330bf`, synthetic merge
+  `d5a1550057d3abad50f03942a9980d6f7a347b89`, CI jobs and review discussion.
+  Baseline has five passing workflows; PR browser 51973863128/job 160694662923
+  failed WebKit frame p95 40ms/146 samples vs 33.4ms (125 passed, 2 skipped).
+- Added permanent AGENTS.md, consolidated docs/DEVELOPMENT_ROADMAP.md and
+  production/ENGINEERING_CHECKPOINT.md. Existing gate history is retained.
+- Removed duplicate sky canvas (1,740,800 estimated RGBA bytes); background surface
+  remains the cache. Foliage (86,016 bytes) is renderer-owned, disposed and counted.
+  Context acquisition/reconstruction failures release attempted allocations.
+- Reproduced surface acquisition leak: 45,000 canvas pixels retained instead of 0.
+  Corrected null/throw cleanup and verified retry. Final local build/boundaries and
+  98 tests passed. Chromium art slice 64/64 passed; final cache/pick/disposal/frame
+  cases 2/2 passed. Performance artifact case 1/1 passed and saves complete JSON.
+- Short Chromium sample: frame p95/p99 16.8ms/176 samples, simulation p95 0.1ms/177,
+  owned backing 4,841,616 bytes. Input samples absent. No baseline improvement,
+  native iPhone, total-heap/GPU or endurance certification inferred. Local WebKit
+  cannot launch: required system libraries missing and sudo unavailable.
+- Hosted certification and independent external review remain open for this
+  successor. Full independent dynamic/light/weather/character/overlay surfaces
+  remain unfinished. Preserve draft, historical saves, zero recurring cost, native
+  devices, independent restore and prior endurance gates. Production HOLD.

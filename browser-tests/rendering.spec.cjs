@@ -50,7 +50,8 @@ test('JW170 cached surfaces retain pixels and pick geometry across terrain edits
   const disposed=renderer.resourceUsage(),raster=eyes.resourceUsage();
   let rejected=false;try{renderer.render(ctx,makeFrame('classic'));}catch{rejected=true;}
   return {cases,rays,repeatedRays,editInvalidated:edited.terrain.rebuilds>before.terrain.rebuilds,backgroundReused:edited.background.rebuilds===before.background.rebuilds,
-   released:disposed.background.bytes+disposed.terrain.bytes+raster.bytes===0,rejected};
+   artBytes:before.art.bytes,artDisposed:disposed.art.disposed,
+   released:disposed.background.bytes+disposed.terrain.bytes+disposed.art.bytes+raster.bytes===0,rejected};
  });
  expect(result.cases).toHaveLength(6);
  for(const c of result.cases){
@@ -62,6 +63,8 @@ test('JW170 cached surfaces retain pixels and pick geometry across terrain edits
  expect(result.editInvalidated).toBe(true);
  expect(result.backgroundReused).toBe(true);
  expect(result.repeatedRays).toBe(result.rays);
+ expect(result.artBytes).toBe(128*168*4);
+ expect(result.artDisposed).toBe(true);
  expect(result.released).toBe(true);
  expect(result.rejected).toBe(true);
 });

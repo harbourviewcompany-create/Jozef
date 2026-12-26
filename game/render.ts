@@ -1,6 +1,6 @@
 import {weather,paintWeather} from './weather.js';
 import {paintAtmosphere} from './atmosphere.js';
-import {landscapeBase,landscapeDetails,character,ridge,marker,villageArt} from './art.js';
+import {landscapeBase,landscapeDetails,character,createArtResources,marker,villageArt} from './art.js';
 import {classicView,terrainView,projectionRevision} from '../packages/presentation/projection.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import type {Pose} from './motion.js';
@@ -10,7 +10,7 @@ import {RenderingSurface} from './render-surface.js';
 export type Pick={x:number;y:number;position:Position};
 type Frame={w:PhysicalWorld;actor:ActorId;reduced:boolean;peerPosition:Position|undefined;localPose:Pose;otherPose:Pose;hud:ReturnType<ReturnType<typeof createHud>>;walking:boolean;eyes:ReturnType<typeof explorer>|undefined;view:'classic'|'valley';yaw:number;pitch:number};
 export function createWorldRenderer(){
- const background=new RenderingSurface(),terrain=new RenderingSurface();
+ const background=new RenderingSurface(),terrain=new RenderingSurface(),art=createArtResources();
  let valleyPicks:Pick[]=[];
  function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const {w,actor,reduced,peerPosition,localPose,otherPose,walking,eyes,view,yaw,pitch}=frame;
@@ -20,7 +20,7 @@ export function createWorldRenderer(){
  const scale=Math.max(width/800,height/544);
  function sceneryTransform(brush:CanvasRenderingContext2D){brush.translate((width-800*scale)/2,(height-544*scale)/2);brush.scale(scale,scale);}
  background.paint(ctx,[lit],brush=>{sceneryTransform(brush);landscapeBase(brush,lit);});
- ctx.save();try{sceneryTransform(ctx);landscapeDetails(ctx,lit,reduced?0:w.clock);ridge(ctx,p.x,reduced?0:weather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}
+ ctx.save();try{sceneryTransform(ctx);landscapeDetails(ctx,lit,reduced?0:w.clock);art.ridge(ctx,p.x,reduced?0:weather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}
  function atmosphere(){ctx.save();try{ctx.scale(width/800,height/544);paintAtmosphere(ctx,w.clock);paintWeather(ctx,w.seed,w.clock,reduced);}finally{ctx.restore();}}
  const picks:Pick[]=[];
  if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose);atmosphere();return {projection:undefined,picks};}
@@ -78,5 +78,5 @@ export function createWorldRenderer(){
  atmosphere();
  return {projection:undefined,picks:valleyPicks};
  }
- return {render:renderWorld,dispose(){background.dispose();terrain.dispose();valleyPicks=[];},resourceUsage(){return {background:background.report(),terrain:terrain.report()};}};
+ return {render:renderWorld,dispose(){background.dispose();terrain.dispose();art.dispose();valleyPicks=[];},resourceUsage(){return {background:background.report(),terrain:terrain.report(),art:art.resourceUsage()};}};
 }

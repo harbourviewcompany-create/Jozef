@@ -199,7 +199,7 @@ function draw(){
  }
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
- if(profile){const usage=renderer.resourceUsage();profile.resources(usage.background.bytes+usage.terrain.bytes+(eyes?.resourceUsage().bytes??0));}
+ if(profile){const usage=renderer.resourceUsage();profile.resources(usage.background.bytes+usage.terrain.bytes+usage.art.bytes+(eyes?.resourceUsage().bytes??0));}
 }
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){
