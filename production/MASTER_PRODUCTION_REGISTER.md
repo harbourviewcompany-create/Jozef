@@ -767,3 +767,99 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   checkout; resolve any reproducible failures. Final outcome must not be
   recorded by changing the just-certified source head. Production HOLD,
   no main merge/deploy/spend/family save mutation.
+
+## JW330 — WebKit opaque-overdraw candidate (2026-12-27)
+
+- Parent PR6 `4cf211b2159561de95ac6ab8f061c1650eb17b5a`, main
+  `61d59c95257b862edd2603578142b05ed9a9bb63`; actual hosted results and
+  artifact digests preserved in `production/evidence/jw330-overdraw/baseline.json`.
+  Four of six workflows passed, two browser workflows failed WebKit GPU
+  and Canvas timing. Chromium passed; no prior performance exception carries.
+- Implemented conservative first-person opaque-underlay clipping and source
+  subrect copying; exact pixel/pick and resource tests. GPU extended ordered
+  prefix uses existing bounded indexed range proofs, visibility runs and
+  depth sentinel, same geometry and no added backing. Reference is library
+  default; isolated candidate explicitly selects extended mode in gameplay
+  for unchanged integrated acceptance. No source of authoritative gameplay,
+  save, network or simulation changed.
+- Local strict build/kernel 148/148; browser tests syntax checked; local
+  Playwright engines missing. New hosted exact-output and presentation
+  results pending, not certified. No thresholds or acceptance tests relaxed.
+  Candidate must demonstrate full browser acceptance and pixel equality
+  before integrating. Reconcile current PR head, then six exact workflows.
+- Production HOLD. Physical-device, 30-minute heap, true native timing,
+  historical family restore and two-iPhone private multiplayer gates open.
+
+## JW332 — exact raster reconstruction and fragment counterfactual (2026-12-27)
+
+- Independently reconciled JW330 `ab8054f114eebc09f7ff8d444170f32bd473b70b`:
+  strict/kernel passed; browser 52156909959 209 passed/3 failed/2 skipped.
+  WebKit GPU 39/43 ms (148), Canvas 35/81 ms (140); gates 33.4/66.7
+  unchanged. Verified ZIP digest and negative evidence in
+  `production/evidence/jw332-raster/jw330-result.json`.
+  Canvas reduced landscape differed by three channel bytes; do not waive.
+  GPU extended exact all ten cases; paired attached p95 31->28 ms;
+  retained bytes and index counts equal but integrated frame contract fails.
+- Source correction isolates ordinary 1:1 background compositing from
+  clipped antialiased geometry; no cropped image path. Adds exact RGBA/
+  depth batched DDA preserving original logical samples, conservative
+  deferred cutoff proof, and generation-safe synchronous borrowed buffers.
+  151/151 local strict/unit; paired Node CPU result mixed, not hardware
+  performance. Exact browser comparison and paired raster timing added.
+- Diagnostic opt-in GPU flat material prelighting uses validated
+  triangle-constant attributes; render comparison keeps identical opaque
+  mode, geometry, rendering resolution and fog/grain/day. Unpromoted;
+  exact pixels and measured positive gain required before selection.
+- JW331 shared stacking probe `809fc0505c7e6aabfe45265d4a787257cf20e663`
+  pending independent measurements at time of writing. Do not integrate
+  any candidate before all applicable gates and exact-head reconciliation.
+  Physical device, native GPU evidence, heap, two-iPhone and historical
+  restore remain open. HOLD; no merge/deployment/spending/threshold change.
+
+## JW333 — measured root presentation candidate (2026-12-27)
+
+- Reconciled JW331 `809fc0505c7e6aabfe45265d4a787257cf20e663`:
+  strict/kernel pass; browser 52157835471 212 passed/2 failed/2 skipped.
+  Exact artifact 17994549432 independently retrieved and digest checked;
+  details in `production/evidence/jw333-presentation/jw331-result.json`.
+  Both engines/backends and orientations, menu-visible and paused
+  unobstructed comparisons: zero composited RGBA differences, exact
+  geometry and hit-test checks, reference repeatability.
+- Live paired WebKit p95 root-auto GPU 39->37, Canvas 36->35 ms;
+  GPU p99 42->40, Canvas 36->38. Containment/combined arms mixed or worse.
+  No claim of 33.4 ms acceptance; existing games still failed 44/37ms.
+- Integrate only root-auto into isolated JW333 candidate atop JW332 (no
+  PR6/main/production change); full screenshot diagnostic uses explicit
+  historical isolate baseline. Preserve full HUD opacity, resolution,
+  geometry, gameplay and sample rules. JW332 in-flight results remain
+  authoritative for its own exact head. Reject combined candidate if any
+  new regression or integrated gate fails. Production HOLD.
+
+## JW334 — certified JW333 reconciliation with concurrent PR6 work (2026-12-27)
+
+- JW333 `227e923177dd7dbd6d4d17dc62c4faccdffc4e7e` strict/kernel/browser
+  push all passed; browser 52159586050 (224 passed, 2 skipped), artifact
+  17996731157 verified. WebKit GPU 30/37ms p95/p99 (164 samples), Canvas
+  26/62ms (169 samples); unchanged 33.4/66.7 limits; simulation 1ms both,
+  tracked resource peaks 4,775,905 and 2,824,064 B. Exact selected GPU
+  prefix, Canvas background path, batched raster and root stacking pass.
+  The diagnostic flat-material shader and scenery-clipping alternatives
+  show pixel differences and remain unselected.
+- JW332 predecessor both runs retained: 52159293950 fails GPU p95 34ms;
+  52159583609 passes GPU 33ms. Do not select only favorable samples.
+- Concurrent current PR6 parent `784aefc82a14bea2e380626fa42659664addcc0a`
+  is twelve commits ahead of JW333 common ancestor. Its six exact-head
+  results are 4/6 (browser push 52172190318 GPU p95/p99 34/37ms; PR
+  52172195704 37/47ms). Canvas 29/63 and 29/60 pass. Preserve newer
+  camera cutout and multiplayer/host hardening rather than reset history.
+- Three-way reconciliation preserves both histories and all parent
+  authoritative changes. Split draws retain decoration cut uniform and
+  self-hidden flag; new obstructed camera anchor/recovery pixel and picking
+  regression. 357/357 parent blob hashes independently checked;
+  local strict build and 156/156 unit/kernel tests passed.
+- Evidence and run IDs/digests:
+  `production/evidence/jw334-reconciliation/continuity.json`.
+  New head must meet all six workflows with actual checkout identity
+  reconciled. Production HOLD; no merge/deployment or weakened threshold.
+  Physical hardware timing, real input-visible latency, 30-minute heap,
+  real two-device multiplayer and historical restore remain open.

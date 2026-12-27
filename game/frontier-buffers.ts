@@ -67,3 +67,17 @@ export function visibleFrontierRuns(ranges:readonly MeshRange[],frustum:Frontier
  }
  return runs;
 }
+
+
+// A flat-lit shader may use one provoking vertex only when all three vertices
+// carry the same finite normal and material. Check the actual Float32 payload
+// before admitting that diagnostic shader, not assumptions about asset roles.
+export function flatTriangleMaterial(mesh:TerrainMesh):boolean{
+ const {positions,normals,colors}=mesh;
+ if(positions.length%9||normals.length!==positions.length||colors.length!==positions.length)return false;
+ for(let i=0;i<positions.length;i+=9)for(let j=0;j<3;j++){
+  const a=normals[i+j]!,b=colors[i+j]!;
+  if(!Number.isFinite(a)||!Number.isFinite(b)||!Object.is(a,normals[i+j+3])||!Object.is(a,normals[i+j+6])||!Object.is(b,colors[i+j+3])||!Object.is(b,colors[i+j+6]))return false;
+ }
+ return true;
+}

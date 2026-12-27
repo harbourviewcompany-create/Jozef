@@ -6,11 +6,12 @@ import {camera} from '../packages/presentation/camera.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import {createSpatialSpritePlans} from './spatial-sprites.js';
 import {OwnedRayPool} from './ray-pool.js';
+import {opaqueUnderlayRows} from './opaque-underlay.js';
 
 export function explorer(resources=new RenderingResources(),options:{cachePlans?:boolean}={}){
  const sprites=createSpatialSpritePlans(options.cachePlans!==false),rays=new OwnedRayPool(resources);
  const layer=document.createElement('canvas');
- let width=0,height=0;
+ let width=0,height=0,firstOpaqueRow=0;
  layer.width=0;layer.height=0;
  const context=layer.getContext('2d');
  if(!context)throw Error('3D canvas unavailable');
@@ -38,7 +39,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
    allocation?.release();allocation=reserved;
    frame=nextFrame;depths=nextDepths;width=nextWidth;height=nextHeight;tier=next;
   }catch(error){
-   layer.width=0;layer.height=0;frame=undefined;depths=undefined;lens=undefined;
+   layer.width=0;layer.height=0;frame=undefined;depths=undefined;lens=undefined;firstOpaqueRow=0;
    allocation?.release();allocation=undefined;reserved.release();
    graph.invalidate('raster');throw error;
   }
@@ -62,7 +63,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
  }
  const graph=new RenderingDependencies<'region'|'view'|'raster'>({region:[],view:[],raster:['region','view']});
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
-                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,localPose:Pose){
+                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,localPose:Pose,underlay?:(rows:number)=>void){
   if(disposed)throw Error('First-person renderer disposed');
   const changed=ctx.canvas.width!==logicalWidth||ctx.canvas.height!==logicalHeight;
   logicalWidth=ctx.canvas.width;logicalHeight=ctx.canvas.height;
@@ -89,24 +90,15 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
    lens=undefined;rays.invalidate();
    const next=camera(w,p,yaw,pitch,logicalWidth,logicalHeight,rays.get());
    peakBytes=Math.max(peakBytes,width*height*12+rays.report().bytes);
-   const hitBuffer={position:{x:0,y:0,z:0},adjacent:{x:0,y:0,z:0},depth:0,shade:0,color:0};
-   for(let j=0;j<height;j++)for(let i=0;i<width;i++){
-    const hit=next.cast((i+.5)*logicalWidth/width,(j+.5)*logicalHeight/height,hitBuffer);
-    const index=j*width+i,k=index*4;
-    depthBuffer[index]=hit?.depth??Infinity;
-    if(!hit){pixels[k+3]=0;continue;}
-    const fog=Math.min(.85,(hit.depth/13)**2),light=hit.shade*(1-fog);
-    pixels[k]=(hit.color>>16)*light+166*fog;
-    pixels[k+1]=((hit.color>>8)&255)*light+192*fog;
-    pixels[k+2]=(hit.color&255)*light+175*fog;
-    pixels[k+3]=255;
-   }
+   const opaqueStart=next.rasterize(width,height,pixels,depthBuffer);
    brush.putImageData(image,0,0);
-   lens=next;rebuilds++;
+   firstOpaqueRow=opaqueStart;lens=next;rebuilds++;
    const elapsed=performance.now()-started;
    slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
   });
   if(!lens)throw Error('Missing first-person raster');
+  // Only the successfully published nearest-neighbour raster authorizes omission.
+  underlay?.(opaqueUnderlayRows(firstOpaqueRow,height,logicalHeight));
   ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,logicalWidth,logicalHeight);}finally{ctx.restore();}
   sprites.render(ctx,lens,w,id,target,peer,progress,peerPose,reduced,width,height,logicalWidth,logicalHeight,depthBuffer);
   ctx.fillStyle='#152f3b88';ctx.fillRect(logicalWidth/2-4,logicalHeight/2-4,8,8);
@@ -123,6 +115,6 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   layer.width=0;layer.height=0;
   frame=undefined;depths=undefined;allocation?.release();allocation=undefined;
  }
- function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;const rayPool=rays.report();return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4+rayPool.bytes,peakBytes,rebuilds,regionScans,rayPool,sprites:sprites.report()};}
+ function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;const rayPool=rays.report();return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4+rayPool.bytes,peakBytes,rebuilds,regionScans,underlayRows:lens?opaqueUnderlayRows(firstOpaqueRow,height,logicalHeight):logicalHeight,rayPool,sprites:sprites.report()};}
  return {render,dispose,resourceUsage,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }

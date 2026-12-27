@@ -1,12 +1,12 @@
 const {test,expect}=require('@playwright/test'),fs=require('node:fs/promises');
-test('JW326 spatially proven depth sky preserves exact opaque output and fallback',async({page},info)=>{
+for(const mode of ['bounded-depth-sky','extended-depth-sky'])test('JW330 '+mode+' preserves exact opaque output and fallback',async({page},info)=>{
  test.setTimeout(90000);
  const url='http://127.0.0.1:8080/jw326.html';
  await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"></body>'}));await page.goto(url);
- const result=await page.evaluate(async()=>{
-  const {createFrontierGPU}=await import('/game/frontier-gpu.js'),{RenderingResources}=await import('/game/render-resources.js'),{createPhysicalWorld}=await import('/packages/world-kernel/physical.js'),{Runtime}=await import('/packages/runtime/index.js'),{weather}=await import('/game/weather.js');
+ const result=await page.evaluate(async(mode)=>{
+  const {createFrontierGPU}=await import('/game/frontier-gpu.js'),{RenderingResources}=await import('/game/render-resources.js'),{createPhysicalWorld}=await import('/packages/world-kernel/physical.js'),{Runtime}=await import('/packages/runtime/index.js'),{weather}=await import('/game/weather.js'),{createWorld}=await import('/packages/world-kernel/index.js');
   const make=mode=>{const canvas=document.createElement('canvas'),owner=new RenderingResources(),gpu=createFrontierGPU(canvas,owner,{opaqueMode:mode});if(!gpu)throw Error('WebGL2 unavailable');canvas.style.cssText='display:block;width:390px;height:664px';return {canvas,owner,gpu,gl:canvas.getContext('webgl2')};};
-  const ref=make('reference'),alt=make('bounded-depth-sky'),runtime=new Runtime(createPhysicalWorld(17));runtime.start();const w=runtime.presentationSnapshot(),p=w.entities.p1.position,before=JSON.stringify(w);
+  const ref=make('reference'),alt=make(mode),runtime=new Runtime(createPhysicalWorld(17));runtime.start();const w=runtime.presentationSnapshot(),p=w.entities.p1.position,before=JSON.stringify(w);
   const cases=[];
   const compare=(label,world,width,height,yaw,pitch,third,pose,reduced=false)=>{
    const draw=r=>{r.gpu.resize(width,height);r.gpu.setThirdPerson(third);r.gpu.render(world,'p1',yaw,pitch,p,pose,undefined,reduced);const a=new Uint8Array(width*height*4);r.gl.readPixels(0,0,width,height,r.gl.RGBA,r.gl.UNSIGNED_BYTE,a);return a;};
@@ -14,9 +14,16 @@ test('JW326 spatially proven depth sky preserves exact opaque output and fallbac
    let differing=0,maxDelta=0;for(let i=0;i<a.length;i++){if(a[i]!==b[i])differing++;maxDelta=Math.max(maxDelta,Math.abs(a[i]-b[i]));}
    const picks=[.2,.5,.8].every(x=>JSON.stringify(ref.gpu.pick(width*x,height*.5))===JSON.stringify(alt.gpu.pick(width*x,height*.5)));
    const owned=[ref.owner.report(),alt.owner.report()];
-   cases.push({label,width,height,differing,maxDelta,picks,depthSky:next.boundedSkyFrames-old.boundedSkyFrames,fallback:next.boundedSkyFallbacks-old.boundedSkyFallbacks,draws:[ref.gpu.report().drawCalls,next.drawCalls],owned:owned.map(x=>x.bytes),gpuBytes:[ref.gpu.report().bytes,next.bytes]});
+   cases.push({label,width,height,differing,maxDelta,picks,depthSky:next.boundedSkyFrames-old.boundedSkyFrames,fallback:next.boundedSkyFallbacks-old.boundedSkyFallbacks,draws:[ref.gpu.report().drawCalls,next.drawCalls],submitted:[ref.gpu.report().submitted,next.submitted],available:[ref.gpu.report().available,next.available],prefix:next.extendedPrefixIndices-old.extendedPrefixIndices,cut:[ref.gpu.report().decorCut,next.decorCut],hidden:[ref.gpu.report().selfHidden,next.selfHidden],owned:owned.map(x=>x.bytes),gpuBytes:[ref.gpu.report().bytes,next.bytes]});
   };
   compare('portrait third',w,390,664,0,.1,true);
+  // Current PR6 added cutout rendering for an obstructed camera anchor.
+  // Compare the same discard uniform and self visibility in both opaque orders.
+  const obstructedPosition={x:0,y:1,z:0};
+  const obstructed={...createWorld(17),clock:w.clock,entities:{...w.entities,p1:{...w.entities.p1,position:obstructedPosition}},edits:{'0,2,0':'stone'}};
+  compare('camera cutout',obstructed,390,664,-.35,0,true);
+  compare('camera cutout recovery',w,390,664,0,.1,true);
+
   compare('first angled',{...w,clock:175},390,664,1.9,-.25,false);
   compare('landscape',{...w,clock:1200},664,390,4.4,.28,true);
   compare('eye elevated',{...w,clock:2400},664,390,2.7,-.15,false,{visual:{...p,y:p.y+7},swing:.5,moving:true,action:'walk',facing:1});
@@ -42,9 +49,12 @@ test('JW326 spatially proven depth sky preserves exact opaque output and fallbac
   compare('after interruption',w,390,664,0,.1,true);
   const resources=[ref.owner.report(),alt.owner.report()],reports=[ref.gpu.report(),alt.gpu.report()];ref.gpu.dispose();alt.gpu.dispose();
   return {cases,failed,stale,depthRange,resources,reports,released:[ref.owner.report(),alt.owner.report()],unchanged:JSON.stringify(w)===before};
- });
+ },mode);
  const path=info.outputPath('bounded-depth-exact.json');await fs.writeFile(path,JSON.stringify(result,null,2));await info.attach('bounded-depth-exact',{path,contentType:'application/json'});
- for(const c of result.cases){expect(c.differing,JSON.stringify(c)).toBe(0);expect(c.picks).toBe(true);expect(c.draws[1]).toBe(c.draws[0]);expect(c.gpuBytes[1]).toBe(c.gpuBytes[0]);expect(c.owned[1]).toBe(c.owned[0]);}
+ for(const c of result.cases){expect(c.differing,JSON.stringify(c)).toBe(0);expect(c.picks).toBe(true);expect(c.cut[1]).toBe(c.cut[0]);expect(c.hidden[1]).toBe(c.hidden[0]);expect(c.draws[1]).toBeGreaterThanOrEqual(c.draws[0]);expect(c.draws[1]).toBeLessThanOrEqual(c.draws[0]+(mode==='extended-depth-sky'?1:0));expect(c.submitted[1]).toBe(c.submitted[0]);expect(c.available[1]).toBe(c.available[0]);expect(c.gpuBytes[1]).toBe(c.gpuBytes[0]);expect(c.owned[1]).toBe(c.owned[0]);}
+ expect(result.cases.find(c=>c.label==='camera cutout').cut[0]).toBeGreaterThan(0);
+ expect(result.cases.find(c=>c.label==='camera cutout recovery').cut[0]).toBe(result.cases.find(c=>c.label==='portrait third').cut[0]);
+ if(mode==='extended-depth-sky')expect(result.cases.some(c=>c.prefix>0)).toBe(true);
  expect(result.cases.filter(c=>c.depthSky===1).length).toBeGreaterThanOrEqual(6);
  expect(result.cases.find(c=>c.label==='out-of-bound eye fallback').fallback).toBe(1);
  expect(result.cases.find(c=>c.label==='figure capacity fallback').depthSky).toBe(1);

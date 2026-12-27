@@ -2,6 +2,7 @@
 // no triangle is resubmitted. This is deliberately conservative: inability
 // to prove separation selects the original sky-first compositor.
 import type {Position} from '../packages/world-kernel/contracts.js';
+import type {MeshRange} from './frontier-buffers.js';
 
 export type OpaqueBounds={minX:number;minY:number;minZ:number;maxX:number;maxY:number;maxZ:number};
 
@@ -45,4 +46,18 @@ export function separatesClearDepth(bounds:OpaqueBounds|undefined,eye:Position,o
  }
  const y=Math.max(Math.abs(minY+offset.y-eye.y),Math.abs(maxY+offset.y-eye.y));
  return Math.hypot(x,y,z)+2<=SAFE_OPAQUE_DEPTH;
+}
+
+// Only a contiguous, triangle-aligned prefix may move before the sky. A
+// distant or unprovable range terminates the proof, even if later ranges
+// happen to be near. Existing visibility runs still control submission.
+const ORIGIN={x:0,y:0,z:0};
+export function safeOpaquePrefix(ranges:readonly MeshRange[],eye:Position,depthBits:number,yaw:number,pitch:number):number{
+ let end=0;
+ for(const {first,count,center:[x,y,z],half:[hx,hy,hz]} of ranges){
+  if(first!==end||!Number.isSafeInteger(count)||count<=0||count%3||!Number.isSafeInteger(end+count)||hx<0||hy<0||hz<0)break;
+  if(!separatesClearDepth({minX:x-hx,minY:y-hy,minZ:z-hz,maxX:x+hx,maxY:y+hy,maxZ:z+hz},eye,ORIGIN,0,depthBits,yaw,pitch))break;
+  end+=count;
+ }
+ return end;
 }

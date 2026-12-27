@@ -36,15 +36,15 @@ export function diagnostics(){
  const simulation=samples(),input=samples(),frames=samples(),classic=samples(),valley=samples(),walking=samples(),switches=samples(),sync=samples(),recovery=samples();
  let previous:number|undefined,switched:number|undefined,offline:number|undefined;
  let failures=0,resumes=0,losses=0,revision=0,bytes=0,retries=0;
- let renderBytes=0,peakRenderBytes=0,renderSamples=0;
- type GPUCounters={figureUploads:number;figureCount:number;drawCalls:number;submitted:number;available:number;rebuilds:number;terrainRebuilds:number;decorRebuilds:number;staticUploads:number;staticReuses:number;regions:{regions:number;rebuilds:number;hits:number;bytes:number;disposed:boolean}};
+ let renderBytes=0,peakRenderBytes=0,renderSamples=0,underlayPixels=0,peakUnderlayPixels=0;
+ type GPUCounters={opaqueMode:string;extendedFrames:number;extendedPrefixIndices:number;boundedSkyFrames:number;boundedSkyFallbacks:number;figureUploads:number;figureCount:number;drawCalls:number;submitted:number;available:number;rebuilds:number;terrainRebuilds:number;decorRebuilds:number;staticUploads:number;staticReuses:number;regions:{regions:number;rebuilds:number;hits:number;bytes:number;disposed:boolean}};
  let frontier:GPUCounters|undefined,displayBacking:ReturnType<ReturnType<typeof createStage>['report']>|undefined;
  const budgets={frameP95:33.4,frameP99:66.7,simulationP95:4,inputP95:100};
  function assess(value:ReturnType<ReturnType<typeof samples>['report']>,metric:'p95'|'p99',limit:number){return {limit,observed:value[metric],samples:value.windowCount,status:value.windowCount<120?'insufficient-samples':value[metric]<=limit?'pass':'fail'};}
  function publish(){
   if(document.hidden)return;
   const frame=frames.report(),sim=simulation.report(),latency=input.report();
-  output.textContent=JSON.stringify({frontier,displayBacking,renderResources:{bytes:renderBytes,peakBytes:peakRenderBytes,limit:renderBytesLimit,samples:renderSamples,status:renderSamples===0?'insufficient-samples':peakRenderBytes<=renderBytesLimit?'pass':'fail'},budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95)},revision,failures,resumes,losses,retries,bytes,
+  output.textContent=JSON.stringify({frontier,displayBacking,opaqueUnderlay:{omittedPixels:underlayPixels,peakOmittedPixels:peakUnderlayPixels},renderResources:{bytes:renderBytes,peakBytes:peakRenderBytes,limit:renderBytesLimit,samples:renderSamples,status:renderSamples===0?'insufficient-samples':peakRenderBytes<=renderBytesLimit?'pass':'fail'},budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95)},revision,failures,resumes,losses,retries,bytes,
    simulation:sim,input:latency,frame,classic:classic.report(),valley:valley.report(),walking:walking.report(),
    switches:switches.report(),sync:sync.report(),recovery:recovery.report()},null,1);
  }
@@ -74,7 +74,8 @@ export function diagnostics(){
   },
   resources(ownedBytes:number,ownedPeak=ownedBytes,allocations=0,view:'classic'|'valley'|'canvas-first'|'frontier'='classic'){renderBytes=ownedBytes;peakRenderBytes=Math.max(peakRenderBytes,ownedPeak);renderSamples++;endurance?.resources(ownedBytes,allocations,view,ownedPeak);if(trace)traceBackend=view;},
   displayBacking(value:ReturnType<ReturnType<typeof createStage>['report']>){displayBacking=value;},
-  gpu(value:GPUCounters){if(trace){trace.geometry(value.rebuilds>=lastTraceGPU?value.rebuilds-lastTraceGPU:value.rebuilds);lastTraceGPU=value.rebuilds;}frontier={figureUploads:value.figureUploads,figureCount:value.figureCount,drawCalls:value.drawCalls,submitted:value.submitted,available:value.available,rebuilds:value.rebuilds,terrainRebuilds:value.terrainRebuilds,decorRebuilds:value.decorRebuilds,staticUploads:value.staticUploads,staticReuses:value.staticReuses,regions:value.regions};},
+  opaqueUnderlay(pixels:number){underlayPixels=pixels;peakUnderlayPixels=Math.max(peakUnderlayPixels,pixels);},
+  gpu(value:GPUCounters){if(trace){trace.geometry(value.rebuilds>=lastTraceGPU?value.rebuilds-lastTraceGPU:value.rebuilds);lastTraceGPU=value.rebuilds;}frontier={opaqueMode:value.opaqueMode,extendedFrames:value.extendedFrames,extendedPrefixIndices:value.extendedPrefixIndices,boundedSkyFrames:value.boundedSkyFrames,boundedSkyFallbacks:value.boundedSkyFallbacks,figureUploads:value.figureUploads,figureCount:value.figureCount,drawCalls:value.drawCalls,submitted:value.submitted,available:value.available,rebuilds:value.rebuilds,terrainRebuilds:value.terrainRebuilds,decorRebuilds:value.decorRebuilds,staticUploads:value.staticUploads,staticReuses:value.staticReuses,regions:value.regions};},
   traceActive:!!trace,
   rendererStart(){trace?.rendererBegin(performance.now());},
   rendererEnd(){trace?.rendererEnd(performance.now());},

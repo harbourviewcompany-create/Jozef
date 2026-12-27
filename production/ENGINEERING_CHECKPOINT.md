@@ -1,32 +1,36 @@
-# JW329 — current resumable development integration
+# JW334 — reconciled JW333 development integration
 
-Production HOLD. Owner authorized integration of HUD and camera into draft PR6,
-not merging into main, deploying, spending, bypassing review, or mutating saves.
+Production HOLD. PR6 draft only. Owner authorized verified JW333 integration
+and six exact-head workflows, not a main merge, deployment or spending.
 
-- Exact pre-integration PR6 head 5d3e7980263556410017aee83125353d1d969ddc,
-  main 61d59c95257b862edd2603578142b05ed9a9bb63.
-- Independent HUD a6e2bca825b6809abc3fdcd20c671584029fc859:
-  strict/kernel success; browser 52152138475 203 passed, 1 failed (WebKit
-  existing GPU p95 36 ms vs 33.4), 2 skipped. Correct camera/viewport
-  submission, actual composited central pixels and layout tests passed.
-  Reviewed actual WebKit portrait and landscape artifact 17993716502,
-  nonblack/correct first-person rotation. Not full browser certification.
-- Independent camera 8e3af1674485f28929c0a607c02501e41208645c:
-  three push workflows passed, browser 52151694336 196 passed/2 skipped,
-  WebKit GPU p95/p99 29/31 ms, 173 samples. Actual owner peak 4,775,905 B.
-  Bounded 4,512-byte camera occluder pool released on interruption/disposal.
-  Conservative bounds and focus-inside/clearance-limited cases still open.
-- Combined source union built in isolation, local npm test 145/145.
-  No threshold reduction, sample omission, gameplay authority or save changes.
-  Evidence: production/evidence/jw329-integration/continuity.json; predecessor
-  checkpoint preserved verbatim at production/evidence/jw329-integration/pre-integration-checkpoint.md and in Git history. Independent branches
-  remain available. Owner requested integration and combined certification; inherited HUD
-  timing failure remains unresolved and no performance exception is granted.
-- Next: verify all six exact combined push and pull_request runs and actual
-  checkout SHAs (PR synthetic merge distinct). Reconcile results in durable
-  PR-linked evidence; do not invalidate final head merely to record results.
-  Investigate actual WebKit compositor/frame cost if gate still fails; do
-  not promote mixed experimental modes or claim native GPU evidence.
-- Physical-device gameplay, input-to-visible, 30-minute heap, longer
-  endurance, actual two-iPhone private multiplayer and historical family
-  backup/restore remain separate unresolved gates. Production HOLD.
+- JW333 candidate `227e923177dd7dbd6d4d17dc62c4faccdffc4e7e` is independently
+  certified: strict 52159586025, kernel 52159586052, browser 52159586050
+  (224 passed/2 skipped). Verified browser artifact 17996731157 SHA256
+  79911c817724c41edf9c2488ebb2f8b999105b91e0a797c078bada1354e1bc99.
+  WebKit GPU 30/37ms p95/p99 (164 samples), Canvas 26/62ms (169);
+  simulation p95 1ms for both; owned peaks 4,775,905/2,824,064B.
+  Both exact ordered GPU variants pass all ten cases in both engines.
+  Selected Canvas background clipping, raster batch and root-auto exact;
+  do not promote nonexact scenery-clipping or flat-material probes.
+- JW332 had one failed and one successful hosted browser result at the
+  same SHA, both retained. Neither alone establishes consistent timing.
+- PR6 advanced meanwhile from common ancestor 4cf211b to
+  784aefc82a14bea2e380626fa42659664addcc0a (12 additional commits).
+  Main remains 61d59c95257b862edd2603578142b05ed9a9bb63.
+  Current parent is 4/6: WebKit GPU 34/37ms push, 37/47ms PR; both fail
+  p95 <=33.4ms. Canvas 29/63 and 29/60 pass. Do not erase negative runs.
+- Reconstructed and independently verified all 357 parent file blob hashes.
+  Three-way source reconciliation preserves current self-hide/decor-cut
+  camera correction and shared connection scheduling with JW333; split
+  draw applies the same cut uniform; self/hide diagnostics retained.
+  Added deterministic obstructed camera anchor and recovery render/pick
+  equality cases to both opaque comparisons. No save/network/server
+  changes relative to current parent; all thresholds/workflows unchanged.
+  Local npm test passes 156/156; browser syntax checked. The new combined
+  head requires fresh hosted browser certification; local engines unavailable.
+- Evidence: production/evidence/jw334-reconciliation/continuity.json.
+  Prior checkpoint preserved alongside it. Verify actual checkout SHAs,
+  all six workflows and final artifacts in PR-linked evidence, without
+  changing a certified head solely to record the result. Retain native
+  iPhone, actual input-to-visible (zero samples in stationary reports),
+  30-minute heap, historical family restore and two-iPhone gates OPEN.
