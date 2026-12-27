@@ -25,6 +25,23 @@ function region(state:PhysicalWorld){
  return keys;
 }
 
+type RawTerrainRow=Readonly<{coord?:unknown;body?:unknown;digest?:unknown}>;
+export function decodeTerrainRows(id:string,raw:string,rows:readonly RawTerrainRow[]){
+ const state=restore(raw);
+ if(!('entities' in state)||state.version!==2||Object.keys(state.chunks).length)throw Error('Invalid terrain header');
+ const chunks:Record<string,unknown>=Object.create(null);
+ for(const row of rows){
+  if(!row)continue;
+  const {coord,body,digest}=row;
+  if(typeof coord!=='string'||typeof body!=='string'||checksum(id,coord,body)!==digest)
+   throw Error('Damaged terrain record');
+  chunks[coord]=JSON.parse(body);
+ }
+ const result=JSON.stringify({...state,chunks});
+ restore(result);
+ return result;
+}
+
 export function terrain(db:DatabaseSync){
  const one=db.prepare('SELECT * FROM terrain WHERE coord=?');
  const nearby=db.prepare('SELECT * FROM terrain WHERE coord IN (SELECT value FROM json_each(?))');
@@ -41,18 +58,8 @@ export function terrain(db:DatabaseSync){
    if(count.get()?.['n']!==size)throw Error('Missing terrain records');
    verified=change;
   }
-  const chunks:Record<string,unknown>=Object.create(null);
   const rows=full?all.all():size===0?[]:nearby.all(JSON.stringify([...region(state)]));
-  for(const row of rows){
-   if(!row)continue;
-   const {coord,body,digest}=row;
-   if(typeof coord!=='string'||typeof body!=='string'||checksum(id,coord,body)!==digest)
-    throw Error('Damaged terrain record');
-   chunks[coord]=JSON.parse(body);
-  }
-  const result=JSON.stringify({...state,chunks});
-  restore(result);
-  return result;
+  return decodeTerrainRows(id,raw,rows);
  }
  function save(id:string,raw:string,initial:ChunkDirectory,size:number){
   const state=restore(raw);
