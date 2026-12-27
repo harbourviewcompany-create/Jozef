@@ -33,6 +33,9 @@ button:focus-visible{outline:3px solid #ffd889}
 /* Status */
 main>#status{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 112px);left:50%;transform:translateX(-50%);background:#10282ddd;border-radius:8px;padding:4px 10px;pointer-events:none;font-size:14px;color:#b2d1c2;max-width:calc(100% - 24px);white-space:normal;text-align:center}
 main>#status:empty{display:none}
+/* Routine save notices fade so they never sit on top of the character. */
+main>#status[data-transient]{animation:status-fade 0s linear 2s forwards}
+@keyframes status-fade{to{opacity:0}}
 
 /* Movement cluster (optional / accessible) */
 main>nav[aria-label="Movement"]{bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));width:auto;max-width:190px;display:flex;gap:2px;align-items:center;flex-wrap:wrap}
@@ -91,7 +94,6 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 .frontier-active main>header h1{font:500 23px/1.1 Georgia,serif;letter-spacing:.02em;color:#f3e1b7}
 .frontier-active #inventory{font-size:12px;color:#ccdab5}
 .frontier-active main>section{background:#142b2dc9;border-color:#cfbd8544;border-radius:4px 14px 14px 4px;font-size:12px;max-width:245px}
-.frontier-active #sound{display:none}
 .frontier-active #joystick{background:#142b2d66;border:1px solid #d4d9b777;box-shadow:inset 0 0 0 12px #192e2d22}
 .frontier-active #joystick span{background:#f0e7c9bb}
 .frontier-active main>nav:not([aria-label]) button{border-radius:24px;background:#142b2ddc;border-color:#c9c39d77;letter-spacing:.035em}

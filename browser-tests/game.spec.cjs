@@ -278,6 +278,7 @@ test('first person mines and replaces a Classic tile, drag only rotates',async({
 
 test('sound is opt-in and can be muted',async({page})=>{
  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.locator('#hud-menu').click();
  const button=page.locator('#sound');
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  await expect(button).toHaveAttribute('aria-pressed','false');

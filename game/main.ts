@@ -38,7 +38,10 @@ const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),sta
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
-function say(s:string){status.textContent=s;element('#hud-sync',HTMLElement).textContent=(shared?'Shared valley · ':'Solo valley · ')+s;}
+function say(s:string){status.textContent=s;
+ // Restart the fade for each routine notice; other messages stay on screen.
+ delete status.dataset['transient'];if(s==='World saved'){void status.offsetWidth;status.dataset['transient']='';}
+ element('#hud-sync',HTMLElement).textContent=(shared?'Shared valley · ':'Solo valley · ')+s;}
 if(shared){
  element('#save',HTMLElement).hidden=true;
  element('main p',HTMLElement).textContent='Shared valley · Progress saves automatically';
