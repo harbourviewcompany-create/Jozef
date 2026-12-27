@@ -1,40 +1,45 @@
-# JW330 — isolated WebKit opaque-overdraw candidate
+# JW332 — exact Canvas raster rebuild and GPU fragment counterfactual
 
-Production HOLD. No authority to merge to main or deploy. This isolated branch
-is not PR6 certification or production. Exact parent PR6
-4cf211b2159561de95ac6ab8f061c1650eb17b5a, main
-61d59c95257b862edd2603578142b05ed9a9bb63, PR synthetic
-df5dd662eaa5b1e38bfc48072682b2552d4b1d37. Prior evidence retained unchanged.
+Production HOLD. Isolated successor to JW330
+ab8054f114eebc09f7ff8d444170f32bd473b70b, which is NOT certified.
+PR6 remains 4cf211b2159561de95ac6ab8f061c1650eb17b5a at inspection.
+JW331 presentation probe 809fc0505c7e6aabfe45265d4a787257cf20e663
+independent browser 52157835471 pending; do not integrate concurrent lanes
+without exact-head reconciliation and verified improvements.
 
-- Both exact-parent browser jobs failed; the four strict/kernel runs passed.
-  WebKit GPU p95/p99 push 41/50 ms, PR 43/47 ms; Canvas push 34/76,
-  PR 38/84 ms. Limits unchanged at 33.4/66.7 ms. Slow intervals often
-  followed renderer submission <=4 ms, not expensive simulation.
-- Integrated presentation suppression is diagnostic only: GPU normal/hide-
-  canvas p95 38/21 (push), 43/21 (PR); Canvas 36/18, 31/18. HUD hiding
-  also helped; layer promotion was mixed. Neither hiding nor resolution
-  reduction is a correction. GPU completion and discard are proxies; native
-  fragment/compositor timing and iPhone acceptance remain unavailable.
-- Canvas: derive a conservative fully opaque suffix from the committed ray
-  raster; copy only the necessary background rows and clip scenery. Complete
-  omission is allowed only with full coverage, source-over and full opacity;
-  no new backing. Classic/Valley use the full existing compositor.
-- GPU: reuse indexed range bounds and original draw runs to move only a safe,
-  contiguous, triangle-aligned terrain/decor prefix before sky, with depth
-  sentinel and reference fallback. No extra framebuffer, triangle submission,
-  resolution reduction or shader quality change. Library default remains
-  reference. This candidate branch explicitly selects extended-depth-sky for
-  actual play so existing full browser budgets assess it; do not promote into
-  PR6 without gated evidence. Cache invalidates on geometry replacement/loss.
-- Exact pixels/picks/order/resource assertions, interruption, wet/reduced,
-  orientation and region edits, ABBA attached GPU diagnostic; raw samples
-  retained. Local build/kernel 148/148; local browser binary absent.
-- Inspect the three candidate push workflows and both exact pixel suites;
-  compare ABBA, integrated acceptance, and profile omission counters. Reject
-  any regression or unstable frame gain. Only after positive evidence reconcile
-  with current PR6 and obtain all six exact-head results. Do not repeatedly
-  rerun to cherry-pick a pass. Record actual limitations and evidence.
-
-Evidence: production/evidence/jw330-overdraw/baseline.json.
-Physical iPhones, 30-minute memory, native GPU/fragment profiling and actual
-two-iPhone/historical family restore remain open.
+- JW330 strict/kernel succeeded, browser 52156909959/job 161280602094
+  209 pass, 3 fail, 2 skip. SHA-256-verified artifact 17995570871:
+  GPU WebKit p95/p99 39/43 ms (148 samples), Canvas 35/81 (140);
+  unchanged 33.4/66.7 ms limits. Both simulation and allocation pass.
+  GPU exact 10/10 cases and unchanged indices/bytes; paired attached
+  p95 31 -> 28 ms, p99 34 -> 28, 48 samples per arm, not sufficient
+  integrated certification. Canvas reduced landscape differs by 3 channel
+  bytes despite matching picks and zero retained owner bytes.
+- Correction: remove altered source-rectangle copy and retain original
+  1:1 composition; clip only the background operation, not antialiased
+  scenery. Full-only safe alternative and scenery-clip counterfactual
+  explicitly tested, exact difference locations retained. No change to
+  base artwork, weather, final rays or picking. Default background-clip
+  candidate must pass the original zero-difference assertion on WebKit;
+  if it fails, select only independently verified exact alternative.
+- Batched first-person raster: same DDA, materials, hit order, exact
+  cutoff, fog, Float32 depths and original logical/raster sample centers.
+  Precompute row factors, borrow one current generation synchronously,
+  defer Math.hypot ONLY within a conservative 6/max-component inner bound
+  and use original exact cutoff outside it. Guard moderate finite domain.
+  No new backing, no lower resolution, no dropped simulation samples.
+  Local scalar equivalence across seeds, edits, edge, fractional pose and
+  angles, stale-generation and size admission. Parent comparison in Node
+  p95 14.99->11.11,18.57->18.01,6.90->7.41 ms (22 pairs per scene);
+  mixed and not native WebKit. Paired browser cold-rebuild evidence added.
+- GPU independent flat-material shader is diagnostic ONLY: verify actual
+  triangle-constant normals/colors before shader use; move only lighting
+  base expression to vertex stage, keep grain, day, fog and precision
+  original. Compare to same extended depth mode; record pixel differences
+  and timings, do not promote unless exact and materially faster. Existing
+  integrated extended-depth-sky remains the gameplay candidate.
+- Local strict/unit 151/151 pass, new browser scripts syntax checked.
+  Native browser binaries absent; hosted three candidate checks required.
+  Keep original six PR exact-head gates and all physical device/endurance,
+  historical restore and two-iPhone multiplayer requirements. No merge to
+  main, deploy, spending, or waiver. Evidence: jw330-result.json.

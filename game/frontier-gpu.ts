@@ -12,7 +12,7 @@ import {FrontierRegions} from './frontier-regions.js';
 import {createFrontierDecor,buildingMesh,characterMesh} from './frontier-assets.js';
 import {FrontierCameraOcclusion} from './frontier-camera.js';
 import {opaqueBounds,separatesClearDepth,safeOpaquePrefix,type OpaqueBounds} from './frontier-depth.js';
-import {indexFrontierMesh,interleaveFrontierMesh,frontierFrustum,visibleFrontierRuns,type MeshRange,type DrawRun,type FrontierFrustum} from './frontier-buffers.js';
+import {indexFrontierMesh,interleaveFrontierMesh,flatTriangleMaterial,frontierFrustum,visibleFrontierRuns,type MeshRange,type DrawRun,type FrontierFrustum} from './frontier-buffers.js';
 
 const vertex=`#version 300 es
 precision highp float;
@@ -57,7 +57,7 @@ precision highp float;in vec2 uv;out vec4 pixel;void main(){
  vec3 col=mix(vec3(.77,.81,.72),vec3(.23,.43,.53),smoothstep(0.,1.,uv.y));
  float sun=exp(-length((uv-vec2(.73,.74))*vec2(1.6,1.))*11.);
  col+=vec3(.35,.22,.08)*sun;pixel=vec4(col,1.);}`;
-export type FrontierShaderMode='reference'|'fog'|'vertex-day'|'fog-day';
+export type FrontierShaderMode='reference'|'fog'|'vertex-day'|'fog-day'|'flat-material';
 export type FrontierOpaqueMode='reference'|'no-clear'|'stencil-sky'|'depth-prepass'|'bounded-depth-sky'|'extended-depth-sky';
 function shadersFor(mode:FrontierShaderMode,prepass:boolean){
  let v=vertex,f=fragment;
@@ -66,6 +66,18 @@ function shadersFor(mode:FrontierShaderMode,prepass:boolean){
      .replace('vNormal=turn*normal;', 'float phase=time*.002617994;vDay=.72+.28*sin(phase);vNormal=turn*normal;');
   f=f.replace('uniform float time;out vec4 pixel;', 'flat in float vDay;out vec4 pixel;')
      .replace('float phase=time*.002617994;float day=.72+.28*sin(phase);','float day=vDay;');
+ }
+ // This opt-in candidate moves only triangle-constant material lighting
+ // to the vertex stage, with a flat varying and unchanged fragment grain,
+ // day, fog and pow expressions. Upload must prove uniform face attributes.
+ if(mode==='flat-material'){
+  v=v.replace('out vec3 vNormal;','flat out vec3 vLitBase;').replace('out vec3 vColor;','')
+     .replace('vNormal=turn*normal;vColor=color;','vec3 n=normalize(turn*normal);vec3 sun=normalize(vec3(-.6,.8,.35));float diffuse=max(0.,dot(n,sun));float hemisphere=.60+.16*max(0.,n.y);vec3 light=vec3(hemisphere)+vec3(1.,.83,.57)*diffuse*.70;vLitBase=color*light;');
+  f=f.replace('in vec3 vNormal;','flat in vec3 vLitBase;').replace('in vec3 vColor;','')
+     .replace('vec3 n=normalize(vNormal);vec3 sun=normalize(vec3(-.6,.8,.35));','')
+     .replace('float diffuse=max(0.,dot(n,sun));float hemisphere=.60+.16*max(0.,n.y);','')
+     .replace('vec3 light=vec3(hemisphere)+vec3(1.,.83,.57)*diffuse*.70;','')
+     .replace('pow(vColor*light*grain*day,','pow(vLitBase*grain*day,');
  }
  // exp(0)==1, mix(lit,fog,0)==lit. Avoid the distant fog work on
  // near fragments; preserve the original expression for all distant fragments.
@@ -175,6 +187,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  // small terrain revisions can replace their contents without new GL objects.
  // A failed in-place write retires the damaged buffer; no stale frame is picked.
  function upload(mesh:TerrainMesh,indexed=false,previous?:BufferSet,proof=false){
+  if(shaderMode==='flat-material'&&!flatTriangleMaterial(mesh))throw Error('Flat-material shader requires constant triangle attributes');
   const packed=indexed?indexFrontierMesh(mesh):undefined,data=packed?.vertices??interleaveFrontierMesh(mesh);
   const indexSize=packed?.indices.byteLength??0,required=data.byteLength+indexSize;
   const bounds=proof?opaqueBounds(data,9):undefined;

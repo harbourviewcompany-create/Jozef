@@ -54,3 +54,13 @@ test('asset public boundaries reject malformed values before producing buffers',
  assert.throws(()=>buildingMesh('cottage',0,NaN,0),/coordinates/);
  assert.throws(()=>characterMesh(true,Infinity),/coordinates/);
 });
+
+test('actual generated mesh triangles prove flat material and reject differing vertex payload',async()=>{
+ const {flatTriangleMaterial}=await import('../.typed-build/game/frontier-buffers.js');
+ const {frontierTerrain,frontierApron}=await import('../.typed-build/game/frontier-terrain.js');
+ const {createPhysicalWorld}=await import('../.typed-build/packages/world-kernel/physical.js');
+ for(const seed of [1,17,77]){const w=createPhysicalWorld(seed),p=w.entities.p1.position;for(const mesh of [frontierTerrain(w,p,24),frontierApron(p,ground),createFrontierDecor(seed,p,ground)])assert.equal(flatTriangleMaterial(mesh),true);}
+ for(const id of ['cottage','farm','kiln','beacon','market','mill'])assert.equal(flatTriangleMaterial(buildingMesh(id,0,0,0)),true);
+ for(const a of [true,false])for(const phase of [0,.3,1,Math.PI])assert.equal(flatTriangleMaterial(characterMesh(a,phase)),true);
+ const mesh=characterMesh(true,0);mesh.colors[3]=mesh.colors[0]+.125;assert.equal(flatTriangleMaterial(mesh),false);
+});

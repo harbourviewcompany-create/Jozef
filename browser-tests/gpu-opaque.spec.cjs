@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs/promises');
 const arms=[
  ['no-clear',{opaqueMode:'no-clear'}],['fog',{shaderMode:'fog',opaqueMode:'reference'}],['vertex-day',{shaderMode:'vertex-day'}],['fog-day',{shaderMode:'fog-day'}],
- ['stencil-sky',{opaqueMode:'stencil-sky'}],['depth-prepass',{opaqueMode:'depth-prepass'}]
+ ['stencil-sky',{opaqueMode:'stencil-sky'}],['depth-prepass',{opaqueMode:'depth-prepass'}],['flat-material',{shaderMode:'flat-material',opaqueMode:'extended-depth-sky'}]
 ];
 for(const [name,options] of arms)test('JW325 opaque fragment counterfactual '+name,async({page},info)=>{
  test.setTimeout(90000);
@@ -12,7 +12,7 @@ for(const [name,options] of arms)test('JW325 opaque fragment counterfactual '+na
   const {createFrontierGPU}=await import('/game/frontier-gpu.js'),{RenderingResources}=await import('/game/render-resources.js'),{createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
   const w=createPhysicalWorld(17),before=JSON.stringify(w),p=w.entities.p1.position;
   const make=opt=>{const canvas=document.createElement('canvas'),owner=new RenderingResources(),gpu=createFrontierGPU(canvas,owner,opt);if(!gpu)throw Error('WebGL2 unavailable');canvas.style.cssText='display:block;width:390px;height:664px';return {canvas,owner,gpu,gl:canvas.getContext('webgl2')};};
-  const ref=make({shaderMode:'reference',opaqueMode:'reference'}),alt=make(options);
+  const ref=make({shaderMode:'reference',opaqueMode:options.shaderMode==='flat-material'?'extended-depth-sky':'reference'}),alt=make(options);
   const pixels=(r,width,height)=>{const a=new Uint8Array(width*height*4);r.gl.readPixels(0,0,width,height,r.gl.RGBA,r.gl.UNSIGNED_BYTE,a);return a;};
   const cases=[];let world=w;
   for(const [width,height,yaw,pitch,third,tick] of [[390,664,0,.1,true,0],[390,664,1.9,-.25,false,175],[664,390,4.4,.28,true,1200],[664,390,2.7,-.15,false,2400],[390,664,5.2,.2,true,721]]){
@@ -39,6 +39,7 @@ for(const [name,options] of arms)test('JW325 opaque fragment counterfactual '+na
  const path=info.outputPath('opaque-'+name+'.json');await fs.writeFile(path,JSON.stringify(result,null,2));await info.attach('opaque-'+name,{path,contentType:'application/json'});
  expect(result.unchanged).toBe(true);expect(result.cases.every(c=>c.picks)).toBe(true);for(const r of result.released){expect(r.bytes).toBe(0);expect(r.allocations).toBe(0);}
  expect(result.timing.candidate.interval.samples).toBe(32);
+ if(name==='flat-material'){expect(result.candidate.shaderMode).toBe('flat-material');expect(result.candidate.submitted).toBe(result.reference.submitted);expect(result.candidate.bytes).toBe(result.reference.bytes);}
  if(name==='no-clear'){expect(result.candidate.opaqueMode).toBe('no-clear');expect(result.cases.every(c=>c.differing===0)).toBe(true);}
 });
 

@@ -9,7 +9,7 @@ import type {explorer} from './explore.js';
 import {RenderingSurface} from './render-surface.js';
 export type Pick={x:number;y:number;position:Position};
 type Frame={w:PhysicalWorld;actor:ActorId;reduced:boolean;peerPosition:Position|undefined;localPose:Pose;otherPose:Pose;hud:ReturnType<ReturnType<typeof createHud>>;walking:boolean;eyes:ReturnType<typeof explorer>|undefined;view:'classic'|'valley';yaw:number;pitch:number};
-export function createWorldRenderer(resources=new RenderingResources(),options:{cachePlans?:boolean;clipUnderlay?:boolean}={}){
+export function createWorldRenderer(resources=new RenderingResources(),options:{cachePlans?:boolean;clipUnderlay?:boolean;partialUnderlay?:'background-clip'|'full-only'|'scenery-clip'}={}){
  // landscapeBase covers every backing pixel; declare that surface opaque so
  // the browser can use opaque composition without repeated alpha blending.
  const background=new RenderingSurface(undefined,resources,{opaque:options.cachePlans!==false}),terrain=new RenderingSurface(undefined,resources),art=createArtResources(undefined,resources);
@@ -27,15 +27,22 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
  function paintScenery(provenRows:number){
   // The normal gameplay target is source-over at full opacity. Retain the
   // original path for other blend states and for diagnostic comparison.
-  const rows=options.clipUnderlay!==false&&ctx.globalAlpha===1&&ctx.globalCompositeOperation==='source-over'&&(ctx.filter===undefined||ctx.filter==='none')?provenRows:height;
+  const proven=options.clipUnderlay!==false&&ctx.globalAlpha===1&&ctx.globalCompositeOperation==='source-over'&&(ctx.filter===undefined||ctx.filter==='none')?provenRows:height;
+  const mode=options.partialUnderlay??'background-clip';
+  const rows=proven===0||mode!=='full-only'?proven:height;
   omittedUnderlayPixels=(height-rows)*width;
   if(rows===0)return;
-  const clipped=rows<height;
-  if(clipped){ctx.save();ctx.beginPath();ctx.rect(0,0,width,rows);ctx.clip();}
-  try{
-   background.paint(ctx,[lit],brush=>{sceneryTransform(brush);landscapeBase(brush,lit);},rows);
-   ctx.save();try{sceneryTransform(ctx);landscapeDetails(ctx,lit,reduced?0:w.clock);art.ridge(ctx,p.x,reduced?0:plans.sampleWeather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}
-  }finally{if(clipped)ctx.restore();}
+  // Preserve the exact original one-to-one image copy. In partial coverage,
+  // clip only one operation; never clip antialiased scenery and switch image
+  // sampling paths at the same time. The alternative is diagnostic-only.
+  function clip(draw:()=>void){
+   ctx.save();try{ctx.beginPath();ctx.rect(0,0,width,rows);ctx.clip();draw();}finally{ctx.restore();}
+  }
+  function base(){background.paint(ctx,[lit],brush=>{sceneryTransform(brush);landscapeBase(brush,lit);});}
+  function details(){ctx.save();try{sceneryTransform(ctx);landscapeDetails(ctx,lit,reduced?0:w.clock);art.ridge(ctx,p.x,reduced?0:plans.sampleWeather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}}
+  if(rows<height&&mode==='background-clip'){clip(base);details();}
+  else if(rows<height&&mode==='scenery-clip'){base();clip(details);}
+  else{base();details();}
  }
  function atmosphere(){ctx.save();try{ctx.scale(width/800,height/544);plans.paintLight(ctx,w.clock,width,height);plans.paintRain(ctx,w.seed,w.clock,reduced);}finally{ctx.restore();}}
  const picks:Pick[]=[];

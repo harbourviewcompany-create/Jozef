@@ -43,15 +43,24 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
  function cast(column:number,row:number,out?:Hit):Hit|undefined{
   const cache=cacheOwner.current(generation);if(!cache)return;
   const u=(column-width/2)/focal,v=(row-height/2)/focal,flat=c-v*s;
-  const dx=fx*flat+rx*u,dy=-s-v*c,dz=fz*flat+rz*u;
+  return castDirection(cache,fx*flat+rx*u,-s-v*c,fz*flat+rz*u,out,false);
+ }
+ function castDirection(cache:Uint8Array,dx:number,dy:number,dz:number,out:Hit|undefined,deferFar:boolean):Hit|undefined{
   const sx=dx<0?-1:1,sy=dy<0?-1:1,sz=dz<0?-1:1;
   const ax=1/Math.abs(dx),ay=1/Math.abs(dy),az=1/Math.abs(dz);
   let x=originX,y=originY,z=originZ;
   let tx=dx===0?Infinity:(sx>0?x+1-ox:ox-x)*ax,ty=dy===0?Infinity:(sy>0?y+1-oy:oy-y)*ay,tz=dz===0?Infinity:(sz>0?z+1-oz:oz-z)*az;
-  const far=12/Math.hypot(dx,dy,dz);
+  // A ray with maximum component m has length <= sqrt(3)*m < 2*m.
+  // 6/m lies strictly inside the original 12-unit sphere, with a wide
+  // float64 margin. Most nearby rays hit before this bound; lazily compute
+  // the identical Math.hypot cutoff for every ray that approaches it.
+  const maxComponent=deferFar?Math.max(Math.abs(dx),Math.abs(dy),Math.abs(dz)):0;
+  const canDefer=deferFar&&Number.isFinite(maxComponent)&&maxComponent>=1e-100&&maxComponent<=1e100;
+  const safeFar=canDefer?6/maxComponent:-Infinity;
+  let far=canDefer?undefined:12/Math.hypot(dx,dy,dz);
   for(let i=0;i<32;i++){
    const depth=Math.min(tx,ty,tz);
-   if(depth>far)return;
+   if(depth>safeFar){far??=12/Math.hypot(dx,dy,dz);if(depth>far)return;}
    const a=x,b=y,d=z;
    if(tx===depth){x+=sx;tx+=ax;}
    else if(ty===depth){y+=sy;ty+=ay;}
@@ -72,6 +81,34 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
   }
   return;
  }
+ // Raster and picking share the exact DDA, material, lighting and face
+ // selection. Borrow the generation once for this synchronous write; no
+ // new per-pixel arrays or buffers, and no stale generation can mutate output.
+ function rasterize(columns:number,rows:number,pixels:Uint8ClampedArray,depths:Float32Array):number{
+  const cache=cacheOwner.current(generation);if(!cache)throw Error('Stale raster lens');
+  if(!Number.isSafeInteger(columns)||!Number.isSafeInteger(rows)||columns<1||rows<1||columns>400||rows>400||pixels.length!==columns*rows*4||depths.length!==columns*rows)throw Error('Invalid raster buffers');
+  const hitBuffer:Hit={position:{x:0,y:0,z:0},adjacent:{x:0,y:0,z:0},depth:0,shade:0,color:0};
+  let firstOpaqueRow=0;
+  for(let j=0;j<rows;j++){
+   const row=(j+.5)*height/rows,v=(row-height/2)/focal,flat=c-v*s;
+   const baseX=fx*flat,baseZ=fz*flat,dy=-s-v*c;
+   let rowOpaque=true;
+   for(let i=0;i<columns;i++){
+    const column=(i+.5)*width/columns,u=(column-width/2)/focal;
+    const hit=castDirection(cache,baseX+rx*u,dy,baseZ+rz*u,hitBuffer,true);
+    const index=j*columns+i,k=index*4;
+    depths[index]=hit?.depth??Infinity;
+    if(!hit){pixels[k+3]=0;rowOpaque=false;continue;}
+    const fog=Math.min(.85,(hit.depth/13)**2),light=hit.shade*(1-fog);
+    pixels[k]=(hit.color>>16)*light+166*fog;
+    pixels[k+1]=((hit.color>>8)&255)*light+192*fog;
+    pixels[k+2]=(hit.color&255)*light+175*fog;
+    pixels[k+3]=255;
+   }
+   if(!rowOpaque)firstOpaqueRow=j+1;
+  }
+  return firstOpaqueRow;
+ }
  function project(q:Position){
   if(!cacheOwner.current(generation))return;
   const x=q.x-p.x,z=q.z-p.z,y=q.y-p.y-1.62;
@@ -80,5 +117,5 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
   const scale=focal/depth;
   return {x:width/2+scale*(x*rx+z*rz),y:height/2-scale*(along*s+y*c),depth,scale};
  }
- return {cast,project};
+ return {cast,project,rasterize};
 }

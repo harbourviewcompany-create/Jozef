@@ -789,3 +789,29 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   before integrating. Reconcile current PR head, then six exact workflows.
 - Production HOLD. Physical-device, 30-minute heap, true native timing,
   historical family restore and two-iPhone private multiplayer gates open.
+
+## JW332 — exact raster reconstruction and fragment counterfactual (2026-12-27)
+
+- Independently reconciled JW330 `ab8054f114eebc09f7ff8d444170f32bd473b70b`:
+  strict/kernel passed; browser 52156909959 209 passed/3 failed/2 skipped.
+  WebKit GPU 39/43 ms (148), Canvas 35/81 ms (140); gates 33.4/66.7
+  unchanged. Verified ZIP digest and negative evidence in
+  `production/evidence/jw332-raster/jw330-result.json`.
+  Canvas reduced landscape differed by three channel bytes; do not waive.
+  GPU extended exact all ten cases; paired attached p95 31->28 ms;
+  retained bytes and index counts equal but integrated frame contract fails.
+- Source correction isolates ordinary 1:1 background compositing from
+  clipped antialiased geometry; no cropped image path. Adds exact RGBA/
+  depth batched DDA preserving original logical samples, conservative
+  deferred cutoff proof, and generation-safe synchronous borrowed buffers.
+  151/151 local strict/unit; paired Node CPU result mixed, not hardware
+  performance. Exact browser comparison and paired raster timing added.
+- Diagnostic opt-in GPU flat material prelighting uses validated
+  triangle-constant attributes; render comparison keeps identical opaque
+  mode, geometry, rendering resolution and fog/grain/day. Unpromoted;
+  exact pixels and measured positive gain required before selection.
+- JW331 shared stacking probe `809fc0505c7e6aabfe45265d4a787257cf20e663`
+  pending independent measurements at time of writing. Do not integrate
+  any candidate before all applicable gates and exact-head reconciliation.
+  Physical device, native GPU evidence, heap, two-iPhone and historical
+  restore remain open. HOLD; no merge/deployment/spending/threshold change.

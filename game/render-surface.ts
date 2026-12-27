@@ -15,14 +15,13 @@ export class RenderingSurface {
  private allocation:RenderingAllocation|undefined;
  private readonly graph=new RenderingDependencies<'source'|'surface'>({source:[],surface:['source']});
  constructor(private readonly createCanvas=()=>document.createElement('canvas'),private readonly resources=new RenderingResources(),private readonly options:{opaque?:boolean}={}){}
- paint(target:CanvasRenderingContext2D,tokens:readonly unknown[],rebuild:(brush:CanvasRenderingContext2D)=>void,rows=target.canvas.height){
+ paint(target:CanvasRenderingContext2D,tokens:readonly unknown[],rebuild:(brush:CanvasRenderingContext2D)=>void){
   if(this.disposed)throw Error('Rendering surface disposed');
   if(this.painting)throw Error('Reentrant surface paint');
   this.painting=true;
   try{
   const {width,height}=target.canvas;
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width*height>MAX_SURFACE_PIXELS)throw Error('Rendering surface budget exceeded');
-  if(!Number.isSafeInteger(rows)||rows<1||rows>height)throw Error('Invalid rendering surface rows');
   if(!this.layer){
    const allocation=this.resources.reserve(width*height*4,'surface');
    let layer:HTMLCanvasElement|undefined;
@@ -68,9 +67,7 @@ export class RenderingSurface {
    }finally{brush.restore();}
   });
   if(this.disposed)throw Error('Rendering surface disposed during paint');
-  if(rows===height)target.drawImage(layer,0,0);
-  else target.drawImage(layer,0,0,width,rows,0,0,width,rows);
-  this.composites++;
+  target.drawImage(layer,0,0);this.composites++;
   }finally{this.painting=false;}
  }
  report(){return {bytes:(this.layer?.width??0)*(this.layer?.height??0)*4,peakBytes:this.peakBytes,rebuilds:this.rebuilds,composites:this.composites,disposed:this.disposed};}

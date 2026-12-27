@@ -90,19 +90,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
    lens=undefined;rays.invalidate();
    const next=camera(w,p,yaw,pitch,logicalWidth,logicalHeight,rays.get());
    peakBytes=Math.max(peakBytes,width*height*12+rays.report().bytes);
-   const hitBuffer={position:{x:0,y:0,z:0},adjacent:{x:0,y:0,z:0},depth:0,shade:0,color:0};
-   let opaqueStart=0;
-   for(let j=0;j<height;j++)for(let i=0;i<width;i++){
-    const hit=next.cast((i+.5)*logicalWidth/width,(j+.5)*logicalHeight/height,hitBuffer);
-    const index=j*width+i,k=index*4;
-    depthBuffer[index]=hit?.depth??Infinity;
-    if(!hit){pixels[k+3]=0;opaqueStart=j+1;continue;}
-    const fog=Math.min(.85,(hit.depth/13)**2),light=hit.shade*(1-fog);
-    pixels[k]=(hit.color>>16)*light+166*fog;
-    pixels[k+1]=((hit.color>>8)&255)*light+192*fog;
-    pixels[k+2]=(hit.color&255)*light+175*fog;
-    pixels[k+3]=255;
-   }
+   const opaqueStart=next.rasterize(width,height,pixels,depthBuffer);
    brush.putImageData(image,0,0);
    firstOpaqueRow=opaqueStart;lens=next;rebuilds++;
    const elapsed=performance.now()-started;
