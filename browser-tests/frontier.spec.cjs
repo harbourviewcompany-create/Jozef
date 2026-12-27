@@ -96,3 +96,46 @@ test('JW310 GPU first-person picking commits the independently specified spawn v
  expect(added).toHaveLength(1);
  expect(JSON.parse(after.receipts[added[0]])).toEqual(['p1','mine',p.x-1,p.y,p.z,null,before.revision]);
 });
+
+test('JW310 exact GPU frustum culling and idle figure reuse preserve rendered pixels and picks',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('http://127.0.0.1:8080/');
+ const output=await page.evaluate(async()=>{
+  const {createFrontierGPU}=await import('/game/frontier-gpu.js');
+  const {RenderingResources}=await import('/game/render-resources.js');
+  const {Runtime}=await import('/packages/runtime/index.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const runtime=new Runtime(createPhysicalWorld(17));runtime.start();
+  const owner=new RenderingResources(),referenceOwner=new RenderingResources();
+  const canvas=document.createElement('canvas'),referenceCanvas=document.createElement('canvas');
+  const gpu=createFrontierGPU(canvas,owner),reference=createFrontierGPU(referenceCanvas,referenceOwner,{cull:false});
+  if(!gpu||!reference)throw Error('WebGL2 unavailable');
+  const pixels=c=>{
+   const gl=c.getContext('webgl2'),data=new Uint8Array(c.width*c.height*4);
+   gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,data);return data;
+  };
+  const check=(third,yaw,pitch,width,height)=>{
+   const w=runtime.presentationSnapshot(),p=w.entities.p1.position;
+   gpu.resize(width,height);reference.resize(width,height);
+   gpu.setThirdPerson(third);reference.setThirdPerson(third);
+   gpu.render(w,'p1',yaw,pitch,p);reference.render(w,'p1',yaw,pitch,p);
+   const actual=pixels(canvas),expected=pixels(referenceCanvas),before=gpu.report();
+   const same=actual.every((v,i)=>v===expected[i]);
+   const picks=[[width/2,height/2],[width*.35,height*.7],[width*.8,height*.9]].every(([x,y])=>JSON.stringify(gpu.pick(x,y))===JSON.stringify(reference.pick(x,y)));
+   gpu.render(w,'p1',yaw,pitch,p);const after=gpu.report();
+   return {same,picks,stable:after.figureUploads===before.figureUploads,submitted:after.submitted,available:after.available};
+  };
+  const cases=[check(true,0,.1,390,664),check(false,.6,.1,390,664),check(true,2.1,-.3,844,390)];
+  const p=runtime.presentationSnapshot().entities.p1.position;
+  runtime.dispatch({id:'gpu-cull-mine',actor:'p1',revision:runtime.revision,type:'mine',position:{...p,y:p.y-1}});
+  cases.push(check(true,0,.1,390,664));
+  const w=runtime.presentationSnapshot(),before=gpu.report();
+  gpu.render(w,'p1',0,.1,p,{visual:p,swing:.5,moving:true,action:'walk',facing:1});
+  const animated=gpu.report();
+  gpu.dispose();reference.dispose();
+  return {cases,animated: animated.figureUploads>before.figureUploads,released:owner.report().bytes+referenceOwner.report().bytes===0};
+ });
+ for(const c of output.cases){expect(c.same,JSON.stringify(c)).toBe(true);expect(c.picks).toBe(true);expect(c.stable).toBe(true);expect(c.submitted).toBeLessThanOrEqual(c.available);}
+ expect(output.cases.some(c=>c.submitted<c.available*.85)).toBe(true);
+ expect(output.animated).toBe(true);expect(output.released).toBe(true);
+});

@@ -2,6 +2,11 @@
 
 Production HOLD. No merge, production activation, spending or historical-save writes.
 
+## Latest corrective dependency — GPU frame optimization (2026-12-26)
+- Exact base `5782af37c9986acce099445b157befb7619e766a`; failure and data retained in hosted run51990477553/job160747300508/artifact17928942765. WebKit GPU p95=38ms; software Canvas p95=33ms; actual synchronous GPU draw p95=4ms and sim p95=0ms. Five of six hosted checks green at base.
+- Implemented exact indexed geometry, conservative frustum rejection, interleaved VAOs, bounded retained entity buffers, reconstruction-local sampling, immutable directory fast path and lazy picking. Existing shader/material/geometry and simulation/network/save formats unchanged; original frame cadence and all thresholds unchanged. Added scalar GPU diagnostic counts and exact pixel/pick/ownership regressions. 
+- Final strict/unit/kernel 115/115; final focused Chromium+WebKit allocation/geometry cases4/4. Prior stage five targeted functional cases each browser passed. Local comparison `production/evidence/jw310/frame-optimization-2026-12-26.json`: 8/8 pixel-exact old vs first corrective renderer; portrait WebKit synchronized render p95 16→10ms/12 samples, not frame acceptance. Local WPE baseline132ms vs first candidate124/later133ms p95; local Chromium133.2→83.3ms, neither passes. Different runner from hosted. Fine cull granularity rejected. Final hosted six workflows and physical iPhone remain OPEN; check exact-head browser reports before further dependent expansion. If still failing, isolate compositor GPU presentation and fragment cost, not simulation. Keep all previous release gates and production HOLD.
+
 ## Exact continuation
 - Authoritative main: 61d59c95257b862edd2603578142b05ed9a9bb63.
 - Prior PR #6 source: b1b7614ea0bb339a663ba6b680825cb062f3554f (five/six CI passes;

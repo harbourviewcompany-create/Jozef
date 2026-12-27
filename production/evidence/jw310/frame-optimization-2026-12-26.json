@@ -1,0 +1,711 @@
+{
+  "date": "2026-12-26",
+  "base": "5782af37c9986acce099445b157befb7619e766a",
+  "hostedBaseline": {
+    "run": 51990477553,
+    "job": 160747300508,
+    "artifact": 17928942765,
+    "webkitGPU": {
+      "p95": 38,
+      "p99": 43,
+      "samples": 145,
+      "drawP95": 4,
+      "simulationP95": 0
+    },
+    "webkitCanvas": {
+      "p95": 33,
+      "p99": 59,
+      "samples": 160
+    },
+    "chromiumGPU": {
+      "p95": 16.800000000000182,
+      "p99": 66.70000000000005,
+      "samples": 162
+    }
+  },
+  "method": "Pinned local Chromium and WPE WebKit software browser; comparative gl.finish samples alternate original and first candidate at identical scene. No native GPU or end-to-end certification inferred. Final margin/region/lazy-pick refinements separately tested.",
+  "baselineWebKit": {
+    "renderResources": {
+      "bytes": 4423272,
+      "peakBytes": 4423272,
+      "limit": 9292800,
+      "samples": 130,
+      "status": "pass"
+    },
+    "budgets": {
+      "frameP95": {
+        "limit": 33.4,
+        "observed": 132,
+        "samples": 132,
+        "status": "fail"
+      },
+      "frameP99": {
+        "limit": 66.7,
+        "observed": 181,
+        "samples": 132,
+        "status": "fail"
+      },
+      "simulationP95": {
+        "limit": 4,
+        "observed": 1,
+        "samples": 133,
+        "status": "pass"
+      },
+      "inputP95": {
+        "limit": 100,
+        "observed": 0,
+        "samples": 0,
+        "status": "insufficient-samples"
+      }
+    },
+    "revision": 0,
+    "failures": 0,
+    "resumes": 0,
+    "losses": 0,
+    "retries": 0,
+    "bytes": 0,
+    "simulation": {
+      "count": 133,
+      "windowCount": 133,
+      "p99": 3,
+      "p95": 1,
+      "peak": 11
+    },
+    "input": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "frame": {
+      "count": 132,
+      "windowCount": 132,
+      "p99": 181,
+      "p95": 132,
+      "peak": 1813
+    },
+    "classic": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "valley": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "walking": {
+      "count": 130,
+      "windowCount": 130,
+      "p99": 43,
+      "p95": 17,
+      "peak": 919
+    },
+    "switches": {
+      "count": 1,
+      "windowCount": 1,
+      "p99": 1440,
+      "p95": 1440,
+      "peak": 1440
+    },
+    "sync": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "recovery": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  },
+  "baselineChromium": {
+    "renderResources": {
+      "bytes": 4684392,
+      "peakBytes": 4684392,
+      "limit": 9292800,
+      "samples": 108,
+      "status": "pass"
+    },
+    "budgets": {
+      "frameP95": {
+        "limit": 33.4,
+        "observed": 133.20000000000005,
+        "samples": 130,
+        "status": "fail"
+      },
+      "frameP99": {
+        "limit": 66.7,
+        "observed": 216.60000000000014,
+        "samples": 130,
+        "status": "fail"
+      },
+      "simulationP95": {
+        "limit": 4,
+        "observed": 0.3999999999650754,
+        "samples": 131,
+        "status": "pass"
+      },
+      "inputP95": {
+        "limit": 100,
+        "observed": 0,
+        "samples": 0,
+        "status": "insufficient-samples"
+      }
+    },
+    "revision": 0,
+    "failures": 0,
+    "resumes": 0,
+    "losses": 0,
+    "retries": 0,
+    "bytes": 0,
+    "simulation": {
+      "count": 131,
+      "windowCount": 131,
+      "p99": 2.8999999999650754,
+      "p95": 0.3999999999650754,
+      "peak": 4
+    },
+    "input": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "frame": {
+      "count": 130,
+      "windowCount": 130,
+      "p99": 216.60000000000014,
+      "p95": 133.20000000000005,
+      "peak": 467
+    },
+    "classic": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "valley": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "walking": {
+      "count": 108,
+      "windowCount": 108,
+      "p99": 21.5,
+      "p95": 13,
+      "peak": 309
+    },
+    "switches": {
+      "count": 1,
+      "windowCount": 1,
+      "p99": 318,
+      "p95": 318,
+      "peak": 318
+    },
+    "sync": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "recovery": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  },
+  "firstCandidateWebKit": {
+    "renderResources": {
+      "bytes": 4109244,
+      "peakBytes": 4109244,
+      "limit": 9292800,
+      "samples": 124,
+      "status": "pass"
+    },
+    "budgets": {
+      "frameP95": {
+        "limit": 33.4,
+        "observed": 124,
+        "samples": 123,
+        "status": "fail"
+      },
+      "frameP99": {
+        "limit": 66.7,
+        "observed": 164,
+        "samples": 123,
+        "status": "fail"
+      },
+      "simulationP95": {
+        "limit": 4,
+        "observed": 1,
+        "samples": 124,
+        "status": "pass"
+      },
+      "inputP95": {
+        "limit": 100,
+        "observed": 0,
+        "samples": 0,
+        "status": "insufficient-samples"
+      }
+    },
+    "revision": 0,
+    "failures": 0,
+    "resumes": 0,
+    "losses": 0,
+    "retries": 0,
+    "bytes": 0,
+    "simulation": {
+      "count": 124,
+      "windowCount": 124,
+      "p99": 2,
+      "p95": 1,
+      "peak": 4
+    },
+    "input": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "frame": {
+      "count": 123,
+      "windowCount": 123,
+      "p99": 164,
+      "p95": 124,
+      "peak": 625
+    },
+    "classic": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "valley": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "walking": {
+      "count": 124,
+      "windowCount": 124,
+      "p99": 15.00000000000091,
+      "p95": 8,
+      "peak": 347
+    },
+    "switches": {
+      "count": 1,
+      "windowCount": 1,
+      "p99": 385.9999999999998,
+      "p95": 385.9999999999998,
+      "peak": 386
+    },
+    "sync": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "recovery": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  },
+  "firstCandidateChromium": {
+    "renderResources": {
+      "bytes": 4370364,
+      "peakBytes": 4370364,
+      "limit": 9292800,
+      "samples": 77,
+      "status": "pass"
+    },
+    "budgets": {
+      "frameP95": {
+        "limit": 33.4,
+        "observed": 83.30000000000018,
+        "samples": 133,
+        "status": "fail"
+      },
+      "frameP99": {
+        "limit": 66.7,
+        "observed": 250,
+        "samples": 133,
+        "status": "fail"
+      },
+      "simulationP95": {
+        "limit": 4,
+        "observed": 0.1000000000349246,
+        "samples": 134,
+        "status": "pass"
+      },
+      "inputP95": {
+        "limit": 100,
+        "observed": 0,
+        "samples": 0,
+        "status": "insufficient-samples"
+      }
+    },
+    "revision": 0,
+    "failures": 0,
+    "resumes": 0,
+    "losses": 0,
+    "retries": 0,
+    "bytes": 0,
+    "simulation": {
+      "count": 134,
+      "windowCount": 134,
+      "p99": 0.3999999999650754,
+      "p95": 0.1000000000349246,
+      "peak": 1
+    },
+    "input": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "frame": {
+      "count": 133,
+      "windowCount": 133,
+      "p99": 250,
+      "p95": 83.30000000000018,
+      "peak": 350
+    },
+    "classic": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "valley": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "walking": {
+      "count": 77,
+      "windowCount": 77,
+      "p99": 217.5,
+      "p95": 9,
+      "peak": 218
+    },
+    "switches": {
+      "count": 1,
+      "windowCount": 1,
+      "p99": 217.90000000002328,
+      "p95": 217.90000000002328,
+      "peak": 218
+    },
+    "sync": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "recovery": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  },
+  "comparison": [
+    {
+      "name": "chromium",
+      "result": [
+        {
+          "width": 390,
+          "height": 664,
+          "yaw": 0,
+          "pitch": 0.1,
+          "third": true,
+          "differences": 0,
+          "maxDelta": 0,
+          "nonzero": 776880,
+          "baseline": {
+            "median": 14.899999999906868,
+            "p95": 38
+          },
+          "candidate": {
+            "median": 10.900000000023283,
+            "p95": 22.900000000023283
+          },
+          "gpu": {
+            "bytes": 2037564,
+            "peakBytes": 2037564,
+            "rebuilds": 1,
+            "disposed": false,
+            "lost": false,
+            "limit": 16777216,
+            "backend": "WebGL2",
+            "figureUploads": 2,
+            "figureCount": 2,
+            "drawCalls": 7,
+            "submitted": 58056,
+            "available": 65934
+          }
+        },
+        {
+          "width": 390,
+          "height": 664,
+          "yaw": 0.6,
+          "pitch": 0.1,
+          "third": false,
+          "differences": 0,
+          "maxDelta": 0,
+          "nonzero": 776880,
+          "baseline": {
+            "median": 1.400000000023283,
+            "p95": 10.400000000023283
+          },
+          "candidate": {
+            "median": 3,
+            "p95": 7.800000000046566
+          },
+          "gpu": {
+            "bytes": 2015532,
+            "peakBytes": 2037564,
+            "rebuilds": 1,
+            "disposed": false,
+            "lost": false,
+            "limit": 16777216,
+            "backend": "WebGL2",
+            "figureUploads": 2,
+            "figureCount": 1,
+            "drawCalls": 9,
+            "submitted": 57444,
+            "available": 65322
+          }
+        },
+        {
+          "width": 844,
+          "height": 390,
+          "yaw": 2.1,
+          "pitch": -0.3,
+          "third": true,
+          "differences": 0,
+          "maxDelta": 0,
+          "nonzero": 987480,
+          "baseline": {
+            "median": 20.399999999906868,
+            "p95": 31.599999999976717
+          },
+          "candidate": {
+            "median": 10.400000000023283,
+            "p95": 20.099999999976717
+          },
+          "gpu": {
+            "bytes": 2037564,
+            "peakBytes": 2037564,
+            "rebuilds": 1,
+            "disposed": false,
+            "lost": false,
+            "limit": 16777216,
+            "backend": "WebGL2",
+            "figureUploads": 3,
+            "figureCount": 2,
+            "drawCalls": 7,
+            "submitted": 50172,
+            "available": 65934
+          }
+        },
+        {
+          "width": 390,
+          "height": 664,
+          "yaw": 3.1,
+          "pitch": 0.65,
+          "third": true,
+          "differences": 0,
+          "maxDelta": 0,
+          "nonzero": 776880,
+          "baseline": {
+            "median": 3.599999999976717,
+            "p95": 13.79999999993015
+          },
+          "candidate": {
+            "median": 4.199999999953434,
+            "p95": 12.599999999976717
+          },
+          "gpu": {
+            "bytes": 2037564,
+            "peakBytes": 2037564,
+            "rebuilds": 1,
+            "disposed": false,
+            "lost": false,
+            "limit": 16777216,
+            "backend": "WebGL2",
+            "figureUploads": 3,
+            "figureCount": 2,
+            "drawCalls": 9,
+            "submitted": 46716,
+            "available": 65934
+          }
+        }
+      ]
+    },
+    {
+      "name": "webkit",
+      "result": [
+        {
+          "width": 390,
+          "height": 664,
+          "yaw": 0,
+          "pitch": 0.1,
+          "third": true,
+          "differences": 0,
+          "maxDelta": 0,
+          "nonzero": 776880,
+          "baseline": {
+            "median": 9,
+            "p95": 16
+          },
+          "candidate": {
+            "median": 7,
+            "p95": 10
+          },
+          "gpu": {
+            "bytes": 2037564,
+            "peakBytes": 2037564,
+            "rebuilds": 1,
+            "disposed": false,
+            "lost": false,
+            "limit": 16777216,
+            "backend": "WebGL2",
+            "figureUploads": 2,
+            "figureCount": 2,
+            "drawCalls": 7,
+            "submitted": 58056,
+            "available": 65934
+          }
+        },
+        {
+          "width": 390,
+          "height": 664,
+          "yaw": 0.6,
+          "pitch": 0.1,
+          "third": false,
+          "differences": 0,
+          "maxDelta": 0,
+          "nonzero": 776880,
+          "baseline": {
+            "median": 8,
+            "p95": 12
+          },
+          "candidate": {
+            "median": 7,
+            "p95": 9
+          },
+          "gpu": {
+            "bytes": 2015532,
+            "peakBytes": 2037564,
+            "rebuilds": 1,
+            "disposed": false,
+            "lost": false,
+            "limit": 16777216,
+            "backend": "WebGL2",
+            "figureUploads": 2,
+            "figureCount": 1,
+            "drawCalls": 9,
+            "submitted": 57444,
+            "available": 65322
+          }
+        },
+        {
+          "width": 844,
+          "height": 390,
+          "yaw": 2.1,
+          "pitch": -0.3,
+          "third": true,
+          "differences": 0,
+          "maxDelta": 0,
+          "nonzero": 987480,
+          "baseline": {
+            "median": 10,
+            "p95": 17
+          },
+          "candidate": {
+            "median": 8,
+            "p95": 15
+          },
+          "gpu": {
+            "bytes": 2037564,
+            "peakBytes": 2037564,
+            "rebuilds": 1,
+            "disposed": false,
+            "lost": false,
+            "limit": 16777216,
+            "backend": "WebGL2",
+            "figureUploads": 3,
+            "figureCount": 2,
+            "drawCalls": 7,
+            "submitted": 50172,
+            "available": 65934
+          }
+        },
+        {
+          "width": 390,
+          "height": 664,
+          "yaw": 3.1,
+          "pitch": 0.65,
+          "third": true,
+          "differences": 0,
+          "maxDelta": 0,
+          "nonzero": 776880,
+          "baseline": {
+            "median": 6,
+            "p95": 47
+          },
+          "candidate": {
+            "median": 6,
+            "p95": 55
+          },
+          "gpu": {
+            "bytes": 2037564,
+            "peakBytes": 2037564,
+            "rebuilds": 1,
+            "disposed": false,
+            "lost": false,
+            "limit": 16777216,
+            "backend": "WebGL2",
+            "figureUploads": 3,
+            "figureCount": 2,
+            "drawCalls": 9,
+            "submitted": 46716,
+            "available": 65934
+          }
+        }
+      ]
+    }
+  ]
+}

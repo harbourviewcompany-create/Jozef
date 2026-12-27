@@ -6,6 +6,15 @@ export const MAX_TERRAIN_VERTICES=180_000;
 export function frontierTerrain(world:PhysicalWorld,center:Position,radius=20):TerrainMesh{
  if(!Number.isInteger(radius)||radius<1||radius>24)throw Error('Invalid frontier radius');
  const positions:number[]=[],normals:number[]=[],colors:number[]=[];
+ // Each exposed-face neighbour is queried at most once per reconstruction.
+ // This is a bounded, build-local cache, never an authoritative terrain copy.
+ const side=radius*2+3,vertical=27,originX=center.x-radius-1,originY=center.y-11,originZ=center.z-radius-1;
+ const sampled=new Uint8Array(side*side*vertical);
+ function sample(x:number,y:number,z:number){
+  const i=((x-originX)*side+z-originZ)*vertical+y-originY;
+  const known=sampled[i];if(known)return known===1?null:known===2?'dirt':'stone';
+  const material=voxel(world,{x,y,z});sampled[i]=material===null?1:material==='dirt'?2:3;return material;
+ }
  const faces=[
   {n:[0,1,0],v:[[0,1,0],[0,1,1],[1,1,1],[1,1,0]]},
   {n:[0,-1,0],v:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]},
@@ -15,17 +24,18 @@ export function frontierTerrain(world:PhysicalWorld,center:Position,radius=20):T
   {n:[0,0,-1],v:[[0,0,0],[0,1,0],[1,1,0],[1,0,0]]},
  ] as const;
  for(let x=center.x-radius;x<=center.x+radius;x++)for(let z=center.z-radius;z<=center.z+radius;z++)for(let y=center.y-10;y<=center.y+14;y++){
-  const material=voxel(world,{x,y,z});if(!material)continue;
+  const material=sample(x,y,z);if(!material)continue;
   for(const face of faces){
    const [nx,ny,nz]=face.n;
-   if(voxel(world,{x:x+nx,y:y+ny,z:z+nz})!==null)continue;
+   if(sample(x+nx,y+ny,z+nz)!==null)continue;
    if(positions.length/3+6>MAX_TERRAIN_VERTICES)throw Error('Frontier terrain geometry budget exceeded');
    const grass=material==='dirt'&&ny===1;
    const tone=.94+(((x*73+z*31+y*17)&15)/15)*.12;
    const color=grass?[.40,.49,.20]:material==='stone'?[.38,.43,.43]:[.40,.28,.18];
+   const shaded=color.map(c=>c*tone);
    for(const index of [0,1,2,0,2,3]){
     const v=face.v[index];if(!v)throw Error('Invalid terrain face');
-    positions.push(x+v[0],y+v[1],z+v[2]);normals.push(nx,ny,nz);colors.push(...color.map(c=>c*tone));
+    positions.push(x+v[0],y+v[1],z+v[2]);normals.push(nx,ny,nz);colors.push(...shaded);
    }
   }
  }

@@ -229,7 +229,7 @@ function draw(){
   frontier.resize(Math.round(canvas.width*ratio),Math.round(canvas.height*ratio));
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose);
   projection=undefined;picks=[];presentedWorld=w;
-  profile?.resources(renderingResources.report().bytes,renderingResources.report().peakBytes);
+  if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes);profile.gpu(frontier.report());}
   return;
  }
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});

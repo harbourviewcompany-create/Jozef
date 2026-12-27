@@ -6,6 +6,7 @@ import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/cont
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {frontierTerrain,frontierApron,mergeTerrainMeshes,type TerrainMesh} from './frontier-terrain.js';
 import {createFrontierDecor,buildingMesh,characterMesh} from './frontier-assets.js';
+import {indexFrontierMesh,interleaveFrontierMesh,frontierFrustum,visibleFrontierRuns,type MeshRange,type DrawRun,type FrontierFrustum} from './frontier-buffers.js';
 
 const vertex=`#version 300 es
 precision highp float;
@@ -44,8 +45,10 @@ precision highp float;in vec2 uv;out vec4 pixel;void main(){
  float sun=exp(-length((uv-vec2(.73,.74))*vec2(1.6,1.))*11.);
  col+=vec3(.35,.22,.08)*sun;pixel=vec4(col,1.);}`;
 export const MAX_GPU_BYTES=16*1024*1024;
-type BufferSet={buffers:WebGLBuffer[];vertices:number;bytes:number;lease?:RenderingAllocation};
-export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES)){
+type BufferSet={buffers:WebGLBuffer[];vertices:number;bytes:number;lease?:RenderingAllocation;vao?:WebGLVertexArrayObject;indexBytes?:number;ranges?:MeshRange[];visibility?:{key:readonly number[];runs:DrawRun[]}};
+type Figure={mesh:BufferSet;phase:number;kind:string};
+const MAX_FIGURES=16;
+export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean}={}){
  canvas.width=0;canvas.height=0;
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
  if(!gl)return;
@@ -54,9 +57,13 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  let disposed=false,lost=false,bytes=0,peakBytes=0,rebuilds=0;
  const programs:WebGLProgram[]=[],shaders:WebGLShader[]=[];
  const empty=():BufferSet=>({buffers:[],vertices:0,bytes:0});
- let terrain=empty(),decor=empty(),figure=empty();
+ let terrain=empty(),decor=empty();
+ const figures=new Map<string,Figure>();
+ let figureUploads=0,drawCalls=0,submitted=0,available=0;
  const graph=new RenderingDependencies<'region'|'terrain'>({region:[],terrain:['region']});
- let lens:ReturnType<typeof camera>|undefined;
+ let lens:(()=>ReturnType<typeof camera>)|undefined;
+ let lastRegion:{directory:object;key:readonly number[]}|undefined;
+ let lastTarget:Position|undefined;
  function compile(type:number,source:string){
   const shader=graphics.createShader(type);if(!shader)throw Error('GPU shader allocation failed');
   shaders.push(shader);graphics.shaderSource(shader,source);graphics.compileShader(shader);
@@ -67,20 +74,37 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   graphics.attachShader(p,compile(graphics.VERTEX_SHADER,v));graphics.attachShader(p,compile(graphics.FRAGMENT_SHADER,f));graphics.linkProgram(p);
   if(!graphics.getProgramParameter(p,graphics.LINK_STATUS))throw Error('GPU program linking failed');return p;
  }
- function release(set:BufferSet){for(const b of set.buffers)graphics.deleteBuffer(b);bytes-=set.bytes;set.lease?.release();delete set.lease;set.buffers=[];set.bytes=0;set.vertices=0;}
- function upload(mesh:TerrainMesh){
-  const required=mesh.positions.byteLength+mesh.normals.byteLength+mesh.colors.byteLength;
+ function release(set:BufferSet){
+  if(set.vao)graphics.deleteVertexArray(set.vao);
+  for(const b of set.buffers)graphics.deleteBuffer(b);
+  bytes-=set.bytes;set.lease?.release();delete set.lease;delete set.vao;delete set.visibility;delete set.ranges;delete set.indexBytes;
+  set.buffers=[];set.bytes=0;set.vertices=0;
+ }
+ function clearFigures(){for(const {mesh} of figures.values())release(mesh);figures.clear();}
+ function upload(mesh:TerrainMesh,indexed=false){
+  const packed=indexed?indexFrontierMesh(mesh):undefined,data=packed?.vertices??interleaveFrontierMesh(mesh);
+  const required=data.byteLength+(packed?.indices.byteLength??0);
   if(bytes+required>MAX_GPU_BYTES)throw Error('GPU aggregate buffer budget exceeded');
-  const set=empty();
-  set.lease=owner.reserve(required,'GPU vertex buffers');
+  const set=empty();set.lease=owner.reserve(required,'GPU vertex/index buffers');
   try{
-   for(const data of [mesh.positions,mesh.normals,mesh.colors]){
-    const b=graphics.createBuffer();if(!b)throw Error('GPU buffer allocation failed');set.buffers.push(b);
-    graphics.bindBuffer(graphics.ARRAY_BUFFER,b);graphics.bufferData(graphics.ARRAY_BUFFER,data,graphics.STATIC_DRAW);
-    if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU buffer upload failed');
+   const vao=graphics.createVertexArray();if(!vao)throw Error('GPU vertex array allocation failed');
+   set.vao=vao;graphics.bindVertexArray(vao);
+   const vertexBuffer=graphics.createBuffer();if(!vertexBuffer)throw Error('GPU buffer allocation failed');
+   set.buffers.push(vertexBuffer);graphics.bindBuffer(graphics.ARRAY_BUFFER,vertexBuffer);
+   graphics.bufferData(graphics.ARRAY_BUFFER,data,indexed?graphics.STATIC_DRAW:graphics.DYNAMIC_DRAW);
+   for(let i=0;i<attributes.length;i++){
+    const attribute=attributes[i];if(attribute===undefined||attribute<0)continue;
+    graphics.enableVertexAttribArray(attribute);graphics.vertexAttribPointer(attribute,3,graphics.FLOAT,false,36,i*12);
    }
-  }catch(error){for(const b of set.buffers)graphics.deleteBuffer(b);set.lease.release();throw error;}
-  set.bytes=required;set.vertices=mesh.positions.length/3;bytes+=required;peakBytes=Math.max(peakBytes,bytes);return set;
+   if(packed){
+    const buffer=graphics.createBuffer();if(!buffer)throw Error('GPU index allocation failed');set.buffers.push(buffer);
+    graphics.bindBuffer(graphics.ELEMENT_ARRAY_BUFFER,buffer);graphics.bufferData(graphics.ELEMENT_ARRAY_BUFFER,packed.indices,graphics.STATIC_DRAW);
+    set.indexBytes=packed.indices.BYTES_PER_ELEMENT;set.ranges=packed.ranges;
+   }
+   if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU buffer upload failed');
+  }catch(error){if(set.vao)graphics.deleteVertexArray(set.vao);for(const b of set.buffers)graphics.deleteBuffer(b);set.lease.release();throw error;}
+  finally{graphics.bindVertexArray(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);}
+  set.bytes=required;set.vertices=packed?.indices.length??mesh.positions.length/3;bytes+=required;peakBytes=Math.max(peakBytes,bytes);return set;
  }
  let surface:WebGLProgram,sky:WebGLProgram;
  let attributes:number[]=[];
@@ -88,35 +112,55 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const uniform=(name:string)=>graphics.getUniformLocation(surface,name);
  const locations={eye:uniform('eye'),offset:uniform('offset'),angles:uniform('angles'),aspect:uniform('aspect'),time:uniform('time'),rotation:uniform('rotation')};
  attributes=['position','normal','color'].map(name=>graphics.getAttribLocation(surface,name));
- function paint(set:BufferSet,offset:Position={x:0,y:0,z:0},rotation=0){
-  graphics.uniform1f(locations.rotation,rotation);
-  graphics.uniform3f(locations.offset,offset.x,offset.y,offset.z);
-  for(let i=0;i<3;i++){
-   const b=set.buffers[i],attribute=attributes[i];if(!b||attribute===undefined||attribute<0)continue;
-   graphics.bindBuffer(graphics.ARRAY_BUFFER,b);graphics.enableVertexAttribArray(attribute);graphics.vertexAttribPointer(attribute,3,graphics.FLOAT,false,0,0);
-  }
-  graphics.drawArrays(graphics.TRIANGLES,0,set.vertices);
+ function paint(set:BufferSet,offset:Position={x:0,y:0,z:0},rotation=0,frustum?:FrontierFrustum,key?:readonly number[]){
+  if(!set.vao||!set.vertices)return;
+  graphics.uniform1f(locations.rotation,rotation);graphics.uniform3f(locations.offset,offset.x,offset.y,offset.z);
+  graphics.bindVertexArray(set.vao);available+=set.vertices;
+  if(set.indexBytes){
+   let runs:DrawRun[];
+   if(options.cull!==false&&frustum&&key&&set.ranges){
+    if(!set.visibility||!key.every((v,i)=>Object.is(v,set.visibility?.key[i])))set.visibility={key:[...key],runs:visibleFrontierRuns(set.ranges,frustum)};
+    runs=set.visibility.runs;
+   }else runs=[{first:0,count:set.vertices}];
+   for(const run of runs){
+    graphics.drawElements(graphics.TRIANGLES,run.count,set.indexBytes===2?graphics.UNSIGNED_SHORT:graphics.UNSIGNED_INT,run.first*set.indexBytes);
+    drawCalls++;submitted+=run.count;
+   }
+  }else{graphics.drawArrays(graphics.TRIANGLES,0,set.vertices);drawCalls++;submitted+=set.vertices;}
  }
  let thirdPerson=true;
  function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose){
-  lens=undefined;
+  lens=undefined;drawCalls=submitted=available=0;
   if(disposed||lost)throw Error('Frontier GPU unavailable');
   const authoritative=world.entities[id].position;
   const p=localPose?.visual??authoritative;
   const center={x:Math.floor(authoritative.x/8)*8,y:authoritative.y,z:Math.floor(authoritative.z/8)*8};
   const min={x:center.x-105,y:center.y-11,z:center.z-105},max={x:center.x+105,y:center.y+15,z:center.z+105};
-  graph.observe('region',[world.seed,world.generator,world.version,center.x,center.y,center.z,...terrainDependencies(world,min,max)]);
+  const directory=world.version===2?world.chunks:world.edits;
+  const regionKey=[world.seed,world.generator??0,world.version,center.x,center.y,center.z];
+  // Immutable terrain directory identity survives ordinary simulation ticks.
+  // Regional token evaluation is needed only on a world or center change.
+  if(!lastRegion||lastRegion.directory!==directory||!regionKey.every((v,i)=>Object.is(v,lastRegion?.key[i]))){
+   graph.observe('region',[...regionKey,...terrainDependencies(world,min,max)]);
+   lastRegion={directory,key:regionKey};
+  }
   graph.execute(['terrain'],node=>{
    if(node!=='terrain')return;
-   const nextTerrain=upload(frontierTerrain(world,center,24));
+   // Reclaim cosmetic caches before a transactional terrain replacement.
+   clearFigures();
+   const nextTerrain=upload(frontierTerrain(world,center,24),true);
    let nextDecor:BufferSet;
    try{
+   const heights=new Map<number,number>();
    const ground=(x:number,z:number)=>{
-    const a=Math.round(x),b=Math.round(z);
-    for(let y=center.y+14;y>=center.y-10;y--)if(voxel(world,{x:a,y,z:b})!==null)return y+1;
-    return center.y-10;
+    const a=Math.round(x),b=Math.round(z),dx=a-center.x,dz=b-center.z;
+    if(Math.abs(dx)>105||Math.abs(dz)>105)throw Error('Frontier ground outside reconstruction region');
+    const key=(dx+105)*211+dz+105,known=heights.get(key);if(known!==undefined)return known;
+    let height=center.y-10;
+    for(let y=center.y+14;y>=center.y-10;y--)if(voxel(world,{x:a,y,z:b})!==null){height=y+1;break;}
+    heights.set(key,height);return height;
    };
-   nextDecor=upload(mergeTerrainMeshes(frontierApron(center,ground),createFrontierDecor(world.seed,center,ground)));
+   nextDecor=upload(mergeTerrainMeshes(frontierApron(center,ground),createFrontierDecor(world.seed,center,ground)),true);
    }catch(error){release(nextTerrain);throw error;}
    release(terrain);release(decor);terrain=nextTerrain;decor=nextDecor;rebuilds++;
   });
@@ -125,53 +169,75 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   // Third-person camera stays above local terrain; target remains canonical player.
   const distance=thirdPerson?7.5:0;
   const eye={x:p.x+.5+Math.cos(viewYaw)*distance,y:p.y+1.62+(thirdPerson?2.2:0),z:p.z+.5+Math.sin(viewYaw)*distance};
-  const nextLens=camera(world,{x:eye.x-.5,y:eye.y-1.62,z:eye.z-.5},viewYaw,pitchView,canvas.width,canvas.height);
+  const width=canvas.width,height=canvas.height;
   graphics.viewport(0,0,canvas.width,canvas.height);graphics.clearColor(.53,.68,.69,1);graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT);
-  graphics.disable(graphics.DEPTH_TEST);for(const attribute of attributes)if(attribute>=0)graphics.disableVertexAttribArray(attribute);graphics.useProgram(sky);graphics.drawArrays(graphics.TRIANGLES,0,3);
+  graphics.disable(graphics.DEPTH_TEST);graphics.bindVertexArray(null);graphics.useProgram(sky);graphics.drawArrays(graphics.TRIANGLES,0,3);
   graphics.enable(graphics.DEPTH_TEST);graphics.depthFunc(graphics.LEQUAL);graphics.useProgram(surface);
   graphics.uniform3f(locations.eye,eye.x,eye.y,eye.z);graphics.uniform2f(locations.angles,viewYaw,pitchView);graphics.uniform1f(locations.aspect,canvas.width/canvas.height);graphics.uniform1f(locations.time,world.clock);
-  paint(terrain);paint(decor);
+  const aspect=canvas.width/canvas.height,frustum=frontierFrustum([eye.x,eye.y,eye.z],viewYaw,pitchView,aspect);
+  const visibilityKey=[eye.x,eye.y,eye.z,viewYaw,pitchView,aspect];
+  paint(terrain,undefined,0,frustum,visibilityKey);paint(decor,undefined,0,frustum,visibilityKey);
   // Entity figures derive exclusively from canonical identities and positions.
-  for(const entity of Object.values(world.entities)){
-   if(entity.id===id&&!thirdPerson)continue;
-   if(Math.hypot(entity.position.x-p.x,entity.position.z-p.z)>28)continue;
+  const visible=Object.values(world.entities).filter(entity=>(entity.id!==id||thirdPerson)&&Math.hypot(entity.position.x-p.x,entity.position.z-p.z)<=28);
+  const visibleIds=new Set(visible.map(e=>String(e.id)));
+  for(const [key,entry] of figures)if(!visibleIds.has(key)){release(entry.mesh);figures.delete(key);}
+  for(const entity of visible){
    const pose=entity.id===id?localPose:peerPose;
    const q=entity.kind==='player'?(pose?.visual??entity.position):entity.position;
-   if(entity.kind==='player'||entity.kind==='citizen')replaceFigure(characterMesh(entity.id==='p1',entity.kind==='player'?Math.asin(Math.max(-1,Math.min(1,pose?.swing??0))):world.clock*.2));
-   else replaceFigure(buildingMesh(entity.id,0,0,0));
-   paint(figure,{x:q.x+.5,y:q.y,z:q.z+.5},entity.kind==='player'||entity.kind==='citizen'?-Math.PI/2:0);
+   const character=entity.kind==='player'||entity.kind==='citizen';
+   const phase=character?(entity.kind==='player'?Math.asin(Math.max(-1,Math.min(1,pose?.swing??0))):world.clock*.2):0;
+   const figure=figureFor(entity.id,entity.kind,phase,()=>character?characterMesh(entity.id==='p1',phase):buildingMesh(entity.id,0,0,0));
+   paint(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?-Math.PI/2:0);
   }
+  graphics.bindVertexArray(null);
   if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU frame submission failed');
-  lens=nextLens;
-  canvas.dataset['renderedRevision']=String(world.revision);canvas.dataset['gpuBytes']=String(bytes);canvas.dataset['target']=JSON.stringify(target);
+  // The 32^3 ray sample cache is needed only if the player actually picks.
+  // Capture exactly the successfully presented terrain and camera.
+  let nextLens:ReturnType<typeof camera>|undefined;
+  lens=()=>nextLens??=camera(world,{x:eye.x-.5,y:eye.y-1.62,z:eye.z-.5},viewYaw,pitchView,width,height);
+  const revision=String(world.revision),size=String(bytes);
+  if(canvas.dataset['renderedRevision']!==revision)canvas.dataset['renderedRevision']=revision;
+  if(canvas.dataset['gpuBytes']!==size)canvas.dataset['gpuBytes']=size;
+  if(!lastTarget||lastTarget.x!==target.x||lastTarget.y!==target.y||lastTarget.z!==target.z){canvas.dataset['target']=JSON.stringify(target);lastTarget={...target};}
  }
  function onLost(event:Event){event.preventDefault();lost=true;lens=undefined;}
  function dispose(){
   if(disposed)return;disposed=true;
-  for(const attribute of attributes)if(attribute>=0)graphics.disableVertexAttribArray(attribute);
-  graphics.useProgram(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);
-  release(terrain);release(decor);release(figure);
+  graphics.bindVertexArray(null);graphics.useProgram(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);
+  release(terrain);release(decor);clearFigures();
   for(const p of programs)graphics.deleteProgram(p);for(const s of shaders)graphics.deleteShader(s);
-  programs.length=shaders.length=0;lens=undefined;backing.release();
+  programs.length=shaders.length=0;lens=undefined;lastRegion=undefined;lastTarget=undefined;backing.release();
   canvas.removeEventListener('webglcontextlost',onLost);canvas.width=0;canvas.height=0;
  }
  canvas.addEventListener('webglcontextlost',onLost);
  function resize(width:number,height:number){
   if(disposed||lost)throw Error('Frontier GPU unavailable');
   if(canvas.width===width&&canvas.height===height&&backing.bytes>0)return;
+  lens=undefined;
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>960||height>960)throw Error('GPU viewport budget exceeded');
   try{backing.resize(width*height*8,()=>{canvas.width=0;canvas.height=0;canvas.width=width;canvas.height=height;});}
   catch(error){canvas.width=0;canvas.height=0;backing.resize(0,()=>{});throw error;}
  }
- function replaceFigure(mesh:TerrainMesh){
+ function figureFor(id:string,kind:string,phase:number,build:()=>TerrainMesh):BufferSet{
+  const existing=figures.get(id);
+  if(existing&&existing.kind===kind&&Object.is(existing.phase,phase))return existing.mesh;
+  const mesh=build();
   const required=mesh.positions.byteLength+mesh.normals.byteLength+mesh.colors.byteLength;
-  if(figure.bytes===required){
-   for(const [i,data] of [mesh.positions,mesh.normals,mesh.colors].entries()){
-    const b=figure.buffers[i];if(!b)throw Error('Missing figure buffer');
-    graphics.bindBuffer(graphics.ARRAY_BUFFER,b);graphics.bufferSubData(graphics.ARRAY_BUFFER,0,data);
-   }
-  }else{const next=upload(mesh);release(figure);figure=next;}
+  if(existing&&existing.mesh.bytes===required){
+   const b=existing.mesh.buffers[0];if(!b)throw Error('Missing figure buffer');
+   graphics.bindBuffer(graphics.ARRAY_BUFFER,b);graphics.bufferSubData(graphics.ARRAY_BUFFER,0,interleaveFrontierMesh(mesh));
+   if(graphics.getError()!==graphics.NO_ERROR){release(existing.mesh);figures.delete(id);throw Error('GPU figure update failed');}
+   existing.phase=phase;existing.kind=kind;figureUploads++;return existing.mesh;
+  }
+  if(!existing&&figures.size>=MAX_FIGURES){
+   const oldest=figures.entries().next().value;if(oldest){release(oldest[1].mesh);figures.delete(oldest[0]);}
+  }
+  // Appearance is unchanged; each visible figure owns its storage instead of
+  // repeatedly overwriting one buffer still consumed by the preceding draw.
+  const next=upload(mesh);
+  if(existing)release(existing.mesh);
+  figures.set(id,{mesh:next,kind,phase});figureUploads++;return next;
  }
- return {render,resize,dispose,pick:(x:number,y:number)=>lens?.cast(x,y),setThirdPerson(value:boolean){thirdPerson=value;},
-  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2'};}};
+ return {render,resize,dispose,pick:(x:number,y:number)=>lens?.().cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;}},
+  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',figureUploads,figureCount:figures.size,drawCalls,submitted,available};}};
 }
