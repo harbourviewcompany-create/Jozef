@@ -18,12 +18,31 @@ async function post(path:string,data:unknown,cursor='',controller=new AbortContr
  }finally{clearTimeout(timer);}
 }
 
+const inviteSlot='valley-pending-invite';
+function storeInvite(key:string){try{sessionStorage.setItem(inviteSlot,key);return true;}catch{return false;}}
+function savedInvite(){try{return sessionStorage.getItem(inviteSlot);}catch{return null;}}
+function clearSavedInvite(){try{sessionStorage.removeItem(inviteSlot);}catch{}}
+function cleanInviteUrl(){history.replaceState(null,'',location.pathname+location.search);}
+function foreground():Promise<void>{
+ if(!document.hidden&&navigator.onLine)return Promise.resolve();
+ return new Promise(resolve=>{
+  const check=()=>{
+   if(document.hidden||!navigator.onLine)return;
+   document.removeEventListener('visibilitychange',check);window.removeEventListener('online',check);resolve();
+  };
+  document.addEventListener('visibilitychange',check);window.addEventListener('online',check);check();
+ });
+}
+
 export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:(s:string)=>void,profile?:Profile){
- const key=location.hash.slice(1);
+ let key=location.hash.slice(1);
+ // Keep retry material in tab-local session storage so a same-tab reload can
+ // resume, but scrub the bearer secret from the address bar immediately.
+ if(key){if(storeInvite(key))cleanInviteUrl();}
+ else{key=savedInvite()??'';if(key)cleanInviteUrl();}
  if(key){
-  // Keep the invite in the address bar until the host has answered, so a
-  // dropped connection or a reload can still use it.
   for(let wait=500;;wait=Math.min(4000,wait*2)){
+   await foreground();
    try{await post('/pair',key);break;}
    catch(error){
     // A reopened invite is already spent. Let the first sync decide whether
@@ -33,7 +52,6 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
     await new Promise(resolve=>setTimeout(resolve,wait));
    }
   }
-  history.replaceState(null,'','/shared'+location.search);
  }
  const db=await openWorldDB();
  const view=receiver();
@@ -99,6 +117,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
     if(sent)pending=await queue.finish(sent,rejected);
    }catch{return pause('Device queue changed or unavailable. Saved actions preserved. Reload to verify.');}
    confirmed=reply.state;
+   clearSavedInvite();
    preview();
    if(!ready||sent)say(reply.result==='conflict'?'World changed. Try again.':
     reply.result==='invalid'?'Action unavailable':pending.length?'Confirming saved action…':'Connected · Player '+actor.slice(1));
@@ -139,6 +158,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
  });
  window.addEventListener('online',()=>{refresh=true;void poll();});
  await poll();
+ if(confirmed||stopped)clearSavedInvite();
  return (action:Record<string,unknown>)=>{
   if(!ready||stopped||suspended||!navigator.onLine||!actor||!queue||document.hidden)return;
   if(pending.length+writing>=8){say('Waiting for the host to catch up');return;}
@@ -150,6 +170,6 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   }).catch(error=>{
    if(error instanceof Error&&error.message==='Outbox full')say('Waiting for the host to catch up');
    else pause('Device queue unavailable. Reload to verify saved actions.');
-  }).finally(()=>{writing--;});
+  }).finally(()=>{writing--; });
  };
 }
