@@ -666,3 +666,30 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   reliable heap and historical restore remain open. Production HOLD.
   Source identities and all parent/local raw evidence:
   production/evidence/jw326/continuity.json. No merge/deploy/spend.
+
+## JW328 — third-person camera obstruction candidate (2026-12-27; independent lane)
+
+- Parent: PR6 `5d3e7980263556410017aee83125353d1d969ddc`; main
+  `61d59c95257b862edd2603578142b05ed9a9bb63`. PR6 remains draft,
+  4/6 hosted workflows at parent; WebKit GPU frame p95 36/38 ms (33.4
+  required). No inherited authorization from older exact-head exception.
+- JW327 HUD branch `c4a4a054a2e7f275942faa24dd8a144c4e75ea2f`
+  three push runs passed (strict 52149584359, kernel 52149584356,
+  browser 52149584362, 204 pass/2 skip). Native visual review and
+  integrated exact-head acceptance remain open.
+- JW328 candidate: original third-person eye now retracts against
+  canonical terrain and bounded generated-tree/boulder extents, with
+  identical unobstructed and first-person eye math, shared picking
+  projection, immutable scene-keyed cache and renderer-owned 4,512-byte
+  bounds lease. At most 188 boxes; disposal/interrupted publication tested.
+  No new save/simulation or network authority. Conservative bounds and
+  anchor-inside/minimum-distance fallback require actual device review.
+- Strict build and local 145/145 tests passed. New browser regression
+  pending hosted execution (local executable absent). Isolated CPU moving
+  solve p95 0.036743 ms, p99 0.191804 ms; static p95 0.000280 ms, p99
+  0.000372 ms, 5,000 observations each; after disposal zero owner bytes
+  and allocations. Not native performance or heap acceptance.
+- Evidence and resumption: `production/evidence/jw328-camera/continuation.md`.
+  Independent lane only; reconcile with integration owner after checks.
+  Retain all performance/physical-device/save/multiplayer gates. HOLD;
+  no merge, deployment or production activation.
