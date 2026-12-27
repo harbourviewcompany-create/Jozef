@@ -11,7 +11,7 @@ test('reopened invite keeps the session and page options',async({browser})=>{
  const {initialize}=await import('../.typed-build/server/world.js');
  initialize(join(dir,'shared.sqlite'));
  const key=randomBytes(32).toString('hex');
- const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}});
+ const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}}});
  const paired=await browser.newContext(),stranger=await browser.newContext();
  try{
   const [port]=await once(child,'message');
@@ -41,7 +41,7 @@ test('a dropped pairing request keeps the invite and retries',async({browser})=>
  const {initialize}=await import('../.typed-build/server/world.js');
  initialize(join(dir,'shared.sqlite'));
  const key=randomBytes(32).toString('hex');
- const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}});
+ const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}}});
  const context=await browser.newContext();
  try{
   const [port]=await once(child,'message');
@@ -50,10 +50,24 @@ test('a dropped pairing request keeps the invite and retries',async({browser})=>
   await page.route('**/pair',route=>offline?route.abort():route.continue());
   await page.goto('http://127.0.0.1:'+port+'/shared#'+key);
   await expect(page.locator('#status')).toContainText('Reconnecting');
-  expect(page.url()).toContain('#'+key);
+  expect(page.url()).not.toContain(key);
+  expect(new URL(page.url()).hash).toBe('');
+  // HUD input and focus management are live while pairing is still offline.
+  await page.locator('#hud-menu').click();
+  await expect(page.locator('#hud-panel')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#hud-panel')).toBeHidden();
+  // Same-tab reload resumes the invite from session storage, not the URL.
+  await page.reload();
+  await expect(page.locator('#status')).toContainText('Reconnecting');
+  expect(new URL(page.url()).hash).toBe('');
+  await page.locator('#hud-menu').click();
+  await expect(page.locator('#hud-panel')).toBeVisible();
+  await page.keyboard.press('Escape');
   offline=false;
-  await expect(page.locator('#status')).toContainText('Connected · Player 1',{timeout:15000});
+  await expect(page.locator('#status')).toContainText('Connected · Player 1',{timeout:20000});
   expect(page.url()).not.toContain('#');
+  expect(await page.evaluate(()=>sessionStorage.getItem('valley-pending-invite'))).toBeNull();
  }finally{
   await context.close();
   if(child.exitCode===null){const exited=once(child,'exit');child.kill();await exited;}

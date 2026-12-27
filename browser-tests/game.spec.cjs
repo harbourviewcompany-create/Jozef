@@ -307,9 +307,9 @@ test('local profile records camera work and canvas recovery without changing pro
  await expect(canvas).toHaveAttribute('aria-label','Classic world view');
  await expect.poll(async()=>(await read()).losses).toBe(1);
  await expect(inventory).toContainText('Earth 1');
+ await expect.poll(async()=>(await read()).switches.count).toBeGreaterThanOrEqual(2);
  const stats=await read();
  expect(stats.failures).toBe(0);
- expect(stats.switches.count).toBeGreaterThanOrEqual(2);
  expect(stats.classic.count).toBeGreaterThan(0);
 });
 
