@@ -5,9 +5,10 @@ import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {camera} from '../packages/presentation/camera.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import {createSpatialSpritePlans} from './spatial-sprites.js';
+import {OwnedRayPool} from './ray-pool.js';
 
 export function explorer(resources=new RenderingResources(),options:{cachePlans?:boolean}={}){
- const sprites=createSpatialSpritePlans(options.cachePlans!==false);
+ const sprites=createSpatialSpritePlans(options.cachePlans!==false),rays=new OwnedRayPool(resources);
  const layer=document.createElement('canvas');
  let width=0,height=0;
  layer.width=0;layer.height=0;
@@ -21,11 +22,12 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
  const tiers=[200,250,300,400] as const;
  let tier=2,slow=0,fast=0,lastChange=-Infinity,pendingTier:number|undefined;
  let logicalWidth=800,logicalHeight=544;
- function resize(next:number,force=false){
-  const size=tiers[next];if(size===undefined||next===tier&&!force&&frame)return;
+ function resize(next:number){
+  const size=tiers[next];if(size===undefined)return;
   const ratio=logicalWidth/logicalHeight;
   const nextWidth=Math.max(1,Math.round(size*Math.min(1,ratio)));
   const nextHeight=Math.max(1,Math.round(size*Math.min(1,1/ratio)));
+  if(next===tier&&frame&&nextWidth===width&&nextHeight===height)return;
   // Both generations coexist while typed buffers are constructed. Admit the
   // full replacement before allocating, retain the old generation on rejection.
   const reserved=resources.reserve(nextWidth*nextHeight*12,'first-person raster');
@@ -40,10 +42,24 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
    allocation?.release();allocation=undefined;reserved.release();
    graph.invalidate('raster');throw error;
   }
-  peakBytes=Math.max(peakBytes,width*height*12);
+  peakBytes=Math.max(peakBytes,width*height*12+rays.report().bytes);
   graph.invalidate('raster');slow=fast=0;lastChange=performance.now();
  }
  let lens:ReturnType<typeof camera>|undefined;
+ let regionWatch:{directory:object;seed:number;generator:number|undefined;version:number;chunks:readonly number[]}|undefined;
+ let regionScans=0;
+ function observeRegion(w:PhysicalWorld,p:Position){
+  // Voxel authority is immutable; only a changed directory or changed region
+  // can alter its tokens. Clamp the sampled bounds at the canonical world edge.
+  const minX=Math.max(-100000,Math.floor(p.x-14)),minY=Math.max(-100000,Math.floor(p.y-14)),minZ=Math.max(-100000,Math.floor(p.z-14));
+  const maxX=Math.min(100000,Math.ceil(p.x+14)),maxY=Math.min(100000,Math.ceil(p.y+16)),maxZ=Math.min(100000,Math.ceil(p.z+14));
+  const directory=w.version===2?w.chunks:w.edits;
+  const chunks=[Math.floor(minX/16),Math.floor(minY/16),Math.floor(minZ/16),Math.floor(maxX/16),Math.floor(maxY/16),Math.floor(maxZ/16)];
+  if(regionWatch&&regionWatch.directory===directory&&regionWatch.seed===w.seed&&regionWatch.generator===w.generator&&regionWatch.version===w.version&&chunks.every((v,i)=>v===regionWatch?.chunks[i]))return;
+  const dependencies=terrainDependencies(w,{x:minX,y:minY,z:minZ},{x:maxX,y:maxY,z:maxZ});
+  graph.observe('region',[w.seed,w.generator,w.version,...chunks,...dependencies]);regionScans++;
+  regionWatch={directory,seed:w.seed,generator:w.generator,version:w.version,chunks};
+ }
  const graph=new RenderingDependencies<'region'|'view'|'raster'>({region:[],view:[],raster:['region','view']});
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
                  target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,localPose:Pose){
@@ -51,7 +67,8 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   const changed=ctx.canvas.width!==logicalWidth||ctx.canvas.height!==logicalHeight;
   logicalWidth=ctx.canvas.width;logicalHeight=ctx.canvas.height;
   const nextTier=pendingTier??tier;pendingTier=undefined;
-  resize(nextTier,changed);
+  if(changed||nextTier!==tier){lens=undefined;rays.invalidate();graph.invalidate('raster');}
+  resize(nextTier);
   const image=frame,depthBuffer=depths;
   if(!image||!depthBuffer)throw Error('Missing raster buffers');
   const pixels=image.data;
@@ -64,13 +81,14 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
    return voxel(w,{x,y:authoritative.y,z})===null&&voxel(w,{x,y:authoritative.y+1,z})===null;
   });
   const p=safe?candidate:authoritative;
-  const dependencies=terrainDependencies(w,{x:Math.floor(p.x-14),y:Math.floor(p.y-14),z:Math.floor(p.z-14)},{x:Math.ceil(p.x+14),y:Math.ceil(p.y+16),z:Math.ceil(p.z+14)});
-  graph.observe('region',[w.seed,w.generator,w.version,...dependencies]);
+  observeRegion(w,p);
   graph.observe('view',[p.x,p.y,p.z,yaw,pitch,logicalWidth,logicalHeight,width,height]);
   graph.execute(['raster'],node=>{
    if(node!=='raster')return;
    const started=performance.now();
-   const next=camera(w,p,yaw,pitch,logicalWidth,logicalHeight);
+   lens=undefined;rays.invalidate();
+   const next=camera(w,p,yaw,pitch,logicalWidth,logicalHeight,rays.get());
+   peakBytes=Math.max(peakBytes,width*height*12+rays.report().bytes);
    const hitBuffer={position:{x:0,y:0,z:0},adjacent:{x:0,y:0,z:0},depth:0,shade:0,color:0};
    for(let j=0;j<height;j++)for(let i=0;i<width;i++){
     const hit=next.cast((i+.5)*logicalWidth/width,(j+.5)*logicalHeight/height,hitBuffer);
@@ -101,10 +119,10 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
  }
  function dispose(){
   if(disposed)return;
-  disposed=true;pendingTier=undefined;lens=undefined;graph.dispose();sprites.dispose();
+  disposed=true;pendingTier=undefined;lens=undefined;regionWatch=undefined;graph.dispose();sprites.dispose();rays.dispose();
   layer.width=0;layer.height=0;
   frame=undefined;depths=undefined;allocation?.release();allocation=undefined;
  }
- function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4,peakBytes,rebuilds,sprites:sprites.report()};}
+ function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;const rayPool=rays.report();return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4+rayPool.bytes,peakBytes,rebuilds,regionScans,rayPool,sprites:sprites.report()};}
  return {render,dispose,resourceUsage,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }

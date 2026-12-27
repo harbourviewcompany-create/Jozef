@@ -1,3 +1,39 @@
+# JW323 current resumable continuation
+
+Production HOLD. No merge, deployment, recurring cost or family-save modification.
+
+- Parent f6c66971032e53b51160afe658518f8577a0538a (JW322), main
+  61d59c95257b862edd2603578142b05ed9a9bb63. Four/six hosted passed;
+  both browser jobs 167 passed /1 failed /2 skipped. Push browser52111818444
+  WebKit GPU28/32ms PASS, Canvas29/72ms FAIL p99. PR browser52111824441
+  WebKit GPU35/57ms FAIL p95, Canvas26/60ms PASS. PR synthetic checkout
+  a359a04a3fe05188f6e60ef37805acdac1731bc4. No context-loss regression.
+- JW323 owns a generation-checked 32KiB CPU/GPU camera ray pool, lazily
+  admitted under the existing backing budget. Optional GPU pick allocation
+  yields to required geometry and rejects safely on exhaustion; old lenses
+  cannot read reused or disposed storage. CPU regional observation skips
+  unchanged directory/seed/generator/chunk bounds. Near edit invalidates,
+  distant edit preserves raster. Fixes rejected resize retry of same viewport
+  and retreat to previously accepted orientation. Independent reference picks
+  and cached/fresh pixels retain equivalence. All authoritative contracts intact.
+- Final source npm test126/126; pinned local Chromium and WPE 10/10 focused
+  functional cases pass, unchanged frame checks1/4 pass. Software workload
+  results in evidence/jw323/continuity.json and raw reports; no device claim.
+- Next: inspect all six JW323 workflows against final exact head. Correlate
+  frame tail outliers with synchronous reconstruction, command submission,
+  layout/paint/presentation and browser GPU activity. Parent GPU per-draw
+  p95 only2–3ms but initial draw p99 115–125ms; isolated scheduling differs
+  from sustained workload. Preserve complete intervals, cold samples, fixed
+  gates, graphical equivalence and authoritative sync. Keep rejected
+  sky/promotion/suppression routes diagnostic-only; promote no candidate
+  without exact pixels and consistent measurements. Full independent GPU
+  weather/effects, native iPhone, input-to-visible, 30-minute heap and longer
+  endurance remain unverified. No dependent civilization expansion yet.
+- Evidence: production/evidence/jw323/continuity.json, raw parent and local
+  reports. Source hashes recorded; CI successor results not yet certified.
+
+## Historical JW322 checkpoint (retained)
+
 # JW322 current resumable continuation
 
 Production HOLD. No merge, deployment, spending or real family-save mutation.

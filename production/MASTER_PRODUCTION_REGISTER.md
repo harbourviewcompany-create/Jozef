@@ -496,3 +496,50 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
 - Evidence under production/evidence/jw322. Final head needs six fresh hosted
   checks and continued performance investigation; production HOLD. No physical
   iPhone, 30-minute retained heap or native compositor certification.
+
+## JW323 — Owned camera-ray generation and interrupted resize recovery (2026-12-27)
+
+- Exact parent f6c66971032e53b51160afe658518f8577a0538a, main
+  61d59c95257b862edd2603578142b05ed9a9bb63. Parent four of six hosted
+  checks passed (strict and kernel both events). Push browser52111818444
+  checkout exact parent and PR52111824441 checkout synthetic merge
+  a359a04a3fe05188f6e60ef37805acdac1731bc4 each 167 pass / one fail /
+  two skip. Push WebKit GPU28/32ms (166 samples) PASS; Canvas29/72ms
+  (161) FAIL p99. PR WebKit GPU35/57ms (132) FAIL p95; Canvas26/60ms
+  (171) PASS. All thresholds unchanged. Both hosted WebKit sky experiments
+  remain ineligible. Artifacts17977910276 and17976903881, raw frame and
+  integrated presentation counterfactual reports retained below.
+- First-person CPU and GPU ray/terrain sampling previously allocated a fresh
+  32 KiB Uint8Array per lens reconstruction outside the resource authority.
+  New lazy OwnedRayPool admits that exact backing, clears on generation change
+  and invalidates stale borrowers before reuse/drop/disposal. CPU retains one
+  fixed pool across orientations and camera revisions. GPU acquires only on a
+  pick; exhausted optional admission rejects the pick; mandatory buffer growth,
+  resize and terrain replacement can evict it. Loss and disposal reject picks.
+- CPU regional tokens now observe immutable terrain directory identity,
+  seed/generator/version and chunk bounds, avoiding scans on unchanged
+  terrain/clock/camera turn. Distant chunk edits do not rebuild raster;
+  near edits do. Bounds clamp at canonical world edge. A rejected resize
+  previously left the logical viewport updated and old buffers accepted as
+  current; retry now compares actual dimensions and dirty generation. Returning
+  to prior orientation following rejection also reconstructs safely. Failed
+  ray admission preserves reusable raster and rejects stale picking until retry.
+- Final source strict build +126/126 unit/kernel. Pinned Chromium and WPE:
+  ten focused functional cases passed (GPU authority, exact culling/pixels,
+  lazy-pool exhaustion/loss/reacquisition, first-person depth plans, cached
+  surfaces); four unchanged frame gates gave one pass, three failures.
+  CPU ray backing is included in the same 9,292,800-byte aggregate admission.
+  Owner releases to zero verified in focused tests. No material world,
+  save, command or multiplayer protocol edits.
+- Local source raw results and exact blob hashes in production/evidence/jw323.
+  Local final Chromium GPU49.90000000000009/83.3ms FAIL, Canvas16.8/50ms
+  PASS (121/163 samples); WPE GPU114/185ms FAIL (141), Canvas140/411ms
+  FAIL (129). All simulation and resource gates pass.
+  Local software rendering is variable and is not native device or hosted
+  verification; no input samples in frame-only test. Continue integrated GPU
+  and Canvas presentation attribution and tail-stall correction. Need distinct
+  GPU execution/fragment/compositor measures where reliable. Full GPU weather/
+  lighting/effect surfaces remain incomplete, 30-minute reliable heap and
+  native iPhones/endurance remain open. Do not use suppression, quality changes,
+  sample exclusions or threshold relaxation. New exact-head six workflows
+  pending. Production HOLD; no merge, deployment or spending.

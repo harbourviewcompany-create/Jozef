@@ -224,3 +224,28 @@ test('JW322 GPU loss during submission recovers before or after the queued loss 
  await page.waitForTimeout(500);await page.locator('#explore').click();await expect(canvas).toHaveAttribute('data-rendered-revision','0');
  await page.keyboard.press('ArrowLeft');await expect(canvas).toHaveAttribute('data-rendered-revision','1');
 });
+
+test('JW323 GPU picking admits a lazy reusable generation and drops it on interruption',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const r=await page.evaluate(async()=>{
+  const {RenderingResources}=await import('/game/render-resources.js'),{createFrontierGPU}=await import('/game/frontier-gpu.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js'),{camera,RAY_SAMPLE_BYTES}=await import('/packages/presentation/camera.js');
+  const owner=new RenderingResources(),c=document.createElement('canvas'),gpu=createFrontierGPU(c,owner);
+  const w=createPhysicalWorld(17),p=w.entities.p1.position;gpu.resize(390,664);gpu.setThirdPerson(false);
+  const render=()=>gpu.render(w,'p1',0,.1,p),pick=()=>gpu.pick(195,545),ref=camera(w,p,0,.1,390,664).cast(195,545);
+  render();const initial=gpu.report().rayPool,held=owner.reserve(owner.limit-owner.report().bytes);
+  const exhausted=pick()===undefined;held.release();const first=pick(),allocated=gpu.report().rayPool;
+  render();const next=pick(),reused=gpu.report().rayPool;
+  gpu.resize(664,390);const resized=gpu.report().rayPool,stale=pick()===undefined;
+  render();const afterResize=gpu.pick(332,320),expected=camera(w,p,0,.1,664,390).cast(332,320);
+  gpu.setThirdPerson(true);const perspectiveStale=pick()===undefined;
+  render();const ext=c.getContext('webgl2').getExtension('WEBGL_lose_context');ext.loseContext();
+  const lossStale=pick()===undefined;
+  gpu.dispose();gpu.dispose();return {RAY_SAMPLE_BYTES,initial,exhausted,allocated,reused,resized,stale,perspectiveStale,lossStale,first,next,ref,afterResize,expected,released:owner.report(),disposal:gpu.report().rayPool};
+ });
+ expect(r.initial.bytes).toBe(0);expect(r.exhausted).toBe(true);expect(r.ref).toBeTruthy();
+ expect(r.first).toEqual(r.ref);expect(r.next).toEqual(r.ref);expect(r.allocated.bytes).toBe(r.RAY_SAMPLE_BYTES);
+ expect(r.reused.allocations).toBe(1);expect(r.reused.reuses).toBe(1);
+ expect(r.resized.bytes).toBe(0);expect(r.stale).toBe(true);expect(r.perspectiveStale).toBe(true);expect(r.lossStale).toBe(true);
+ expect(r.afterResize).toEqual(r.expected);expect(r.disposal.disposed).toBe(true);expect(r.released.bytes).toBe(0);expect(r.released.allocations).toBe(0);
+});

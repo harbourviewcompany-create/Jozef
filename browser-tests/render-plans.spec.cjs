@@ -91,6 +91,8 @@ test('JW322 first-person depth plans independently invalidate target and peer wi
  });
  for(const c of [r.a,r.b,r.target,r.peer,r.resized]){expect(c.same).toBe(true);expect(c.pick).toBe(true);}
  expect(r.b.usage.sprites.rebuilds).toEqual(r.a.usage.sprites.rebuilds);
+ expect(r.b.usage.regionScans).toBe(r.a.usage.regionScans);
+ expect(r.resized.usage.rayPool.allocations).toBe(1);
  expect(r.target.usage.sprites.rebuilds.interaction).toBe(r.b.usage.sprites.rebuilds.interaction+1);
  expect(r.target.usage.sprites.rebuilds.characters).toBe(r.b.usage.sprites.rebuilds.characters);
  expect(r.peer.usage.sprites.rebuilds.characters).toBe(r.target.usage.sprites.rebuilds.characters+1);

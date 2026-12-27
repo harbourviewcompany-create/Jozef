@@ -1,6 +1,7 @@
 import type {Pose} from './motion.js';
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import {camera} from '../packages/presentation/camera.js';
+import {OwnedRayPool} from './ray-pool.js';
 import {terrainDependencies,voxel} from '../packages/world-kernel/index.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
@@ -55,7 +56,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
  if(!gl)return;
  const graphics=gl;
- const backing=owner.reserve(0,'GPU color/depth backing');
+ const backing=owner.reserve(0,'GPU color/depth backing'),rays=new OwnedRayPool(owner);
  let disposed=false,lost=false,bytes=0,peakBytes=0,rebuilds=0;
  const programs:WebGLProgram[]=[],shaders:WebGLShader[]=[];
  const empty=():BufferSet=>({buffers:[],vertices:0,bytes:0});
@@ -71,7 +72,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const regions=new FrontierRegions(owner);
  const graph=new RenderingDependencies<'near-region'|'wide-region'|'terrain'|'decor'>({'near-region':[],'wide-region':[],terrain:['near-region'],decor:['wide-region']});
  let terrainRebuilds=0,decorRebuilds=0;
- let lens:(()=>ReturnType<typeof camera>)|undefined;
+ let lens:(()=>ReturnType<typeof camera>|undefined)|undefined;
  let lastRegion:{directory:object;key:readonly number[]}|undefined;
  let lastTarget:Position|undefined;
  let viewPlan:{eye:Position;yaw:number;pitch:number;aspect:number;key:readonly number[];frustum:FrontierFrustum}|undefined;
@@ -115,7 +116,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const capacity=spare<=owner.limit-owner.report().bytes&&spare<=MAX_GPU_BYTES-bytes;
   const vertexCapacity=capacity&&packed?round(data.byteLength):data.byteLength,indexCapacity=capacity&&packed?round(indexSize):indexSize;
   const reserved=vertexCapacity+indexCapacity;
-  if(reserved>owner.limit-owner.report().bytes)releaseSky();
+  if(reserved>owner.limit-owner.report().bytes){releaseSky();rays.drop();}
   if(bytes+reserved>MAX_GPU_BYTES)throw Error('GPU aggregate buffer budget exceeded');
   const set=empty();set.lease=owner.reserve(reserved,'GPU vertex/index buffers');
   try{
@@ -205,7 +206,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  }
  let thirdPerson=true;
  function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose){
-  lens=undefined;drawCalls=submitted=available=0;
+  lens=undefined;rays.invalidate();drawCalls=submitted=available=0;
   if(disposed||lost)throw Error('Frontier GPU unavailable');
   const authoritative=world.entities[id].position;
   const p=localPose?.visual??authoritative;
@@ -221,7 +222,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    lastRegion={directory,key:regionKey};
   }
   let rebuilt=false;
-  if(graph.isDirty('terrain')||graph.isDirty('decor'))releaseSky();
+  if(graph.isDirty('terrain')||graph.isDirty('decor')){releaseSky();rays.drop();}
   graph.execute(['terrain','decor'],node=>{
    if(node==='terrain'){
     const next=regions.withMesh(world,center,24,mesh=>upload(mesh,true,terrain));
@@ -277,17 +278,17 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   // The 32^3 ray sample cache is needed only if the player actually picks.
   // Capture exactly the successfully presented terrain and camera.
   let nextLens:ReturnType<typeof camera>|undefined;
-  lens=()=>nextLens??=camera(world,{x:eye.x-.5,y:eye.y-1.62,z:eye.z-.5},viewYaw,pitchView,width,height);
+  lens=()=>{if(nextLens)return nextLens;const samples=rays.tryGet();if(!samples)return;return nextLens=camera(world,{x:eye.x-.5,y:eye.y-1.62,z:eye.z-.5},viewYaw,pitchView,width,height,samples);};
   const revision=String(world.revision),size=String(bytes);
   if(canvas.dataset['renderedRevision']!==revision)canvas.dataset['renderedRevision']=revision;
   if(canvas.dataset['gpuBytes']!==size)canvas.dataset['gpuBytes']=size;
   if(!lastTarget||lastTarget.x!==target.x||lastTarget.y!==target.y||lastTarget.z!==target.z){canvas.dataset['target']=JSON.stringify(target);lastTarget={...target};}
  }
- function onLost(event:Event){event.preventDefault();lost=true;lens=undefined;}
+ function onLost(event:Event){event.preventDefault();lost=true;lens=undefined;rays.invalidate();}
  function dispose(){
   if(disposed)return;disposed=true;
   graphics.bindVertexArray(null);graphics.useProgram(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);
-  release(terrain);release(decor);clearFigures();releaseSky();regions.dispose();graph.dispose();
+  release(terrain);release(decor);clearFigures();releaseSky();rays.dispose();regions.dispose();graph.dispose();
   for(const p of programs)graphics.deleteProgram(p);for(const s of shaders)graphics.deleteShader(s);
   programs.length=shaders.length=0;lens=undefined;lastRegion=undefined;lastTarget=undefined;viewPlan=undefined;lightTick=undefined;backing.release();
   canvas.removeEventListener('webglcontextlost',onLost);canvas.width=0;canvas.height=0;
@@ -296,7 +297,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  function resize(width:number,height:number){
   if(disposed||lost)throw Error('Frontier GPU unavailable');
   if(canvas.width===width&&canvas.height===height&&backing.bytes>0)return;
-  lens=undefined;
+  lens=undefined;rays.drop();
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>960||height>960)throw Error('GPU viewport budget exceeded');
   releaseSky();
   try{backing.resize(width*height*8,()=>{canvas.width=0;canvas.height=0;canvas.width=width;canvas.height=height;});}
@@ -322,6 +323,6 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(existing)release(existing.mesh);
   figures.set(id,{mesh:next,kind,phase});figureUploads++;return next;
  }
- return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>lens?.().cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;}},
-  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,regions:regions.report()};}};
+ return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;rays.invalidate();}},
+  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report()};}};
 }

@@ -1,18 +1,34 @@
 import {voxel} from '../world-kernel/index.js';
 import type {PhysicalWorld,Position} from '../world-kernel/contracts.js';
 
+// One generation of the bounded terrain lookup table belongs to exactly one
+// camera lens. The current lens may borrow storage; old lenses cannot read
+// data from a later camera/world or retain the backing after disposal.
+export const RAY_SAMPLE_BYTES=32**3;
+export class RaySampleCache {
+ private bytes:Uint8Array|undefined=new Uint8Array(RAY_SAMPLE_BYTES);
+ private generation=0;
+ begin(){
+  if(!this.bytes)throw Error('Ray sample cache disposed');
+  this.invalidate();this.bytes.fill(0);return this.generation;
+ }
+ invalidate(){if(this.generation>=Number.MAX_SAFE_INTEGER)throw Error('Ray sample generation exhausted');this.generation++;}
+ current(generation:number){return generation===this.generation?this.bytes:undefined;}
+ dispose(){this.bytes=undefined;}
+}
+
 // Coordinates in the 800 by 544 logical canvas. Both picking and rasterization
 // traverse the same voxel faces. The eye is inside the two-cell player volume.
-export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,width=800,height=544){
+export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,width=800,height=544,samples?:RaySampleCache){
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw Error('Invalid camera viewport');
  const fx=-Math.cos(yaw),fz=-Math.sin(yaw),rx=-fz,rz=fx;
  const c=Math.cos(pitch),s=Math.sin(pitch),focal=505*height/544;
- const cache=new Uint8Array(32**3);
+ const cacheOwner=samples??new RaySampleCache(),generation=cacheOwner.begin();
  // All traversals are bounded to twelve world blocks plus the adjacent grass
  // sample. Interior rays cannot cross the world edge; avoid three abs calls
  // and a max on every DDA step while keeping the exact boundary behavior.
  const interior=Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=99984;
- function sample(x:number,y:number,z:number){
+ function sample(cache:Uint8Array,x:number,y:number,z:number){
   if(!interior&&Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>100000)return 1;
   const i=((x&31)<<10)|((y&31)<<5)|(z&31);
   const known=cache[i];
@@ -25,6 +41,7 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
  type MutablePoint={x:number;y:number;z:number};
  type Hit={position:MutablePoint;adjacent:MutablePoint;depth:number;shade:number;color:number};
  function cast(column:number,row:number,out?:Hit):Hit|undefined{
+  const cache=cacheOwner.current(generation);if(!cache)return;
   const u=(column-width/2)/focal,v=(row-height/2)/focal,flat=c-v*s;
   const dx=fx*flat+rx*u,dy=-s-v*c,dz=fz*flat+rz*u;
   const sx=dx<0?-1:1,sy=dy<0?-1:1,sz=dz<0?-1:1;
@@ -39,9 +56,9 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
    if(tx===depth){x+=sx;tx+=ax;}
    else if(ty===depth){y+=sy;ty+=ay;}
    else{z+=sz;tz+=az;}
-   const m=sample(x,y,z);
+   const m=sample(cache,x,y,z);
    if(m===1)continue;
-   const top=b>y,grass=m===2&&sample(x,y+1,z)===1;
+   const top=b>y,grass=m===2&&sample(cache,x,y+1,z)===1;
    const h=p.y+1.62+depth*dy-y;
    const uFace=a!==x?p.z+.5+depth*dz-z:p.x+.5+depth*dx-x;
    const vFace=b!==y?p.z+.5+depth*dz-z:h;
@@ -56,6 +73,7 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
   return;
  }
  function project(q:Position){
+  if(!cacheOwner.current(generation))return;
   const x=q.x-p.x,z=q.z-p.z,y=q.y-p.y-1.62;
   const along=x*fx+z*fz,depth=along*c-y*s;
   if(depth<.35||Math.hypot(x,y,z)>12)return;
