@@ -180,3 +180,34 @@ test('JW320 independent near and wide geometry, pooled uploads and interrupted r
  expect(result.usage.peakBytes).toBeLessThanOrEqual(result.usage.limit);
  expect(result.released.bytes).toBe(0);expect(result.released.allocations).toBe(0);expect(result.referenceReleased.bytes).toBe(0);
 });
+
+test('JW321 inactive input canvas releases backing while logical GPU viewport and exact picking survive orientation',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:8080/?frontier=1&profile=1');
+ const world=page.locator('#world'),frontier=page.locator('#frontier');await expect(frontier).toHaveAttribute('data-rendered-revision','0');
+ const portrait=await page.evaluate(()=>{const w=document.querySelector('#world'),f=document.querySelector('#frontier'),b=w.getBoundingClientRect();return {w:w.width,h:w.height,fw:f.width,fh:f.height,cssW:b.width,cssH:b.height};});
+ expect(portrait.w*portrait.h).toBeLessThanOrEqual(1);expect(portrait.fw).toBeGreaterThan(1);expect(portrait.cssW).toBeGreaterThan(1);
+ await page.setViewportSize({width:844,height:390});await expect.poll(()=>frontier.evaluate(e=>e.width>e.height)).toBe(true);
+ expect(await world.evaluate(e=>e.width*e.height)).toBeLessThanOrEqual(1);
+ await page.setViewportSize({width:390,height:844});await expect.poll(()=>frontier.evaluate(e=>e.width<e.height)).toBe(true);
+ await page.locator('#frontier-view').click();await expect(frontier).toHaveAttribute('data-rendered-revision','0');
+ const box=await world.boundingBox();await world.click({position:{x:box.width*.5,y:box.height*485/544}});await expect(page.locator('#inventory')).toContainText('Earth 1');
+ await page.locator('#view').click();await expect(frontier).toBeHidden();await expect.poll(()=>world.evaluate(e=>e.width*e.height)).toBeGreaterThan(1);
+ await expect(world).toHaveAttribute('data-committed-revision','1');await page.reload();await expect(frontier).toHaveAttribute('data-rendered-revision','1');
+});
+
+test('JW321 background suspension disposes visible and hidden render resources and restores authoritative perspective',async({page})=>{
+ test.setTimeout(60000);await page.goto('http://127.0.0.1:8080/?frontier=1&profile=1');
+ const world=page.locator('#world'),frontier=page.locator('#frontier');await expect(frontier).toHaveAttribute('data-rendered-revision','0');
+ await page.keyboard.press('ArrowLeft');await expect(world).toHaveAttribute('data-committed-revision','1');await expect(frontier).toHaveAttribute('data-rendered-revision','1');
+ await page.locator('#frontier-view').click();await expect(page.locator('#frontier-view')).toHaveText('Third person');await expect(frontier).toHaveAttribute('data-rendered-revision','1');
+ const hidden=flag=>page.evaluate(value=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>value});document.dispatchEvent(new Event('visibilitychange'));},flag);
+ for(let i=0;i<3;i++){
+  await hidden(true);await expect.poll(()=>frontier.evaluate(c=>c.width*c.height)).toBe(0);await expect(frontier).toBeHidden();
+  await expect(world).toHaveAttribute('data-presentation-state','suspended');await expect(world).toHaveAttribute('data-suspended-render-bytes','0');
+  expect(await world.evaluate(c=>c.width*c.height)).toBeLessThanOrEqual(1);await expect(frontier).not.toHaveAttribute('data-rendered-revision',/./);
+  await page.keyboard.press('ArrowLeft');await expect(world).toHaveAttribute('data-committed-revision','1');
+  await hidden(false);await expect(frontier).toBeVisible();await expect(frontier).toHaveAttribute('data-rendered-revision','1');await expect(page.locator('#frontier-view')).toHaveText('Third person');
+  await expect(world).toHaveAttribute('data-presentation-state','active');
+ }
+ await page.keyboard.press('ArrowLeft');await expect(world).toHaveAttribute('data-committed-revision','2');await page.reload();await expect(frontier).toHaveAttribute('data-rendered-revision','2');
+});

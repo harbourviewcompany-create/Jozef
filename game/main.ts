@@ -157,28 +157,39 @@ frontierCanvas.setAttribute('aria-hidden','true');frontierCanvas.style.pointerEv
 canvas.after(frontierCanvas);
 let frontier:ReturnType<typeof createFrontierGPU>;
 let frontierThird=true;
+let closed=false,presentationSuspended=false,canvasContextLost=false;
 const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
 frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('main',HTMLElement).append(frontierView);
 if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources);frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
-frontierCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();camera.cancel();cancelMovement();frontier?.dispose();frontier=undefined;walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');});
-frontierCanvas.addEventListener('webglcontextrestored',()=>{frontier?.dispose();try{frontier=createFrontierGPU(frontierCanvas,renderingResources);frontier?.setThirdPerson(frontierThird);}catch{frontier=undefined;}dirty=true;});
-let closed=false;
+frontierCanvas.addEventListener('webglcontextlost',event=>{
+ event.preventDefault();camera.cancel();cancelMovement();const wasFrontier=!!frontier;frontier?.dispose();frontier=undefined;
+ delete frontierCanvas.dataset['renderedRevision'];
+ if(presentationSuspended||closed||!wasFrontier||!walking)return;
+ walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');
+});
+// Do not recreate a hidden or inactive GPU renderer merely because its old
+// context restored. Explicit perspective entry or foreground recovery owns it.
+frontierCanvas.addEventListener('webglcontextrestored',()=>{if(!closed&&!presentationSuspended)dirty=true;});
 const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButtonElement);
 const help=element('main p',HTMLElement),original=help.textContent;
-const camera=createCamera(canvas,()=>{dirty=true;});
+let stage:ReturnType<typeof createStage>|undefined;
+const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
+const camera=createCamera(canvas,()=>{dirty=true;},logicalSize);
 function invalidatePresentation(){
  camera.cancel();
  cancelMovement();
  projection=undefined;
  picks=[];
  presentedWorld=undefined;
+ delete frontierCanvas.dataset['renderedRevision'];
  dirty=true;
 }
 function cameraControls(){
  if(!walking&&frontier){frontier.dispose();frontier=undefined;}
- const cinematic=!!frontier&&walking;
+ const cinematic=!!frontier&&walking&&!presentationSuspended;
  frontierCanvas.hidden=!cinematic;frontierView.hidden=!cinematic;canvas.style.opacity=cinematic?'0':'1';
+ stage?.setBackingActive(!cinematic&&!presentationSuspended);
  document.body.classList.toggle('frontier-active',cinematic);
  if(!walking){eyes?.dispose();eyes=undefined;}
  profile?.change();
@@ -186,6 +197,10 @@ function cameraControls(){
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
  help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
  canvas.setAttribute('aria-label',walking?'First-person world':view==='valley'?'Valley view':'Classic world view');
+ if(!presentationSuspended&&!document.hidden){
+  if(!cinematic&&canvasContextLost)inputMode.setMode('lost');
+  else if(cinematic&&inputMode.mode==='lost')inputMode.setMode(overlay.isOpen?'menu':'gameplay');
+ }
  invalidatePresentation();
 }
 function prepareExplorer(first=false){
@@ -224,16 +239,16 @@ function draw(){
   updateConstruction(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
  if(frontier&&walking){
-  const ratio=Math.min(1,720/Math.max(canvas.width,canvas.height));
-  frontier.resize(Math.round(canvas.width*ratio),Math.round(canvas.height*ratio));
+  const {width,height}=logicalSize(),ratio=Math.min(1,720/Math.max(width,height));
+  frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose);
   projection=undefined;picks=[];presentedWorld=w;
-  if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());}
+  if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());if(stage)profile.displayBacking(stage.report());}
   return;
  }
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
- if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);}
+ if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
 }
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){
@@ -257,9 +272,10 @@ const inputMode=createInputMode({
  onChange:()=>{dirty=true;},
 });
 
-createStage(shell,canvas,{
+stage=createStage(shell,canvas,{
  onResize:()=>invalidatePresentation(),
 });
+canvas.dataset['presentationState']='active';
 
 const overlay=createOverlay(shell,{
  onOpenChange:open=>inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay'),
@@ -315,7 +331,8 @@ canvas.addEventListener('pointerup',e=>{
  if(!current||current.revision!==presentedWorld.revision||current.entities[actor].position.x!==presentedWorld.entities[actor].position.x||current.entities[actor].position.y!==presentedWorld.entities[actor].position.y||current.entities[actor].position.z!==presentedWorld.entities[actor].position.z)return;
  const {x,y}=point;
  if(walking){
-  const hit=frontier&&walking?frontier.pick(x*frontierCanvas.width/canvas.width,y*frontierCanvas.height/canvas.height):eyes?.pick(x,y);
+  const {width,height}=logicalSize();
+  const hit=frontier&&walking?frontier.pick(x*frontierCanvas.width/width,y*frontierCanvas.height/height):eyes?.pick(x,y);
   if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material});
   return;
  }
@@ -330,14 +347,43 @@ canvas.addEventListener('pointerup',e=>{
  }
  command({type:mode,position,...(mode==='build'?{material}:{})});
 });
-canvas.addEventListener('contextlost',event=>{event.preventDefault();renderer.dispose();eyes?.dispose();eyes=undefined;inputMode.setMode('lost');profile?.loss();say('Restoring picture…');});
-canvas.addEventListener('contextrestored',()=>{
- renderer.dispose();renderer=createWorldRenderer(renderingResources);
- eyes?.dispose();eyes=undefined;walking=false;cameraControls();
- inputMode.setMode(document.hidden?'hidden':'gameplay');
- say('Picture restored');
+canvas.addEventListener('contextlost',event=>{
+ event.preventDefault();canvasContextLost=true;renderer.dispose();eyes?.dispose();eyes=undefined;
+ if(presentationSuspended||closed||(walking&&frontier))return;
+ inputMode.setMode('lost');profile?.loss();invalidatePresentation();say('Restoring picture…');
 });
-window.addEventListener('pagehide',event=>{if(!event.persisted){closed=true;renderer.dispose();eyes?.dispose();eyes=undefined;frontier?.dispose();}});
+canvas.addEventListener('contextrestored',()=>{
+ canvasContextLost=false;if(presentationSuspended||closed)return;
+ renderer.dispose();renderer=createWorldRenderer(renderingResources);
+ if(walking&&frontier)return; // the inactive input canvas is not the visible GPU view
+ eyes?.dispose();eyes=undefined;walking=false;cameraControls();
+ inputMode.setMode(document.hidden?'hidden':overlay.isOpen?'menu':'gameplay');say('Picture restored');
+});
+function suspendPresentation(){
+ if(presentationSuspended)return;presentationSuspended=true;invalidatePresentation();
+ renderer.dispose();eyes?.dispose();eyes=undefined;frontier?.dispose();frontier=undefined;
+ frontierCanvas.hidden=true;frontierView.hidden=true;stage?.setBackingActive(false);
+ canvas.dataset['presentationState']='suspended';canvas.dataset['suspendedRenderBytes']=String(renderingResources.report().bytes);
+ delete frontierCanvas.dataset['gpuBytes'];delete frontierCanvas.dataset['target'];
+ if(profile&&stage)profile.displayBacking(stage.report());
+}
+function resumePresentation(){
+ if(closed||!presentationSuspended||document.hidden)return;
+ renderer=createWorldRenderer(renderingResources);presentationSuspended=false;
+ // Reconstruct only the desired perspective against the currently committed
+ // world. Never restore a serialized/cached hit map or resume old pointer input.
+ if(walking){try{prepareExplorer();}catch(error){frontier?.dispose();frontier=undefined;eyes?.dispose();eyes=undefined;walking=false;say('3D recovery interrupted. Other views are ready.');}}
+ cameraControls();canvas.dataset['presentationState']='active';
+ if(profile&&stage)profile.displayBacking(stage.report());
+}
+window.addEventListener('pagehide',event=>{
+ inputMode.setMode('hidden');suspendPresentation();
+ if(!event.persisted){closed=true;stage?.dispose();}
+});
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted||document.hidden)return;resumePresentation();
+ inputMode.setMode(canvasContextLost&&!(walking&&frontier)?'lost':overlay.isOpen?'menu':'gameplay');
+});
 function frame(now:number){
  if(closed)return;
  profile?.frame(now);
@@ -348,7 +394,7 @@ function frame(now:number){
  if(!shared)profile?.simulation(started);
  last=now;
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
- if(!document.hidden&&inputMode.mode!=='lost'&&(n||dirty||travel||animating)){
+ if(!document.hidden&&!presentationSuspended&&inputMode.mode!=='lost'&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
   try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
   catch(error){
@@ -359,10 +405,15 @@ function frame(now:number){
  }
  requestAnimationFrame(frame);
 }
-if(!shared)document.addEventListener('visibilitychange',()=>{
- if(document.hidden){cancelRetry();overlay.close();inputMode.setMode('hidden');void save();}
- else{inputMode.setMode(overlay.isOpen?'menu':'gameplay');}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  overlay.close();inputMode.setMode('hidden');suspendPresentation();
+  if(!shared){cancelRetry();void save();}
+ }else{
+  resumePresentation();inputMode.setMode(canvasContextLost&&!(walking&&frontier)?'lost':overlay.isOpen?'menu':'gameplay');
+ }
 });
 requestAnimationFrame(frame);
 
 if(frontierRequested&&frontier){walking=true;cameraControls();}
+if(document.hidden){inputMode.setMode('hidden');suspendPresentation();}

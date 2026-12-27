@@ -1,18 +1,45 @@
+# JW321 current resumable continuation
+
+Production HOLD; no merge, deployment, spending or real family-save mutation.
+
+- Main 61d59c95257b862edd2603578142b05ed9a9bb63; exact parent
+  3753a6e715ad51c3262cc5dac2ee8d09c6bbb7f0. Parent hosted 5/6. Push browser
+  52033815952 passes (WebKit GPU 28/32ms, Canvas29/53ms); PR browser
+  52033822541 fails (GPU40/44ms, Canvas41/77ms). PR synthetic merge
+  345823e5884e333adcab45c17caead86001dd055. Other four workflows green.
+  All original thresholds remain intact. Full raw reports and run/artifact
+  identity: production/evidence/jw321/continuity.json and sibling reports.
+- JW321 successors: separate logical input viewport from invisible backing
+  (reproduced329,160 pixels, now1); deterministic hidden/BFCache disposal
+  (reproduced291,600 GPU pixels, now0), generation invalidation, safe
+  graphics/context reconstruction and shared/solo input suspension.
+  No canonical simulation, command, save-format or multiplayer authority changes.
+- Strict build/boundaries and122 kernel tests passed; focused lifecycle15 passed,
+  1 WebKit freeze skip; actual renderer handoff diagnostic2 passed. Local WPE is
+  now runnable with extracted libwoff, no sudo. Native devices not available.
+- Handoff routes have exact RGBA where supported. Local WPE p95 89/81/70ms
+  direct/copy/bitmap; extra backing and no qualifying gain; diagnostic only.
+  GPU timing queries unavailable in hosted WebKit; distinguish proxy timings
+  from native GPU/compositor counters. No physical iPhone certificate.
+- Candidate local software frame gates: Chromium GPU83.3/116.6ms FAIL,
+  Canvas16.8/33.34ms PASS; WPE GPU54/76ms FAIL, Canvas101/192ms FAIL.
+  All simulation gates pass; input samples absent. Raw candidate reports retained.
+  No local frame performance certificate or claimed speedup; no budget modified.
+- All8 local Chromium/WPE multiplayer cases pass: cross-perspective edits,
+  host restart, offline recovery, durable interrupted bursts and lost receipts
+  while peer advances authority. No native two-device inference.
+- Immediate dependency: wait for all six new-head runs; record exact SHA and
+  actual timing from the hosted artifacts. If WebKit remains red, isolate
+  integrated gameplay presentation from standalone phase probe, compare
+  independently invalidated surface plans and bounded compositor pressure
+  without changing quality or gates. Separate dynamic/character/light/weather/
+  overlay surfaces remain unfinished. Preserve all older release gates.
+
+## Historical JW310 checkpoint (retained)
+
 # JW310 current resumable production checkpoint
 
 Production HOLD. No merge, production activation, spending or historical-save writes.
-
-## Latest corrective dependency — JW320 phase diagnosis and spatial resources (2026-12-26)
-- Parent a49ddbeba23972c3ef5d584ad396d0e915364706: four/six hosted workflows, both browser workflows failed; push WebKit GPU 43ms/Canvas40ms p95, PR GPU63ms/Canvas44ms. Exact run and raw artifact evidence in production/evidence/jw320/phase-and-region-2026-12-26.json.
-- Implemented bounded spatial CPU mesh regions with canonical halo/ordered assembly, distinct near/wide invalidation, pooled static GPU capacity, interrupted reuse recovery, disposable per-renderer Classic/Valley projection caches and dependency-token disposal. Parent-vs-successor 14/14 pixel/pick fixtures exact. 24 edit reconstructions old p95 95.277ms -> 41.469ms, exact geometry. No change to cadence, shader, resolution or authority.
-- Controlled diagnostic: actual renderer full/discard paired completion, optional disjoint queries, attached/promoted/detached/static/idle RAF. Both local browsers expose no GPU query. Parent WebKit attached/detached p95 94/18ms; candidate 95/17ms. Promotion inconsistent (candidate112ms) rejected; original CSS retained. Diagnostic proxies do not directly time compositor or fragment shader.
-- Final npm test 122/122. Broad focused browser32/32 with temporary CSS; restored original CSS then final targeted11/14 (three local software timing failures: GPU WebKit108ms, Chromium99.9ms, Canvas WebKit166ms; Canvas Chromium16.8ms pass). WebKit owned peak4,770,936/9,292,800, sim p95 1ms. Successor six exact-head workflows OPEN; do not claim 33.4ms certification.
-- Native opt-in recorder and docs/NATIVE_RENDER_CERTIFICATION.md implemented, short exports both browsers verified. Physical iPhones, actual 30-minute foreground/memory, native multi-touch, input-to-visible, two-device multiplayer and historical restore remain OPEN. No access to physical device here; cannot substitute Playwright. Full independent lighting/weather/character/interaction/dynamic surface separation remains OPEN; continue only after successor evidence and measured presentation attribution. Production HOLD.
-
-## Prior corrective dependency — GPU frame optimization (2026-12-26)
-- Exact base `5782af37c9986acce099445b157befb7619e766a`; failure and data retained in hosted run51990477553/job160747300508/artifact17928942765. WebKit GPU p95=38ms; software Canvas p95=33ms; actual synchronous GPU draw p95=4ms and sim p95=0ms. Five of six hosted checks green at base.
-- Implemented exact indexed geometry, conservative frustum rejection, interleaved VAOs, bounded retained entity buffers, reconstruction-local sampling, immutable directory fast path and lazy picking. Existing shader/material/geometry and simulation/network/save formats unchanged; original frame cadence and all thresholds unchanged. Added scalar GPU diagnostic counts and exact pixel/pick/ownership regressions. 
-- Final strict/unit/kernel 115/115; final focused Chromium+WebKit allocation/geometry cases4/4. Prior stage five targeted functional cases each browser passed. Local comparison `production/evidence/jw310/frame-optimization-2026-12-26.json`: 8/8 pixel-exact old vs first corrective renderer; portrait WebKit synchronized render p95 16→10ms/12 samples, not frame acceptance. Local WPE baseline132ms vs first candidate124/later133ms p95; local Chromium133.2→83.3ms, neither passes. Different runner from hosted. Fine cull granularity rejected. Final hosted six workflows and physical iPhone remain OPEN; check exact-head browser reports before further dependent expansion. If still failing, isolate compositor GPU presentation and fragment cost, not simulation. Keep all previous release gates and production HOLD.
 
 ## Exact continuation
 - Authoritative main: 61d59c95257b862edd2603578142b05ed9a9bb63.

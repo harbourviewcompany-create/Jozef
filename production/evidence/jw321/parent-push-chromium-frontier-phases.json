@@ -1,0 +1,187 @@
+{
+  "env": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.37 Safari/537.36",
+    "dpr": 1,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "WebKit WebGL",
+    "timerQuery": false
+  },
+  "coldMs": 111.69999999999709,
+  "phases": {
+    "full": {
+      "submit": {
+        "samples": 24,
+        "p50": 0.10000000000582077,
+        "p95": 0.20000000001164153,
+        "p99": 0.39999999999417923,
+        "max": 0.39999999999417923
+      },
+      "complete": {
+        "samples": 24,
+        "p50": 0.10000000000582077,
+        "p95": 0.20000000001164153,
+        "p99": 0.39999999999417923,
+        "max": 0.39999999999417923
+      },
+      "gpu": {
+        "samples": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      }
+    },
+    "discard": {
+      "submit": {
+        "samples": 24,
+        "p50": 0.10000000000582077,
+        "p95": 0.19999999999708962,
+        "p99": 0.29999999998835847,
+        "max": 0.29999999998835847
+      },
+      "complete": {
+        "samples": 24,
+        "p50": 0.10000000000582077,
+        "p95": 0.19999999999708962,
+        "p99": 0.29999999998835847,
+        "max": 0.29999999998835847
+      },
+      "gpu": {
+        "samples": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      }
+    }
+  },
+  "presentations": {
+    "attached": {
+      "interval": {
+        "samples": 48,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 399.90599999999995,
+        "max": 399.90599999999995
+      },
+      "submit": {
+        "samples": 50,
+        "p50": 0.3000000000029104,
+        "p95": 0.5,
+        "p99": 1.5,
+        "max": 1.5
+      }
+    },
+    "promoted": {
+      "interval": {
+        "samples": 48,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000045,
+        "p99": 33.30000000000018,
+        "max": 33.30000000000018
+      },
+      "submit": {
+        "samples": 50,
+        "p50": 0.3000000000029104,
+        "p95": 0.5,
+        "p99": 1.8000000000029104,
+        "max": 1.8000000000029104
+      }
+    },
+    "detached": {
+      "interval": {
+        "samples": 48,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.700000000000273,
+        "max": 16.700000000000273
+      },
+      "submit": {
+        "samples": 50,
+        "p50": 0.39999999999417923,
+        "p95": 0.6000000000058208,
+        "p99": 3.099999999991269,
+        "max": 3.099999999991269
+      }
+    },
+    "idle": {
+      "interval": {
+        "samples": 48,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000273,
+        "p99": 16.800000000000182,
+        "max": 16.800000000000182
+      },
+      "submit": {
+        "samples": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      }
+    },
+    "static": {
+      "interval": {
+        "samples": 48,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999727,
+        "p99": 16.800000000000182,
+        "max": 16.800000000000182
+      },
+      "submit": {
+        "samples": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      }
+    }
+  },
+  "timerInvalid": 0,
+  "timerUnavailable": 0,
+  "resources": {
+    "bytes": 4770936,
+    "peakBytes": 4770936,
+    "limit": 9292800,
+    "allocations": 21
+  },
+  "geometry": {
+    "bytes": 2075680,
+    "peakBytes": 2075680,
+    "rebuilds": 1,
+    "disposed": false,
+    "lost": false,
+    "limit": 16777216,
+    "backend": "WebGL2",
+    "figureUploads": 2,
+    "figureCount": 2,
+    "drawCalls": 7,
+    "submitted": 58440,
+    "available": 65934,
+    "terrainRebuilds": 1,
+    "decorRebuilds": 1,
+    "staticUploads": 2,
+    "staticReuses": 0,
+    "regions": {
+      "regions": 16,
+      "rebuilds": 16,
+      "hits": 0,
+      "bytes": 623576,
+      "disposed": false
+    }
+  },
+  "released": {
+    "bytes": 0,
+    "peakBytes": 4770936,
+    "limit": 9292800,
+    "allocations": 0
+  },
+  "unchanged": true,
+  "limitations": [
+    "gl.finish includes CPU submission and driver synchronization, not isolated GPU execution",
+    "optional disjoint GPU queries may be unavailable or invalid; no inferred GPU measurement",
+    "full-minus-discard estimates combined raster/depth/fragment/color work, not isolated fragment shader time",
+    "attached-versus-detached RAF is a presentation-pressure proxy, not compositor duration; promoted tests a CSS transform and static tests no further draws",
+    "isolated canonical scene; not the gameplay acceptance frame gate or hardware iPhone evidence"
+  ]
+}

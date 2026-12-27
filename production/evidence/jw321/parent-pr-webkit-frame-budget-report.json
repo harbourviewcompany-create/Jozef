@@ -1,0 +1,118 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+    "viewport": {
+      "width": 390,
+      "height": 664,
+      "dpr": 3
+    },
+    "canvas": {
+      "width": 390,
+      "height": 664
+    }
+  },
+  "report": {
+    "renderResources": {
+      "bytes": 2791296,
+      "peakBytes": 2791296,
+      "limit": 9292800,
+      "samples": 77,
+      "status": "pass"
+    },
+    "budgets": {
+      "frameP95": {
+        "limit": 33.4,
+        "observed": 41,
+        "samples": 148,
+        "status": "fail"
+      },
+      "frameP99": {
+        "limit": 66.7,
+        "observed": 77,
+        "samples": 148,
+        "status": "fail"
+      },
+      "simulationP95": {
+        "limit": 4,
+        "observed": 1,
+        "samples": 149,
+        "status": "pass"
+      },
+      "inputP95": {
+        "limit": 100,
+        "observed": 0,
+        "samples": 0,
+        "status": "insufficient-samples"
+      }
+    },
+    "revision": 0,
+    "failures": 0,
+    "resumes": 0,
+    "losses": 0,
+    "retries": 0,
+    "bytes": 0,
+    "simulation": {
+      "count": 149,
+      "windowCount": 149,
+      "p99": 1,
+      "p95": 1,
+      "peak": 2
+    },
+    "input": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "frame": {
+      "count": 148,
+      "windowCount": 148,
+      "p99": 77,
+      "p95": 41,
+      "peak": 170
+    },
+    "classic": {
+      "count": 3,
+      "windowCount": 3,
+      "p99": 13.000000000000057,
+      "p95": 13.000000000000057,
+      "peak": 14
+    },
+    "valley": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "walking": {
+      "count": 74,
+      "windowCount": 74,
+      "p99": 40,
+      "p95": 1.0000000000004547,
+      "peak": 40
+    },
+    "switches": {
+      "count": 1,
+      "windowCount": 1,
+      "p99": 61,
+      "p95": 61,
+      "peak": 61
+    },
+    "sync": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "recovery": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  }
+}
