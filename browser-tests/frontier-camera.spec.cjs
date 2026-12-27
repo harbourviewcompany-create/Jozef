@@ -33,3 +33,19 @@ test('JW328 camera obstruction uses canonical voxels and committed decor while f
  expect(result.lost).toBe(true);expect(result.lostStale).toBe(false);expect(result.afterLoss.bytes).toBe(0);expect(result.unchanged).toBe(true);
  for(const r of result.released){expect(r.bytes).toBe(0);expect(r.allocations).toBe(0);}
 });
+
+test('own figure is not drawn when the retracted camera would sit inside it',async({page})=>{
+ const url='http://127.0.0.1:8080/camera-close.html';
+ await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}));await page.goto(url);
+ const result=await page.evaluate(async()=>{
+  const {createFrontierGPU}=await import('/game/frontier-gpu.js'),{createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const base=createPhysicalWorld(17),p={x:0,y:1,z:0},entities={...base.entities,p1:{...base.entities.p1,position:p}};
+  // A wall directly behind the player (the camera arm points towards +x).
+  const edits={};for(let y=1;y<=4;y++)for(let z=-1;z<=1;z++)edits['1,'+y+','+z]='stone';
+  const {chunks,version,generator,...flat}=base,wall={...flat,version:1,entities,edits},clear={...wall,edits:{}};
+  const gpu=createFrontierGPU(document.createElement('canvas'),undefined,{});gpu.resize(300,380);
+  const frame=world=>{gpu.render(world,'p1',-.35,0,p);const r=gpu.report();return {hidden:r.selfHidden,cut:r.decorCut,fraction:r.cameraOcclusion.last.fraction};};
+  const near=frame(wall),far=frame(clear);gpu.dispose();return {near,far};
+ });
+ expect(result.near.fraction).toBeLessThan(.2);expect(result.near.hidden).toBe(true);expect(result.far.hidden).toBe(false);expect(result.far.cut).toBe(0);
+});

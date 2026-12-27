@@ -32,8 +32,9 @@ void main(){
 const fragment=`#version 300 es
 precision highp float;
 in vec3 vNormal;in vec3 vColor;in vec3 vWorld;in float vDepth;
-uniform float time;out vec4 pixel;
+uniform float time;uniform float cut;out vec4 pixel;
 void main(){
+ if(vDepth<cut)discard;
  vec3 n=normalize(vNormal);vec3 sun=normalize(vec3(-.6,.8,.35));
  float phase=time*.002617994;float day=.72+.28*sin(phase);
  float diffuse=max(0.,dot(n,sun));float hemisphere=.60+.16*max(0.,n.y);
@@ -64,19 +65,20 @@ function shadersFor(mode:FrontierShaderMode,prepass:boolean){
  if(mode==='vertex-day'||mode==='fog-day'){
   v=v.replace('out vec3 vNormal;', 'uniform float time;flat out float vDay;out vec3 vNormal;')
      .replace('vNormal=turn*normal;', 'float phase=time*.002617994;vDay=.72+.28*sin(phase);vNormal=turn*normal;');
-  f=f.replace('uniform float time;out vec4 pixel;', 'flat in float vDay;out vec4 pixel;')
+  f=f.replace('uniform float time;uniform float cut;out vec4 pixel;', 'flat in float vDay;uniform float cut;out vec4 pixel;')
      .replace('float phase=time*.002617994;float day=.72+.28*sin(phase);','float day=vDay;');
  }
  // exp(0)==1, mix(lit,fog,0)==lit. Avoid the distant fog work on
  // near fragments; preserve the original expression for all distant fragments.
  if(mode==='fog'||mode==='fog-day')f=f.replace('vec3 fog=vec3(.59,.70,.69);','if(vDepth<=18.){pixel=vec4(lit,1.);return;}vec3 fog=vec3(.59,.70,.69);');
- if(prepass)f=f.replace('out vec4 pixel;', 'uniform bool depthOnly;out vec4 pixel;').replace('void main(){','void main(){if(depthOnly){pixel=vec4(0.);return;}');
+ if(prepass)f=f.replace('out vec4 pixel;', 'uniform bool depthOnly;out vec4 pixel;').replace('if(vDepth<cut)discard;','if(vDepth<cut)discard;if(depthOnly){pixel=vec4(0.);return;}');
  return {vertex:v,fragment:f};
 }
 export const MAX_GPU_BYTES=16*1024*1024;
 type BufferSet={buffers:WebGLBuffer[];vertices:number;bytes:number;lease?:RenderingAllocation;vao?:WebGLVertexArrayObject;indexBytes?:number;vertexCapacity?:number;indexCapacity?:number;ranges?:MeshRange[];bounds?:OpaqueBounds;visibility?:{key:readonly number[];runs:DrawRun[]}};
 type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
+const SELF_HIDE_DISTANCE=1.6;
 const ORIGIN:Position={x:0,y:0,z:0};
 export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean}={}){
  canvas.width=0;canvas.height=0;
@@ -228,10 +230,11 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  let attributes:number[]=[];
  try{const source=shadersFor(shaderMode,prepass);surface=program(source.vertex,source.fragment);sky=program(skyVertex,skyFragment);}catch(error){dispose();throw error;}
  const uniform=(name:string)=>graphics.getUniformLocation(surface,name);
- const locations={eye:uniform('eye'),offset:uniform('offset'),angles:uniform('angles'),aspect:uniform('aspect'),time:uniform('time'),rotation:uniform('rotation'),depthOnly:prepass?uniform('depthOnly'):null};
+ const locations={eye:uniform('eye'),offset:uniform('offset'),angles:uniform('angles'),aspect:uniform('aspect'),time:uniform('time'),rotation:uniform('rotation'),cut:uniform('cut'),depthOnly:prepass?uniform('depthOnly'):null};
  attributes=['position','normal','color'].map(name=>graphics.getAttribLocation(surface,name));
  function paint(set:BufferSet,offset:Position=ORIGIN,rotation=0,frustum?:FrontierFrustum,key?:readonly number[]){
   if(!set.vao||!set.vertices)return;
+  graphics.uniform1f(locations.cut,set===decor?decorCut:0);
   graphics.uniform1f(locations.rotation,rotation);graphics.uniform3f(locations.offset,offset.x,offset.y,offset.z);
   graphics.bindVertexArray(set.vao);available+=set.vertices;
   if(set.indexBytes){
@@ -340,7 +343,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   else{graphics.clearColor(.53,.68,.69,1);graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT);}
   graphics.useProgram(sky);graphics.drawArrays(graphics.TRIANGLES,0,3);
  }
- let thirdPerson=true;
+ let thirdPerson=true,selfHidden=false,decorCut=0;
  function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose,reduced=false){
   lens=undefined;rays.invalidate();drawCalls=submitted=available=depthDrawCalls=0;pendingDraws.length=0;
   if(disposed||lost)throw Error('Frontier GPU unavailable');
@@ -381,6 +384,13 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   // Presentation-only spring arm. First-person eye and pick projection stay exact.
   const adjusted=thirdPerson&&cameraOcclusion?cameraOcclusion.resolve(world,p,viewYaw).eye:undefined;
   const distance=thirdPerson?7.5:0;
+  // Retraction cannot escape a canopy that surrounds the player, so see
+  // through decoration between the eye and just beyond the body instead.
+  // A retracted arm can end inside the player's own head. Stop drawing that
+  // one figure when the eye is this close to the arm's focus on the body.
+  selfHidden=!!adjusted&&Math.hypot(adjusted.x-p.x-.5,adjusted.y-p.y-1.45,adjusted.z-p.z-.5)<SELF_HIDE_DISTANCE;
+  const arm=adjusted?cameraOcclusion?.report().last:undefined;
+  decorCut=adjusted&&(arm?.anchorObstructed||(selfHidden&&arm?.decorBlocked))?Math.max(3,Math.hypot(adjusted.x-p.x-.5,adjusted.y-p.y-1.45,adjusted.z-p.z-.5)+.6):0;
   const ex=adjusted?.x??p.x+.5+Math.cos(viewYaw)*distance,ey=adjusted?.y??p.y+1.62+(thirdPerson?2.2:0),ez=adjusted?.z??p.z+.5+Math.sin(viewYaw)*distance;
   const width=canvas.width,height=canvas.height,aspect=width/height;
   if(!environmentSize||environmentSize.width!==width||environmentSize.height!==height){
@@ -422,6 +432,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    const character=entity.kind==='player'||entity.kind==='citizen';
    const phase=character?(entity.kind==='player'?Math.asin(Math.max(-1,Math.min(1,pose?.swing??0))):world.clock*.2):0;
    const figure=figureFor(entity.id,entity.kind,phase,()=>character?characterMesh(entity.id==='p1',phase):buildingMesh(entity.id,0,0,0));
+   if(entity.id===id&&selfHidden)continue;
    queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?-Math.PI/2:0);
   }
   endOpaque();paintRain();
@@ -483,5 +494,5 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   figures.set(id,{mesh:next,kind,phase});figureUploads++;return next;
  }
  return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;rays.invalidate();cameraOcclusion?.invalidate();}},
-  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
+  report(){return {selfHidden,decorCut,bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
 }
