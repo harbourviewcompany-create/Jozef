@@ -666,3 +666,17 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   reliable heap and historical restore remain open. Production HOLD.
   Source identities and all parent/local raw evidence:
   production/evidence/jw326/continuity.json. No merge/deploy/spend.
+
+## JW327-HUD — independently engineered mobile presentation candidate
+
+- Independent branch from exact `5d3e7980263556410017aee83125353d1d969ddc`;
+  preserves the newer audio relocation, transient save notice, shared invite and
+  archive fixes. Owner screenshots inform the shared safe-area HUD grid, compact
+  action dock, objective/status placement and GPU camera control modal ownership.
+- Strict boundary/build/type and 139/139 local unit/kernel tests pass; five new
+  browser regression cases per engine require hosted execution. Local browser
+  installation unavailable; no candidate screenshot/visual acceptance claimed.
+- Base exact push/PR browser runs 193 pass, 2 skip, 1 WebKit GPU p95 fail each
+  (38/36 ms against unchanged 33.4 ms). Production HOLD; independent branch,
+  no merge or deploy. Evidence, source base, open visual/device/performance gates
+  and next actions: `production/evidence/jw327-hud/continuation.md`.
