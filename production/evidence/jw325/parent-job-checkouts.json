@@ -1,0 +1,30 @@
+[
+  {
+    "run_id": 52114811484,
+    "job_id": 161145851240,
+    "lines": [
+      "2026-12-27T13:21:34.8206904Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +d39748c5cc5b7f98bb7a336fce90488ffa3f331d:refs/remotes/origin/feature/jw130-immersive-interface",
+      "2026-12-27T13:21:35.5372830Z  * [new ref]         d39748c5cc5b7f98bb7a336fce90488ffa3f331d -> origin/feature/jw130-immersive-interface",
+      "2026-12-27T13:21:35.5696945Z [command]/usr/bin/git log -1 --format=%H",
+      "2026-12-27T13:21:35.5725893Z d39748c5cc5b7f98bb7a336fce90488ffa3f331d",
+      "2026-12-27T13:29:21.4457793Z   2 skipped",
+      "2026-12-27T13:29:21.4458029Z   174 passed (7.0m)"
+    ]
+  },
+  {
+    "run_id": 52114818574,
+    "job_id": 161145872005,
+    "lines": [
+      "2026-12-27T13:21:39.2157430Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +6441849aeae5f4bf3c27970639a4a8ac16d5af4e:refs/remotes/pull/6/merge",
+      "2026-12-27T13:21:39.6645505Z  * [new ref]         6441849aeae5f4bf3c27970639a4a8ac16d5af4e -> pull/6/merge",
+      "2026-12-27T13:21:39.7071081Z HEAD is now at 6441849 Merge d39748c5cc5b7f98bb7a336fce90488ffa3f331d into 61d59c95257b862edd2603578142b05ed9a9bb63",
+      "2026-12-27T13:21:39.7112514Z [command]/usr/bin/git log -1 --format=%H",
+      "2026-12-27T13:21:39.7153395Z 6441849aeae5f4bf3c27970639a4a8ac16d5af4e",
+      "2026-12-27T13:31:30.0028343Z     Error: {\"limit\":33.4,\"observed\":43,\"samples\":140,\"status\":\"fail\"}",
+      "2026-12-27T13:31:30.0054237Z     Error: {\"limit\":33.4,\"observed\":43,\"samples\":144,\"status\":\"fail\"}",
+      "2026-12-27T13:31:30.0076528Z   2 failed",
+      "2026-12-27T13:31:30.0080646Z   2 skipped",
+      "2026-12-27T13:31:30.0081001Z   172 passed (8.9m)"
+    ]
+  }
+]

@@ -1,4 +1,5 @@
 import type {Pose} from './motion.js';
+import {weather,writeRainSegments,MAX_RAIN_SEGMENTS} from './weather.js';
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import {camera} from '../packages/presentation/camera.js';
 import {OwnedRayPool} from './ray-pool.js';
@@ -42,21 +43,48 @@ void main(){
 }`;
 const skyVertex=`#version 300 es
 out vec2 uv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.-1.,.99999,1.);}`;
+const rainVertex=`#version 300 es
+in vec2 position;uniform bool wash;void main(){
+ vec2 p=wash?vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.-1.:position;
+ gl_Position=vec4(p,0.,1.);}`;
+const rainFragment=`#version 300 es
+precision highp float;uniform vec4 tint;out vec4 pixel;
+void main(){pixel=tint;}`;
 const skyFragment=`#version 300 es
 precision highp float;in vec2 uv;out vec4 pixel;void main(){
  vec3 col=mix(vec3(.77,.81,.72),vec3(.23,.43,.53),smoothstep(0.,1.,uv.y));
  float sun=exp(-length((uv-vec2(.73,.74))*vec2(1.6,1.))*11.);
  col+=vec3(.35,.22,.08)*sun;pixel=vec4(col,1.);}`;
+export type FrontierShaderMode='reference'|'fog'|'vertex-day'|'fog-day';
+export type FrontierOpaqueMode='reference'|'no-clear'|'stencil-sky'|'depth-prepass';
+function shadersFor(mode:FrontierShaderMode,prepass:boolean){
+ let v=vertex,f=fragment;
+ if(mode==='vertex-day'||mode==='fog-day'){
+  v=v.replace('out vec3 vNormal;', 'uniform float time;flat out float vDay;out vec3 vNormal;')
+     .replace('vNormal=turn*normal;', 'float phase=time*.002617994;vDay=.72+.28*sin(phase);vNormal=turn*normal;');
+  f=f.replace('uniform float time;out vec4 pixel;', 'flat in float vDay;out vec4 pixel;')
+     .replace('float phase=time*.002617994;float day=.72+.28*sin(phase);','float day=vDay;');
+ }
+ // exp(0)==1, mix(lit,fog,0)==lit. Avoid the distant fog work on
+ // near fragments; preserve the original expression for all distant fragments.
+ if(mode==='fog'||mode==='fog-day')f=f.replace('vec3 fog=vec3(.59,.70,.69);','if(vDepth<=18.){pixel=vec4(lit,1.);return;}vec3 fog=vec3(.59,.70,.69);');
+ if(prepass)f=f.replace('out vec4 pixel;', 'uniform bool depthOnly;out vec4 pixel;').replace('void main(){','void main(){if(depthOnly){pixel=vec4(0.);return;}');
+ return {vertex:v,fragment:f};
+}
 export const MAX_GPU_BYTES=16*1024*1024;
 type BufferSet={buffers:WebGLBuffer[];vertices:number;bytes:number;lease?:RenderingAllocation;vao?:WebGLVertexArrayObject;indexBytes?:number;vertexCapacity?:number;indexCapacity?:number;ranges?:MeshRange[];visibility?:{key:readonly number[];runs:DrawRun[]}};
 type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
 const ORIGIN:Position={x:0,y:0,z:0};
-export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean}={}){
+export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode}={}){
  canvas.width=0;canvas.height=0;
- const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
+ const requestedOpaque=options.cacheSky?'reference':options.opaqueMode??'reference';
+ const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power',stencil:requestedOpaque==='stencil-sky'});
  if(!gl)return;
  const graphics=gl;
+ const stencilBits=graphics.getParameter(graphics.STENCIL_BITS) as number,depthBits=graphics.getParameter(graphics.DEPTH_BITS) as number;
+ const shaderMode=options.shaderMode??'reference',opaqueMode=requestedOpaque==='stencil-sky'&&stencilBits===0?'reference':requestedOpaque;
+ const prepass=opaqueMode==='depth-prepass',stencilSky=opaqueMode==='stencil-sky';
  const backing=owner.reserve(0,'GPU color/depth backing'),rays=new OwnedRayPool(owner);
  let disposed=false,lost=false,bytes=0,peakBytes=0,rebuilds=0;
  const programs:WebGLProgram[]=[],shaders:WebGLShader[]=[];
@@ -71,13 +99,59 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const figures=new Map<string,Figure>();
  let figureUploads=0,drawCalls=0,submitted=0,available=0,staticUploads=0,staticReuses=0;
  const regions=new FrontierRegions(owner);
- const graph=new RenderingDependencies<'near-region'|'wide-region'|'terrain'|'decor'>({'near-region':[],'wide-region':[],terrain:['near-region'],decor:['wide-region']});
+ type Dependency='near-region'|'wide-region'|'terrain'|'decor'|'viewport'|'clock'|'weather-source'|'background'|'lighting'|'weather';
+ const graph=new RenderingDependencies<Dependency>({'near-region':[],'wide-region':[],terrain:['near-region'],decor:['wide-region'],viewport:[],clock:[],'weather-source':[],background:['viewport'],lighting:['clock'],weather:['weather-source']});
+ const environmentTargets=['lighting','weather'] as const;
  let terrainRebuilds=0,decorRebuilds=0;
  let lens:(()=>ReturnType<typeof camera>|undefined)|undefined;
  let lastRegion:{directory:object;key:readonly number[]}|undefined;
  let lastTarget:Position|undefined;
  let viewPlan:{eye:Position;yaw:number;pitch:number;aspect:number;key:readonly number[];frustum:FrontierFrustum}|undefined;
- let lightTick:number|undefined,viewRebuilds=0,lightingUpdates=0;
+ let lightTick:number|undefined,viewRebuilds=0,lightingUpdates=0,backgroundUpdates=0,weatherUpdates=0,weatherUploads=0,weatherDraws=0;
+ let environmentSize:{width:number;height:number}|undefined,weatherKey:{seed:number;tick:number;reduced:boolean}|undefined;
+ let rain=0,rainCount=0;
+ let rainProgram:WebGLProgram|undefined,rainWash:WebGLUniformLocation|null=null,rainTint:WebGLUniformLocation|null=null;
+ let rainStorage:{lease:RenderingAllocation;segments:Float64Array;vertices:Float32Array;vao:WebGLVertexArrayObject;buffer:WebGLBuffer}|undefined;
+ function releaseRain(){if(!rainStorage)return;graphics.deleteVertexArray(rainStorage.vao);graphics.deleteBuffer(rainStorage.buffer);rainStorage.lease.release();rainStorage=undefined;}
+ function prepareRain(seed:number,tick:number,reduced:boolean){
+  const next=weather(seed,tick);rain=next.rain;rainCount=0;
+  if(rain<=0)return;
+  if(!rainProgram){
+   const pStart=programs.length,sStart=shaders.length;
+   try{const p=program(rainVertex,rainFragment);rainWash=graphics.getUniformLocation(p,'wash');rainTint=graphics.getUniformLocation(p,'tint');rainProgram=p;}
+   catch(error){for(const p of programs.splice(pStart))graphics.deleteProgram(p);for(const shader of shaders.splice(sStart))graphics.deleteShader(shader);throw error;}
+  }
+  if(reduced)return;
+  if(!rainStorage){
+   // One bounded CPU segment pool, CPU upload buffer and GPU vertex buffer.
+   const lease=owner.reserve(MAX_RAIN_SEGMENTS*4*(8+4+4),'GPU weather segment pool');
+   let vao:WebGLVertexArrayObject|null=null,buffer:WebGLBuffer|null=null;
+   try{
+    vao=graphics.createVertexArray();buffer=graphics.createBuffer();if(!vao||!buffer)throw Error('GPU weather allocation failed');
+    const segments=new Float64Array(MAX_RAIN_SEGMENTS*4),vertices=new Float32Array(MAX_RAIN_SEGMENTS*4);
+    graphics.bindVertexArray(vao);graphics.bindBuffer(graphics.ARRAY_BUFFER,buffer);graphics.bufferData(graphics.ARRAY_BUFFER,vertices.byteLength,graphics.DYNAMIC_DRAW);
+    const attribute=graphics.getAttribLocation(rainProgram,'position');if(attribute<0)throw Error('GPU weather position missing');
+    graphics.enableVertexAttribArray(attribute);graphics.vertexAttribPointer(attribute,2,graphics.FLOAT,false,0,0);
+    if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU weather buffer creation failed');
+    rainStorage={lease,segments,vertices,vao,buffer};
+   }catch(error){if(vao)graphics.deleteVertexArray(vao);if(buffer)graphics.deleteBuffer(buffer);lease.release();throw error;}
+   finally{graphics.bindVertexArray(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);}
+  }
+  const {segments,vertices,buffer}=rainStorage,count=writeRainSegments(seed,tick,rain,next.wind,segments);
+  for(let i=0;i<count*4;i+=2){vertices[i]=segments[i]!/800*2-1;vertices[i+1]=1-segments[i+1]!/544*2;}
+  try{graphics.bindBuffer(graphics.ARRAY_BUFFER,buffer);graphics.bufferSubData(graphics.ARRAY_BUFFER,0,vertices,0,count*4);
+   if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU weather update failed');rainCount=count;weatherUploads++;
+  }catch(error){releaseRain();throw error;}finally{graphics.bindBuffer(graphics.ARRAY_BUFFER,null);}
+ }
+ function paintRain(){
+  if(rain<=0||!rainProgram)return;
+  graphics.disable(graphics.DEPTH_TEST);graphics.depthMask(false);graphics.enable(graphics.BLEND);
+  graphics.blendFuncSeparate(graphics.SRC_ALPHA,graphics.ONE_MINUS_SRC_ALPHA,graphics.ZERO,graphics.ONE);graphics.useProgram(rainProgram);
+  try{
+   graphics.bindVertexArray(null);graphics.uniform1i(rainWash,1);graphics.uniform4f(rainTint,78/255,99/255,111/255,rain*.12);graphics.drawArrays(graphics.TRIANGLES,0,3);weatherDraws++;
+   if(rainCount&&rainStorage){graphics.bindVertexArray(rainStorage.vao);graphics.uniform1i(rainWash,0);graphics.uniform4f(rainTint,205/255,230/255,237/255,rain*.35);graphics.drawArrays(graphics.LINES,0,rainCount*2);weatherDraws++;}
+  }finally{graphics.disable(graphics.BLEND);graphics.depthMask(true);graphics.bindVertexArray(null);}
+ }
  function compile(type:number,source:string){
   const shader=graphics.createShader(type);if(!shader)throw Error('GPU shader allocation failed');
   shaders.push(shader);graphics.shaderSource(shader,source);graphics.compileShader(shader);
@@ -144,11 +218,14 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   finally{graphics.bindVertexArray(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);}
   set.bytes=reserved;set.vertices=packed?.indices.length??mesh.positions.length/3;bytes+=reserved;peakBytes=Math.max(peakBytes,bytes);if(packed)staticUploads++;return set;
  }
+ type Draw={set:BufferSet;offset:Position;rotation:number;frustum?:FrontierFrustum;key?:readonly number[]};
+ const pendingDraws:Draw[]=[];
+ let depthDrawCalls=0;
  let surface:WebGLProgram,sky:WebGLProgram;
  let attributes:number[]=[];
- try{surface=program(vertex,fragment);sky=program(skyVertex,skyFragment);}catch(error){dispose();throw error;}
+ try{const source=shadersFor(shaderMode,prepass);surface=program(source.vertex,source.fragment);sky=program(skyVertex,skyFragment);}catch(error){dispose();throw error;}
  const uniform=(name:string)=>graphics.getUniformLocation(surface,name);
- const locations={eye:uniform('eye'),offset:uniform('offset'),angles:uniform('angles'),aspect:uniform('aspect'),time:uniform('time'),rotation:uniform('rotation')};
+ const locations={eye:uniform('eye'),offset:uniform('offset'),angles:uniform('angles'),aspect:uniform('aspect'),time:uniform('time'),rotation:uniform('rotation'),depthOnly:prepass?uniform('depthOnly'):null};
  attributes=['position','normal','color'].map(name=>graphics.getAttribLocation(surface,name));
  function paint(set:BufferSet,offset:Position=ORIGIN,rotation=0,frustum?:FrontierFrustum,key?:readonly number[]){
   if(!set.vao||!set.vertices)return;
@@ -166,13 +243,42 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    }
   }else{graphics.drawArrays(graphics.TRIANGLES,0,set.vertices);drawCalls++;submitted+=set.vertices;}
  }
+ function queue(set:BufferSet,offset:Position=ORIGIN,rotation=0,frustum?:FrontierFrustum,key?:readonly number[]){
+  if(prepass){const item:Draw={set,offset,rotation};if(frustum)item.frustum=frustum;if(key)item.key=key;pendingDraws.push(item);}
+  else paint(set,offset,rotation,frustum,key);
+ }
+ function beginOpaque(){
+  if(!stencilSky){paintSky();return;}
+  graphics.bindVertexArray(null);
+  graphics.stencilMask(0xff);graphics.clearStencil(0);graphics.clearColor(.53,.68,.69,1);
+  graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT|graphics.STENCIL_BUFFER_BIT);
+  graphics.enable(graphics.STENCIL_TEST);graphics.stencilFunc(graphics.ALWAYS,1,0xff);graphics.stencilOp(graphics.KEEP,graphics.KEEP,graphics.REPLACE);
+ }
+ function endOpaque(){
+  if(prepass){
+   try{
+    graphics.colorMask(false,false,false,false);graphics.depthMask(true);graphics.depthFunc(graphics.LEQUAL);graphics.uniform1i(locations.depthOnly,1);
+    for(const d of pendingDraws)paint(d.set,d.offset,d.rotation,d.frustum,d.key);
+    depthDrawCalls=drawCalls;drawCalls=submitted=available=0;
+    graphics.colorMask(true,true,true,true);graphics.depthMask(false);graphics.depthFunc(graphics.EQUAL);graphics.uniform1i(locations.depthOnly,0);
+    for(const d of pendingDraws)paint(d.set,d.offset,d.rotation,d.frustum,d.key);
+   }finally{graphics.colorMask(true,true,true,true);graphics.depthMask(true);graphics.depthFunc(graphics.LEQUAL);graphics.uniform1i(locations.depthOnly,0);pendingDraws.length=0;}
+  }
+  if(stencilSky){
+   // Only uncovered pixels receive the original sky shader. Mark successful
+   // opaque depth fragments with stencil, not a rounded depth sentinel.
+   try{graphics.stencilMask(0);graphics.stencilFunc(graphics.EQUAL,0,0xff);graphics.stencilOp(graphics.KEEP,graphics.KEEP,graphics.KEEP);
+    graphics.disable(graphics.DEPTH_TEST);graphics.useProgram(sky);graphics.bindVertexArray(null);graphics.drawArrays(graphics.TRIANGLES,0,3);
+   }finally{graphics.disable(graphics.STENCIL_TEST);graphics.stencilMask(0xff);}
+  }
+ }
  // Diagnostic-only candidate, deliberately not enabled by default.
  // The original sky shader depends only on viewport UVs, never on camera or
  // world time. Cache its exact RGBA8 output in one owner-accounted renderbuffer.
  // The default framebuffer is still presented on every required gameplay draw.
  function paintSky(){
   const width=canvas.width,height=canvas.height;
-  graphics.viewport(0,0,width,height);graphics.disable(graphics.DEPTH_TEST);graphics.bindVertexArray(null);
+  graphics.disable(graphics.DEPTH_TEST);graphics.bindVertexArray(null);
   if(options.cacheSky===true&&width>0&&height>0){
    if(skyBacking&&(skyBacking.width!==width||skyBacking.height!==height))releaseSky();
    if(!skyBacking&&width*height*4<=owner.limit-owner.report().bytes){
@@ -202,12 +308,16 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
     releaseSky();
    }
   }
-  graphics.clearColor(.53,.68,.69,1);graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT);
+  // The opaque sky triangle covers the entire viewport with alpha 1 before
+  // geometry. A color clear would only write pixels immediately overwritten.
+  // Preserve the original path for controlled exact-image comparisons.
+  if(opaqueMode==='no-clear')graphics.clear(graphics.DEPTH_BUFFER_BIT);
+  else{graphics.clearColor(.53,.68,.69,1);graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT);}
   graphics.useProgram(sky);graphics.drawArrays(graphics.TRIANGLES,0,3);
  }
  let thirdPerson=true;
- function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose){
-  lens=undefined;rays.invalidate();drawCalls=submitted=available=0;
+ function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose,reduced=false){
+  lens=undefined;rays.invalidate();drawCalls=submitted=available=depthDrawCalls=0;pendingDraws.length=0;
   if(disposed||lost)throw Error('Frontier GPU unavailable');
   const authoritative=world.entities[id].position;
   const p=localPose?.visual??authoritative;
@@ -223,8 +333,9 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    lastRegion={directory,key:regionKey};
   }
   let rebuilt=false;
-  if(graph.isDirty('terrain')||graph.isDirty('decor')){releaseSky();rays.drop();}
-  graph.execute(['terrain','decor'],node=>{
+  if(graph.isDirty('terrain')||graph.isDirty('decor')){
+   releaseSky();rays.drop();
+   graph.execute(['terrain','decor'],node=>{
    if(node==='terrain'){
     const next=regions.withMesh(world,center,24,mesh=>upload(mesh,true,terrain));
     if(next!==terrain)release(terrain);terrain=next;terrainRebuilds++;rebuilt=true;
@@ -233,7 +344,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
      upload(mergeTerrainMeshes(frontierApron(center,ground),createFrontierDecor(world.seed,center,ground)),true,decor));
     if(next!==decor)release(decor);decor=next;decorRebuilds++;rebuilt=true;
    }
-  });
+   });
+  }
   if(rebuilt)rebuilds++;
   const viewYaw=yaw+(thirdPerson?.35:0);
   const pitchView=thirdPerson?Math.max(-.9,Math.min(1.1,pitch+.18)):pitch;
@@ -241,7 +353,16 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const distance=thirdPerson?7.5:0;
   const ex=p.x+.5+Math.cos(viewYaw)*distance,ey=p.y+1.62+(thirdPerson?2.2:0),ez=p.z+.5+Math.sin(viewYaw)*distance;
   const width=canvas.width,height=canvas.height,aspect=width/height;
-  paintSky();
+  if(!environmentSize||environmentSize.width!==width||environmentSize.height!==height){
+   graph.observe('viewport',[width,height]);environmentSize={width,height};
+  }
+  if(lightTick!==world.clock)graph.observe('clock',[world.clock]);
+  if(!weatherKey||weatherKey.seed!==world.seed||weatherKey.tick!==world.clock||weatherKey.reduced!==reduced){
+   graph.observe('weather-source',[world.seed,world.clock,reduced]);weatherKey={seed:world.seed,tick:world.clock,reduced};
+  }
+  try{
+  if(graph.isDirty('background'))graph.execute(['background'],node=>{if(node==='background'){graphics.viewport(0,0,width,height);backgroundUpdates++;}});
+  beginOpaque();
   graphics.enable(graphics.DEPTH_TEST);graphics.depthFunc(graphics.LEQUAL);graphics.useProgram(surface);
   // Program uniforms and conservative frustum are persistent. A time-only
   // lighting update never rebuilds the camera/range plan, and a camera-only
@@ -251,9 +372,12 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    viewPlan={eye,yaw:viewYaw,pitch:pitchView,aspect,key,frustum:frontierFrustum([ex,ey,ez],viewYaw,pitchView,aspect)};
    graphics.uniform3f(locations.eye,ex,ey,ez);graphics.uniform2f(locations.angles,viewYaw,pitchView);graphics.uniform1f(locations.aspect,aspect);viewRebuilds++;
   }
-  if(lightTick!==world.clock){graphics.uniform1f(locations.time,world.clock);lightTick=world.clock;lightingUpdates++;}
-  const {eye,key:visibilityKey,frustum}=viewPlan;
-  paint(terrain,undefined,0,frustum,visibilityKey);paint(decor,undefined,0,frustum,visibilityKey);
+  if(graph.isDirty('lighting')||graph.isDirty('weather'))graph.execute(environmentTargets,node=>{
+   if(node==='lighting'){graphics.uniform1f(locations.time,world.clock);lightTick=world.clock;lightingUpdates++;}
+   else if(node==='weather') {prepareRain(world.seed,world.clock,reduced);weatherUpdates++;}
+  });
+  const {key:visibilityKey,frustum}=viewPlan;
+  queue(terrain,undefined,0,frustum,visibilityKey);queue(decor,undefined,0,frustum,visibilityKey);
   // Entity figures derive exclusively from canonical identities and positions.
   const visible=Object.values(world.entities).filter(entity=>(entity.id!==id||thirdPerson)&&Math.hypot(entity.position.x-p.x,entity.position.z-p.z)<=28);
   const visibleIds=new Set(visible.map(e=>String(e.id)));
@@ -264,10 +388,17 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    const character=entity.kind==='player'||entity.kind==='citizen';
    const phase=character?(entity.kind==='player'?Math.asin(Math.max(-1,Math.min(1,pose?.swing??0))):world.clock*.2):0;
    const figure=figureFor(entity.id,entity.kind,phase,()=>character?characterMesh(entity.id==='p1',phase):buildingMesh(entity.id,0,0,0));
-   paint(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?-Math.PI/2:0);
+   queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?-Math.PI/2:0);
   }
+  endOpaque();paintRain();
   graphics.bindVertexArray(null);
-  if(graphics.getError()!==graphics.NO_ERROR){viewPlan=undefined;lightTick=undefined;throw Error('GPU frame submission failed');}
+  if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU frame submission failed');
+  }catch(error){
+   graphics.disable(graphics.STENCIL_TEST);graphics.disable(graphics.BLEND);graphics.stencilMask(0xff);graphics.colorMask(true,true,true,true);graphics.depthMask(true);graphics.depthFunc(graphics.LEQUAL);
+   if(prepass){graphics.useProgram(surface);graphics.uniform1i(locations.depthOnly,0);}
+   pendingDraws.length=0;viewPlan=undefined;lightTick=undefined;graph.invalidate('lighting');graph.invalidate('weather');throw error;
+  }
+  const eye=viewPlan.eye;
   // The 32^3 ray sample cache is needed only if the player actually picks.
   // Capture exactly the successfully presented terrain and camera.
   let nextLens:ReturnType<typeof camera>|undefined;
@@ -281,9 +412,9 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  function dispose(){
   if(disposed)return;disposed=true;
   graphics.bindVertexArray(null);graphics.useProgram(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);
-  release(terrain);release(decor);clearFigures();releaseSky();rays.dispose();regions.dispose();graph.dispose();
+  release(terrain);release(decor);clearFigures();releaseSky();releaseRain();rays.dispose();regions.dispose();graph.dispose();
   for(const p of programs)graphics.deleteProgram(p);for(const s of shaders)graphics.deleteShader(s);
-  programs.length=shaders.length=0;lens=undefined;lastRegion=undefined;lastTarget=undefined;viewPlan=undefined;lightTick=undefined;backing.release();
+  programs.length=shaders.length=0;pendingDraws.length=0;lens=undefined;lastRegion=undefined;lastTarget=undefined;viewPlan=undefined;lightTick=undefined;backing.release();
   canvas.removeEventListener('webglcontextlost',onLost);canvas.width=0;canvas.height=0;
  }
  canvas.addEventListener('webglcontextlost',onLost);
@@ -293,7 +424,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   lens=undefined;rays.drop();
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>960||height>960)throw Error('GPU viewport budget exceeded');
   releaseSky();
-  try{backing.resize(width*height*8,()=>{canvas.width=0;canvas.height=0;canvas.width=width;canvas.height=height;});}
+  try{backing.resize(width*height*(stencilSky?12:8),()=>{canvas.width=0;canvas.height=0;canvas.width=width;canvas.height=height;});}
   catch(error){canvas.width=0;canvas.height=0;backing.resize(0,()=>{});throw error;}
  }
  function figureFor(id:string,kind:string,phase:number,build:()=>TerrainMesh):BufferSet{
@@ -317,5 +448,5 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   figures.set(id,{mesh:next,kind,phase});figureUploads++;return next;
  }
  return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;rays.invalidate();}},
-  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report()};}};
+  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report()};}};
 }

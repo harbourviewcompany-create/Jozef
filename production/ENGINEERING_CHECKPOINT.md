@@ -1,3 +1,46 @@
+# JW325 current resumable continuation
+
+Production HOLD. No merge, deploy, spend or family-save mutation.
+
+- Parent d39748c5cc5b7f98bb7a336fce90488ffa3f331d (JW324), main
+  61d59c95257b862edd2603578142b05ed9a9bb63. Five/six hosted passed.
+  Push browser52114811484 (174 pass/2 skip), WebKit Canvas30/54 and
+  GPU30/33ms pass. PR browser52114818574 (172 pass/2 fail/2 skip),
+  synthetic checkout 6441849aeae5f4bf3c27970639a4a8ac16d5af4e,
+  WebKit Canvas43/77 and GPU43/63ms fail. No threshold changes.
+- JW325 implemented dependency-managed GPU background viewport, lighting
+  uniform and deterministic weather commands. Camera/terrain changes do
+  not rebuild weather; clock and reduced-motion revisions update only
+  necessary plans; unchanged graphs skip execution. Wet-world persistent
+  rain uses 4608 owned bytes (CPU segment/upload plus GPU vertex pool);
+  reduced motion omits strokes; failure releases damaged storage, rejects
+  stale picks, retries exact pixels. No authoritative state changes.
+- Evaluated near-fog branch, flat vertex daylight, combined fog/day,
+  stencil-masked sky, depth-only prepass and redundant color-clear removal.
+  All six exact RGBA/picks on sampled scenes in both engines; repeated
+  timings disagree or regress in WebKit. Retain original shader and
+  opaque composition as default; experimental arms are diagnostic only.
+  Stencil requires additional accounting; prepass re-submits geometry.
+  Do not mistake gl.finish or attached RAF for isolated GPU/compositor
+  duration. No retained framebuffer surface claim.
+- Final strict boundary/build/unit/kernel 133/133. Final focused browsers
+  6 functional pass/2 unchanged GPU frame failures (Chromium50/66.7,
+  WPE118/213ms p95/p99); before steady clean execution skip, no-clear
+  paired Chromium66.7→49.9ms but WPE101→129ms; original compositor kept.
+  Earlier integrated diagnostic19 pass/1 Canvas gate failure; Canvas
+  Chromium16.8/66.6 and WPE114/261ms. All slow samples retained.
+- Successor six hosted checks required; independently profile true native
+  GPU fragment and compositor workload on physical iPhones, keep both
+  strict frame gates, use identical workloads across arms. Do not advance
+  dependent release or graphical expansion on variable hosted evidence.
+  Native device, real input-to-visible, reliable retained heap,
+  historical family-save restore and remaining surfaces remain open.
+- Source blob identities and all raw diagnostic/parent/final reports:
+  production/evidence/jw325/continuity.json. Automated exact-head checks
+  will be triggered by this checkpoint's commit.
+
+## Historical JW324 checkpoint (retained)
+
 # JW324 current resumable continuation
 
 Production HOLD. No merge, deploy, spend or family-save mutation.

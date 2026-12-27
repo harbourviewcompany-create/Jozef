@@ -243,7 +243,7 @@ function draw(){
  if(frontier&&walking){
   const {width,height}=logicalSize(),ratio=Math.min(1,720/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
-  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose);
+  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose,reduced);
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
   if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());if(stage)profile.displayBacking(stage.report());}

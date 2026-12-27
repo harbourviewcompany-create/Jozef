@@ -592,3 +592,38 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   reliable retained heap, input-to-visible latency and historical family-save
   restore remain open. Exact-head successor runs required. Production HOLD.
   No merge, deployment or spend. Raw evidence production/evidence/jw324.
+
+## JW325 — exact opaque counterfactuals, GPU environmental dependency authority
+
+- Base JW324 d39748c5cc5b7f98bb7a336fce90488ffa3f331d; main
+  61d59c95257b862edd2603578142b05ed9a9bb63. Parent 5/6 hosted, exact push
+  174 pass/2 skip; PR synthetic merge 172 pass/2 fail/2 skip. PR both
+  WebKit frame p95=43ms (>33.4), Canvas p99=77ms (>66.7). Push both
+  WebKit p95=30ms. Full run IDs and job checkout evidence in continuity.
+- GPU viewport/background, clock/lighting and world-clock/seed/reduced-motion
+  weather independently invalidate through existing dependency authority.
+  No repeated viewport configuration or clean graph scheduling; no full-frame
+  weather backing. Deterministic wet-world wash + rain segments, bounded
+  persistent CPU and GL resources (4608 bytes), exact cached/fresh sampled
+  RGBA and canonical picks, orientation/edit/reduced-motion independence,
+  upload-abort cleanup and idempotent disposal verified in Chromium and WPE.
+  New GPU rain appearance is intentional; no mutation to kernel or saves.
+- Exact original versus fog, vertex-day, fog-day, stencil-sky, depth prepass
+  and no-clear examined; visual equivalence is necessary but not sufficient.
+  First fog WPE attached p95 108→81, repeat 95→115; stencil 53→109;
+  depth-prepass Chromium33.4→116.6. No-clear Chromium66.7→49.9 and
+  WPE101→129. No candidate has a consistent cross-engine win. Keep
+  original composition and shader as default; optional arms and negative
+  evidence retained. These are software timing proxies, not independently
+  measured fragment or compositor GPU time.
+- Final source strict boundary/type/build and 133 unit/kernel pass. Focused
+  browsers 6 functional pass/2 GPU frame-gate fail: Chromium p95=50,
+  p99≈66.7; WPE p95=118, p99=213ms. Prior integrated diagnostic 19 pass,
+  1 Canvas timing failure (WPE114/261ms); both earlier no-clear default
+  GPU timing failures retained. No budgets weakened, no slow samples omitted.
+- Remaining: exact-head successor workflows; native iPhone GPU/compositor,
+  sustained ≤33.4ms p95 and ≤66.7ms p99, input-to-visible and reliable
+  retained heap, full independent environmental surface/caching work,
+  historical family-save restoration, overall release certification.
+  Production HOLD, draft PR remains, no merge/deploy/spend. Evidence and
+  verified code blob identities: production/evidence/jw325/continuity.json.

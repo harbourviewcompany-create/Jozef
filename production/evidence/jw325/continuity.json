@@ -1,0 +1,86 @@
+{
+  "base": "d39748c5cc5b7f98bb7a336fce90488ffa3f331d",
+  "baseTree": "2bbb39494100441f2bf347d974fb5f36bd68193c",
+  "main": "61d59c95257b862edd2603578142b05ed9a9bb63",
+  "parentCheckouts": {
+    "push": "d39748c5cc5b7f98bb7a336fce90488ffa3f331d",
+    "pull_request": "6441849aeae5f4bf3c27970639a4a8ac16d5af4e"
+  },
+  "parentRuns": [
+    {
+      "event": "push",
+      "name": "Strict TypeScript",
+      "id": 52114811541,
+      "conclusion": "success"
+    },
+    {
+      "event": "push",
+      "name": "Kernel regression",
+      "id": 52114811544,
+      "conclusion": "success"
+    },
+    {
+      "event": "push",
+      "name": "Browser gameplay",
+      "id": 52114811484,
+      "conclusion": "success"
+    },
+    {
+      "event": "pull_request",
+      "name": "Strict TypeScript",
+      "id": 52114818546,
+      "conclusion": "success"
+    },
+    {
+      "event": "pull_request",
+      "name": "Kernel regression",
+      "id": 52114818588,
+      "conclusion": "success"
+    },
+    {
+      "event": "pull_request",
+      "name": "Browser gameplay",
+      "id": 52114818574,
+      "conclusion": "failure"
+    }
+  ],
+  "sourceBlobs": {
+    "game/frontier-gpu.ts": "47317279d1d895dfd8faafdeb599a884b281e45f",
+    "game/main.ts": "2bcb7d31cb76340386658fb544df0e926f509478",
+    "browser-tests/gpu-opaque.spec.cjs": "a0480b774855b6ebbbe9e4b6e8d045b865a7bbf2"
+  },
+  "finalLocal": {
+    "unitKernel": "133/133",
+    "browser": "6 functional pass; 2 unmodified GPU frame gates fail",
+    "environment": "Pinned Playwright Chromium and WPE software WebKit; library extracted locally, host validation bypassed for WPE (no native iPhone).",
+    "gpuP95P99": {
+      "chromium": [
+        50,
+        66.69999999999982
+      ],
+      "webkit": [
+        118,
+        213
+      ]
+    },
+    "canvasPriorIntegratedP95P99": {
+      "chromium": [
+        16.800000000000182,
+        66.60000000000002
+      ],
+      "webkit": [
+        114,
+        261
+      ]
+    }
+  },
+  "diagnosticDecision": "All six candidate modes pixel/pick exact on sampled scenes; none has consistent cross-engine attached-frame p95 improvement. Keep original shader and opaque compositor by default. Independently invalidated viewport, lighting and deterministic weather commands active; avoid clean graph execution, persistent bounded rain pool. No threshold changed.",
+  "limitations": [
+    "No independent GPU timer or compositor timing from these counterfactuals; gl.finish is aggregate and attached RAF an indirect signal.",
+    "Weather is a new GPU presentation feature, not a claim that old rainless GPU scenes are pixel-equivalent to rainy scenes. Reference and candidate agree within each browser after weather integration.",
+    "Weather uses deterministic screen-space lines, not a full native hardware antialiasing guarantee.",
+    "Opaque experiments are opt-in diagnostics, not certified production paths; depth prepass was tested only for bounded scene figures.",
+    "Background and lighting are independently invalidated command/uniform plans, not independent retained framebuffer textures.",
+    "Six successor workflows pending; physical iPhone, native touch, meaningful input-to-visible latency, reliable retained heap and historical family-save restore open."
+  ]
+}
