@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {opaqueBounds,separatesClearDepth,SAFE_OPAQUE_DEPTH} from '../.typed-build/game/frontier-depth.js';
+import {opaqueBounds,separatesClearDepth,safeOpaquePrefix,SAFE_OPAQUE_DEPTH} from '../.typed-build/game/frontier-depth.js';
 const origin={x:0,y:0,z:0};
 test('actual uploaded vertex bounds conservatively prove clear-depth separation',()=>{
  const box=opaqueBounds(new Float32Array([-104,-11,-104,104,15,104]));
@@ -34,4 +34,16 @@ test('direct GPU weather vertices exactly equal original staged projection',asyn
   assert.deepEqual(next.subarray(0,n*4),prior.subarray(0,n*4));
  }
  assert.throws(()=>writeRainClipVertices(1,0,1,0,new Float32Array(4)),/capacity/);
+});
+
+test('extended opaque proof preserves contiguous original order and rejects unsafe gaps',()=>{
+ const range=(first,count,x=10,half=2)=>({first,count,center:[x,0,0],half:[half,2,2]});
+ const prove=ranges=>safeOpaquePrefix(ranges,origin,24,0,0);
+ assert.equal(prove([range(0,384),range(384,6),range(390,384,179),range(774,3,1)]),390);
+ assert.equal(prove([range(0,384),range(768,384)]),384);
+ assert.equal(prove([range(0,2)]),0);
+ assert.equal(prove([range(0,384,0,-1)]),0);
+ assert.equal(prove([range(0,384,NaN)]),0);
+ assert.equal(safeOpaquePrefix([range(0,384)],origin,8,0,0),0);
+ assert.equal(prove([range(0,384),range(384,6)]),390);
 });

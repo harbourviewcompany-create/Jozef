@@ -9,12 +9,13 @@ import type {explorer} from './explore.js';
 import {RenderingSurface} from './render-surface.js';
 export type Pick={x:number;y:number;position:Position};
 type Frame={w:PhysicalWorld;actor:ActorId;reduced:boolean;peerPosition:Position|undefined;localPose:Pose;otherPose:Pose;hud:ReturnType<ReturnType<typeof createHud>>;walking:boolean;eyes:ReturnType<typeof explorer>|undefined;view:'classic'|'valley';yaw:number;pitch:number};
-export function createWorldRenderer(resources=new RenderingResources(),options:{cachePlans?:boolean}={}){
+export function createWorldRenderer(resources=new RenderingResources(),options:{cachePlans?:boolean;clipUnderlay?:boolean}={}){
  // landscapeBase covers every backing pixel; declare that surface opaque so
  // the browser can use opaque composition without repeated alpha blending.
  const background=new RenderingSurface(undefined,resources,{opaque:options.cachePlans!==false}),terrain=new RenderingSurface(undefined,resources),art=createArtResources(undefined,resources);
  const projections=createProjectionCache(),plans=createRenderPlans(resources,options.cachePlans!==false);
  let valleyPicks:Pick[]=[];
+ let omittedUnderlayPixels=0;
  function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const {w,actor,reduced,peerPosition,localPose,otherPose,walking,eyes,view,yaw,pitch}=frame;
  const {target,stage,lit,progress,feast,market,field,dx,dz}=frame.hud;
@@ -23,11 +24,23 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
  plans.viewport(width,height);
  const scale=Math.max(width/800,height/544);
  function sceneryTransform(brush:CanvasRenderingContext2D){brush.translate((width-800*scale)/2,(height-544*scale)/2);brush.scale(scale,scale);}
- background.paint(ctx,[lit],brush=>{sceneryTransform(brush);landscapeBase(brush,lit);});
- ctx.save();try{sceneryTransform(ctx);landscapeDetails(ctx,lit,reduced?0:w.clock);art.ridge(ctx,p.x,reduced?0:plans.sampleWeather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}
+ function paintScenery(provenRows:number){
+  // The normal gameplay target is source-over at full opacity. Retain the
+  // original path for other blend states and for diagnostic comparison.
+  const rows=options.clipUnderlay!==false&&ctx.globalAlpha===1&&ctx.globalCompositeOperation==='source-over'&&(ctx.filter===undefined||ctx.filter==='none')?provenRows:height;
+  omittedUnderlayPixels=(height-rows)*width;
+  if(rows===0)return;
+  const clipped=rows<height;
+  if(clipped){ctx.save();ctx.beginPath();ctx.rect(0,0,width,rows);ctx.clip();}
+  try{
+   background.paint(ctx,[lit],brush=>{sceneryTransform(brush);landscapeBase(brush,lit);},rows);
+   ctx.save();try{sceneryTransform(ctx);landscapeDetails(ctx,lit,reduced?0:w.clock);art.ridge(ctx,p.x,reduced?0:plans.sampleWeather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}
+  }finally{if(clipped)ctx.restore();}
+ }
  function atmosphere(){ctx.save();try{ctx.scale(width/800,height/544);plans.paintLight(ctx,w.clock,width,height);plans.paintRain(ctx,w.seed,w.clock,reduced);}finally{ctx.restore();}}
  const picks:Pick[]=[];
- if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose);atmosphere();return {projection:undefined,picks};}
+ if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose,paintScenery);atmosphere();return {projection:undefined,picks};}
+ paintScenery(height);
  if(view==='classic'){
   const {geometry:projection,entities}=projections.classic(w,actor,Math.ceil(width/32),Math.ceil(height/32));
   terrain.paint(ctx,['classic',projections.revision('classic')],brush=>{
@@ -75,5 +88,5 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
  atmosphere();
  return {projection:undefined,picks:valleyPicks};
  }
- return {render:renderWorld,dispose(){background.dispose();terrain.dispose();art.dispose();projections.dispose();plans.dispose();valleyPicks=[];},resourceUsage(){return {background:background.report(),terrain:terrain.report(),art:art.resourceUsage(),plans:plans.report()};}};
+ return {render:renderWorld,get omittedUnderlayPixels(){return omittedUnderlayPixels;},dispose(){background.dispose();terrain.dispose();art.dispose();projections.dispose();plans.dispose();valleyPicks=[];},resourceUsage(){return {omittedUnderlayPixels,background:background.report(),terrain:terrain.report(),art:art.resourceUsage(),plans:plans.report()};}};
 }

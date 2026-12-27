@@ -767,3 +767,25 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   checkout; resolve any reproducible failures. Final outcome must not be
   recorded by changing the just-certified source head. Production HOLD,
   no main merge/deploy/spend/family save mutation.
+
+## JW330 — WebKit opaque-overdraw candidate (2026-12-27)
+
+- Parent PR6 `4cf211b2159561de95ac6ab8f061c1650eb17b5a`, main
+  `61d59c95257b862edd2603578142b05ed9a9bb63`; actual hosted results and
+  artifact digests preserved in `production/evidence/jw330-overdraw/baseline.json`.
+  Four of six workflows passed, two browser workflows failed WebKit GPU
+  and Canvas timing. Chromium passed; no prior performance exception carries.
+- Implemented conservative first-person opaque-underlay clipping and source
+  subrect copying; exact pixel/pick and resource tests. GPU extended ordered
+  prefix uses existing bounded indexed range proofs, visibility runs and
+  depth sentinel, same geometry and no added backing. Reference is library
+  default; isolated candidate explicitly selects extended mode in gameplay
+  for unchanged integrated acceptance. No source of authoritative gameplay,
+  save, network or simulation changed.
+- Local strict build/kernel 148/148; browser tests syntax checked; local
+  Playwright engines missing. New hosted exact-output and presentation
+  results pending, not certified. No thresholds or acceptance tests relaxed.
+  Candidate must demonstrate full browser acceptance and pixel equality
+  before integrating. Reconcile current PR head, then six exact workflows.
+- Production HOLD. Physical-device, 30-minute heap, true native timing,
+  historical family restore and two-iPhone private multiplayer gates open.

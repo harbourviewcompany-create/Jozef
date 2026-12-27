@@ -164,7 +164,7 @@ let closed=false,presentationSuspended=false,canvasContextLost=false;
 const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
 frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('main',HTMLElement).append(frontierView);
-if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources);frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky'});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
  delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
@@ -209,7 +209,7 @@ function cameraControls(){
 }
 function prepareExplorer(first=false){
  if(first)frontierThird=false;
- if(frontierRequested&&!frontier)frontier=createFrontierGPU(frontierCanvas,renderingResources);
+ if(frontierRequested&&!frontier)frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky'});
  frontier?.setThirdPerson(frontierThird);
  if(frontier){renderer.dispose();renderer=createWorldRenderer(renderingResources);}
  frontierView.textContent=frontierThird?'First person':'Third person';
@@ -261,7 +261,7 @@ function draw(){
  profile?.rendererEnd();
  if(profile?.traceActive&&walking&&eyes)profile.raster(eyes.resourceUsage().rebuilds);
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
- if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
+ if(profile){profile.opaqueUnderlay(renderer.omittedUnderlayPixels);const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
 }
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){
