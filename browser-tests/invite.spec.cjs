@@ -23,6 +23,8 @@ test('reopened invite keeps the session and page options',async({browser})=>{
    expect(response.status()).toBe(200);
    await expect(page.locator('#status')).toContainText('Connected · Player 1');
    expect(page.url()).toBe(base+'/shared?frontier=1');
+   await expect(page.locator('#frontier')).toBeVisible();
+   await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision',/^\d+$/);
   }
   const other=await stranger.newPage();
   await other.goto(invite);

@@ -2,6 +2,7 @@ import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {isIntent} from '../packages/runtime/cooperation.js';
 import {rotate,interval} from './rotation.js';
+import {archiver} from './archiver.js';
 import {stream} from './stream.js';
 import {createServer,type RequestListener,type ServerResponse} from 'node:http';
 import {createServer as secureServer} from 'node:https';
@@ -35,10 +36,8 @@ setInterval(()=>{
 const archiveRoot=process.env['VALLEY_BACKUPS']??directory+'/backups';
 const snapshot=()=>rotate(directory+'/shared.sqlite',archiveRoot);
 snapshot();
-function archive(){
- try{snapshot();}
- catch{console.error('Backup failed. Check storage and verify world identity.');}
-}
+// The startup backup above blocks on purpose. Later ones must not stall play.
+const archive=archiver(directory+'/shared.sqlite',archiveRoot);
 setInterval(archive,interval).unref();
 // Only an explicitly enrolled independent destination enables this worker.
 // Never send pairing credentials, device tokens or the TLS key to the child.

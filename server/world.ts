@@ -98,15 +98,16 @@ function storeFor(db:DatabaseSync){
 function checked(path:string,expected?:string,readOnly=true){
  const db=new DatabaseSync(path,{readOnly});
  try{
-  db.exec('BEGIN');
+  db.exec('PRAGMA busy_timeout=3000; BEGIN');
   if(db.prepare('PRAGMA integrity_check').get()?.['integrity_check']!=='ok')throw Error('SQLite integrity failure');
   const row=db.prepare('SELECT body,checksum FROM world WHERE slot=1').get();
   const {state}=read(row,storeFor(db),true);
   if(!state.id||(expected!==undefined&&state.id!==expected))throw Error('Wrong world identity');
   const log=entries(db);
+  // Release the read lock before the slow replay so saves are not held up.
+  db.exec('COMMIT');
   if(state.head||log.length)state.events=validateHistory(state,log,JSON.parse(state.raw).clock);
   const body=JSON.stringify(state);
-  db.exec('COMMIT');
   return {state,row:{body,checksum:hash(body)}};
  }finally{db.close();}
 }
