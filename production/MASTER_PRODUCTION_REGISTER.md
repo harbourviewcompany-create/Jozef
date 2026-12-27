@@ -889,3 +889,26 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   before integration; no release gate changes, merge/deploy/spend or
   historical save mutations. Physical device/heap/input latency/restore
   gates remain open.
+
+## JW336 — Canvas tail attribution and verified integration scope (2026-12-27)
+
+- JW335 7228e1b53d0069fb9e6cd2784073197b4b0037c5: hosted strict
+  52188745646 and kernel 52188745648 passed; browser 52188745641 had
+  227 pass/1 fail/2 skip. The previous host-restart failure did not
+  reproduce; only Canvas p99 74ms (161 intervals) exceeded 66.7ms.
+  Verified artifact SHA256 and retained hosted raw timing/attribution.
+- Reproduced baseline WebKit Canvas 0/3. Tested five variants, including
+  viewport scenery culling, guarded cutoff, bounded column queries,
+  row invariants and kernel-proven empty sky. Unchanged timing acceptance
+  2/3, 0/3, 0/3, 1/5, 0/4, respectively. Original opacity regression and
+  separate same-context pixel/depth/startup tests passed 8/8 on D, but
+  performance did not. A cross-context wide A/A render differed by three
+  bytes; recorded rather than weakening the existing test.
+- Retain only minimal 1x1 initial Canvas backing until stage takes ownership
+  and independently verified JW335 transport correction. Revert all
+  experimental renderer/raster changes; no resolution, cadence, budget,
+  sampling or world change. Combined local 159/159 and 2/2 startup.
+- Integration is not merge readiness. New exact-head six workflows required;
+  Canvas tail remains OPEN. Native input-visible/heap/two-iPhone/historical
+  restore evidence remains OPEN. Detailed raw evidence and next direction:
+  production/evidence/jw336-canvas/decision.md. Production HOLD.

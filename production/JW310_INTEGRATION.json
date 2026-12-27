@@ -1,13 +1,7 @@
 {
-  "owner": "engineering/jw310-frontier",
-  "base": "b1b7614ea0bb339a663ba6b680825cb062f3554f",
-  "reserved": [
-    "game/main.ts",
-    "game/frontier*.ts",
-    "game/render*.ts",
-    "game/art.ts",
-    "game/explore.ts"
-  ],
-  "expires": "2026-12-26T19:00:00Z",
-  "policy": "Independent worktrees only. Integration owner alone updates PR6. Non-force push after remote-head comparison. Production HOLD."
+  "owner": "engineering/jw336-canvas-tail",
+  "base": "6862ad3dfaf0ed9b0c7b41ef0aee9d52536d55f7",
+  "reserved": ["index.html", "browser-tests/stage-startup.spec.cjs", "production/ENGINEERING_CHECKPOINT.md", "production/MASTER_PRODUCTION_REGISTER.md"],
+  "expires": "2026-12-28T00:05:00Z",
+  "policy": "Independent worktrees only. Integration owner alone updates PR6. Non-force push after remote-head comparison. Production HOLD. No speculative renderer algorithms integrated."
 }

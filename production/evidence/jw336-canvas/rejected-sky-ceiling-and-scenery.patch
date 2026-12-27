@@ -1,0 +1,214 @@
+diff --git a/game/art.ts b/game/art.ts
+index a2777c0..f6e8c97 100644
+--- a/game/art.ts
++++ b/game/art.ts
+@@ -3,6 +3,12 @@ import type {ActorId,Score} from '../packages/world-kernel/contracts.js';
+ import {flight,keeper} from '../packages/world-kernel/valley.js';
+ import type {Pose} from './motion.js';
+ type Brush=CanvasRenderingContext2D;
++// Logical horizontal coverage of the actual backing, including an exterior
++// antialiasing guard. Callers without a known cover transform draw everything.
++export type ScenerySpan=Readonly<{left:number;right:number}>;
++function visible(span:ScenerySpan|undefined,left:number,right:number){
++ return !span||right>=span.left&&left<=span.right;
++}
+ function shape(c:Brush,fill:string,points:[number,number][]){
+  c.beginPath();
+  for(const [x,y] of points)c.lineTo(x,y);
+@@ -23,7 +29,7 @@ function fir(c:Brush,x:number,y:number,h:number,near:boolean,sway=0){
+  c.restore();
+ }
+ // The renderer background surface owns caching; do not allocate a second sky.
+-export function landscapeBase(c:Brush,lit:boolean){
++export function landscapeBase(c:Brush,lit:boolean,span?:ScenerySpan){
+   const g=c.createLinearGradient(0,0,0,330);
+   g.addColorStop(0,lit?'#574663':'#244d70');g.addColorStop(.4,lit?'#f48d67':'#88c8c5');
+   g.addColorStop(.65,'#ffdfa1');g.addColorStop(1,'#5c9190');
+@@ -34,9 +40,11 @@ export function landscapeBase(c:Brush,lit:boolean){
+   disc(c,574,108,36,'#fff3c0');
+   for(let i=0;i<10;i++){
+    const x=(i*239)%830-80,y=30+(i*47)%92;
++   if(!visible(span,x,x+150))continue;
+    shape(c,'#ffe8ce88',[[x,y],[x+46,y-3],[x+62,y-9],[x+83,y-5],[x+93,y-6],[x+110,y],[x+150,y+2],[x+48,y+3]]);
+   }
+   for(const [x,y,w] of [[-5,124,170],[320,125,154],[740,102,180],[161,58,207],[385,151,144],[860,69,213]] as const){
++   if(!visible(span,x-w,x+w))continue;
+    shape(c,lit?'#895e70':'#49718a',[[x-w,y+w*.84],[x-w*.48,y+w*.31],[x-w*.4,y+w*.32],[x,y],[x+w,y+w*.85]]);
+    shape(c,lit?'#ca7f72':'#74989c',[[x,y],[x+w*.46,y+w*.27],[x+w*.51,y+w*.25],[x+w,y+w*.78],[x+w*.14,y+w*.45],[x+w*.23,y+w*.44]]);
+    shape(c,'#d2e3de',[[x-w*.33,y+w*.27],[x,y],[x+w*.29,y+w*.17],[x+w*.16,y+w*.14],[x+w*.14,y+w*.19],[x,y+w*.09],[x-w*.08,y+w*.18],[x-w*.1,y+w*.13]]);
+@@ -47,18 +55,23 @@ export function landscapeBase(c:Brush,lit:boolean){
+    c.beginPath();c.moveTo(0,544);
+    for(let x=0;x<=810;x+=6)c.lineTo(x,ground(x));
+    c.lineTo(810,544);c.fillStyle=layer===0?'#598985':layer===1?'#376966':'#214c4d';c.fill();
+-   if(layer)for(let x=0;x<=810;x+=11)fir(c,x,ground(x)+8,19+layer*7+Math.sin(x*17)*13,layer===2);
++   if(layer)for(let x=0;x<=810;x+=11){
++    const h=19+layer*7+Math.sin(x*17)*13,extent=21*h/80;
++    if(visible(span,x-extent,x+extent))fir(c,x,ground(x)+8,h,layer===2);
++   }
+   }
+ }
+-export function landscapeDetails(ctx:Brush,lit:boolean,time:number){
++export function landscapeDetails(ctx:Brush,lit:boolean,time:number,span?:ScenerySpan){
+  for(let i=0;i<3;i++){
+   const x=(476+i*28+time*1.35)%940-60,y=63+12*Math.sin(i*2+time*.015);
++  if(!visible(span,x-11,x+12))continue;
+   const flap=6*Math.sin(time*.45+i);
+   shape(ctx,'#2b5261',[[x-11,y+flap],[x,y],[x+12,y+flap-2],[x,y+4]]);
+  }
+  if(lit)for(let i=0;i<32;i++){
+   const x=(i*239+time*.36)%820-10,y=222+27*Math.sin(i*31+time*.08);
+-  disc(ctx,x,y,1.55+Math.sin(time*.16+i),'#ffe794cf');
++  const radius=1.55+Math.sin(time*.16+i);
++  if(visible(span,x-radius,x+radius))disc(ctx,x,y,radius,'#ffe794cf');
+  }
+ }
+ export function landscape(ctx:Brush,lit:boolean,time:number){landscapeBase(ctx,lit);landscapeDetails(ctx,lit,time);}
+@@ -86,12 +99,14 @@ export function createArtResources(createCanvas=()=>document.createElement('canv
+  ridgeFoliage=layer;allocation=reserved;peakBytes=FOLIAGE_BYTES;return layer;
+  }catch(error){if(layer){layer.width=0;layer.height=0;}reserved.release();throw error;}
+ }
+-function ridge(c:Brush,offset:number,wind=0,tick=0){
++function ridge(c:Brush,offset:number,wind=0,tick=0,span?:ScenerySpan){
+  const layer=foliage();
+  for(let i=-2;i<13;i++){
+   const x=i*74-((offset*5)%74);
+   if(x>=160&&x<=645)continue;
+   const h=120+38*Math.cos(i*13.2),sway=wind*.035+Math.sin(tick*.08+i)*Math.abs(wind)*.025;
++  const extent=(32+82*Math.abs(sway))*h/80;
++  if(!visible(span,x-extent,x+extent))continue;
+   c.save();c.translate(x,306);c.scale(h/80,h/80);
+   c.fillStyle='#273e42';c.fillRect(-3,-29,6,30);
+   c.transform(1,0,sway,1,0,0);c.drawImage(layer,-32,-82,64,84);c.restore();
+diff --git a/game/render.ts b/game/render.ts
+index c45c954..e369319 100644
+--- a/game/render.ts
++++ b/game/render.ts
+@@ -9,7 +9,7 @@ import type {explorer} from './explore.js';
+ import {RenderingSurface} from './render-surface.js';
+ export type Pick={x:number;y:number;position:Position};
+ type Frame={w:PhysicalWorld;actor:ActorId;reduced:boolean;peerPosition:Position|undefined;localPose:Pose;otherPose:Pose;hud:ReturnType<ReturnType<typeof createHud>>;walking:boolean;eyes:ReturnType<typeof explorer>|undefined;view:'classic'|'valley';yaw:number;pitch:number};
+-export function createWorldRenderer(resources=new RenderingResources(),options:{cachePlans?:boolean;clipUnderlay?:boolean;partialUnderlay?:'background-clip'|'full-only'|'scenery-clip'}={}){
++export function createWorldRenderer(resources=new RenderingResources(),options:{cachePlans?:boolean;clipUnderlay?:boolean;partialUnderlay?:'background-clip'|'full-only'|'scenery-clip';sceneryCull?:boolean}={}){
+  // landscapeBase covers every backing pixel; declare that surface opaque so
+  // the browser can use opaque composition without repeated alpha blending.
+  const background=new RenderingSurface(undefined,resources,{opaque:options.cachePlans!==false}),terrain=new RenderingSurface(undefined,resources),art=createArtResources(undefined,resources);
+@@ -23,7 +23,13 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
+  const width=ctx.canvas.width,height=ctx.canvas.height;
+  plans.viewport(width,height);
+  const scale=Math.max(width/800,height/544);
+- function sceneryTransform(brush:CanvasRenderingContext2D){brush.translate((width-800*scale)/2,(height-544*scale)/2);brush.scale(scale,scale);}
++ const sceneryX=(width-800*scale)/2;
++ // Only cull when the gameplay target uses its normal identity transform
++ // and no effect can extend a primitive past its geometry. Four backing
++ // pixels guard edge antialiasing and filtered ridge images.
++ const transform=ctx.getTransform();
++ const span=options.sceneryCull!==false&&sceneryX<0&&transform.isIdentity&&ctx.globalCompositeOperation==='source-over'&&ctx.shadowBlur===0&&ctx.shadowOffsetX===0&&ctx.shadowOffsetY===0&&(ctx.filter===undefined||ctx.filter==='none')?{left:(-sceneryX-4)/scale,right:(width-sceneryX+4)/scale}:undefined;
++ function sceneryTransform(brush:CanvasRenderingContext2D){brush.translate(sceneryX,(height-544*scale)/2);brush.scale(scale,scale);}
+  function paintScenery(provenRows:number){
+   // The normal gameplay target is source-over at full opacity. Retain the
+   // original path for other blend states and for diagnostic comparison.
+@@ -38,8 +44,8 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
+   function clip(draw:()=>void){
+    ctx.save();try{ctx.beginPath();ctx.rect(0,0,width,rows);ctx.clip();draw();}finally{ctx.restore();}
+   }
+-  function base(){background.paint(ctx,[lit],brush=>{sceneryTransform(brush);landscapeBase(brush,lit);});}
+-  function details(){ctx.save();try{sceneryTransform(ctx);landscapeDetails(ctx,lit,reduced?0:w.clock);art.ridge(ctx,p.x,reduced?0:plans.sampleWeather(w.seed,w.clock).wind,reduced?0:w.clock);}finally{ctx.restore();}}
++  function base(){background.paint(ctx,[lit,!!span],brush=>{sceneryTransform(brush);landscapeBase(brush,lit,span);});}
++  function details(){ctx.save();try{sceneryTransform(ctx);landscapeDetails(ctx,lit,reduced?0:w.clock,span);art.ridge(ctx,p.x,reduced?0:plans.sampleWeather(w.seed,w.clock).wind,reduced?0:w.clock,span);}finally{ctx.restore();}}
+   if(rows<height&&mode==='background-clip'){clip(base);details();}
+   else if(rows<height&&mode==='scenery-clip'){base();clip(details);}
+   else{base();details();}
+diff --git a/packages/presentation/camera.ts b/packages/presentation/camera.ts
+index 96bc23a..fff767c 100644
+--- a/packages/presentation/camera.ts
++++ b/packages/presentation/camera.ts
+@@ -1,4 +1,4 @@
+-import {voxel} from '../world-kernel/index.js';
++import {voxel,highestSolidY} from '../world-kernel/index.js';
+ import type {PhysicalWorld,Position} from '../world-kernel/contracts.js';
+ 
+ // One generation of the bounded terrain lookup table belongs to exactly one
+@@ -45,26 +45,32 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
+   const u=(column-width/2)/focal,v=(row-height/2)/focal,flat=c-v*s;
+   return castDirection(cache,fx*flat+rx*u,-s-v*c,fz*flat+rz*u,out,false);
+  }
+- function castDirection(cache:Uint8Array,dx:number,dy:number,dz:number,out:Hit|undefined,deferFar:boolean):Hit|undefined{
++ function castDirection(cache:Uint8Array,dx:number,dy:number,dz:number,out:Hit|undefined,deferFar:boolean,skyTop=Infinity):Hit|undefined{
+   const sx=dx<0?-1:1,sy=dy<0?-1:1,sz=dz<0?-1:1;
+   const ax=1/Math.abs(dx),ay=1/Math.abs(dy),az=1/Math.abs(dz);
+   let x=originX,y=originY,z=originZ;
++  // The kernel-proven roof bounds all reachable columns, including edits.
++  // An upward ray above that roof cannot hit any remaining voxel.
++  const upward=dy>=0;
++  if(upward&&y>skyTop)return;
+   let tx=dx===0?Infinity:(sx>0?x+1-ox:ox-x)*ax,ty=dy===0?Infinity:(sy>0?y+1-oy:oy-y)*ay,tz=dz===0?Infinity:(sz>0?z+1-oz:oz-z)*az;
+-  // A ray with maximum component m has length <= sqrt(3)*m < 2*m.
+-  // 6/m lies strictly inside the original 12-unit sphere, with a wide
+-  // float64 margin. Most nearby rays hit before this bound; lazily compute
+-  // the identical Math.hypot cutoff for every ray that approaches it.
++  // The raster path uses a conservative interval around the Euclidean
++  // cutoff; exact Math.hypot remains authoritative near either boundary.
++  // The component range prevents overflow and underflow in the squared sum.
+   const maxComponent=deferFar?Math.max(Math.abs(dx),Math.abs(dy),Math.abs(dz)):0;
+-  const canDefer=deferFar&&Number.isFinite(maxComponent)&&maxComponent>=1e-100&&maxComponent<=1e100;
+-  const safeFar=canDefer?6/maxComponent:-Infinity;
+-  let far=canDefer?undefined:12/Math.hypot(dx,dy,dz);
++  const bounded=deferFar&&Number.isFinite(maxComponent)&&maxComponent>=1e-100&&maxComponent<=1e100;
++  const approximate=bounded?12/Math.sqrt(dx*dx+dy*dy+dz*dz):0;
++  const lower=bounded?approximate*(1-1e-9):-Infinity,upper=bounded?approximate*(1+1e-9):Infinity;
++  let far=bounded?undefined:12/Math.hypot(dx,dy,dz);
+   for(let i=0;i<32;i++){
+    const depth=Math.min(tx,ty,tz);
+-   if(depth>safeFar){far??=12/Math.hypot(dx,dy,dz);if(depth>far)return;}
++   if(depth>upper)return;
++   if(depth>lower){far??=12/Math.hypot(dx,dy,dz);if(depth>far)return;}
+    const a=x,b=y,d=z;
+    if(tx===depth){x+=sx;tx+=ax;}
+    else if(ty===depth){y+=sy;ty+=ay;}
+    else{z+=sz;tz+=az;}
++   if(upward&&y>skyTop)return;
+    const m=sample(cache,x,y,z);
+    if(m===1)continue;
+    const top=b>y,grass=m===2&&sample(cache,x,y+1,z)===1;
+@@ -89,13 +95,22 @@ export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,wi
+   if(!Number.isSafeInteger(columns)||!Number.isSafeInteger(rows)||columns<1||rows<1||columns>400||rows>400||pixels.length!==columns*rows*4||depths.length!==columns*rows)throw Error('Invalid raster buffers');
+   const hitBuffer:Hit={position:{x:0,y:0,z:0},adjacent:{x:0,y:0,z:0},depth:0,shade:0,color:0};
+   let firstOpaqueRow=0;
++  // Twelve world units cannot leave a ±13-cell box around the eye cell.
++  // The inclusive margin also covers exact face ties and fractional origins.
++  // Clip to canonical coordinates; outside the world is always air.
++  const minY=Math.max(-100000,originY-13),maxY=Math.min(100000,originY+13);
++  let skyTop=-Infinity;
++  if(minY<=maxY)for(let x=Math.max(-100000,originX-13);x<=Math.min(100000,originX+13);x++)for(let z=Math.max(-100000,originZ-13);z<=Math.min(100000,originZ+13);z++){
++   const top=highestSolidY(world,x,z,minY,maxY);
++   if(top!==undefined&&top>skyTop)skyTop=top;
++  }
+   for(let j=0;j<rows;j++){
+    const row=(j+.5)*height/rows,v=(row-height/2)/focal,flat=c-v*s;
+    const baseX=fx*flat,baseZ=fz*flat,dy=-s-v*c;
+    let rowOpaque=true;
+    for(let i=0;i<columns;i++){
+     const column=(i+.5)*width/columns,u=(column-width/2)/focal;
+-    const hit=castDirection(cache,baseX+rx*u,dy,baseZ+rz*u,hitBuffer,true);
++    const hit=castDirection(cache,baseX+rx*u,dy,baseZ+rz*u,hitBuffer,true,skyTop);
+     const index=j*columns+i,k=index*4;
+     depths[index]=hit?.depth??Infinity;
+     if(!hit){pixels[k+3]=0;rowOpaque=false;continue;}
+diff --git a/tests/raster-batch.test.js b/tests/raster-batch.test.js
+index 201b3be..c1168bd 100644
+--- a/tests/raster-batch.test.js
++++ b/tests/raster-batch.test.js
+@@ -30,7 +30,12 @@ test('batched first-person raster matches scalar RGBA and Float32 depths for ter
+    [edited,p,.21,.33,391,665,89,151],
+    [edited,{...p,x:100000},0,.1,800,544,99,67],
+    [w,{...p,x:-100000},Math.PI,-.25,800,544,99,67],
+-   [w,{...p,x:p.x+.25,z:p.z+.5},2.1,-.6,300,200,150,100]
++   [w,{...p,x:p.x+.25,z:p.z+.5},2.1,-.6,300,200,150,100],
++   [w,{...p,y:31},2.7,1.2,391,665,88,150],
++   [w,{...p,y:-32},.5,-1.2,391,665,88,150],
++   [w,{...p,y:99999},.5,-1.2,391,665,88,150],
++   [w,{...p,y:-100000},.5,1.2,391,665,88,150],
++   [{...w,generator:undefined},p,2.1,.4,390,664,88,150]
+   ]){
+    const a=new Uint8ClampedArray(columns*rows*4).fill(91),b=a.slice(),d=new Float32Array(columns*rows),e=new Float32Array(columns*rows);
+    const old=camera(world,eye,yaw,pitch,width,height),next=camera(world,eye,yaw,pitch,width,height);
