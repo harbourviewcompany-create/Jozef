@@ -21,8 +21,13 @@ async function post(path:string,data:unknown,cursor='',controller=new AbortContr
 export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:(s:string)=>void,profile?:Profile){
  const key=location.hash.slice(1);
  if(key){
-  history.replaceState(null,'',profile?'/shared?profile=1':'/shared');
-  await post('/pair',key);
+  history.replaceState(null,'','/shared'+location.search);
+  try{await post('/pair',key);}
+  catch(error){
+   // A reopened invite is already spent. Let the first sync decide whether
+   // this device still has a session; it asks for a new link if not.
+   if(!(error instanceof Error&&error.message.startsWith('Pair this')))throw error;
+  }
  }
  const db=await openWorldDB();
  const view=receiver();
