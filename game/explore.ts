@@ -4,9 +4,10 @@ import {voxel,terrainDependencies} from '../packages/world-kernel/index.js';
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {camera} from '../packages/presentation/camera.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
-import {character,marker,villageArt} from './art.js';
+import {createSpatialSpritePlans} from './spatial-sprites.js';
 
-export function explorer(resources=new RenderingResources()){
+export function explorer(resources=new RenderingResources(),options:{cachePlans?:boolean}={}){
+ const sprites=createSpatialSpritePlans(options.cachePlans!==false);
  const layer=document.createElement('canvas');
  let width=0,height=0;
  layer.width=0;layer.height=0;
@@ -89,23 +90,7 @@ export function explorer(resources=new RenderingResources()){
   });
   if(!lens)throw Error('Missing first-person raster');
   ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,logicalWidth,logicalHeight);}finally{ctx.restore();}
-  const sprites=[{q:target,paint:()=>marker(ctx,0,0,w.beacon?.stage??'site',(reduced?0:w.clock))}];
-  for(const e of Object.values(w.entities)){
-   if(e.id===id)continue;
-   const player=e.kind==='player';
-   sprites.push({q:player?peer??e.position:e.position,paint:()=>player?character(ctx,0,-28,false,peerPose):
-    villageArt(ctx,e.id,0,0,progress,w.settlement?.plan==='feast',reduced?0:w.clock,w.settlement?.market?.stone,w.settlement?.mill?.pitch?.scores)});
-  }
-  const active=lens;
-  const ordered=sprites.map(item=>({...item,screen:active.project(item.q)}));
-  ordered.sort((a,b)=>(b.screen?.depth??0)-(a.screen?.depth??0));
-  for(const {screen,paint} of ordered){
-   if(!screen)continue;
-   const {x,y,depth,scale}=screen;
-   const i=Math.floor(x*width/logicalWidth),j=Math.floor((y-scale*.6)*height/logicalHeight);
-   if(i<0||i>=width||j<0||j>=height||(depthBuffer[j*width+i]??0)<depth-.3)continue;
-   ctx.save();try{ctx.translate(x,y);ctx.scale(scale/24,scale/24);paint();}finally{ctx.restore();}
-  }
+  sprites.render(ctx,lens,w,id,target,peer,progress,peerPose,reduced,width,height,logicalWidth,logicalHeight,depthBuffer);
   ctx.fillStyle='#152f3b88';ctx.fillRect(logicalWidth/2-4,logicalHeight/2-4,8,8);
   ctx.fillStyle='#fff4d9';ctx.fillRect(logicalWidth/2-2,logicalHeight/2-2,4,4);
   // Defer allocation until the next render; retain the displayed image and picking lens.
@@ -116,10 +101,10 @@ export function explorer(resources=new RenderingResources()){
  }
  function dispose(){
   if(disposed)return;
-  disposed=true;pendingTier=undefined;lens=undefined;graph.dispose();
+  disposed=true;pendingTier=undefined;lens=undefined;graph.dispose();sprites.dispose();
   layer.width=0;layer.height=0;
   frame=undefined;depths=undefined;allocation?.release();allocation=undefined;
  }
- function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4,peakBytes,rebuilds};}
+ function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4,peakBytes,rebuilds,sprites:sprites.report()};}
  return {render,dispose,resourceUsage,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }

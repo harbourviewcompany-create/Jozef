@@ -162,12 +162,13 @@ const frontierView=document.createElement('button');frontierView.id='frontier-vi
 frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('main',HTMLElement).append(frontierView);
 if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources);frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
-frontierCanvas.addEventListener('webglcontextlost',event=>{
- event.preventDefault();camera.cancel();cancelMovement();const wasFrontier=!!frontier;frontier?.dispose();frontier=undefined;
+function recoverFrontierLoss(){
+ camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
  delete frontierCanvas.dataset['renderedRevision'];
- if(presentationSuspended||closed||!wasFrontier||!walking)return;
- walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');
-});
+ if(presentationSuspended||closed||!wasActive)return;
+ profile?.loss();walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');
+}
+frontierCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();recoverFrontierLoss();});
 // Do not recreate a hidden or inactive GPU renderer merely because its old
 // context restored. Explicit perspective entry or foreground recovery owns it.
 frontierCanvas.addEventListener('webglcontextrestored',()=>{if(!closed&&!presentationSuspended)dirty=true;});
@@ -213,7 +214,7 @@ function prepareExplorer(first=false){
 }
 walk.onclick=()=>{
  try{if(!walking)prepareExplorer();}catch{say('3D unavailable. Other views are ready.');return;}
- walking=!walking;cameraControls();
+ walking=!walking;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});
 };
 const actors={p1:gait(),p2:gait()};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -318,7 +319,7 @@ element('#mode',HTMLElement).onclick=()=>{
  else mode='mine';
  updateTerrainMode();
 };
-toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
+toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
 canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay())camera.begin(e,walking);});
 canvas.addEventListener('pointerup',e=>{
@@ -398,9 +399,11 @@ function frame(now:number){
   const start=profile?performance.now():0;
   try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
   catch(error){
-   profile?.error();
-   if(walking){eyes?.dispose();eyes=undefined;walking=false;cameraControls();say('3D interrupted. Returned to the previous view.');}
-   else{say('Drawing interrupted. '+message(error));dirty=false;}
+   // A draw can observe CONTEXT_LOST_WEBGL before the queued DOM loss event.
+   // Both signal orders share the same disposal/recovery and user status.
+   if(walking&&frontier?.isLost()){recoverFrontierLoss();}
+   else if(walking){profile?.error();eyes?.dispose();eyes=undefined;walking=false;cameraControls();say('3D interrupted. Returned to the previous view.');}
+   else{profile?.error();say('Drawing interrupted. '+message(error));dirty=false;}
   }
  }
  requestAnimationFrame(frame);

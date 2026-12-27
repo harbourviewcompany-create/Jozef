@@ -14,7 +14,7 @@ export class RenderingSurface {
  private peakBytes=0;
  private allocation:RenderingAllocation|undefined;
  private readonly graph=new RenderingDependencies<'source'|'surface'>({source:[],surface:['source']});
- constructor(private readonly createCanvas=()=>document.createElement('canvas'),private readonly resources=new RenderingResources()){}
+ constructor(private readonly createCanvas=()=>document.createElement('canvas'),private readonly resources=new RenderingResources(),private readonly options:{opaque?:boolean}={}){}
  paint(target:CanvasRenderingContext2D,tokens:readonly unknown[],rebuild:(brush:CanvasRenderingContext2D)=>void){
   if(this.disposed)throw Error('Rendering surface disposed');
   if(this.painting)throw Error('Reentrant surface paint');
@@ -28,7 +28,7 @@ export class RenderingSurface {
    try{
     layer=this.createCanvas();
     layer.width=0;layer.height=0;layer.width=width;layer.height=height;
-    const brush=layer.getContext('2d');
+    const brush=layer.getContext('2d',this.options.opaque?{alpha:false}:undefined);
     if(!brush)throw Error('Rendering surface unavailable');
     this.layer=layer;this.brush=brush;this.allocation=allocation;
     this.graph.invalidate('surface');

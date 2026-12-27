@@ -49,7 +49,8 @@ export const MAX_GPU_BYTES=16*1024*1024;
 type BufferSet={buffers:WebGLBuffer[];vertices:number;bytes:number;lease?:RenderingAllocation;vao?:WebGLVertexArrayObject;indexBytes?:number;vertexCapacity?:number;indexCapacity?:number;ranges?:MeshRange[];visibility?:{key:readonly number[];runs:DrawRun[]}};
 type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
-export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean}={}){
+const ORIGIN:Position={x:0,y:0,z:0};
+export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean}={}){
  canvas.width=0;canvas.height=0;
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
  if(!gl)return;
@@ -59,6 +60,12 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const programs:WebGLProgram[]=[],shaders:WebGLShader[]=[];
  const empty=():BufferSet=>({buffers:[],vertices:0,bytes:0});
  let terrain=empty(),decor=empty();
+ let skyBacking:{framebuffer:WebGLFramebuffer;color:WebGLRenderbuffer;lease:RenderingAllocation;width:number;height:number}|undefined;
+ let skyRebuilds=0,skyReuses=0;
+ function releaseSky(){
+  if(!skyBacking)return;
+  graphics.deleteFramebuffer(skyBacking.framebuffer);graphics.deleteRenderbuffer(skyBacking.color);skyBacking.lease.release();skyBacking=undefined;
+ }
  const figures=new Map<string,Figure>();
  let figureUploads=0,drawCalls=0,submitted=0,available=0,staticUploads=0,staticReuses=0;
  const regions=new FrontierRegions(owner);
@@ -67,6 +74,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  let lens:(()=>ReturnType<typeof camera>)|undefined;
  let lastRegion:{directory:object;key:readonly number[]}|undefined;
  let lastTarget:Position|undefined;
+ let viewPlan:{eye:Position;yaw:number;pitch:number;aspect:number;key:readonly number[];frustum:FrontierFrustum}|undefined;
+ let lightTick:number|undefined,viewRebuilds=0,lightingUpdates=0;
  function compile(type:number,source:string){
   const shader=graphics.createShader(type);if(!shader)throw Error('GPU shader allocation failed');
   shaders.push(shader);graphics.shaderSource(shader,source);graphics.compileShader(shader);
@@ -106,6 +115,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const capacity=spare<=owner.limit-owner.report().bytes&&spare<=MAX_GPU_BYTES-bytes;
   const vertexCapacity=capacity&&packed?round(data.byteLength):data.byteLength,indexCapacity=capacity&&packed?round(indexSize):indexSize;
   const reserved=vertexCapacity+indexCapacity;
+  if(reserved>owner.limit-owner.report().bytes)releaseSky();
   if(bytes+reserved>MAX_GPU_BYTES)throw Error('GPU aggregate buffer budget exceeded');
   const set=empty();set.lease=owner.reserve(reserved,'GPU vertex/index buffers');
   try{
@@ -138,7 +148,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const uniform=(name:string)=>graphics.getUniformLocation(surface,name);
  const locations={eye:uniform('eye'),offset:uniform('offset'),angles:uniform('angles'),aspect:uniform('aspect'),time:uniform('time'),rotation:uniform('rotation')};
  attributes=['position','normal','color'].map(name=>graphics.getAttribLocation(surface,name));
- function paint(set:BufferSet,offset:Position={x:0,y:0,z:0},rotation=0,frustum?:FrontierFrustum,key?:readonly number[]){
+ function paint(set:BufferSet,offset:Position=ORIGIN,rotation=0,frustum?:FrontierFrustum,key?:readonly number[]){
   if(!set.vao||!set.vertices)return;
   graphics.uniform1f(locations.rotation,rotation);graphics.uniform3f(locations.offset,offset.x,offset.y,offset.z);
   graphics.bindVertexArray(set.vao);available+=set.vertices;
@@ -153,6 +163,45 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
     drawCalls++;submitted+=run.count;
    }
   }else{graphics.drawArrays(graphics.TRIANGLES,0,set.vertices);drawCalls++;submitted+=set.vertices;}
+ }
+ // Diagnostic-only candidate, deliberately not enabled by default.
+ // The original sky shader depends only on viewport UVs, never on camera or
+ // world time. Cache its exact RGBA8 output in one owner-accounted renderbuffer.
+ // The default framebuffer is still presented on every required gameplay draw.
+ function paintSky(){
+  const width=canvas.width,height=canvas.height;
+  graphics.viewport(0,0,width,height);graphics.disable(graphics.DEPTH_TEST);graphics.bindVertexArray(null);
+  if(options.cacheSky===true&&width>0&&height>0){
+   if(skyBacking&&(skyBacking.width!==width||skyBacking.height!==height))releaseSky();
+   if(!skyBacking&&width*height*4<=owner.limit-owner.report().bytes){
+    const lease=owner.reserve(width*height*4,'GPU sky color pool');let framebuffer:WebGLFramebuffer|null=null,color:WebGLRenderbuffer|null=null;
+    try{
+     framebuffer=graphics.createFramebuffer();color=graphics.createRenderbuffer();
+     if(!framebuffer||!color)throw Error('Sky backing unavailable');
+     graphics.bindRenderbuffer(graphics.RENDERBUFFER,color);graphics.renderbufferStorage(graphics.RENDERBUFFER,graphics.RGBA8,width,height);
+     graphics.bindFramebuffer(graphics.FRAMEBUFFER,framebuffer);
+     graphics.framebufferRenderbuffer(graphics.FRAMEBUFFER,graphics.COLOR_ATTACHMENT0,graphics.RENDERBUFFER,color);
+     if(graphics.checkFramebufferStatus(graphics.FRAMEBUFFER)!==graphics.FRAMEBUFFER_COMPLETE)throw Error('Sky backing incomplete');
+     graphics.useProgram(sky);graphics.drawArrays(graphics.TRIANGLES,0,3);
+     if(graphics.getError()!==graphics.NO_ERROR)throw Error('Sky backing draw failed');
+     skyBacking={framebuffer,color,lease,width,height};skyRebuilds++;
+    }catch{
+     if(framebuffer)graphics.deleteFramebuffer(framebuffer);if(color)graphics.deleteRenderbuffer(color);lease.release();
+     // An optional backing failure reverts to the exact original shader path.
+     graphics.getError();
+    }finally{graphics.bindFramebuffer(graphics.FRAMEBUFFER,null);graphics.bindRenderbuffer(graphics.RENDERBUFFER,null);}
+   }
+   if(skyBacking){
+    graphics.bindFramebuffer(graphics.READ_FRAMEBUFFER,skyBacking.framebuffer);
+    graphics.bindFramebuffer(graphics.DRAW_FRAMEBUFFER,null);
+    graphics.blitFramebuffer(0,0,width,height,0,0,width,height,graphics.COLOR_BUFFER_BIT,graphics.NEAREST);
+    graphics.bindFramebuffer(graphics.READ_FRAMEBUFFER,null);
+    if(graphics.getError()===graphics.NO_ERROR){graphics.clear(graphics.DEPTH_BUFFER_BIT);skyReuses++;return;}
+    releaseSky();
+   }
+  }
+  graphics.clearColor(.53,.68,.69,1);graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT);
+  graphics.useProgram(sky);graphics.drawArrays(graphics.TRIANGLES,0,3);
  }
  let thirdPerson=true;
  function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose){
@@ -172,6 +221,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    lastRegion={directory,key:regionKey};
   }
   let rebuilt=false;
+  if(graph.isDirty('terrain')||graph.isDirty('decor'))releaseSky();
   graph.execute(['terrain','decor'],node=>{
    if(node==='terrain'){
     const next=regions.withMesh(world,center,24,mesh=>upload(mesh,true,terrain));
@@ -195,14 +245,20 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const pitchView=thirdPerson?Math.max(-.9,Math.min(1.1,pitch+.18)):pitch;
   // Third-person camera stays above local terrain; target remains canonical player.
   const distance=thirdPerson?7.5:0;
-  const eye={x:p.x+.5+Math.cos(viewYaw)*distance,y:p.y+1.62+(thirdPerson?2.2:0),z:p.z+.5+Math.sin(viewYaw)*distance};
-  const width=canvas.width,height=canvas.height;
-  graphics.viewport(0,0,canvas.width,canvas.height);graphics.clearColor(.53,.68,.69,1);graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT);
-  graphics.disable(graphics.DEPTH_TEST);graphics.bindVertexArray(null);graphics.useProgram(sky);graphics.drawArrays(graphics.TRIANGLES,0,3);
+  const ex=p.x+.5+Math.cos(viewYaw)*distance,ey=p.y+1.62+(thirdPerson?2.2:0),ez=p.z+.5+Math.sin(viewYaw)*distance;
+  const width=canvas.width,height=canvas.height,aspect=width/height;
+  paintSky();
   graphics.enable(graphics.DEPTH_TEST);graphics.depthFunc(graphics.LEQUAL);graphics.useProgram(surface);
-  graphics.uniform3f(locations.eye,eye.x,eye.y,eye.z);graphics.uniform2f(locations.angles,viewYaw,pitchView);graphics.uniform1f(locations.aspect,canvas.width/canvas.height);graphics.uniform1f(locations.time,world.clock);
-  const aspect=canvas.width/canvas.height,frustum=frontierFrustum([eye.x,eye.y,eye.z],viewYaw,pitchView,aspect);
-  const visibilityKey=[eye.x,eye.y,eye.z,viewYaw,pitchView,aspect];
+  // Program uniforms and conservative frustum are persistent. A time-only
+  // lighting update never rebuilds the camera/range plan, and a camera-only
+  // motion never uploads another clock value.
+  if(!viewPlan||viewPlan.eye.x!==ex||viewPlan.eye.y!==ey||viewPlan.eye.z!==ez||viewPlan.yaw!==viewYaw||viewPlan.pitch!==pitchView||viewPlan.aspect!==aspect){
+   const eye={x:ex,y:ey,z:ez},key=[ex,ey,ez,viewYaw,pitchView,aspect];
+   viewPlan={eye,yaw:viewYaw,pitch:pitchView,aspect,key,frustum:frontierFrustum([ex,ey,ez],viewYaw,pitchView,aspect)};
+   graphics.uniform3f(locations.eye,ex,ey,ez);graphics.uniform2f(locations.angles,viewYaw,pitchView);graphics.uniform1f(locations.aspect,aspect);viewRebuilds++;
+  }
+  if(lightTick!==world.clock){graphics.uniform1f(locations.time,world.clock);lightTick=world.clock;lightingUpdates++;}
+  const {eye,key:visibilityKey,frustum}=viewPlan;
   paint(terrain,undefined,0,frustum,visibilityKey);paint(decor,undefined,0,frustum,visibilityKey);
   // Entity figures derive exclusively from canonical identities and positions.
   const visible=Object.values(world.entities).filter(entity=>(entity.id!==id||thirdPerson)&&Math.hypot(entity.position.x-p.x,entity.position.z-p.z)<=28);
@@ -217,7 +273,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    paint(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?-Math.PI/2:0);
   }
   graphics.bindVertexArray(null);
-  if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU frame submission failed');
+  if(graphics.getError()!==graphics.NO_ERROR){viewPlan=undefined;lightTick=undefined;throw Error('GPU frame submission failed');}
   // The 32^3 ray sample cache is needed only if the player actually picks.
   // Capture exactly the successfully presented terrain and camera.
   let nextLens:ReturnType<typeof camera>|undefined;
@@ -231,9 +287,9 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  function dispose(){
   if(disposed)return;disposed=true;
   graphics.bindVertexArray(null);graphics.useProgram(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);
-  release(terrain);release(decor);clearFigures();regions.dispose();graph.dispose();
+  release(terrain);release(decor);clearFigures();releaseSky();regions.dispose();graph.dispose();
   for(const p of programs)graphics.deleteProgram(p);for(const s of shaders)graphics.deleteShader(s);
-  programs.length=shaders.length=0;lens=undefined;lastRegion=undefined;lastTarget=undefined;backing.release();
+  programs.length=shaders.length=0;lens=undefined;lastRegion=undefined;lastTarget=undefined;viewPlan=undefined;lightTick=undefined;backing.release();
   canvas.removeEventListener('webglcontextlost',onLost);canvas.width=0;canvas.height=0;
  }
  canvas.addEventListener('webglcontextlost',onLost);
@@ -242,6 +298,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(canvas.width===width&&canvas.height===height&&backing.bytes>0)return;
   lens=undefined;
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>960||height>960)throw Error('GPU viewport budget exceeded');
+  releaseSky();
   try{backing.resize(width*height*8,()=>{canvas.width=0;canvas.height=0;canvas.width=width;canvas.height=height;});}
   catch(error){canvas.width=0;canvas.height=0;backing.resize(0,()=>{});throw error;}
  }
@@ -265,6 +322,6 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(existing)release(existing.mesh);
   figures.set(id,{mesh:next,kind,phase});figureUploads++;return next;
  }
- return {render,resize,dispose,pick:(x:number,y:number)=>lens?.().cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;}},
-  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,regions:regions.report()};}};
+ return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>lens?.().cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;}},
+  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,regions:regions.report()};}};
 }

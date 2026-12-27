@@ -1,0 +1,132 @@
+{
+  "frontier": {
+    "figureUploads": 2,
+    "figureCount": 2,
+    "drawCalls": 6,
+    "submitted": 59208,
+    "available": 65934,
+    "rebuilds": 1,
+    "terrainRebuilds": 1,
+    "decorRebuilds": 1,
+    "staticUploads": 2,
+    "staticReuses": 0,
+    "regions": {
+      "regions": 16,
+      "rebuilds": 16,
+      "hits": 0,
+      "bytes": 623576,
+      "disposed": false
+    }
+  },
+  "displayBacking": {
+    "logicalWidth": 960,
+    "logicalHeight": 540,
+    "backingWidth": 1,
+    "backingHeight": 1,
+    "estimatedBackingBytes": 4,
+    "backingActive": false,
+    "disposed": false
+  },
+  "renderResources": {
+    "bytes": 5032056,
+    "peakBytes": 5032056,
+    "limit": 9292800,
+    "samples": 94,
+    "status": "pass"
+  },
+  "budgets": {
+    "frameP95": {
+      "limit": 33.4,
+      "observed": 100,
+      "samples": 144,
+      "status": "fail"
+    },
+    "frameP99": {
+      "limit": 66.7,
+      "observed": 166.80000000000018,
+      "samples": 144,
+      "status": "fail"
+    },
+    "simulationP95": {
+      "limit": 4,
+      "observed": 0.20000000018626451,
+      "samples": 145,
+      "status": "pass"
+    },
+    "inputP95": {
+      "limit": 100,
+      "observed": 0,
+      "samples": 0,
+      "status": "insufficient-samples"
+    }
+  },
+  "revision": 0,
+  "failures": 0,
+  "resumes": 0,
+  "losses": 0,
+  "retries": 0,
+  "bytes": 0,
+  "simulation": {
+    "count": 145,
+    "windowCount": 145,
+    "p99": 1.5,
+    "p95": 0.20000000018626451,
+    "peak": 4
+  },
+  "input": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "frame": {
+    "count": 144,
+    "windowCount": 144,
+    "p99": 166.80000000000018,
+    "p95": 100,
+    "peak": 267
+  },
+  "classic": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "valley": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "walking": {
+    "count": 94,
+    "windowCount": 94,
+    "p99": 192.89999999990687,
+    "p95": 13.900000000372529,
+    "peak": 193
+  },
+  "switches": {
+    "count": 1,
+    "windowCount": 1,
+    "p99": 193.1999999997206,
+    "p95": 193.1999999997206,
+    "peak": 194
+  },
+  "sync": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "recovery": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  }
+}

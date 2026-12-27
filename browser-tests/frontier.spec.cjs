@@ -211,3 +211,16 @@ test('JW321 background suspension disposes visible and hidden render resources a
  }
  await page.keyboard.press('ArrowLeft');await expect(world).toHaveAttribute('data-committed-revision','2');await page.reload();await expect(frontier).toHaveAttribute('data-rendered-revision','2');
 });
+
+test('JW322 GPU loss during submission recovers before or after the queued loss event',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/?frontier=1');const canvas=page.locator('#frontier');
+ await expect(canvas).toHaveAttribute('data-rendered-revision','0');
+ await page.evaluate(()=>{
+  const gl=document.querySelector('#frontier').getContext('webgl2'),extension=gl.getExtension('WEBGL_lose_context'),draw=gl.drawElements;
+  if(!extension)throw Error('Context loss injection unavailable');let pending=true;
+  gl.drawElements=function(...args){if(pending){pending=false;extension.loseContext();setTimeout(()=>extension.restoreContext(),150);}return draw.apply(this,args);};
+ });
+ await expect(page.locator('#world')).toHaveAttribute('aria-label','Classic world view');await expect(page.locator('#status')).toContainText('preserves your world');
+ await page.waitForTimeout(500);await page.locator('#explore').click();await expect(canvas).toHaveAttribute('data-rendered-revision','0');
+ await page.keyboard.press('ArrowLeft');await expect(canvas).toHaveAttribute('data-rendered-revision','1');
+});

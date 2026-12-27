@@ -1,3 +1,42 @@
+# JW322 current resumable continuation
+
+Production HOLD. No merge, deployment, spending or real family-save mutation.
+
+- Main 61d59c95257b862edd2603578142b05ed9a9bb63. Exact prior head
+  592e60d42cee51bbe54600a1bf31efece710b8f3 completed FOUR of six:
+  strict/kernel both events pass; browser push52035345676 and PR52035351149
+  fail. PR merge checkout ce0e698964397742d3603603135a582cd3a7bd3e.
+  WebKit GPU push30/48ms pass, PR42/54ms fail; Canvas push42/82ms and
+  PR40/77ms fail. PR also exposed context-loss event/frame-order race.
+- Successor implements independent Canvas vector plans (light, weather,
+  character, dynamic prop, interaction), first-person depth-plan composition,
+  precomputed dependency graph schedules, bounded weather scratch lease and
+  opaque background composition; GPU uniform/frustum and light update reuse.
+  Exact retained-pixel and picking comparisons accompany resource exhaustion
+  fallback, resize and disposal. GPU sky cache experiment FAILED eligibility:
+  slower WPE and one-level pixel differences; deliberately disabled by default.
+  Integrated diagnostic confirms presentation pressure, not native compositor
+  timing. Full independent GPU weather/effects remain open.
+- Corrected loss-event/draw ordering and explicit perspective keyboard focus.
+  Preserve canonical world, historical saves, multiplayer and all thresholds.
+- Final source: strict build and122/122 unit/kernel pass; local browser
+  19 passed/3 failed. Both forced submission-loss/reentry tests pass, including
+  keyboard movement after recovery; exact vector/raster/culling/pick tests pass.
+  Chromium GPU33.40000000000009/50ms FAIL (strict p95 comparison), Canvas
+  33.3/50ms PASS; WPE GPU95/131ms FAIL, Canvas142/175ms FAIL. All four
+  simulation p95 gates pass; no input samples in frame-only workload.
+  Final raw reports and negative sky eligibility evidence preserved.
+- Next: new-head six workflows; inspect both browser artifacts. On performance
+  failure isolate opaque first-person composition, visible-canvas pressure and
+  browser/backend-specific cost using controlled, pixel-equivalent experiments.
+  Never suppress HUD or canvas, reduce quality, omit samples, change threshold,
+  or enable a rejected presentation route to report passing CI.
+- Raw evidence production/evidence/jw322/continuity.json and neighboring
+  reports. Local software gates still failed in intermediate testing. Native
+  two-iPhone input, 30-minute heap and thermal/endurance evidence remain open.
+
+## Historical JW321 checkpoint (retained)
+
 # JW321 current resumable continuation
 
 Production HOLD; no merge, deployment, spending or real family-save mutation.

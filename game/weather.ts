@@ -9,6 +9,17 @@ export function weather(seed:number,tick:number){
  const sample=(salt:number)=>noise(seed,epoch+salt)*(1-blend)+noise(seed,epoch+salt+1)*blend;
  return {rain:Math.max(0,(sample(17)-.58)/.42),wind:(sample(91)-.5)*2};
 }
+export const MAX_RAIN_SEGMENTS=72;
+export function writeRainSegments(seed:number,tick:number,rain:number,wind:number,target:Float64Array){
+ const count=Math.ceil(rain*MAX_RAIN_SEGMENTS);
+ if(count<0||count>MAX_RAIN_SEGMENTS||target.length<count*4)throw Error('Rain segment capacity exceeded');
+ for(let i=0;i<count;i++){
+  const x=((noise(seed,i)*800+tick*wind*2)%840+840)%840-20;
+  const y=(noise(seed,i+100)*544+tick*9)%560;
+  target[i*4]=x;target[i*4+1]=y;target[i*4+2]=x+wind*7;target[i*4+3]=y+12;
+ }
+ return count;
+}
 export function paintWeather(ctx:CanvasRenderingContext2D,seed:number,tick:number,reduced:boolean){
  const {rain,wind}=weather(seed,tick);
  if(rain<=0)return;

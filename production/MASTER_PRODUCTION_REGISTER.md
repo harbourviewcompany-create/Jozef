@@ -435,3 +435,64 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   no threshold/sampling reduction. Complete independent dynamic/character/
   light/weather/ overlay surfaces. Native two-iPhone input and 30-minute
   retained heap/storage/thermal tests remain open; production HOLD.
+
+### JW322 — Independent vector command surfaces and integrated presentation isolation
+- Exact prior JW321 head 592e60d42cee51bbe54600a1bf31efece710b8f3; main
+  61d59c95257b862edd2603578142b05ed9a9bb63. PR synthetic checkout
+  ce0e698964397742d3603603135a582cd3a7bd3e. Parent FOUR of six hosted
+  workflows pass: strict/kernel push 52035345695/52035345725 and PR
+  52035351107/52035351160. Push browser 52035345676 failed (155 passed,
+  1 failed, 2 skipped), artifact17945748271. PR browser 52035351149
+  failed (153 passed, 3 failed, 2 skipped), artifact17946776273.
+- WebKit parent push GPU p95/p99 30/48ms,161 samples PASS; Canvas42/82ms,
+  140 FAIL. PR GPU42/54ms,139 FAIL; Canvas40/77ms,150 FAIL. PR also
+  reproduced delayed context-loss event ordering: generic fallback status
+  instead of explicit world-preservation recovery. No gate or sample lowered.
+- Real running game compositor-pressure probe alternates normal, CSS promoted,
+  HUD suppressed and canvas suppressed; dimension equality, 48 intervals
+  per arm, no effect on command authority. Baseline local WPE GPU p95
+  77/55/84/30ms in those arms. Candidate WPE GPU87/129/113/39ms and
+  CPU first-person98/88/77/27ms; different software runs, not a speedup
+  comparison. Base Canvas was Classic (105/117/121/45ms), so not equivalent
+  to the candidate first-person workload. Suppression is diagnostic only;
+  promotion is inconsistent and NOT enabled. Native compositor/GPU-only
+  timing unavailable; these are presentation-pressure proxies.
+- Static graph definitions now precompute topological schedules/transitive
+  invalidation, removing repeated Set/DFS construction in the render hot path.
+  Canvas backgrounds (opaque, fully covered) and terrain retain existing
+  independent raster caches. Added independently invalidated vector command
+  plans for lighting gradient, weather, character projections, dynamic prop
+  projections and interaction marker. No extra fullscreen alpha backings.
+  Weather uses lazy owner-admitted Float64 rain pool (2304 bytes maximum)
+  with exact immediate fallback on exhaustion, releases on resize and disposal.
+  First-person depth plans prepare characters, props and interaction separately;
+  stable original depth/order tie break, shared raster-depth rejection and direct
+  vector composition, bounded retained commands. Lighting/weather remain
+  composed after the first-person pass in original order.
+- GPU camera uniform/frustum and lighting clock now persist independently;
+  no redundant uniform writes or frustum reconstruction on unchanged keys.
+  Existing regional GPU geometry/figure pools preserved. Experimental sky
+  renderbuffer explicitly opt-in only: local initial WPE cached/direct p95
+  119/99ms, synchronized completion15/6ms and 1–2 color channels differed
+  by 1. Chromium83.3/83.3ms, exact pixels. Adds approximately1,035,840 bytes
+  portrait; rejected for gameplay. Raw reports retain negative evidence.
+  GPU weather artwork and broader cross-backend surface unification remain
+  incomplete; no claim of fully independent GPU framebuffer surfaces.
+- GPU draw-time loss before queued DOM event uses same coordinated recovery as
+  event-first loss. Explicit walk/toggle returns focus to input stage so
+  keyboard movement remains available after perspective re-entry. No kernel,
+  authoritative multiplayer protocol, durable command or save-format changes.
+- Focused intermediate source: 21 cases passed including four lost-ack
+  multiplayer cases, all independent raster/vector/pick comparisons and
+  resource exhaustion/recovery. Three unchanged local software frame gates
+  failed, full reports retained. All strict builds and122 kernel tests pass.
+- Final source: strict build and122/122 unit/kernel pass; local browser
+  19 passed/3 failed. Both forced submission-loss/reentry tests pass, including
+  keyboard movement after recovery; exact vector/raster/culling/pick tests pass.
+  Chromium GPU33.40000000000009/50ms FAIL (strict p95 comparison), Canvas
+  33.3/50ms PASS; WPE GPU95/131ms FAIL, Canvas142/175ms FAIL. All four
+  simulation p95 gates pass; no input samples in frame-only workload.
+  Final raw reports and negative sky eligibility evidence preserved.
+- Evidence under production/evidence/jw322. Final head needs six fresh hosted
+  checks and continued performance investigation; production HOLD. No physical
+  iPhone, 30-minute retained heap or native compositor certification.
