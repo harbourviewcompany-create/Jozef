@@ -170,6 +170,6 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   }).catch(error=>{
    if(error instanceof Error&&error.message==='Outbox full')say('Waiting for the host to catch up');
    else pause('Device queue unavailable. Reload to verify saved actions.');
-  }).finally(()=>{writing--;}); 
+  }).finally(()=>{writing=writing-1;}); 
  };
 }
