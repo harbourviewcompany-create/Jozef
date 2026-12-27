@@ -1,0 +1,1516 @@
+{
+  "trace": {
+    "count": 122,
+    "windowCount": 122,
+    "samples": [
+      {
+        "intervalMs": 49.93799999999999,
+        "callbackMs": 34.5,
+        "simulationMs": 0,
+        "drawMs": 34.299999999813735,
+        "rendererMs": 32.60000000009313,
+        "backend": "classic",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.437999999999988
+      },
+      {
+        "intervalMs": 16.700000000000017,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.599999999906885
+      },
+      {
+        "intervalMs": 16.599999999999994,
+        "callbackMs": 0.8999999999068677,
+        "simulationMs": 0.19999999995343387,
+        "drawMs": 0.6999999999534339,
+        "rendererMs": 0.5999999998603016,
+        "backend": "classic",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.700000000093127
+      },
+      {
+        "intervalMs": 16.69999999999999,
+        "callbackMs": 0.19999999995343387,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.500000000046555
+      },
+      {
+        "intervalMs": 16.69999999999999,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000139687
+      },
+      {
+        "intervalMs": 50,
+        "callbackMs": 47,
+        "simulationMs": 0.19999999995343387,
+        "drawMs": 46.800000000046566,
+        "rendererMs": 46.5,
+        "backend": "canvas-first",
+        "geometryRebuilds": 1,
+        "transition": true,
+        "unattributedMs": 3
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 1.1000000000931323,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0.9000000001396984,
+        "rendererMs": 0.6000000000931323,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.49999999990689
+      },
+      {
+        "intervalMs": 16.69999999999999,
+        "callbackMs": 0.8000000000465661,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.899999999953423
+      },
+      {
+        "intervalMs": 16.69999999999999,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.599999999906856
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 1.1000000000931323,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 0.9000000001396984,
+        "rendererMs": 0.39999999990686774,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.49999999990689
+      },
+      {
+        "intervalMs": 16.69999999999999,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000139687
+      },
+      {
+        "intervalMs": 16.69999999999999,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000139687
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 0.8000000000465661,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0.6999999999534339,
+        "rendererMs": 0.4000000001396984,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.799999999953457
+      },
+      {
+        "intervalMs": 16.69999999999999,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000139687
+      },
+      {
+        "intervalMs": 16.69999999999999,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.69999999999999
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 1.5,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 1.4000000001396984,
+        "rendererMs": 0.8999999999068677,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.100000000000023
+      },
+      {
+        "intervalMs": 16.69999999999999,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000139687
+      },
+      {
+        "intervalMs": 16.599999999999966,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.599999999999966
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.6999999999534339,
+        "simulationMs": 0,
+        "drawMs": 0.6999999999534339,
+        "rendererMs": 0.39999999990686774,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.00000000004661
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.49999999990689
+      },
+      {
+        "intervalMs": 16.699999999999932,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999932
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.8000000000465661,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0.6999999999534339,
+        "rendererMs": 0.5,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.89999999995348
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.599999999906913
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.500000000139607
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 1.0999999998603016,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 0.7999999998137355,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.600000000139744
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.699999999999932,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999932
+      },
+      {
+        "intervalMs": 16.5,
+        "callbackMs": 1.3999999999068677,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 1.3000000000465661,
+        "rendererMs": 1,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.100000000093132
+      },
+      {
+        "intervalMs": 16.800000000000068,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.800000000000068
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.59999999999991
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 0.8000000000465661,
+        "simulationMs": 0,
+        "drawMs": 0.8000000000465661,
+        "rendererMs": 0.4000000001396984,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.799999999953457
+      },
+      {
+        "intervalMs": 16.800000000000068,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999906936
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.59999999999991
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.6999999999534339,
+        "simulationMs": 0,
+        "drawMs": 0.5,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.00000000004661
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.49999999990689
+      },
+      {
+        "intervalMs": 16.699999999999932,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999932
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.7999999998137355,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 0.6999999999534339,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.90000000018631
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.39999999990686774,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.300000000093178
+      },
+      {
+        "intervalMs": 16.699999999999932,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999932
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 0.5,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0.39999999990686774,
+        "rendererMs": 0.2999999998137355,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.100000000000023
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000000023
+      },
+      {
+        "intervalMs": 16.799999999999955,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999906822
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 0.6999999999534339,
+        "simulationMs": 0,
+        "drawMs": 0.6999999999534339,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.900000000046589
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.49999999990689
+      },
+      {
+        "intervalMs": 16.699999999999932,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.5999999999068
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.8000000000465661,
+        "simulationMs": 0,
+        "drawMs": 0.6999999999534339,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.89999999995348
+      },
+      {
+        "intervalMs": 16.600000000000023,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000000023
+      },
+      {
+        "intervalMs": 16.699999999999932,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.5999999999068
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 0.6000000000931323,
+        "simulationMs": 0,
+        "drawMs": 0.6000000000931323,
+        "rendererMs": 0.4000000001396984,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.999999999907004
+      },
+      {
+        "intervalMs": 16.799999999999955,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.799999999999955
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.20000000018626451,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.399999999813645
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.6000000000931323,
+        "simulationMs": 0,
+        "drawMs": 0.5,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.099999999906913
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.499999999906777
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000139744
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.5,
+        "simulationMs": 0,
+        "drawMs": 0.39999999990686774,
+        "rendererMs": 0.2999999998137355,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.200000000000045
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.499999999906777
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 1.3000000000465661,
+        "simulationMs": 0.19999999995343387,
+        "drawMs": 1,
+        "rendererMs": 0.8000000000465661,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.39999999995348
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.599999999906913
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.59999999999991
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.6000000000931323,
+        "simulationMs": 0,
+        "drawMs": 0.6000000000931323,
+        "rendererMs": 0.5,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.099999999906913
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.499999999906777
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.6000000000931323,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.099999999906913
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 0.5,
+        "simulationMs": 0,
+        "drawMs": 0.5,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.100000000000136
+      },
+      {
+        "intervalMs": 16.799999999999955,
+        "callbackMs": 0.19999999995343387,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.60000000004652
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.6999999999534339,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.900000000046475
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 0.8999999999068677,
+        "simulationMs": 0,
+        "drawMs": 0.8000000000465661,
+        "rendererMs": 0.2999999998137355,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.700000000093269
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.7999999998137355,
+        "simulationMs": 0.19999999995343387,
+        "drawMs": 0.5,
+        "rendererMs": 0.39999999990686774,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.90000000018631
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.59999999999991
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.6999999999534339,
+        "simulationMs": 0,
+        "drawMs": 0.6999999999534339,
+        "rendererMs": 0.39999999990686774,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.00000000004661
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.59999999999991
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.599999999906913
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 0.6000000000931323,
+        "simulationMs": 0,
+        "drawMs": 0.5,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.999999999907004
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000139744
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 1.9000000001396984,
+        "simulationMs": 0,
+        "drawMs": 1.9000000001396984,
+        "rendererMs": 1.3000000000465661,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 14.799999999860347
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.59999999999991
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 1.4000000001396984,
+        "simulationMs": 0.20000000018626451,
+        "drawMs": 1.1999999999534339,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.199999999860438
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.600000000139744
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 0.6999999999534339,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0.5999999998603016,
+        "rendererMs": 0.2999999998137355,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.900000000046703
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 0.5,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0.39999999990686774,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.100000000000136
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 1.1999999999534339,
+        "simulationMs": 0,
+        "drawMs": 1.1000000000931323,
+        "rendererMs": 0.4000000001396984,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.400000000046703
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.599999999906686
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 1.8000000000465661,
+        "simulationMs": 0,
+        "drawMs": 1.8000000000465661,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 14.79999999995357
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.19999999995343387,
+        "simulationMs": 0.19999999995343387,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.50000000004661
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.6999999999534339,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0.5999999998603016,
+        "rendererMs": 0.5,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.00000000004661
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.59999999999991
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.499999999907004
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.5,
+        "simulationMs": 0,
+        "drawMs": 0.4000000001396984,
+        "rendererMs": 0.20000000018626451,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.200000000000045
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 0.8000000000465661,
+        "simulationMs": 0,
+        "drawMs": 0.7000000001862645,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.79999999995357
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      },
+      {
+        "intervalMs": 16.600000000000136,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.500000000139835
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.8999999999068677,
+        "simulationMs": 0.19999999995343387,
+        "drawMs": 0.6999999999534339,
+        "rendererMs": 0.39999999990686774,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.800000000093178
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.599999999906686
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000045
+      },
+      {
+        "intervalMs": 16.700000000000045,
+        "callbackMs": 0.6999999999534339,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0.5999999998603016,
+        "rendererMs": 0.39999999990686774,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.00000000004661
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.499999999906777
+      },
+      {
+        "intervalMs": 16.700000000000273,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.59999999990714
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0.9000000001396984,
+        "simulationMs": 0.10000000009313226,
+        "drawMs": 0.8000000000465661,
+        "rendererMs": 0.5,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.79999999986012
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.59999999999991
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.499999999906777
+      },
+      {
+        "intervalMs": 16.700000000000273,
+        "callbackMs": 1.1999999999534339,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 1.1000000000931323,
+        "rendererMs": 0.9000000001396984,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.500000000046839
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0.10000000009313226,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.599999999906686
+      },
+      {
+        "intervalMs": 16.700000000000273,
+        "callbackMs": 0.09999999986030161,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.60000000013997
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.5,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 0.4000000001396984,
+        "rendererMs": 0.30000000004656613,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.09999999999991
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      },
+      {
+        "intervalMs": 16.700000000000273,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.700000000000273
+      },
+      {
+        "intervalMs": 16.59999999999991,
+        "callbackMs": 0.8000000000465661,
+        "simulationMs": 0.09999999986030161,
+        "drawMs": 0.7000000001862645,
+        "rendererMs": 0.20000000018626451,
+        "backend": "canvas-first",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 15.799999999953343
+      },
+      {
+        "intervalMs": 16.699999999999818,
+        "callbackMs": 0,
+        "simulationMs": 0,
+        "drawMs": 0,
+        "rendererMs": 0,
+        "backend": "none",
+        "geometryRebuilds": 0,
+        "transition": false,
+        "unattributedMs": 16.699999999999818
+      }
+    ],
+    "note": "Intervals are attributed to preceding callback. Unattributed remainder includes scheduling, browser/GPU/layout/paint/presentation and measurement overlap; not an isolated compositor or GPU duration."
+  },
+  "profile": {
+    "displayBacking": {
+      "logicalWidth": 960,
+      "logicalHeight": 540,
+      "backingWidth": 960,
+      "backingHeight": 540,
+      "estimatedBackingBytes": 2073600,
+      "backingActive": true,
+      "disposed": false
+    },
+    "renderResources": {
+      "bytes": 4874384,
+      "peakBytes": 4874384,
+      "limit": 9292800,
+      "samples": 40,
+      "status": "pass"
+    },
+    "budgets": {
+      "frameP95": {
+        "limit": 33.4,
+        "observed": 16.799999999999955,
+        "samples": 114,
+        "status": "insufficient-samples"
+      },
+      "frameP99": {
+        "limit": 66.7,
+        "observed": 49.93799999999999,
+        "samples": 114,
+        "status": "insufficient-samples"
+      },
+      "simulationP95": {
+        "limit": 4,
+        "observed": 0.19999999995343387,
+        "samples": 115,
+        "status": "insufficient-samples"
+      },
+      "inputP95": {
+        "limit": 100,
+        "observed": 0,
+        "samples": 0,
+        "status": "insufficient-samples"
+      }
+    },
+    "revision": 0,
+    "failures": 0,
+    "resumes": 0,
+    "losses": 0,
+    "retries": 0,
+    "bytes": 0,
+    "simulation": {
+      "count": 115,
+      "windowCount": 115,
+      "p99": 0.19999999995343387,
+      "p95": 0.19999999995343387,
+      "peak": 1
+    },
+    "input": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "frame": {
+      "count": 114,
+      "windowCount": 114,
+      "p99": 49.93799999999999,
+      "p95": 16.799999999999955,
+      "peak": 50
+    },
+    "classic": {
+      "count": 2,
+      "windowCount": 2,
+      "p99": 34.299999999813735,
+      "p95": 34.299999999813735,
+      "peak": 35
+    },
+    "valley": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "walking": {
+      "count": 38,
+      "windowCount": 38,
+      "p99": 46.800000000046566,
+      "p95": 1.9000000001396984,
+      "peak": 47
+    },
+    "switches": {
+      "count": 1,
+      "windowCount": 1,
+      "p99": 52.300000000046566,
+      "p95": 52.300000000046566,
+      "peak": 53
+    },
+    "sync": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "recovery": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  },
+  "summary": {
+    "samples": 122,
+    "p95": 16.799999999999955,
+    "p99": 49.93799999999999
+  },
+  "cold": {
+    "samples": 1,
+    "p95": 50,
+    "p99": 50
+  },
+  "idle": {
+    "samples": 80,
+    "p95": 16.799999999999955,
+    "p99": 16.800000000000068
+  },
+  "draws": {
+    "samples": 42,
+    "p95": 16.700000000000273,
+    "p99": 50
+  },
+  "slow": [
+    {
+      "intervalMs": 49.93799999999999,
+      "callbackMs": 34.5,
+      "simulationMs": 0,
+      "drawMs": 34.299999999813735,
+      "rendererMs": 32.60000000009313,
+      "backend": "classic",
+      "geometryRebuilds": 0,
+      "transition": false,
+      "unattributedMs": 15.437999999999988
+    },
+    {
+      "intervalMs": 50,
+      "callbackMs": 47,
+      "simulationMs": 0.19999999995343387,
+      "drawMs": 46.800000000046566,
+      "rendererMs": 46.5,
+      "backend": "canvas-first",
+      "geometryRebuilds": 1,
+      "transition": true,
+      "unattributedMs": 3
+    }
+  ],
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.37 Safari/537.36",
+    "dpr": 1,
+    "viewport": [
+      1280,
+      720
+    ]
+  }
+}

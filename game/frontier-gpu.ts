@@ -2,7 +2,8 @@ import type {Pose} from './motion.js';
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import {camera} from '../packages/presentation/camera.js';
 import {OwnedRayPool} from './ray-pool.js';
-import {terrainDependencies,voxel} from '../packages/world-kernel/index.js';
+import {terrainDependencies} from '../packages/world-kernel/index.js';
+import {withFrontierGround} from './frontier-ground.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {frontierApron,mergeTerrainMeshes,type TerrainMesh} from './frontier-terrain.js';
@@ -228,16 +229,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
     const next=regions.withMesh(world,center,24,mesh=>upload(mesh,true,terrain));
     if(next!==terrain)release(terrain);terrain=next;terrainRebuilds++;rebuilt=true;
    }else if(node==='decor'){
-    const heights=new Map<number,number>();
-    const ground=(x:number,z:number)=>{
-     const a=Math.round(x),b=Math.round(z),dx=a-center.x,dz=b-center.z;
-     if(Math.abs(dx)>105||Math.abs(dz)>105)throw Error('Frontier ground outside reconstruction region');
-     const key=(dx+105)*211+dz+105,known=heights.get(key);if(known!==undefined)return known;
-     let height=center.y-10;
-     for(let y=center.y+14;y>=center.y-10;y--)if(voxel(world,{x:a,y,z:b})!==null){height=y+1;break;}
-     heights.set(key,height);return height;
-    };
-    const next=upload(mergeTerrainMeshes(frontierApron(center,ground),createFrontierDecor(world.seed,center,ground)),true,decor);
+    const next=withFrontierGround(owner,world,center,ground=>
+     upload(mergeTerrainMeshes(frontierApron(center,ground),createFrontierDecor(world.seed,center,ground)),true,decor));
     if(next!==decor)release(decor);decor=next;decorRebuilds++;rebuilt=true;
    }
   });

@@ -543,3 +543,52 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   native iPhones/endurance remain open. Do not use suppression, quality changes,
   sample exclusions or threshold relaxation. New exact-head six workflows
   pending. Production HOLD; no merge, deployment or spending.
+
+## JW324 — Canonical column reconstruction and exact integrated interval attribution (2026-12-27)
+
+- Exact parent 58ef8720e70686a3f3854f42bf004addeedcce4a, main
+  61d59c95257b862edd2603578142b05ed9a9bb63. Four of six hosted checks passed;
+  both browser jobs 169 passed / one failed / two skipped. Push52113287255
+  checkout exact parent, PR52113295098 synthetic merge
+  825f338dec8ebe066544945e3dad46cc8bacb865. WebKit push Canvas33/63ms and
+  PR Canvas31/62ms both pass p95/p99. GPU36/43ms push and35/49ms PR
+  both fail p95. Browser artifacts17978361476 and17976939906 retained.
+- Cold reconstruction factored read-only canonical bounded column query and
+  highest-solid query with shared material rule, per-column elevation, vertical
+  chunk-address reuse and exact null overrides. Legacy flat saves and generator1,
+  negative chunk and canonical edge column queries tested. Near halo now one
+  admitted reusable scratch per reconstruction, direct constant-stride neighbor
+  reads, same triangle sequence/attributes. Far decor uses bounded admitted
+  44,521-byte height staging, exact top-solid query (skips empty above-ground
+  chunk spans), no duplicate authority. Released on completion/interruption;
+  stale ground borrower rejects; existing geometry and resource limits unchanged.
+- Paired CPU-only benchmark 21 alternating fresh owner reconstructions/version,
+  all samples including cold retained. Parent near p50/p95 27.29/50.27ms,
+  candidate9.37/21.82ms. Far parent26.08/75.06ms, candidate14.48/35.04ms.
+  Aggregate reconstruction p50 60.04→28.32ms; p95 154.72→58.71ms.
+  Byte-for-byte SHA256 matches near and far meshes to exact prior compiled
+  source; three additional translated/edited near meshes match, plus independent
+  scalar terrain/ground equivalence. Initial attempted variant had worse p95;
+  negative results retained. CPU benchmark not an integrated frame gate.
+- Opt-in traceFrames=1 under profile=1 records previous callback's synchronous
+  simulation, full draw, renderer and geometry-rebuild costs against complete
+  subsequent RAF interval; bounded512 samples, no per-second raw serialization,
+  suspension resets continuity, report on demand. Trace absent in ordinary
+  acceptance. WPE GPU trace132 intervals p95 69ms; 58 over33.4ms, 52 followed
+  a renderer taking <=4ms. Idle p95 18ms; draw p95 74ms. Cold interval622ms,
+  renderer318ms. WPE CPU trace158 intervals p95 41ms; 13/16 slow intervals
+  followed <=4ms renderer. Unattributed remainder is NOT compositor/GPU time.
+  Establishes cold and post-submission pressure as separate dependencies.
+- Final strict build and133/133 unit/kernel tests pass. Exact runtime source
+  pinned Chromium/WPE local20 cases:17 pass/3 unchanged frame failures;
+  all16 functional and attribution cases pass. Chromium GPU33.40000000000009/
+  66.80000000000018ms FAIL, Canvas33.3/66.6ms PASS; WPE GPU41/52ms FAIL,
+  Canvas100/173ms FAIL. Simulation and owned backing all pass; no input samples
+  in frame-only tests. Local software timing variable, no native iPhone claim.
+- Next use current head's trace to isolate GPU execution and fragment/depth/
+  presentation pressure; experimentally optimize exact opaque composition/
+  shader work without changing fidelity, drawing cadence or sample thresholds.
+  No new GPU weather/lighting surface claim. Full physical device memory,
+  reliable retained heap, input-to-visible latency and historical family-save
+  restore remain open. Exact-head successor runs required. Production HOLD.
+  No merge, deployment or spend. Raw evidence production/evidence/jw324.

@@ -3,7 +3,7 @@ import {terrainDependencies} from '../packages/world-kernel/index.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import {frontierTerrainRegion,MAX_TERRAIN_VERTICES,type TerrainMesh,type TerrainRegion} from './frontier-terrain.js';
-const SIZE=16,MAX_REGIONS=16;
+const SIZE=16,MAX_REGIONS=16,HALO_BYTES=(SIZE+2)*(SIZE+2)*27;
 type Bounds={min:Position;max:Position};
 type Entry={bounds:Bounds;graph:RenderingDependencies<'source'|'geometry'>;region?:TerrainRegion;lease?:RenderingAllocation};
 const regionKey=({min,max}:Bounds)=>`${min.x},${min.y},${min.z}:${max.x},${max.y},${max.z}`;
@@ -30,6 +30,7 @@ export class FrontierRegions{
   if(this.disposed)throw Error('Frontier regions disposed');if(this.building)throw Error('Reentrant frontier regions');
   if(!Number.isSafeInteger(radius)||radius<1||radius>24||![center.x,center.y,center.z].every(Number.isSafeInteger))throw Error('Invalid frontier region center');
   this.building=true;
+  let halo:Uint8Array|undefined,haloLease:RenderingAllocation|undefined;
   try{
    const bounds=partition(center,radius),keys=bounds.map(regionKey),keep=new Set(keys);
    // Retire out-of-window regions before admitting new ones; unbounded travel
@@ -47,7 +48,8 @@ export class FrontierRegions{
      if(node!=='geometry')return;
      let lease:RenderingAllocation|undefined;
      try{
-      const region=frontierTerrainRegion(world,min,max,bytes=>{lease=this.owner.reserve(bytes,'frontier regional mesh');});
+      if(!halo){haloLease=this.owner.reserve(HALO_BYTES,'frontier column halo');halo=new Uint8Array(HALO_BYTES);}
+      const region=frontierTerrainRegion(world,min,max,bytes=>{lease=this.owner.reserve(bytes,'frontier regional mesh');},halo);
       if(!lease)throw Error('Missing regional allocation');
       this.release(entry!);entry!.region=region;entry!.lease=lease;this.rebuilds++;
      }catch(error){lease?.release();throw error;}
@@ -71,7 +73,7 @@ export class FrontierRegions{
     if(offset!==floats)throw Error('Frontier region assembly mismatch');
     return consume(out);
    }finally{scratch.release();}
-  }finally{this.building=false;}
+  }finally{haloLease?.release();this.building=false;}
  }
  report(){let bytes=0;for(const e of this.entries.values())bytes+=e.lease?.bytes??0;return {regions:this.entries.size,rebuilds:this.rebuilds,hits:this.hits,bytes,disposed:this.disposed};}
  dispose(){if(this.disposed)return;if(this.building)throw Error('Cannot dispose frontier regions during build');this.disposed=true;for(const e of this.entries.values())this.retire(e);this.entries.clear();}

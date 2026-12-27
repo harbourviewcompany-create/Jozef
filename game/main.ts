@@ -239,15 +239,19 @@ function draw(){
  if(lastConstructionWorld!==w||lastConstructionActor!==actor){
   updateConstruction(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
+ profile?.rendererStart();
  if(frontier&&walking){
   const {width,height}=logicalSize(),ratio=Math.min(1,720/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose);
+  profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
   if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());if(stage)profile.displayBacking(stage.report());}
   return;
  }
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
+ profile?.rendererEnd();
+ if(profile?.traceActive&&walking&&eyes)profile.raster(eyes.resourceUsage().rebuilds);
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
  if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
 }
@@ -406,6 +410,7 @@ function frame(now:number){
    else{profile?.error();say('Drawing interrupted. '+message(error));dirty=false;}
   }
  }
+ profile?.finishFrame();
  requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{

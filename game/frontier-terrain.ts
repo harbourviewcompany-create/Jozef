@@ -1,4 +1,4 @@
-import {voxel} from '../packages/world-kernel/index.js';
+import {writeVoxelColumn,VOXEL_AIR,VOXEL_DIRT} from '../packages/world-kernel/index.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 export type TerrainMesh={positions:Float32Array;normals:Float32Array;colors:Float32Array};
 export const MAX_TERRAIN_VERTICES=180_000;
@@ -10,18 +10,21 @@ export function frontierTerrain(world:PhysicalWorld,center:Position,radius=20):T
 }
 // Inclusive region; keep the original x/z/y/face ordering. Row offsets let the
 // regional cache interleave z tiles in exactly the same x-major triangle order.
-export function frontierTerrainRegion(world:PhysicalWorld,min:Position,max:Position,admit?:(bytes:number)=>void):TerrainRegion{
+export function frontierTerrainRegion(world:PhysicalWorld,min:Position,max:Position,admit?:(bytes:number)=>void,sampling?:Uint8Array):TerrainRegion{
  const sx=max.x-min.x+1,sy=max.y-min.y+1,sz=max.z-min.z+1;
  if(![min.x,min.y,min.z,max.x,max.y,max.z].every(Number.isSafeInteger)||sx<1||sx>49||sz<1||sz>49||sy<1||sy>25)throw Error('Invalid frontier terrain region');
  const positions:number[]=[],normals:number[]=[],colors:number[]=[],rows:number[]=[0];
  // Build-local canonical voxel halo; no duplicate simulation authority.
  const sideZ=sz+2,vertical=sy+2,originX=min.x-1,originY=min.y-1,originZ=min.z-1;
- const sampled=new Uint8Array((sx+2)*sideZ*vertical);
- function sample(x:number,y:number,z:number){
-  const i=((x-originX)*sideZ+z-originZ)*vertical+y-originY;
-  const known=sampled[i];if(known)return known===1?null:known===2?'dirt':'stone';
-  const material=voxel(world,{x,y,z});sampled[i]=material===null?1:material==='dirt'?2:3;return material;
- }
+ const required=(sx+2)*sideZ*vertical;
+ const sampled=sampling??new Uint8Array(required);
+ if(sampled.length<required)throw Error('Frontier halo capacity exceeded');
+ // Precompute each halo column exactly once. The face loop then uses
+ // constant-stride byte neighbors rather than calling a sampler six times.
+ for(let x=originX;x<=max.x+1;x++)for(let z=originZ;z<=max.z+1;z++)
+  writeVoxelColumn(world,x,z,originY,max.y+1,sampled,((x-originX)*sideZ+z-originZ)*vertical);
+ const xStride=sideZ*vertical;
+ const faceOrder=[0,1,2,0,2,3] as const;
  const faces=[
   {n:[0,1,0],v:[[0,1,0],[0,1,1],[1,1,1],[1,1,0]]},
   {n:[0,-1,0],v:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]},
@@ -32,18 +35,19 @@ export function frontierTerrainRegion(world:PhysicalWorld,min:Position,max:Posit
  ] as const;
  for(let x=min.x;x<=max.x;x++){
  for(let z=min.z;z<=max.z;z++)for(let y=min.y;y<=max.y;y++){
-  const material=sample(x,y,z);if(!material)continue;
+  const index=((x-originX)*sideZ+z-originZ)*vertical+y-originY;
+  const material=sampled[index];if(material===VOXEL_AIR)continue;
   for(const face of faces){
    const [nx,ny,nz]=face.n;
-   if(sample(x+nx,y+ny,z+nz)!==null)continue;
+   if(sampled[index+nx*xStride+nz*vertical+ny]!==VOXEL_AIR)continue;
    if(positions.length/3+6>MAX_TERRAIN_VERTICES)throw Error('Frontier terrain geometry budget exceeded');
-   const grass=material==='dirt'&&ny===1;
+   const grass=material===VOXEL_DIRT&&ny===1;
    const tone=.94+(((x*73+z*31+y*17)&15)/15)*.12;
-   const color=grass?[.40,.49,.20]:material==='stone'?[.38,.43,.43]:[.40,.28,.18];
-   const shaded=color.map(c=>c*tone);
-   for(const index of [0,1,2,0,2,3]){
+   const color=grass?[.40,.49,.20]:material!==VOXEL_DIRT?[.38,.43,.43]:[.40,.28,.18];
+   const r=color[0]!*tone,g=color[1]!*tone,b=color[2]!*tone;
+   for(const index of faceOrder){
     const v=face.v[index];if(!v)throw Error('Invalid terrain face');
-    positions.push(x+v[0],y+v[1],z+v[2]);normals.push(nx,ny,nz);colors.push(...shaded);
+    positions.push(x+v[0],y+v[1],z+v[2]);normals.push(nx,ny,nz);colors.push(r,g,b);
    }
   }
  }

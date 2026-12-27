@@ -1,3 +1,42 @@
+# JW324 current resumable continuation
+
+Production HOLD. No merge, deploy, spend or family-save mutation.
+
+- Parent 58ef8720e70686a3f3854f42bf004addeedcce4a (JW323), main
+  61d59c95257b862edd2603578142b05ed9a9bb63. Four/six hosted passed;
+  both browser jobs169 pass/1 fail/2 skip. Push52113287255 and PR52113295098
+  WebKit Canvas33/63 and31/62ms PASS. GPU36/43 and35/49ms FAIL p95.
+  PR synthetic checkout825f338dec8ebe066544945e3dad46cc8bacb865.
+- JW324: same canonical read-only material, column and top-solid queries;
+  immutable sparse chunk handling; near halo reused within admitted scratch,
+  constant-stride neighbor reads, far ground staging44,521 bytes released
+  and invalidated after reconstruction. Exact prior byte hashes for near/far
+  and three translated edited meshes; legacy and edge-column scalar equivalence.
+  Paired CPU reconstruction p50 60.04→28.32ms, p95 154.72→58.71ms
+  (21 alternating fresh owners per version, exact mesh digests). Earlier
+  slower-p95 experiment retained; no claim this alone certifies browser timing.
+- Opt-in bounded preceding-callback attribution has no live panel/raw JSON
+  churn. It isolates synchronous reconstruction from post-submission stalls
+  without claiming unavailable native GPU/compositor measurements.
+  WPE GPU trace58 intervals >33.4ms,52 followed renderer <=4ms; idle p95
+  18ms, draw p95 74ms, cold622ms interval/318ms renderer. GPU tail remains
+  after synchronous work; next priority exact shader/opaque compositing
+  candidate with baseline/reference pixel comparison and balanced GPU timing.
+- Strict build133/133, local20 browser cases17 pass/3 frame failures, all16
+  functional/trace pass. Chromium GPU strict fail33.40000000000009/66.8ms;
+  Canvas33.3/66.6 pass; WPE GPU41/52 fail, Canvas100/173 fail.
+  All simulation and resource budgets pass. Local software not native device.
+- Next: inspect all six successor workflows against exact head, keep 33.4/66.7
+  gates and all intervals, no hidden HUD/canvas or quality lowering. Use
+  frame-attribution, prior actual frontier-phase and handoff reports to target
+  sustained GPU fragment/driver/presentation cost. Keep full independent GPU
+  environmental effects, input-to-visible, physical iPhone, reliable retained
+  heap and historical family-save restore open. No dependent expansion yet.
+- Evidence: production/evidence/jw324/continuity.json, raw local/hosted reports,
+  benchmark all samples including negative candidate; source blob identities.
+
+## Historical JW323 checkpoint (retained)
+
 # JW323 current resumable continuation
 
 Production HOLD. No merge, deployment, recurring cost or family-save modification.
