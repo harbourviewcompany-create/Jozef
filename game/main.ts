@@ -46,6 +46,8 @@ if(shared){
  element('#save',HTMLElement).hidden=true;
  element('main p',HTMLElement).textContent='Shared valley · Progress saves automatically';
  say('Connecting…');
+}
+async function connectShared(){
  try{
   send=await join((id,state)=>{
    const peer=id==='p1'?'p2':'p1';
@@ -58,7 +60,8 @@ if(shared){
    canvas.dataset['revision']=String(state.revision);
   },say,profile);
  }catch(e){say(message(e));}
-}else try{
+}
+if(!shared)try{
  const db=await openWorldDB();
  session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17)).save());
  runtime=new Runtime(session.world);
@@ -122,7 +125,7 @@ function save(input:unknown=null){
 function command(c:Record<string,unknown>):CommandOutcome{
  function reject(reason:string):CommandOutcome{say(reason);return {status:'rejected',reason};}
  if(!inputMode.allowsGameplay())return {status:'rejected',reason:'Gameplay input unavailable'};
- if(shared){if(!send)return reject('Shared world unavailable');send(c);return {status:'forwarded'};}
+ if(shared){if(!send)return reject('Shared world still connecting');send(c);return {status:'forwarded'};}
  if(runtimeFailed)return {status:'rejected',reason:'Simulation paused'};
  if(failed)return reject('Save failed — use Save to retry before continuing');
  if(pending.length>=32)return reject('Saving backlog — wait before continuing');
@@ -429,6 +432,7 @@ document.addEventListener('visibilitychange',()=>{
   resumePresentation();inputMode.setMode(canvasContextLost&&!(walking&&frontier)?'lost':overlay.isOpen?'menu':'gameplay');
  }
 });
+if(shared)void connectShared();
 requestAnimationFrame(frame);
 
 if(frontierRequested&&frontier){walking=true;cameraControls();}
