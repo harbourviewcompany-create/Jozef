@@ -35,3 +35,28 @@ test('reopened invite keeps the session and page options',async({browser})=>{
   rmSync(dir,{recursive:true,force:true});
  }
 });
+
+test('a dropped pairing request keeps the invite and retries',async({browser})=>{
+ const dir=mkdtempSync(join(tmpdir(),'valley-retry-'));
+ const {initialize}=await import('../.typed-build/server/world.js');
+ initialize(join(dir,'shared.sqlite'));
+ const key=randomBytes(32).toString('hex');
+ const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}});
+ const context=await browser.newContext();
+ try{
+  const [port]=await once(child,'message');
+  const page=await context.newPage();
+  let offline=true;
+  await page.route('**/pair',route=>offline?route.abort():route.continue());
+  await page.goto('http://127.0.0.1:'+port+'/shared#'+key);
+  await expect(page.locator('#status')).toContainText('Reconnecting');
+  expect(page.url()).toContain('#'+key);
+  offline=false;
+  await expect(page.locator('#status')).toContainText('Connected · Player 1',{timeout:15000});
+  expect(page.url()).not.toContain('#');
+ }finally{
+  await context.close();
+  if(child.exitCode===null){const exited=once(child,'exit');child.kill();await exited;}
+  rmSync(dir,{recursive:true,force:true});
+ }
+});

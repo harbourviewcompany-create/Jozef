@@ -62,8 +62,11 @@ const sendView=stream();
 const connections=new Map<ServerResponse,string>();
 function notify(exclude?:string){
  for(const [stream,token] of connections){
-  if(!access.authenticate(token)){stream.end();connections.delete(stream);continue;}
-  if(token!==exclude&&!stream.writableNeedDrain)stream.write(exclude?'data: changed\n\n':': alive\n\n');
+  // Called from a timer and after replies, so nothing here may throw.
+  try{
+   if(!access.authenticate(token)){stream.end();connections.delete(stream);continue;}
+   if(token!==exclude&&!stream.writableNeedDrain)stream.write(exclude?'data: changed\n\n':': alive\n\n');
+  }catch{console.error('Live update skipped. Verify the session database.');}
  }
 }
 setInterval(()=>notify(),15000).unref();
@@ -72,7 +75,7 @@ const listener:RequestListener=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Referrer-Policy','no-referrer');
- const fail=(status:number)=>{res.writeHead(status);res.end();};
+ const fail=(status:number)=>{if(res.headersSent){res.end();return;}res.writeHead(status);res.end();};
  try{
   const host=req.headers.host;
   const origin=publicOrigin??'http://127.0.0.1:'+port;
