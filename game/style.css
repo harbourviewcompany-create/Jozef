@@ -1,100 +1,94 @@
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#112833;color:#f5e7cc;font:16px system-ui,sans-serif}
-body{background:radial-gradient(ellipse at 50% 0,#254950,#112833 70%);min-height:100dvh}
+body{min-height:100dvh}
 [hidden]{display:none!important}
 
-/* Viewport-owned stage */
-main{position:relative;display:block;width:100%;height:100dvh;min-height:0;max-width:none;padding:0;overflow:hidden;isolation:isolate;background:#203e46}
+/* One viewport-owned layout for Classic, Valley and Frontier. The canvas still
+   fills the entire stage; the grid lays out only the interactive HUD. */
+main{
+ --edge-top:max(10px,env(safe-area-inset-top));
+ --edge-right:max(10px,env(safe-area-inset-right));
+ --edge-bottom:max(12px,env(safe-area-inset-bottom));
+ --edge-left:max(10px,env(safe-area-inset-left));
+ --hud-bg:#132d30ed;--hud-line:#b4ba8d70;--hud-text:#f3ecd5;--hud-accent:#ecc584;
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;
+ grid-template-rows:auto auto minmax(0,1fr) auto;gap:6px 8px;
+ width:100%;height:100dvh;min-height:0;max-width:none;overflow:hidden;
+ padding:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+ isolation:isolate;background:#203e46;
+}
 main>canvas{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;border-radius:0;outline:0;box-shadow:none;display:block;background:#416c79;touch-action:none}
-main>header,main>section,main>nav,main>#status,main>p{position:absolute;z-index:1;margin:0;min-width:0}
-
-/* Header / inventory */
-main>header{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));padding:8px 12px;border-radius:12px;background:#10282ddd;pointer-events:none;display:grid;gap:2px}
-main>header button{pointer-events:auto}
+main>header,main>section,main>nav,main>#status{position:relative;z-index:1;margin:0;min-width:0;min-height:0;pointer-events:none}
+/* Compact shared inventory. Natural content height determines the next row. */
+main>header{grid-area:1/1/2/2;justify-self:start;align-self:start;width:min(100%,300px);display:grid;gap:3px;padding:7px 10px;border:1px solid var(--hud-line);border-radius:10px;background:var(--hud-bg)}
 main>header small{display:none}
-main>header h1{margin:0;font:600 18px/1.05 Georgia,serif;letter-spacing:-.025em}
-#inventory{font-size:13px;color:#ffe0ac;font-variant-numeric:tabular-nums;letter-spacing:.025em}
-#sound{min-height:44px;padding:0 9px;font-size:13px;background:#193e42;color:#fff;border:1px solid #8b9b61;border-radius:10px;font:inherit;touch-action:manipulation}
-
-/* Quest / action rail */
-main>section{top:calc(max(10px,env(safe-area-inset-top)) + 86px);left:max(10px,env(safe-area-inset-left));max-width:min(340px,calc(100% - 96px));display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:#10282ddd;border:1px solid #779d8050;border-radius:12px;padding:7px 10px;font-size:12px;overflow-wrap:anywhere}
-#quest{flex:1;line-height:1.35;min-width:130px}
-#action,#project,#sell,#climb{flex:none;min-height:44px;padding:0 12px;border:1px solid #8b9b61;border-radius:10px;font:inherit;touch-action:manipulation}
-#action{background:#f8be68;color:#243636;font-weight:700}
-#project{background:#f6b564;color:#1c3035;font-weight:700}
-#climb{font-weight:650;color:#fff1c0;background:#416b56;color:#fff}
-#sell{background:#416b56;color:#fff}
+main>header h1{margin:0;font:500 clamp(16px,4.6vw,20px)/1.1 Georgia,serif;color:#f6e5b9;overflow-wrap:anywhere}
+#inventory{font-size:12px;line-height:1.25;color:#dce4c6;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* Objective and contextual controls occupy their own row, never a fixed offset
+   from a variable-height header. Real buttons stay in the action region. */
+main>section{grid-area:2/1/3/3;justify-self:start;align-self:start;width:max-content;max-width:min(100%,340px);max-height:34dvh;display:flex;align-items:center;flex-wrap:wrap;gap:5px;background:var(--hud-bg);border:1px solid var(--hud-line);border-radius:10px;padding:6px 9px;font-size:12px;color:var(--hud-text);overflow-wrap:anywhere;overflow:auto;line-height:1.35}
+.frontier-active main>section{grid-column:1/2}
+main>section:has(button:not([hidden])){pointer-events:auto;touch-action:pan-y}
+#quest{flex:1 1 150px;min-width:0;max-width:100%;line-height:1.35}
+#action,#project,#sell,#climb{flex:0 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:6px 10px;border:1px solid var(--hud-line);border-radius:8px;font:600 12px/1.2 system-ui,sans-serif;touch-action:manipulation;overflow-wrap:anywhere;pointer-events:auto}
+#action,#project{background:var(--hud-accent);color:#243636}
+#climb,#sell{color:#fff;background:#416b56}
 section:has(#project:not([hidden])) #action{background:#305454;color:#ffe6b6}
 button:disabled{opacity:.55;transform:none}
-button:active{transform:translateY(2px)}
-button:focus-visible{outline:3px solid #ffd889}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px solid #ffd889;outline-offset:1px}
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
 
-/* Status */
-main>#status{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 112px);left:50%;transform:translateX(-50%);background:#10282ddd;border-radius:8px;padding:4px 10px;pointer-events:none;font-size:14px;color:#b2d1c2;max-width:calc(100% - 24px);white-space:normal;text-align:center}
+/* Save/connection notices no longer cover the avatar or the action rail. */
+main>#status{grid-area:3/1/4/3;align-self:start;justify-self:start;max-width:min(100%,320px);max-height:100%;overflow:hidden;background:var(--hud-bg);border-radius:7px;padding:4px 8px;color:#d4e1cc;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 main>#status:empty{display:none}
-/* Routine save notices fade so they never sit on top of the character. */
+/* Preserve existing status announcements and persist urgent notices in journal. */
 main>#status[data-transient]{animation:status-fade 0s linear 2s forwards}
 @keyframes status-fade{to{opacity:0}}
 
-/* Movement cluster (optional / accessible) */
-main>nav[aria-label="Movement"]{bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));width:auto;max-width:190px;display:flex;gap:2px;align-items:center;flex-wrap:wrap}
-main>nav[aria-label="Movement"] [data-move]{display:none;min-width:44px;min-height:44px;flex:1 0 42px;padding:0;font-size:10px;font-weight:650;background:linear-gradient(#527b62,#31564b);color:#fff;border:1px solid #8b9b61;border-radius:10px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+/* Movement: keep optional directional controls, maintain full touch targets. */
+main>nav[aria-label="Movement"]{grid-area:4/1/5/3;justify-self:start;align-self:end;display:flex;gap:4px;align-items:center;flex-wrap:wrap;width:max-content;max-width:190px}
+main>nav[aria-label="Movement"] [data-move]{display:none;min-width:44px;min-height:44px;padding:0;font:650 11px/1 system-ui,sans-serif;background:#2b5048e8;color:#fff;border:1px solid var(--hud-line);border-radius:8px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 main[data-accessible-movement="true"]>nav[aria-label="Movement"] [data-move]{display:block}
-main[data-accessible-movement="true"]>nav[aria-label="Movement"]{display:grid;grid-template-columns:repeat(2,44px);gap:4px;width:92px}
+main[data-accessible-movement="true"]>nav[aria-label="Movement"]{display:grid;grid-template-columns:repeat(2,44px);width:92px}
 main[data-accessible-movement="true"] #joystick{grid-column:1/-1;justify-self:center}
-#joystick{position:relative;width:86px;height:86px;min-height:86px;flex:0 0 86px;border-radius:50%;touch-action:none;background:#10282dbb;border:1px solid #b3c8a4;user-select:none;-webkit-user-select:none;color:#fff}
-#joystick span{position:absolute;left:50%;top:50%;width:34px;height:34px;border-radius:50%;background:#d4dfc3;box-shadow:0 2px 8px #102523;transform:translate(calc(-50% + var(--jx,0px)),calc(-50% + var(--jy,0px)));pointer-events:none}
-
-/* Action nav */
-main>nav:not([aria-label]){right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:min(200px,52%);display:grid;grid-template-columns:1fr 1fr;gap:6px}
-main>nav:not([aria-label]) button{min-height:44px;min-width:0;overflow-wrap:anywhere;background:#10282ddd;color:#e6e9d7;border:1px solid #8b9b61;border-radius:10px;font:12px system-ui,sans-serif;touch-action:manipulation}
-main>nav{pointer-events:none}
+#joystick{position:relative;width:86px;height:86px;min-height:86px;flex:0 0 86px;border-radius:50%;touch-action:none;background:#132d3077;border:1px solid #d4d9b799;user-select:none;-webkit-user-select:none;color:#fff}
+#joystick span{position:absolute;left:50%;top:50%;width:34px;height:34px;border-radius:50%;background:#f0e7c9;transform:translate(calc(-50% + var(--jx,0px)),calc(-50% + var(--jy,0px)));pointer-events:none}
+/* Two-column action dock replaces the tall mobile button tower. Leave the
+   center open for terrain taps and camera gestures, including at 320px. */
+main>nav:not([aria-label]){grid-area:4/1/5/3;justify-self:end;align-self:end;width:min(176px,45%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+main>nav:not([aria-label]) button,#hud-menu,#frontier-view{min-height:44px;min-width:44px;padding:5px 8px;color:var(--hud-text);background:var(--hud-bg);border:1px solid var(--hud-line);border-radius:10px;font:600 12px/1.2 system-ui,sans-serif;overflow-wrap:anywhere;touch-action:manipulation}
+main>nav:not([aria-label]) #mode{background:var(--hud-accent);color:#243636;border-color:#f3d59a}
 main>nav button{pointer-events:auto}
 main>p{display:none}
-
-/* Pause overlay */
-#hud-menu{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 70px);padding:8px 12px;background:#10282dee;min-height:44px;color:#fff;border:1px solid #8b9b61;border-radius:10px;font:inherit;touch-action:manipulation}
-#hud-panel{position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 120px);width:min(280px,calc(100% - 24px));max-height:calc(100dvh - 150px);overflow:auto;background:#10282df5;border:1px solid #8ba68a;border-radius:14px;padding:12px;display:grid;gap:8px}
-#hud-panel button{min-height:44px;background:#203d43;color:#e6e9d7;border:1px solid #8b9b61;border-radius:10px;font:inherit;touch-action:manipulation}
-#hud-panel h2{font-size:16px;margin:0}
-main[data-objectives="false"] #quest{display:none}
-main[data-objectives="false"]>section:has(button:not([hidden])){display:flex}
-main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:none}
-
-/* Narrow portrait: keep central first-person corridor clear */
-@media(max-width:480px) and (orientation:portrait){
- main>nav:not([aria-label]){width:min(124px,34%);grid-template-columns:1fr;gap:4px}
- main>nav:not([aria-label]) button{min-height:44px}
-}
-@media(orientation:landscape){
- main>header{right:auto;width:260px}
- main>section{max-width:260px}
- main>nav:not([aria-label]){width:200px}
-}
-@media(max-height:420px) and (orientation:landscape){
- main>section{top:calc(max(10px,env(safe-area-inset-top)) + 70px);max-width:240px}
- #hud-panel{top:max(10px,env(safe-area-inset-top));max-height:calc(100dvh - 20px)}
- main>#status{bottom:12px;max-width:35%}
-}
-#profile{position:absolute;z-index:2;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));font-size:11px;width:min(40%,240px);max-height:144px;overflow:auto;contain:layout paint;background:#10282d;color:#f5e7cc;padding:5px;pointer-events:none}
-
-/* Contextual journal: bounded scrolling and visible selection without obscuring the stage. */
-#hud-panel{box-sizing:border-box;overscroll-behavior:contain;touch-action:pan-y;max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)) - 120px)}
+/* Menu and camera controls are in the same grid as the header, independent of
+   text wrapping, browser chrome and rotation. */
+#hud-menu{grid-area:1/2/2/3;position:relative;z-index:3;align-self:start;justify-self:end;margin:0;padding:8px 13px}
+#frontier{z-index:0;background:#91a9a8}
+#frontier-view{grid-area:2/2/3/3;position:relative;z-index:2;align-self:start;justify-self:end;margin:0;max-width:108px}
+/* Journal is the single scrollable settings surface, not another gameplay rail. */
+#hud-panel{position:absolute;z-index:4;right:var(--edge-right);top:calc(var(--edge-top) + 50px);width:min(320px,calc(100% - var(--edge-left) - var(--edge-right)));max-height:calc(100% - var(--edge-top) - var(--edge-bottom) - 50px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#132d30fa;border:1px solid var(--hud-line);border-radius:14px;padding:12px;display:grid;gap:8px;align-content:start}
+#hud-panel button{min-height:44px;background:#203d43;color:var(--hud-text);border:1px solid var(--hud-line);border-radius:9px;font:600 13px/1.2 system-ui,sans-serif;touch-action:manipulation;padding:6px 10px}
+#hud-panel h2{font-size:13px;margin:7px 0 0;color:#d8e2c8}
+#hud-panel h2:first-child{margin:0 0 4px;font:500 22px/1.15 Georgia,serif;color:#f6e5b9}
 #hud-panel button[aria-pressed="true"]{background:#416b56;border-color:#d4dfc3}
 #hud-panel button:disabled{opacity:.5;cursor:not-allowed}
 #hud-build-note,#hud-sync,#hud-stock{font-size:13px;line-height:1.4;overflow-wrap:anywhere;margin:0;color:#d4dfc3}
-#hud-close{position:sticky;bottom:0;box-shadow:0 -4px 8px #10282d}
-@media(orientation:landscape) and (max-height:500px){#hud-panel{top:max(10px,env(safe-area-inset-top));max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));width:min(340px,48%)}}
-
-/* The Living Frontier: the world remains the largest visual element. */
-#frontier{z-index:0;background:#91a9a8}
-#frontier-view{position:absolute;z-index:2;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 122px);min-height:44px;padding:8px 12px;border:1px solid #b4ba8d88;border-radius:24px;color:#f3ecd5;background:#152e32dd;font:12px system-ui;touch-action:manipulation}
-.frontier-active main>header{background:linear-gradient(100deg,#142a2de8,#172f3166);border:1px solid #d0c19333;border-radius:4px 20px 20px 4px;max-width:280px;padding:12px 16px}
-.frontier-active main>header h1{font:500 23px/1.1 Georgia,serif;letter-spacing:.02em;color:#f3e1b7}
-.frontier-active #inventory{font-size:12px;color:#ccdab5}
-.frontier-active main>section{background:#142b2dc9;border-color:#cfbd8544;border-radius:4px 14px 14px 4px;font-size:12px;max-width:245px}
-.frontier-active #joystick{background:#142b2d66;border:1px solid #d4d9b777;box-shadow:inset 0 0 0 12px #192e2d22}
-.frontier-active #joystick span{background:#f0e7c9bb}
-.frontier-active main>nav:not([aria-label]) button{border-radius:24px;background:#142b2ddc;border-color:#c9c39d77;letter-spacing:.035em}
-@media(orientation:landscape){.frontier-active main>header{max-width:250px}.frontier-active main>section{top:calc(max(10px,env(safe-area-inset-top)) + 80px)}}
+#hud-panel #hud-close{position:sticky;bottom:0;background:var(--hud-accent);color:#243636;box-shadow:0 -3px 0 #132d30}
+main[data-objectives="false"] #quest{display:none}
+main[data-objectives="false"]>section:has(button:not([hidden])){display:flex}
+main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:none}
+@media(orientation:landscape){
+ main>header{width:min(100%,285px)}
+ main>section{max-width:min(100%,310px);max-height:30dvh}
+ main>nav:not([aria-label]){width:min(240px,45%)}
+ #hud-panel{width:min(340px,48%)}
+}
+@media(orientation:landscape) and (max-height:500px){
+ main{gap:4px 8px}
+ main>header{padding:5px 9px}
+ main>header h1{font-size:17px}
+ main>section{max-height:28dvh}
+ #hud-panel{top:var(--edge-top);max-height:calc(100% - var(--edge-top) - var(--edge-bottom))}
+}
+#profile{position:absolute;z-index:2;left:var(--edge-left);bottom:var(--edge-bottom);font-size:11px;width:min(40%,240px);max-height:144px;overflow:auto;contain:layout paint;background:#10282d;color:#f5e7cc;padding:5px;pointer-events:none}

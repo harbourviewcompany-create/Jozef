@@ -1,0 +1,222 @@
+{
+  "date": "2026-12-27",
+  "productionStatus": "HOLD",
+  "integrationAuthorization": "Owner explicitly directs integrating verified independent branches into PR 6, not merging into main or deploying.",
+  "parent": {
+    "pr": 6,
+    "source": "5d3e7980263556410017aee83125353d1d969ddc",
+    "main": "61d59c95257b862edd2603578142b05ed9a9bb63",
+    "synthetic": "231322471d761e136294abec472ac4344b72e323",
+    "browser": [
+      {
+        "run": 52129575861,
+        "event": "push",
+        "result": "failure",
+        "webkitGpuP95Ms": 38
+      },
+      {
+        "run": 52129581904,
+        "event": "pull_request",
+        "result": "failure",
+        "webkitGpuP95Ms": 36
+      },
+      {
+        "run": 52151691740,
+        "event": "push",
+        "job": 161263860455,
+        "result": "failure",
+        "passed": 193,
+        "failed": 1,
+        "skipped": 2,
+        "webkitGpuP95Ms": 37,
+        "webkitGpuP99Ms": 42,
+        "samples": 156,
+        "artifact": 17993212479,
+        "artifactSha256": "9be0898056f7d3fc984a5862b6457c17942b2f706032157c21432eaf7c80a170"
+      }
+    ]
+  },
+  "camera": {
+    "source": "8e3af1674485f28929c0a607c02501e41208645c",
+    "branch": "engineering/jw328-camera-occlusion",
+    "strict": {
+      "run": 52151694436,
+      "result": "success"
+    },
+    "kernel": {
+      "run": 52151694369,
+      "result": "success"
+    },
+    "browser": {
+      "run": 52151694336,
+      "job": 161263867697,
+      "result": "success",
+      "passed": 196,
+      "skipped": 2,
+      "artifact": 17993611226,
+      "artifactSha256": "0c81546c110dc4d454a97bf484aeb7c8c3846abf302185be130a1085e70b68d4",
+      "chromiumGpu": {
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "samples": 172
+      },
+      "webkitGpu": {
+        "p95Ms": 29,
+        "p99Ms": 31,
+        "samples": 173,
+        "simulationP95Ms": 1,
+        "trackedPeakBytes": 4775905,
+        "inputSamples": 0
+      }
+    }
+  },
+  "hud": {
+    "source": "a6e2bca825b6809abc3fdcd20c671584029fc859",
+    "branch": "engineering/jw327-mobile-hud",
+    "strict": {
+      "run": 52152138506,
+      "result": "success"
+    },
+    "kernel": {
+      "run": 52152138497,
+      "result": "success"
+    },
+    "browser": {
+      "run": 52152138475,
+      "job": 161265292018,
+      "result": "failure",
+      "passed": 203,
+      "failed": 1,
+      "skipped": 2,
+      "soleFailure": "WebKit GPU frame p95 36 ms vs 33.4 ms",
+      "artifact": 17993716502,
+      "artifactSha256": "d16d2ca6f6fd0d8a225c88df07ddec78de6b32219b2ffe5cd4f4bb541d460da2",
+      "chromiumGpu": {
+        "p95Ms": 16.8,
+        "p99Ms": 33.4,
+        "samples": 172
+      },
+      "webkitGpu": {
+        "p95Ms": 36,
+        "p99Ms": 43,
+        "samples": 132,
+        "simulationP95Ms": 1,
+        "trackedPeakBytes": 4771393,
+        "inputSamples": 0
+      },
+      "visualRegression": "passed both engines current projection and screenshot pixels"
+    },
+    "visualInspection": [
+      {
+        "engine": "chromium",
+        "orientation": "portrait",
+        "screenshotSize": [
+          390,
+          641
+        ],
+        "centralRgbExtrema": [
+          [
+            27,
+            169
+          ],
+          [
+            33,
+            143
+          ],
+          [
+            25,
+            112
+          ]
+        ]
+      },
+      {
+        "engine": "webkit-mobile",
+        "orientation": "portrait",
+        "screenshotSize": [
+          1170,
+          1923
+        ],
+        "centralRgbExtrema": [
+          [
+            27,
+            169
+          ],
+          [
+            33,
+            142
+          ],
+          [
+            25,
+            112
+          ]
+        ]
+      },
+      {
+        "engine": "chromium",
+        "orientation": "landscape",
+        "screenshotSize": [
+          844,
+          390
+        ],
+        "centralRgbExtrema": [
+          [
+            18,
+            139
+          ],
+          [
+            35,
+            145
+          ],
+          [
+            30,
+            148
+          ]
+        ]
+      },
+      {
+        "engine": "webkit-mobile",
+        "orientation": "landscape",
+        "screenshotSize": [
+          2532,
+          1170
+        ],
+        "centralRgbExtrema": [
+          [
+            18,
+            136
+          ],
+          [
+            35,
+            138
+          ],
+          [
+            30,
+            148
+          ]
+        ]
+      }
+    ]
+  },
+  "combinedLocal": {
+    "command": "npm test",
+    "passed": 145,
+    "failed": 0,
+    "strictBoundaryTypeBuild": "pass",
+    "browserLocal": "unavailable: missing executable"
+  },
+  "limitations": [
+    "Hosted push success is not final six-workflow certification.",
+    "Performance windows do not establish consistent native GPU/compositor behavior or actual user input-to-visible latency.",
+    "Native iPhone Safari gameplay, 30-minute reliable heap, two-device private multiplayer, historical family restore and longer endurance gates remain open.",
+    "Camera conservative occluder bounds may over-retract; inside-anchor and clearance-limited conditions remain diagnostic."
+  ],
+  "thresholds": {
+    "frameP95Ms": 33.4,
+    "frameP99Ms": 66.7,
+    "simulationP95Ms": 4,
+    "inputP95Ms": 100,
+    "retainedHeap30MinBytes": 16777216,
+    "renderOwnerBytes": 9292800
+  },
+  "integrationDecision": "Integrate verified functional HUD changes and fully passing camera candidate into draft PR6 for combined exact-head testing as explicitly requested. HUD branch browser performance gate remains failed; do not describe it as certified or confer release exception."
+}

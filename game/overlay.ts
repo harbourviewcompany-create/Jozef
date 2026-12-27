@@ -32,7 +32,7 @@ export function createOverlay(shell: HTMLElement, callbacks: OverlayCallbacks) {
   if (next === open) return;
   open = next;
   panel.hidden = !next;
-  for (const e of shell.querySelectorAll<HTMLElement>('header,section,nav,canvas')) e.inert = next;
+  for (const e of shell.querySelectorAll<HTMLElement>('header,section,nav,canvas,#frontier-view')) e.inert = next;
   menu.setAttribute('aria-expanded', String(next));
   if (next) {
    stock.textContent = callbacks.inventoryText();

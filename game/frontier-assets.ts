@@ -65,18 +65,24 @@ function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  * Distant skyline is a visual backdrop at radius 130+, never collision authority.
  * No river is invented: waterMesh is an explicit separate caller-authorized asset.
  */
-export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number):FrontierMesh{
+export type FrontierOccluderSink=(minX:number,minY:number,minZ:number,maxX:number,maxY:number,maxZ:number)=>void;
+export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink):FrontierMesh{
  seedValue(seed);position(center);
  const mesh=new Mesh(),r=random(seed),baseX=Math.floor(center.x/16)*16,baseZ=Math.floor(center.z/16)*16;
+ const report=(start:number)=>{
+  if(!occluder)return;let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+  for(let i=start;i<mesh.p.length;i+=3){const x=mesh.p[i]!,y=mesh.p[i+1]!,z=mesh.p[i+2]!;minX=Math.min(minX,x);minY=Math.min(minY,y);minZ=Math.min(minZ,z);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);maxZ=Math.max(maxZ,z);}
+  occluder(Math.fround(minX),Math.fround(minY),Math.fround(minZ),Math.fround(maxX),Math.fround(maxY),Math.fround(maxZ));
+ };
  const height=(x:number,z:number)=>{const y=ground(Math.floor(x),Math.floor(z));finite(y);if(Math.abs(y)>100000)throw Error('Invalid frontier ground');return y;};
  for(let i=0;i<136;i++){
   const angle=r()*Math.PI*2,distance=9+r()*39,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
   if(Math.hypot(x-center.x,z-center.z)<8)continue;
-  tree(mesh,x,height(x,z),z,3.2+r()*4.6,r());
+  const start=mesh.p.length;tree(mesh,x,height(x,z),z,3.2+r()*4.6,r());report(start);
  }
  for(let i=0;i<52;i++){
   const angle=r()*Math.PI*2,distance=7+r()*36,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
-  boulder(mesh,x,height(x,z),z,.3+r()*.65,tint(stone,.85+r()*.3));
+  const start=mesh.p.length;boulder(mesh,x,height(x,z),z,.3+r()*.65,tint(stone,.85+r()*.3));report(start);
  }
  for(let i=0;i<320;i++){
   const x=baseX+(r()-.5)*76,z=baseZ+(r()-.5)*76,y=height(x,z),h=.15+r()*.4,turn=r()*Math.PI;

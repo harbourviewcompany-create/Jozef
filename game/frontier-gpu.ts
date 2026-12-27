@@ -10,6 +10,7 @@ import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {frontierApron,mergeTerrainMeshes,type TerrainMesh} from './frontier-terrain.js';
 import {FrontierRegions} from './frontier-regions.js';
 import {createFrontierDecor,buildingMesh,characterMesh} from './frontier-assets.js';
+import {FrontierCameraOcclusion} from './frontier-camera.js';
 import {opaqueBounds,separatesClearDepth,type OpaqueBounds} from './frontier-depth.js';
 import {indexFrontierMesh,interleaveFrontierMesh,frontierFrustum,visibleFrontierRuns,type MeshRange,type DrawRun,type FrontierFrustum} from './frontier-buffers.js';
 
@@ -77,7 +78,7 @@ type BufferSet={buffers:WebGLBuffer[];vertices:number;bytes:number;lease?:Render
 type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
 const ORIGIN:Position={x:0,y:0,z:0};
-export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode}={}){
+export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean}={}){
  canvas.width=0;canvas.height=0;
  const requestedOpaque=options.cacheSky?'reference':options.opaqueMode??'reference';
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power',stencil:requestedOpaque==='stencil-sky'});
@@ -100,6 +101,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const figures=new Map<string,Figure>();
  let figureUploads=0,drawCalls=0,submitted=0,available=0,staticUploads=0,staticReuses=0;
  const regions=new FrontierRegions(owner);
+ const cameraOcclusion=options.cameraObstruction===false?undefined:new FrontierCameraOcclusion(owner);
  type Dependency='near-region'|'wide-region'|'terrain'|'decor'|'viewport'|'clock'|'weather-source'|'background'|'lighting'|'weather';
  const graph=new RenderingDependencies<Dependency>({'near-region':[],'wide-region':[],terrain:['near-region'],decor:['wide-region'],viewport:[],clock:[],'weather-source':[],background:['viewport'],lighting:['clock'],weather:['weather-source']});
  const environmentTargets=['lighting','weather'] as const;
@@ -363,18 +365,23 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
     const next=regions.withMesh(world,center,24,mesh=>upload(mesh,true,terrain,boundedSky));
     if(next!==terrain)release(terrain);terrain=next;terrainRebuilds++;rebuilt=true;
    }else if(node==='decor'){
-    const next=withFrontierGround(owner,world,center,ground=>
-     upload(mergeTerrainMeshes(frontierApron(center,ground),createFrontierDecor(world.seed,center,ground)),true,decor));
-    if(next!==decor)release(decor);decor=next;decorRebuilds++;rebuilt=true;
+    // Publish bounds only after the exact corresponding mesh upload succeeds.
+    cameraOcclusion?.begin();
+    try{
+     const next=withFrontierGround(owner,world,center,ground=>
+      upload(mergeTerrainMeshes(frontierApron(center,ground),createFrontierDecor(world.seed,center,ground,cameraOcclusion?(...box)=>cameraOcclusion.append(...box):undefined)),true,decor));
+     if(next!==decor)release(decor);decor=next;cameraOcclusion?.commit();decorRebuilds++;rebuilt=true;
+    }catch(error){cameraOcclusion?.abort();throw error;}
    }
    });
   }
   if(rebuilt)rebuilds++;
   const viewYaw=yaw+(thirdPerson?.35:0);
   const pitchView=thirdPerson?Math.max(-.9,Math.min(1.1,pitch+.18)):pitch;
-  // Third-person camera stays above local terrain; target remains canonical player.
+  // Presentation-only spring arm. First-person eye and pick projection stay exact.
+  const adjusted=thirdPerson&&cameraOcclusion?cameraOcclusion.resolve(world,p,viewYaw).eye:undefined;
   const distance=thirdPerson?7.5:0;
-  const ex=p.x+.5+Math.cos(viewYaw)*distance,ey=p.y+1.62+(thirdPerson?2.2:0),ez=p.z+.5+Math.sin(viewYaw)*distance;
+  const ex=adjusted?.x??p.x+.5+Math.cos(viewYaw)*distance,ey=adjusted?.y??p.y+1.62+(thirdPerson?2.2:0),ez=adjusted?.z??p.z+.5+Math.sin(viewYaw)*distance;
   const width=canvas.width,height=canvas.height,aspect=width/height;
   if(!environmentSize||environmentSize.width!==width||environmentSize.height!==height){
    graph.observe('viewport',[width,height]);environmentSize={width,height};
@@ -425,21 +432,21 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    if(prepass){graphics.useProgram(surface);graphics.uniform1i(locations.depthOnly,0);}
    pendingDraws.length=0;viewPlan=undefined;lightTick=undefined;graph.invalidate('lighting');graph.invalidate('weather');throw error;
   }
-  const eye=viewPlan.eye;
+  const presentedEye=viewPlan.eye;
   // The 32^3 ray sample cache is needed only if the player actually picks.
   // Capture exactly the successfully presented terrain and camera.
   let nextLens:ReturnType<typeof camera>|undefined;
-  lens=()=>{if(nextLens)return nextLens;const samples=rays.tryGet();if(!samples)return;return nextLens=camera(world,{x:eye.x-.5,y:eye.y-1.62,z:eye.z-.5},viewYaw,pitchView,width,height,samples);};
+  lens=()=>{if(nextLens)return nextLens;const samples=rays.tryGet();if(!samples)return;return nextLens=camera(world,{x:presentedEye.x-.5,y:presentedEye.y-1.62,z:presentedEye.z-.5},viewYaw,pitchView,width,height,samples);};
   const revision=String(world.revision),size=String(bytes);
   if(canvas.dataset['renderedRevision']!==revision)canvas.dataset['renderedRevision']=revision;
   if(canvas.dataset['gpuBytes']!==size)canvas.dataset['gpuBytes']=size;
   if(!lastTarget||lastTarget.x!==target.x||lastTarget.y!==target.y||lastTarget.z!==target.z){canvas.dataset['target']=JSON.stringify(target);lastTarget={...target};}
  }
- function onLost(event:Event){event.preventDefault();lost=true;lens=undefined;rays.invalidate();}
+ function onLost(event:Event){event.preventDefault();lost=true;lens=undefined;rays.invalidate();cameraOcclusion?.abort();}
  function dispose(){
   if(disposed)return;disposed=true;
   graphics.bindVertexArray(null);graphics.useProgram(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);
-  release(terrain);release(decor);clearFigures();releaseSky();releaseRain();rays.dispose();regions.dispose();graph.dispose();
+  release(terrain);release(decor);clearFigures();releaseSky();releaseRain();rays.dispose();regions.dispose();cameraOcclusion?.dispose();graph.dispose();
   for(const p of programs)graphics.deleteProgram(p);for(const s of shaders)graphics.deleteShader(s);
   programs.length=shaders.length=0;pendingDraws.length=0;lens=undefined;lastRegion=undefined;lastTarget=undefined;viewPlan=undefined;lightTick=undefined;backing.release();
   canvas.removeEventListener('webglcontextlost',onLost);canvas.width=0;canvas.height=0;
@@ -475,6 +482,6 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(existing)release(existing.mesh);
   figures.set(id,{mesh:next,kind,phase});figureUploads++;return next;
  }
- return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;rays.invalidate();}},
-  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report()};}};
+ return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;rays.invalidate();cameraOcclusion?.invalidate();}},
+  report(){return {bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
 }
