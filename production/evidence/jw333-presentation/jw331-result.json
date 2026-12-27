@@ -1,0 +1,11 @@
+{
+ "probeHead":"809fc0505c7e6aabfe45265d4a787257cf20e663",
+ "parentPR":"4cf211b2159561de95ac6ab8f061c1650eb17b5a",
+ "strict":{"run":52157835464,"result":"success"},
+ "kernel":{"run":52157835480,"result":"success"},
+ "browser":{"run":52157835471,"job":161283517235,"result":"failure","passed":212,"failed":2,"skipped":2,"artifact":17994549432,"artifactSha256":"12fb0d788063c442f438bf897273dcada64c9de36cf4557d696bab3b706a29c4"},
+ "exact":{"browsers":["chromium","webkit-mobile"],"backends":["gpu","canvas"],"orientations":["portrait","landscape"],"states":["menu-visible","menu-hidden-static"],"referenceRepeatZeroDiff":true,"allThreeArmsZeroDifferingRGBA":true,"allGeometryAndHitTestingEqual":true},
+ "webkitPairedFullVisibleGame":{"sampleCountPerArm":48,"gpu":{"reference":{"p50":16,"p95":39,"p99":42},"root-auto":{"p50":16,"p95":37,"p99":40},"panel-containment":{"p50":36,"p95":41,"p99":42},"combined":{"p50":17,"p95":39,"p99":48}},"canvas":{"reference":{"p50":16,"p95":36,"p99":36},"root-auto":{"p50":16,"p95":35,"p99":38},"panel-containment":{"p50":34,"p95":37,"p99":39},"combined":{"p50":16,"p95":35,"p99":35}},"note":"Full visible game, unchanged backing resolution, no hidden HUD or canvas. Isolated paired test only; not production acceptance or native compositor timing."},
+ "webkitAcceptance":{"gpuP95":44,"gpuSamples":137,"canvasP95":37,"canvasSamples":151,"limit":33.4},
+ "decision":"Only root-auto merits a combined integrated candidate. Exact pixels and geometry; modest p95 improvement on both backends, Canvas p99 mixed. No promotion to PR6 until combined acceptance; reject panel containment and combined experimental arms."
+}

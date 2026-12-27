@@ -815,3 +815,22 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   any candidate before all applicable gates and exact-head reconciliation.
   Physical device, native GPU evidence, heap, two-iPhone and historical
   restore remain open. HOLD; no merge/deployment/spending/threshold change.
+
+## JW333 — measured root presentation candidate (2026-12-27)
+
+- Reconciled JW331 `809fc0505c7e6aabfe45265d4a787257cf20e663`:
+  strict/kernel pass; browser 52157835471 212 passed/2 failed/2 skipped.
+  Exact artifact 17994549432 independently retrieved and digest checked;
+  details in `production/evidence/jw333-presentation/jw331-result.json`.
+  Both engines/backends and orientations, menu-visible and paused
+  unobstructed comparisons: zero composited RGBA differences, exact
+  geometry and hit-test checks, reference repeatability.
+- Live paired WebKit p95 root-auto GPU 39->37, Canvas 36->35 ms;
+  GPU p99 42->40, Canvas 36->38. Containment/combined arms mixed or worse.
+  No claim of 33.4 ms acceptance; existing games still failed 44/37ms.
+- Integrate only root-auto into isolated JW333 candidate atop JW332 (no
+  PR6/main/production change); full screenshot diagnostic uses explicit
+  historical isolate baseline. Preserve full HUD opacity, resolution,
+  geometry, gameplay and sample rules. JW332 in-flight results remain
+  authoritative for its own exact head. Reject combined candidate if any
+  new regression or integrated gate fails. Production HOLD.
