@@ -11,7 +11,7 @@ test('reopened invite keeps the session and page options',async({browser})=>{
  const {initialize}=await import('../.typed-build/server/world.js');
  initialize(join(dir,'shared.sqlite'));
  const key=randomBytes(32).toString('hex');
- const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}}});
+ const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}});
  const paired=await browser.newContext(),stranger=await browser.newContext();
  try{
   const [port]=await once(child,'message');
@@ -41,7 +41,7 @@ test('a dropped pairing request keeps the invite and retries',async({browser})=>
  const {initialize}=await import('../.typed-build/server/world.js');
  initialize(join(dir,'shared.sqlite'));
  const key=randomBytes(32).toString('hex');
- const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}}});
+ const child=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_P1:key,VALLEY_P2:randomBytes(32).toString('hex')}});
  const context=await browser.newContext();
  try{
   const [port]=await once(child,'message');
