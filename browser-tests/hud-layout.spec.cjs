@@ -1,6 +1,35 @@
 const {test,expect}=require('@playwright/test');
 const url='http://127.0.0.1:8080/';
 
+// Wait for a successful submission matching the requested perspective and
+// current backing dimensions, then allow browser compositing. A DOM revision
+// may be unchanged while the old projection is stretched during rotation.
+// Assert actual screenshot pixels in the uncluttered center, not DOM visibility.
+async function captureFrontier(page,info,label,mode){
+ const frontier=page.locator('#frontier');
+ const expected=await page.locator('main').evaluate(e=>{
+  const r=e.getBoundingClientRect(),stageScale=Math.min(1,960/Math.max(r.width,r.height));
+  const w=Math.max(1,Math.round(r.width*stageScale)),h=Math.max(1,Math.round(r.height*stageScale));
+  const scale=Math.min(1,720/Math.max(w,h));return Math.round(w*scale)+'x'+Math.round(h*scale);
+ });
+ await expect(frontier).toHaveAttribute('data-submitted-projection',mode+':'+expected);
+ await expect(frontier).toHaveAttribute('data-rendered-revision',/^[0-9]+$/);
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ const screenshot=await page.screenshot({path:info.outputPath(label+'.png')});
+ const pixels=await page.evaluate(async base64=>{
+  const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode();
+  const c=document.createElement('canvas');c.width=32;c.height=32;
+  const ctx=c.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(img,img.width*.3,img.height*.25,img.width*.4,img.height*.5,0,0,32,32);
+  const rgba=ctx.getImageData(0,0,32,32).data;let visible=0;const colors=new Set();
+  for(let i=0;i<rgba.length;i+=4){if(rgba[i]+rgba[i+1]+rgba[i+2]>24)visible++;colors.add((rgba[i]>>4)*256+(rgba[i+1]>>4)*16+(rgba[i+2]>>4));}
+  return {width:img.width,height:img.height,visible,colors:colors.size};
+ },screenshot.toString('base64'));
+ await info.attach(label+'-presentation',{body:JSON.stringify({mode,expected,...pixels}),contentType:'application/json'});
+ expect(pixels.visible,JSON.stringify(pixels)).toBeGreaterThan(900);
+ expect(pixels.colors,JSON.stringify(pixels)).toBeGreaterThan(3);
+}
+
 // Assert layout from actual DOM bounds/hit-testing, not screenshot dimensions.
 // Use real controls and preserve the independent accepted-command marker.
 async function audit(page,{gpu=false,long=false}={}){
@@ -41,13 +70,13 @@ test('JW327 Frontier camera and accessible controls remain separate after rotati
  test.setTimeout(60000);await page.setViewportSize({width:390,height:641});await page.goto(url+'?frontier=1');
  await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','0');
  const world=page.locator('#world'),before=await world.getAttribute('data-accepted-command');
- const portrait=await audit(page,{gpu:true});await page.screenshot({path:info.outputPath('frontier-portrait-hud.png')});
+ const portrait=await audit(page,{gpu:true});await captureFrontier(page,info,'frontier-portrait-hud','third');
  await page.locator('#hud-menu').click();await expect(page.locator('#frontier-view')).toHaveJSProperty('inert',true);
  await page.locator('#hud-access').click();await page.locator('#hud-close').click();
  await expect(page.locator('#frontier-view')).toHaveJSProperty('inert',false);await audit(page,{gpu:true,long:true});
  await page.locator('#frontier-view').click();await expect(page.locator('#frontier-view')).toHaveText('Third person');
  await audit(page,{gpu:true});await page.setViewportSize({width:844,height:390});const landscape=await audit(page,{gpu:true});await info.attach('hud-layout',{body:JSON.stringify({portrait,landscape},null,2),contentType:'application/json'});
- await page.screenshot({path:info.outputPath('frontier-landscape-hud.png')});
+ await captureFrontier(page,info,'frontier-landscape-hud','first');
  await page.locator('#view').click();await expect(page.locator('#frontier')).toBeHidden();await audit(page);
  expect(await world.getAttribute('data-accepted-command')).toBe(before);
 });

@@ -167,7 +167,7 @@ element('main',HTMLElement).append(frontierView);
 if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources);frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
- delete frontierCanvas.dataset['renderedRevision'];
+ delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
  if(presentationSuspended||closed||!wasActive)return;
  profile?.loss();walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');
 }
@@ -186,7 +186,7 @@ function invalidatePresentation(){
  projection=undefined;
  picks=[];
  presentedWorld=undefined;
- delete frontierCanvas.dataset['renderedRevision'];
+ delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
  dirty=true;
 }
 function cameraControls(){
@@ -249,6 +249,11 @@ function draw(){
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose,reduced);
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
+  // A world revision alone cannot certify a newly resized/switched camera.
+  // Publish the submitted projection only after successful GPU submission;
+  // resize, loss, suspension and perspective invalidation retire it. This
+  // is not a compositor acknowledgement (a browser screenshot must confirm).
+  if(frontierCanvas.dataset['submittedProjection']===undefined)frontierCanvas.dataset['submittedProjection']=(frontierThird?'third':'first')+':'+frontierCanvas.width+'x'+frontierCanvas.height;
   if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());if(stage)profile.displayBacking(stage.report());}
   return;
  }

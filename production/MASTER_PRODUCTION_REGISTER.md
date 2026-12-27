@@ -680,3 +680,23 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   (38/36 ms against unchanged 33.4 ms). Production HOLD; independent branch,
   no merge or deploy. Evidence, source base, open visual/device/performance gates
   and next actions: `production/evidence/jw327-hud/continuation.md`.
+
+### JW327 independent HUD — hosted artifact review and presentation certificate correction
+
+- HUD predecessor `c4a4a054a2e7f275942faa24dd8a144c4e75ea2f`:
+  all three branch push workflows passed; 52149584362/161257125589
+  204 pass/2 skip. Artifact 17991897596 independently retrieved.
+  GPU frame p95/p99 Chromium 16.7/33.2 ms (171 samples), WebKit
+  31/41 ms (169 samples); WebKit simulation p95 1 ms, tracked peak
+  4,771,393 B. Not consistent or native device certification.
+- Review identified a black WebKit Frontier portrait screenshot and stale
+  stretched landscape projection; passing HUD DOM tests did not verify
+  actual frame content. Other Frontier gameplay captures nonblack; root
+  cause of the isolated black image not yet proven.
+- Successor publishes successful submitted projection spec (not compositor
+  acknowledgement) with existing invalidation and adds current-camera /
+  backing-size synchronization and actual composited pixel regression.
+  139/139 strict local unit/kernel; hosted browser pending. No extra
+  framebuffer, retries to evade failure, or gate reductions.
+- `production/evidence/jw327-hud/presentation-review.md` records raw
+  artifact identity, metrics, limitations and next action. HOLD, no merge/deploy.
