@@ -1,0 +1,66 @@
+{
+  "base": "02d2cc39e0bf656cff00b65fe77ef4dcfce721cc",
+  "tree": "96cf94809ca6ec9ceab1a9794826304c840f54a0",
+  "main": "61d59c95257b862edd2603578142b05ed9a9bb63",
+  "parentWorkflows": "parent-workflows.json",
+  "parentWebKit": {
+    "push": {
+      "canvas": [
+        32,
+        71
+      ],
+      "gpu": [
+        37,
+        53
+      ]
+    },
+    "pr": {
+      "canvas": [
+        32,
+        65
+      ],
+      "gpu": [
+        38,
+        41
+      ]
+    }
+  },
+  "sourceBlobs": {
+    "game/frontier-depth.ts": "8cf32ed9c0f55386b140aa32c9a130ca7cc2e3b2",
+    "game/frontier-gpu.ts": "f4a58c6d25189289acfe7f5eab46e92af07dfab5",
+    "game/weather.ts": "d79ff5829ef32ed34c777042c6f9d66a6d8255b3",
+    "game/frontier-certification.ts": "fec1a7e36c7d6c9a3e385ba9fbd6c731fbe63f9a",
+    "game/frontier-certification-page.ts": "aa3b62f69e1a797529df954cc26444f87d2cea2c",
+    "gpu-certification.html": "e07112578b55860ea987eb34ca9531103b9e763b",
+    "tools/build-typed.mjs": "90f8f8140d5a1bbd771ae8a330e40bf27b114611",
+    "docs/DEVICE_GPU_CERTIFICATION.md": "318759ca39bc8328c58d7b00ebb35b626ef0a0cb",
+    "browser-tests/frontier-depth.spec.cjs": "0148c56db06d082ab8a927a97bc9a1ead206ba4c",
+    "browser-tests/gpu-opaque.spec.cjs": "7df97ffbcf7e3d6b9c70c06582e32c9de919b3b1",
+    "tests/frontier-depth.test.js": "29a469939fa10cd29c1b1eeb5ca2262cf0a80c57"
+  },
+  "finalLocal": {
+    "units": 137,
+    "browserPass": 12,
+    "browserFailed": 2,
+    "frameP95P99": {
+      "chromiumGPU": [
+        33.39999999999998,
+        50
+      ],
+      "webkitGPU": [
+        35,
+        53
+      ],
+      "chromiumCanvas": [
+        16.700000000000273,
+        33.400000000000034
+      ],
+      "webkitCanvas": [
+        45,
+        66
+      ]
+    }
+  },
+  "decision": "Reference opaque compositor stays default. Spatial prefix exact in 20 case comparisons, same GL draws and explicitly owned GPU allocation; measurements mixed. Direct rain clip vertex writer active, 2304 bytes vs 4608, all 1152 seed/tick comparisons byte-identical. Portable opt-in GPU query and presentation diagnostic; no device or native compositor claim.",
+  "nativeBlocker": "No connected physical iPhone/Mac GPU instrumentation in environment; both hosted and local WebKit lacked elapsed GPU query extension. Obtain physical-device evidence per docs/DEVICE_GPU_CERTIFICATION.md. Do not merge or deploy."
+}

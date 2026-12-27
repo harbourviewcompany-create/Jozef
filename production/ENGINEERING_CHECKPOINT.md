@@ -1,3 +1,57 @@
+# JW326 current resumable continuation
+
+Production HOLD; no merge, deploy, spend or family-save mutation.
+
+- Parent 02d2cc39e0bf656cff00b65fe77ef4dcfce721cc, main
+  61d59c95257b862edd2603578142b05ed9a9bb63, PR synthetic
+  58e1eeb7f3b54321f3044c201c68f5313747b22f. All six jobs reconciled
+  against actual checkout logs, 4/6 pass. Push browser52118029726:
+  186 pass/2 fail/2 skip, WebKit GPU37/53 and Canvas32/71ms.
+  PR browser52118035419:187 pass/1 fail/2 skip, GPU38/41 and
+  Canvas32/65ms. Four strict/kernel jobs133/133. Both Chromium browser
+  frame gates passed. Hosted GPU traces: 62 slow intervals each,
+  61 followed renderer<=4ms; attached25–27ms vs detached17ms p95
+  in isolated phase probe, full-vs-discard completion6/1 and5/1ms
+  (not fragment-only). GPU disjoint timer extension unavailable.
+- JW326 spatially bounded opaque experiment: whole-world bound rejected
+  because far procedural mountain vertices exceed sentinel safety region.
+  Near-terrain-only ordered prefix proven from exact uploaded Float32
+  vertex bounds, 180-unit conservative depth/precision ceiling, >=16-bit
+  depth. Existing depth attachment, original geometry order, no extra
+  geometric passes, stencil, retained framebuffer or vertex bytes.
+  Draw near prefix, sky with EQUAL at depth=1, then original far geometry
+  and figures. Unsafe bound selects original path. Candidate exact RGBA,
+  picks, owned bytes and draw counts on ten scenes per engine (edit, wet,
+  reduced, orientation, high figure count, unsafe eye and interruption).
+  Also corrected original diagnostic prepass queue to stream when figure
+  pool capacity would invalidate queued buffers.
+- Paired attached p95 ms (reference→candidate): first Chromium33.4→16.8,
+  WPE25→20; reversed Chromium33.3→33.3, WPE63→82; final fixed full CSS
+  rect Chromium33.4→50, WPE49→47. Timing is not consistently better.
+  Retain production reference default and exact candidate diagnostic.
+  No claim of measured memory bandwidth or isolated native GPU cost.
+- Active environment improvement: direct Float32 rain projection matches
+  staged path over 1152 seed/tick combinations, cuts owned wet rain pool
+  4608→2304 bytes without changing scene/picks or resource recovery.
+  Added portable synthetic-world /gpu-certification.html, bounded timer
+  query sample accounting, attached/detached/idle comparison, export and
+  cancel/foreground handling, declared build provenance. Physical iPhone
+  and connected profiling Mac unavailable; no native measurements invented.
+- Final strict build/unit/kernel137/137. Focused browsers12 pass/2 frame
+  failures. Chromium GPU33.39999999999998/50 and Canvas16.7/33.4 pass;
+  WPE GPU35/53, Canvas45/66 fail p95. No threshold changes. All earlier
+  negative runs retained. Source blobs and evidence in
+  production/evidence/jw326/continuity.json.
+- Next: reconcile all six successor workflows. Collect actual native
+  device and graphics/compositor trace evidence under
+  docs/DEVICE_GPU_CERTIFICATION.md. Preserve 33.4/66.7 and all existing
+  gates; do not promote experimental compositor on mixed evidence,
+  introduce competing architecture or expand release scope. Physical
+  iPhone, actual input-to-visible latency, reliable retained heap, family
+  save restore and six exact-head success remain blockers.
+
+## Historical JW325 checkpoint (retained)
+
 # JW325 current resumable continuation
 
 Production HOLD. No merge, deploy, spend or family-save mutation.

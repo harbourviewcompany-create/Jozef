@@ -1,0 +1,165 @@
+{
+  "head": "02d2cc39e0bf656cff00b65fe77ef4dcfce721cc",
+  "main": "61d59c95257b862edd2603578142b05ed9a9bb63",
+  "prCheckout": "58e1eeb7f3b54321f3044c201c68f5313747b22f",
+  "runs": [
+    {
+      "event": "push",
+      "runs": [
+        {
+          "id": 52118029692,
+          "name": "Kernel regression",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52118029731,
+          "name": "Strict TypeScript",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52118029726,
+          "name": "Browser gameplay",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "event": "pull_request",
+      "runs": [
+        {
+          "id": 52118035395,
+          "name": "Strict TypeScript",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52118035381,
+          "name": "Kernel regression",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 52118035419,
+          "name": "Browser gameplay",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "run_id": 52118029726,
+      "job_id": 161156108601,
+      "lines": [
+        "2026-12-27T13:48:43.4509649Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +02d2cc39e0bf656cff00b65fe77ef4dcfce721cc:refs/remotes/origin/feature/jw130-immersive-interface",
+        "2026-12-27T13:48:44.4305309Z  * [new ref]         02d2cc39e0bf656cff00b65fe77ef4dcfce721cc -> origin/feature/jw130-immersive-interface",
+        "2026-12-27T13:48:44.4657541Z [command]/usr/bin/git log -1 --format=%H",
+        "2026-12-27T13:48:44.4685938Z 02d2cc39e0bf656cff00b65fe77ef4dcfce721cc",
+        "2026-12-27T13:58:12.5702866Z   1) [webkit-mobile] › browser-tests/frontier.spec.cjs:68:1 › JW310 playable GPU mode retains unchanged frame and simulation gates ",
+        "2026-12-27T13:58:12.5703544Z     Error: {\"limit\":33.4,\"observed\":37,\"samples\":156,\"status\":\"fail\"}",
+        "2026-12-27T13:58:12.5718456Z   2) [webkit-mobile] › browser-tests/viewport.spec.cjs:1020:1 › JW150 sustained frame and simulation acceptance budgets ",
+        "2026-12-27T13:58:12.5718965Z     Error: {\"limit\":66.7,\"observed\":71,\"samples\":162,\"status\":\"fail\"}",
+        "2026-12-27T13:58:12.5737728Z   2 failed",
+        "2026-12-27T13:58:12.5738600Z     [webkit-mobile] › browser-tests/frontier.spec.cjs:68:1 › JW310 playable GPU mode retains unchanged frame and simulation gates ",
+        "2026-12-27T13:58:12.5739835Z     [webkit-mobile] › browser-tests/viewport.spec.cjs:1020:1 › JW150 sustained frame and simulation acceptance budgets ",
+        "2026-12-27T13:58:12.5740482Z   2 skipped",
+        "2026-12-27T13:58:12.5740729Z   186 passed (8.5m)"
+      ],
+      "artifacts": [
+        {
+          "id": 17980116252,
+          "name": "browser-evidence",
+          "size_in_bytes": 11715951
+        }
+      ]
+    },
+    {
+      "run_id": 52118035419,
+      "job_id": 161156126973,
+      "lines": [
+        "2026-12-27T13:48:45.7646792Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +58e1eeb7f3b54321f3044c201c68f5313747b22f:refs/remotes/pull/6/merge",
+        "2026-12-27T13:48:46.0975281Z  * [new ref]         58e1eeb7f3b54321f3044c201c68f5313747b22f -> pull/6/merge",
+        "2026-12-27T13:48:46.1327889Z HEAD is now at 58e1eeb Merge 02d2cc39e0bf656cff00b65fe77ef4dcfce721cc into 61d59c95257b862edd2603578142b05ed9a9bb63",
+        "2026-12-27T13:48:46.1499776Z [command]/usr/bin/git log -1 --format=%H",
+        "2026-12-27T13:48:46.1528240Z 58e1eeb7f3b54321f3044c201c68f5313747b22f",
+        "2026-12-27T13:57:45.7489248Z   1) [webkit-mobile] › browser-tests/frontier.spec.cjs:68:1 › JW310 playable GPU mode retains unchanged frame and simulation gates ",
+        "2026-12-27T13:57:45.7490125Z     Error: {\"limit\":33.4,\"observed\":38,\"samples\":154,\"status\":\"fail\"}",
+        "2026-12-27T13:57:45.7505385Z   1 failed",
+        "2026-12-27T13:57:45.7505899Z     [webkit-mobile] › browser-tests/frontier.spec.cjs:68:1 › JW310 playable GPU mode retains unchanged frame and simulation gates ",
+        "2026-12-27T13:57:45.7506342Z   2 skipped",
+        "2026-12-27T13:57:45.7506514Z   187 passed (8.2m)"
+      ],
+      "artifacts": [
+        {
+          "id": 17978874614,
+          "name": "browser-evidence",
+          "size_in_bytes": 9176522
+        }
+      ]
+    },
+    {
+      "run_id": 52118029692,
+      "job_id": 161156108982,
+      "lines": [
+        "2026-12-27T13:48:47.5332543Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +02d2cc39e0bf656cff00b65fe77ef4dcfce721cc:refs/remotes/origin/feature/jw130-immersive-interface",
+        "2026-12-27T13:48:47.8726573Z  * [new ref]         02d2cc39e0bf656cff00b65fe77ef4dcfce721cc -> origin/feature/jw130-immersive-interface",
+        "2026-12-27T13:48:47.9004345Z [command]/usr/bin/git log -1 --format=%H",
+        "2026-12-27T13:48:47.9023329Z 02d2cc39e0bf656cff00b65fe77ef4dcfce721cc",
+        "2026-12-27T13:48:54.5580657Z Engine layer boundaries passed",
+        "2026-12-27T13:48:58.6657481Z Engine layer boundaries passed",
+        "2026-12-27T13:49:04.8883431Z # tests 133",
+        "2026-12-27T13:49:04.8883716Z # pass 133",
+        "2026-12-27T13:49:04.8883856Z # fail 0"
+      ]
+    },
+    {
+      "run_id": 52118029731,
+      "job_id": 161156108856,
+      "lines": [
+        "2026-12-27T13:48:43.1359129Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +02d2cc39e0bf656cff00b65fe77ef4dcfce721cc:refs/remotes/origin/feature/jw130-immersive-interface",
+        "2026-12-27T13:48:43.8460287Z  * [new ref]         02d2cc39e0bf656cff00b65fe77ef4dcfce721cc -> origin/feature/jw130-immersive-interface",
+        "2026-12-27T13:48:43.8796640Z [command]/usr/bin/git log -1 --format=%H",
+        "2026-12-27T13:48:43.8825312Z 02d2cc39e0bf656cff00b65fe77ef4dcfce721cc",
+        "2026-12-27T13:48:50.1775581Z Engine layer boundaries passed",
+        "2026-12-27T13:48:56.2175316Z # tests 133",
+        "2026-12-27T13:48:56.2175544Z # pass 133",
+        "2026-12-27T13:48:56.2175652Z # fail 0"
+      ]
+    },
+    {
+      "run_id": 52118035395,
+      "job_id": 161156127184,
+      "lines": [
+        "2026-12-27T13:48:46.0349073Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +58e1eeb7f3b54321f3044c201c68f5313747b22f:refs/remotes/pull/6/merge",
+        "2026-12-27T13:48:46.3688763Z  * [new ref]         58e1eeb7f3b54321f3044c201c68f5313747b22f -> pull/6/merge",
+        "2026-12-27T13:48:46.3991481Z HEAD is now at 58e1eeb Merge 02d2cc39e0bf656cff00b65fe77ef4dcfce721cc into 61d59c95257b862edd2603578142b05ed9a9bb63",
+        "2026-12-27T13:48:46.4024698Z [command]/usr/bin/git log -1 --format=%H",
+        "2026-12-27T13:48:46.4050423Z 58e1eeb7f3b54321f3044c201c68f5313747b22f",
+        "2026-12-27T13:48:53.7502577Z Engine layer boundaries passed",
+        "2026-12-27T13:49:02.9922555Z # tests 133",
+        "2026-12-27T13:49:02.9923143Z # pass 133",
+        "2026-12-27T13:49:02.9923435Z # fail 0"
+      ]
+    },
+    {
+      "run_id": 52118035381,
+      "job_id": 161156127165,
+      "lines": [
+        "2026-12-27T13:48:47.6411736Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +58e1eeb7f3b54321f3044c201c68f5313747b22f:refs/remotes/pull/6/merge",
+        "2026-12-27T13:48:47.9650029Z  * [new ref]         58e1eeb7f3b54321f3044c201c68f5313747b22f -> pull/6/merge",
+        "2026-12-27T13:48:47.9944558Z HEAD is now at 58e1eeb Merge 02d2cc39e0bf656cff00b65fe77ef4dcfce721cc into 61d59c95257b862edd2603578142b05ed9a9bb63",
+        "2026-12-27T13:48:47.9992217Z [command]/usr/bin/git log -1 --format=%H",
+        "2026-12-27T13:48:48.0020951Z 58e1eeb7f3b54321f3044c201c68f5313747b22f",
+        "2026-12-27T13:48:51.7368174Z Engine layer boundaries passed",
+        "2026-12-27T13:48:56.0706001Z Engine layer boundaries passed",
+        "2026-12-27T13:49:09.4427477Z # tests 133",
+        "2026-12-27T13:49:09.4427822Z # pass 133",
+        "2026-12-27T13:49:09.4427969Z # fail 0"
+      ]
+    }
+  ]
+}

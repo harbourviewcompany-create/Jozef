@@ -69,13 +69,13 @@ test('JW325 independent environmental plans, exact recovered pixels and bounded 
   const stable=draw(finalWorld,.5,false),usage=owner.report();
   gpu.dispose();gpu.dispose();ref.dispose();return {base,same,camera,clock,reduced,oriented,terrain,failed,stale,interrupted,recovered,stable,exact,picks,usage,released:owner.report(),other:other.report(),sameWorld:before===JSON.stringify(w)};
  });
- expect(r.base.rainCount).toBeGreaterThan(0);expect(r.base.weatherBytes).toBe(4608);
+ expect(r.base.rainCount).toBeGreaterThan(0);expect(r.base.weatherBytes).toBe(2304);
  for(const k of ['backgroundUpdates','lightingUpdates','weatherUpdates','weatherUploads']){expect(r.same[k]).toBe(r.base[k]);expect(r.camera[k]).toBe(r.same[k]);}
  expect(r.clock.lightingUpdates).toBe(r.camera.lightingUpdates+1);expect(r.clock.weatherUpdates).toBe(r.camera.weatherUpdates+1);
  expect(r.reduced.lightingUpdates).toBe(r.clock.lightingUpdates);expect(r.reduced.weatherUpdates).toBe(r.clock.weatherUpdates+1);expect(r.reduced.rainCount).toBe(0);
  expect(r.oriented.backgroundUpdates).toBe(r.reduced.backgroundUpdates+1);expect(r.oriented.weatherUpdates).toBe(r.reduced.weatherUpdates);
  expect(r.terrain.terrainRebuilds).toBeGreaterThan(r.oriented.terrainRebuilds);expect(r.terrain.weatherUpdates).toBe(r.oriented.weatherUpdates);
- expect(r.failed).toBe(true);expect(r.stale).toBe(false);expect(r.interrupted.weatherBytes).toBe(0);expect(r.recovered.weatherBytes).toBe(4608);
+ expect(r.failed).toBe(true);expect(r.stale).toBe(false);expect(r.interrupted.weatherBytes).toBe(0);expect(r.recovered.weatherBytes).toBe(2304);
  expect(r.exact).toBe(true);expect(r.picks).toBe(true);expect(r.sameWorld).toBe(true);expect(r.stable.weatherUploads).toBe(r.recovered.weatherUploads);
  expect(r.usage.peakBytes).toBeLessThanOrEqual(r.usage.limit);expect(r.released.bytes).toBe(0);expect(r.released.allocations).toBe(0);expect(r.other.bytes).toBe(0);
 });

@@ -627,3 +627,42 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   historical family-save restoration, overall release certification.
   Production HOLD, draft PR remains, no merge/deploy/spend. Evidence and
   verified code blob identities: production/evidence/jw325/continuity.json.
+
+## JW326 — exact-head continuity, spatial depth-safe opaque prefix, native measurement harness
+
+- Exact JW325 head 02d2cc39e0bf656cff00b65fe77ef4dcfce721cc; main
+  61d59c95257b862edd2603578142b05ed9a9bb63; PR checkout
+  58e1eeb7f3b54321f3044c201c68f5313747b22f. Six verified checkout logs:
+  four passed, both browsers failed WebKit performance. Push 186 pass/
+  2 fail/2 skip, PR 187 pass/1 fail/2 skip. GPU WebKit37/53 push and38/41
+  PR p95/p99; Canvas32/71 push and32/65 PR. GPU trace 61/62 slow callbacks
+  followed renderer<=4ms in each. Hosted WebKit unavailable GPU timer;
+  attached p95 27/25 vs detached17/17ms; proxy only, not native compositor.
+- Implemented optional depth-safe ordered near-terrain prefix. The original
+  global-bounds candidate falls back because actual far mountains extend
+  beyond the safety proof. Prefix uses existing depth buffer (no stencil,
+  added framebuffer, duplicate geometry draw or extra vertex allocation);
+  unsafe near-depth bounds use original sky path. 20 exact pixel/pick cases
+  across Chromium/WebKit, equal draw counts/owned bytes, including wet and
+  reduced scenes, terrain edit, orientation, unsafe camera, >16 figures,
+  injected sky draw abort and successful recovery; zero owned leaks.
+- Counterfactual attached p95 first Chromium33.4→16.8, WPE25→20; reverse
+  Chromium33.3→33.3, WPE63→82; full CSS rectangle Chromium33.4→50,
+  WPE49→47. Inconsistent; keep original shader + compositor default.
+  Actual bandwidth and isolated fragment/compositor duration unmeasured.
+- Active rain resource reduction: 4608→2304 owned CPU/GPU bytes; direct
+  Float32 values match prior staging for 128 seeds ×9 ticks. No visual or
+  gameplay authority change. Added standalone synthetic
+  /gpu-certification.html with bounded optional actual GPU elapsed queries
+  for full/discard/sky, separate attached/detached/idle RAF, complete raw
+  evidence and abort/export. Query unsupported in both local engines.
+  No physical iPhone or connected native profiling Mac; runbook
+  docs/DEVICE_GPU_CERTIFICATION.md records required hardware evidence.
+- Final source 137/137 strict unit/kernel, 12 browser pass/2 unchanged
+  frame failures; Chromium GPU33.39999999999998/50 and Canvas16.7/33.4
+  pass. WPE GPU35/53 and Canvas45/66 fail p95. No budget weakened,
+  slow samples omitted or native results fabricated. Six successor
+  workflows, hardware counters, sustained native gameplay, input-to-visible,
+  reliable heap and historical restore remain open. Production HOLD.
+  Source identities and all parent/local raw evidence:
+  production/evidence/jw326/continuity.json. No merge/deploy/spend.

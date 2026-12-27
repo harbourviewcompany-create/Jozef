@@ -1,0 +1,127 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+    "viewport": {
+      "width": 390,
+      "height": 664,
+      "dpr": 3
+    },
+    "canvas": {
+      "width": 390,
+      "height": 664
+    }
+  },
+  "report": {
+    "displayBacking": {
+      "logicalWidth": 390,
+      "logicalHeight": 664,
+      "backingWidth": 390,
+      "backingHeight": 664,
+      "estimatedBackingBytes": 1035840,
+      "backingActive": true,
+      "disposed": false
+    },
+    "renderResources": {
+      "bytes": 2824064,
+      "peakBytes": 2824064,
+      "limit": 9292800,
+      "samples": 55,
+      "status": "pass"
+    },
+    "budgets": {
+      "frameP95": {
+        "limit": 33.4,
+        "observed": 45,
+        "samples": 138,
+        "status": "fail"
+      },
+      "frameP99": {
+        "limit": 66.7,
+        "observed": 66,
+        "samples": 138,
+        "status": "pass"
+      },
+      "simulationP95": {
+        "limit": 4,
+        "observed": 1,
+        "samples": 139,
+        "status": "pass"
+      },
+      "inputP95": {
+        "limit": 100,
+        "observed": 0,
+        "samples": 0,
+        "status": "insufficient-samples"
+      }
+    },
+    "revision": 0,
+    "failures": 0,
+    "resumes": 0,
+    "losses": 0,
+    "retries": 0,
+    "bytes": 0,
+    "simulation": {
+      "count": 139,
+      "windowCount": 139,
+      "p99": 1,
+      "p95": 1,
+      "peak": 1
+    },
+    "input": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "frame": {
+      "count": 138,
+      "windowCount": 138,
+      "p99": 66,
+      "p95": 45,
+      "peak": 286
+    },
+    "classic": {
+      "count": 3,
+      "windowCount": 3,
+      "p99": 15,
+      "p95": 15,
+      "peak": 15
+    },
+    "valley": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "walking": {
+      "count": 52,
+      "windowCount": 52,
+      "p99": 26,
+      "p95": 2.9999999999995453,
+      "peak": 26
+    },
+    "switches": {
+      "count": 1,
+      "windowCount": 1,
+      "p99": 27,
+      "p95": 27,
+      "peak": 27
+    },
+    "sync": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "recovery": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  }
+}
