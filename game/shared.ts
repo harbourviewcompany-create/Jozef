@@ -8,15 +8,7 @@ import {decodeReply} from '../packages/runtime/cooperation.js';
 import type {Intent} from '../packages/runtime/cooperation.js';
 import type {ActorId,PhysicalWorld} from '../packages/world-kernel/contracts.js';
 
-async function post(path:string,data:unknown,cursor='',controller=new AbortController()){
- const timer=setTimeout(()=>controller.abort(),4000);
- try{
-  const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Valley-View':cursor},body:JSON.stringify(data),signal:controller.signal});
-  if(response.status===401)throw Error('Pair this device with a private link');
-  if(!response.ok)throw Error('Connection interrupted');
-  return await response.text();
- }finally{clearTimeout(timer);}
-}
+import {post} from './shared-transport.js';
 
 const inviteSlot='valley-pending-invite';
 function storeInvite(key:string){try{sessionStorage.setItem(inviteSlot,key);return true;}catch{return false;}}

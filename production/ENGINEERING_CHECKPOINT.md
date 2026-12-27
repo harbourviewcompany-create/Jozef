@@ -1,36 +1,28 @@
-# JW334 — reconciled JW333 development integration
+# JW335 — isolated transport recovery candidate
 
-Production HOLD. PR6 draft only. Owner authorized verified JW333 integration
-and six exact-head workflows, not a main merge, deployment or spending.
+Production HOLD. Draft PR6 remains on 6862ad3dfaf0ed9b0c7b41ef0aee9d52536d55f7
+until the integration owner certifies the candidate and reconciles current main
+and PR head. Parent exact CI: 4/6, browser push 52185614750 fails WebKit
+host-restart page error; browser PR 52185620507 fails WebKit GPU p95 (41ms)
+and Canvas p99 (78ms). Both artifacts downloaded and hashes verified.
+All negative results and unchanged thresholds are in
+production/evidence/jw335-recovery/decision.md.
 
-- JW333 candidate `227e923177dd7dbd6d4d17dc62c4faccdffc4e7e` is independently
-  certified: strict 52159586025, kernel 52159586052, browser 52159586050
-  (224 passed/2 skipped). Verified browser artifact 17996731157 SHA256
-  79911c817724c41edf9c2488ebb2f8b999105b91e0a797c078bada1354e1bc99.
-  WebKit GPU 30/37ms p95/p99 (164 samples), Canvas 26/62ms (169);
-  simulation p95 1ms for both; owned peaks 4,775,905/2,824,064B.
-  Both exact ordered GPU variants pass all ten cases in both engines.
-  Selected Canvas background clipping, raster batch and root-auto exact;
-  do not promote nonexact scenery-clipping or flat-material probes.
-- JW332 had one failed and one successful hosted browser result at the
-  same SHA, both retained. Neither alone establishes consistent timing.
-- PR6 advanced meanwhile from common ancestor 4cf211b to
-  784aefc82a14bea2e380626fa42659664addcc0a (12 additional commits).
-  Main remains 61d59c95257b862edd2603578142b05ed9a9bb63.
-  Current parent is 4/6: WebKit GPU 34/37ms push, 37/47ms PR; both fail
-  p95 <=33.4ms. Canvas 29/63 and 29/60 pass. Do not erase negative runs.
-- Reconstructed and independently verified all 357 parent file blob hashes.
-  Three-way source reconciliation preserves current self-hide/decor-cut
-  camera correction and shared connection scheduling with JW333; split
-  draw applies the same cut uniform; self/hide diagnostics retained.
-  Added deterministic obstructed camera anchor and recovery render/pick
-  equality cases to both opaque comparisons. No save/network/server
-  changes relative to current parent; all thresholds/workflows unchanged.
-  Local npm test passes 156/156; browser syntax checked. The new combined
-  head requires fresh hosted browser certification; local engines unavailable.
-- Evidence: production/evidence/jw334-reconciliation/continuity.json.
-  Prior checkpoint preserved alongside it. Verify actual checkout SHAs,
-  all six workflows and final artifacts in PR-linked evidence, without
-  changing a certified head solely to record the result. Retain native
-  iPhone, actual input-to-visible (zero samples in stationary reports),
-  30-minute heap, historical family restore and two-iPhone gates OPEN.
+Candidate: bounded same-origin event-based transport; durable outbox, security,
+authority and persistence unchanged. Actual live outage + quick reload and
+transport lifecycle regressions. Strict local 159/159 and 12/12 browser
+cooperation/pairing across Chromium and WPE WebKit. Original enhanced outage
+also passed three local repeats: intermittency and browser-internal cause
+remain open. Local integrated 3/4: WebKit Canvas 25/100ms p95/p99 failed.
+No performance certification or native device claim.
+
+Cut-free shader counterfactual rejected: exact Chromium, two one-byte WebKit
+differences, WebKit attached p95 unchanged. Kept patch and all raw reports as
+unbuilt historical evidence; actual renderer remains parent byte-for-byte.
+
+Next: certify transport candidate hosted workflows, reconcile exact PR head
+before any integration; isolate Canvas cold/scenery/compositor interval tail
+and GPU fragment/compositor variance with unchanged visual/pacing contract.
+Require six passing workflows on final integrated SHA; no selective rerun
+to erase failures. Native iPhone/actual input-visible/30-minute heap/two
+devices/historical restore remain open. No main merge/deploy/spend.

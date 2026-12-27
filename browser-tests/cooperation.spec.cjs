@@ -48,6 +48,17 @@ test('two private sessions share edits across views, offline recovery and host r
   await expect(canvas).toHaveAttribute('data-revision','2',{timeout:8000});
   await expect.poll(()=>a.locator('#profile').evaluate(el=>JSON.parse(el.textContent).recovery.count)).toBeGreaterThan(0);
   await stop();
+  // Leave both documents alive while the actual host socket is down. Force
+  // the recovery path before reload rather than relying on a 500ms poll race.
+  await expect(a.locator('#status')).toContainText('Reconnecting');
+  await expect(b.locator('#status')).toContainText('Reconnecting');
+  await start(port);
+  await expect(a.locator('#status')).toContainText('Player 1',{timeout:10000});
+  await expect(b.locator('#status')).toContainText('Player 2',{timeout:10000});
+  for(const page of [a,b])await expect(page.locator('#world')).toHaveAttribute('data-revision','2');
+  // Repeat the original quick stop/start/reload boundary without waiting for
+  // an acknowledgement from either document. Retain the page-error assertion.
+  await stop();
   await start(port);
   await Promise.all([a.reload(),b.reload()]);
   await expect(a.locator('#inventory')).toContainText('Earth 1');

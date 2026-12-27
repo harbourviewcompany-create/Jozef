@@ -863,3 +863,29 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   reconciled. Production HOLD; no merge/deployment or weakened threshold.
   Physical hardware timing, real input-visible latency, 30-minute heap,
   real two-device multiplayer and historical restore remain open.
+
+## JW335 — host recovery candidate and negative GPU specialization (2026-12-27)
+
+- Parent 6862ad3dfaf0ed9b0c7b41ef0aee9d52536d55f7; four of six
+  exact-head checks passed. Push browser 52185614750 failed WebKit
+  host-restart page error (227 pass/1 fail/2 skip); PR browser 52185620507
+  failed GPU 41ms frame p95 and Canvas 78ms frame p99 (226/2/2).
+  Verified both artifacts by SHA256; preserve passing AND failing timings.
+- Trace localizes same-origin sync fetch error to shutdown/reload while
+  authenticated state later converges. Candidate event-based same-origin
+  RPC settles error/timeout/abort exactly once, retains security and
+  durable outbox. Enhanced real outage+quick restart test retains original
+  zero-page-error assertion. Original enhanced test passed three local
+  repeats, so browser-internal cause not fully established.
+- Local strict 159/159; Chromium and WebKit WPE pairing/cooperation 12/12.
+  Integrated GPU/Canvas gates 3/4; WebKit Canvas 25/100ms fails p99.
+  Native timing/consistent WebKit performance remain OPEN.
+- Uncut shader probe: Chromium exact, attached p95 33.3→16.8ms;
+  WebKit attached p95 25→25ms; completion proxy 8→4ms, but elevated eye
+  and reduced rain differ by one channel byte. Rejected; original renderer
+  retained. Raw evidence/patch and prior checkpoint preserved under
+  production/evidence/jw335-recovery/. No actual GPU-time claim.
+- Independent branch only pending hosted checks. Reconcile current PR head
+  before integration; no release gate changes, merge/deploy/spend or
+  historical save mutations. Physical device/heap/input latency/restore
+  gates remain open.
