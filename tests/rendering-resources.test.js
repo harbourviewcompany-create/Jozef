@@ -120,3 +120,14 @@ test('failed surface context acquisition releases attempted backing and permits 
   surface.dispose();assert.equal(layers[1].width*layers[1].height,0);
  }
 });
+
+test('renderer-local immutable projections retain exact geometry identity and release on disposal',async()=>{
+ const {createProjectionCache}=await import('../.typed-build/packages/presentation/projection.js');const a=createProjectionCache(),b=createProjectionCache(),rt=new Runtime(createPhysicalWorld(17));rt.start();
+ const w=rt.presentationSnapshot(),first=a.classic(w,'p1'),valley=a.terrain(w,'p1'),rev=a.revision('classic');
+ assert.equal(a.classic(rt.presentationSnapshot(),'p1').geometry,first.geometry);assert.equal(a.terrain(rt.presentationSnapshot(),'p1').orderedBlocks,valley.orderedBlocks);
+ assert.notEqual(b.classic(w,'p1').geometry,first.geometry);assert.equal(a.revision('classic'),rev);
+ assert.throws(()=>{first.geometry.tiles[0][0]='stone';},TypeError);assert.throws(()=>{valley.blocks[0].x=1;},TypeError);
+ const target={...w.entities.p1.position,y:w.entities.p1.position.y-1};rt.dispatch({id:'owned-projection',actor:'p1',revision:rt.revision,type:'mine',position:target});
+ assert.notEqual(a.classic(rt.presentationSnapshot(),'p1').geometry,first.geometry);assert.ok(a.revision('classic')>rev);
+ a.dispose();a.dispose();assert.throws(()=>a.classic(w,'p1'),/disposed/);assert.doesNotThrow(()=>b.terrain(w,'p1'));b.dispose();
+});

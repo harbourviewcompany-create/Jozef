@@ -139,3 +139,44 @@ test('JW310 exact GPU frustum culling and idle figure reuse preserve rendered pi
  expect(output.cases.some(c=>c.submitted<c.available*.85)).toBe(true);
  expect(output.animated).toBe(true);expect(output.released).toBe(true);
 });
+
+test('JW320 independent near and wide geometry, pooled uploads and interrupted replacement',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('http://127.0.0.1:8080/');
+ const result=await page.evaluate(async()=>{
+  const {createFrontierGPU}=await import('/game/frontier-gpu.js');const {RenderingResources}=await import('/game/render-resources.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');const {writeEdit}=await import('/packages/world-kernel/spatial.js');const {voxel}=await import('/packages/world-kernel/index.js');
+  const owner=new RenderingResources(),other=new RenderingResources(),canvas=document.createElement('canvas'),referenceCanvas=document.createElement('canvas');
+  const gpu=createFrontierGPU(canvas,owner),reference=createFrontierGPU(referenceCanvas,other,{cull:false});if(!gpu||!reference)throw Error('WebGL2 unavailable');
+  const w=createPhysicalWorld(17),p=w.entities.p1.position;
+  const edit=(world,q)=>({...world,chunks:writeEdit(world.chunks,q,voxel(world,q)===null?'dirt':null)});
+  const render=world=>gpu.render(world,'p1',0,.1,p);
+  gpu.resize(390,664);reference.resize(390,664);render(w);const base=gpu.report();
+  // Synthetic far edit measures partition independence; gameplay command
+  // admission/reach and durable acknowledgement are exercised separately.
+  const far=edit(w,{x:80,y:p.y,z:80});render(far);const wide=gpu.report();
+  const near=edit(far,{x:0,y:p.y-1,z:0});render(near);const local=gpu.report();
+  const gl=canvas.getContext('webgl2'),saved=gl.bufferSubData;
+  let failed=false;gl.bufferSubData=()=>{throw Error('injected static upload interruption');};
+  const next=edit(near,{x:-1,y:p.y-1,z:0});
+  try{render(next);}catch(error){failed=String(error).includes('injected');}finally{gl.bufferSubData=saved;}
+  const stalePick=gpu.pick(195,332)!==undefined;render(next);const recovered=gpu.report();
+  reference.render(next,'p1',0,.1,p);
+  const pixels=c=>{const g=c.getContext('webgl2'),data=new Uint8Array(c.width*c.height*4);g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,data);return data;};
+  const a=pixels(canvas),b=pixels(referenceCanvas),equal=a.every((v,i)=>v===b[i]);
+  const picks=[[195,332],[120,464],[312,597]].every(([x,y])=>JSON.stringify(gpu.pick(x,y))===JSON.stringify(reference.pick(x,y)));
+  const usage=owner.report();gpu.dispose();reference.dispose();
+  return {base,wide,local,failed,stalePick,recovered,equal,picks,usage,released:owner.report(),referenceReleased:other.report()};
+ });
+ expect(result.wide.terrainRebuilds).toBe(result.base.terrainRebuilds);
+ expect(result.wide.decorRebuilds).toBe(result.base.decorRebuilds+1);
+ expect(result.wide.regions.rebuilds).toBe(result.base.regions.rebuilds);
+ expect(result.local.terrainRebuilds).toBe(result.wide.terrainRebuilds+1);
+ expect(result.local.regions.rebuilds).toBeGreaterThan(result.wide.regions.rebuilds);
+ expect(result.local.regions.rebuilds-result.wide.regions.rebuilds).toBeLessThan(16);
+ expect(result.local.staticReuses).toBeGreaterThan(result.base.staticReuses);
+ expect(result.local.figureUploads).toBe(result.base.figureUploads);
+ expect(result.failed).toBe(true);expect(result.stalePick).toBe(false);expect(result.equal).toBe(true);expect(result.picks).toBe(true);
+ expect(result.usage.peakBytes).toBeLessThanOrEqual(result.usage.limit);
+ expect(result.released.bytes).toBe(0);expect(result.released.allocations).toBe(0);expect(result.referenceReleased.bytes).toBe(0);
+});

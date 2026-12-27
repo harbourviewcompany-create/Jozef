@@ -1,0 +1,78 @@
+import {RenderingDependencies} from '../packages/presentation/dependencies.js';
+import {terrainDependencies} from '../packages/world-kernel/index.js';
+import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
+import {RenderingResources,type RenderingAllocation} from './render-resources.js';
+import {frontierTerrainRegion,MAX_TERRAIN_VERTICES,type TerrainMesh,type TerrainRegion} from './frontier-terrain.js';
+const SIZE=16,MAX_REGIONS=16;
+type Bounds={min:Position;max:Position};
+type Entry={bounds:Bounds;graph:RenderingDependencies<'source'|'geometry'>;region?:TerrainRegion;lease?:RenderingAllocation};
+const regionKey=({min,max}:Bounds)=>`${min.x},${min.y},${min.z}:${max.x},${max.y},${max.z}`;
+function partition(center:Position,radius:number):Bounds[]{
+ const loX=center.x-radius,hiX=center.x+radius,loZ=center.z-radius,hiZ=center.z+radius,loY=center.y-10,hiY=center.y+14;
+ const result:Bounds[]=[];
+ for(let x=loX;x<=hiX;){const endX=Math.min(hiX,(Math.floor(x/SIZE)+1)*SIZE-1);
+  for(let z=loZ;z<=hiZ;){const endZ=Math.min(hiZ,(Math.floor(z/SIZE)+1)*SIZE-1);
+   result.push({min:{x,y:loY,z},max:{x:endX,y:hiY,z:endZ}});z=endZ+1;
+  }x=endX+1;
+ }
+ if(result.length>MAX_REGIONS)throw Error('Frontier region capacity exceeded');return result;
+}
+/** Bounded renderer-local regional CPU geometry. Canonical chunk identity plus
+ * a one-voxel halo are the only change tokens. No serialized worlds or terrain
+ * authority. One aggregate GPU upload keeps native draw count/order unchanged. */
+export class FrontierRegions{
+ private readonly entries=new Map<string,Entry>();
+ private disposed=false;private building=false;private rebuilds=0;private hits=0;
+ constructor(private readonly owner:RenderingResources){}
+ private release(entry:Entry){entry.lease?.release();delete entry.lease;delete entry.region;}
+ private retire(entry:Entry){this.release(entry);entry.graph.dispose();}
+ withMesh<T>(world:PhysicalWorld,center:Position,radius:number,consume:(mesh:TerrainMesh)=>T):T{
+  if(this.disposed)throw Error('Frontier regions disposed');if(this.building)throw Error('Reentrant frontier regions');
+  if(!Number.isSafeInteger(radius)||radius<1||radius>24||![center.x,center.y,center.z].every(Number.isSafeInteger))throw Error('Invalid frontier region center');
+  this.building=true;
+  try{
+   const bounds=partition(center,radius),keys=bounds.map(regionKey),keep=new Set(keys);
+   // Retire out-of-window regions before admitting new ones; unbounded travel
+   // cannot grow this cache. Partial failures cannot publish a frame.
+   for(const [key,entry] of this.entries)if(!keep.has(key)){this.retire(entry);this.entries.delete(key);}
+   const ordered:Entry[]=[];let floats=0;
+   for(let i=0;i<bounds.length;i++){
+    const b=bounds[i]!,key=keys[i]!;let entry=this.entries.get(key);
+    if(!entry){entry={bounds:b,graph:new RenderingDependencies<'source'|'geometry'>({source:[],geometry:['source']})};this.entries.set(key,entry);}
+    const {min,max}=b;
+    const tokens=terrainDependencies(world,{x:min.x-1,y:min.y-1,z:min.z-1},{x:max.x+1,y:max.y+1,z:max.z+1});
+    entry.graph.observe('source',[world.seed,world.generator,world.version,...tokens]);
+    if(!entry.graph.isDirty('geometry'))this.hits++;
+    entry.graph.execute(['geometry'],node=>{
+     if(node!=='geometry')return;
+     let lease:RenderingAllocation|undefined;
+     try{
+      const region=frontierTerrainRegion(world,min,max,bytes=>{lease=this.owner.reserve(bytes,'frontier regional mesh');});
+      if(!lease)throw Error('Missing regional allocation');
+      this.release(entry!);entry!.region=region;entry!.lease=lease;this.rebuilds++;
+     }catch(error){lease?.release();throw error;}
+    });
+    if(!entry.region)throw Error('Missing frontier region');
+    floats+=entry.region.mesh.positions.length;
+    if(floats/3>MAX_TERRAIN_VERTICES)throw Error('Frontier terrain geometry budget exceeded');
+    ordered.push(entry);
+   }
+   // Admit the aggregate typed arrays while the entries coexist. Assemble x
+   // rows across z partitions to preserve every original triangle and tie.
+   const scratch=this.owner.reserve(floats*12,'frontier aggregate staging mesh');
+   try{
+    const out={positions:new Float32Array(floats),normals:new Float32Array(floats),colors:new Float32Array(floats)};let offset=0;
+    for(let x=center.x-radius;x<=center.x+radius;x++)for(const entry of ordered){
+     const {bounds:{min,max},region}=entry;if(x<min.x||x>max.x||!region)continue;
+     const row=x-min.x,start=region.rows[row]!,end=region.rows[row+1]!;
+     for(const channel of ['positions','normals','colors'] as const)out[channel].set(region.mesh[channel].subarray(start,end),offset);
+     offset+=end-start;
+    }
+    if(offset!==floats)throw Error('Frontier region assembly mismatch');
+    return consume(out);
+   }finally{scratch.release();}
+  }finally{this.building=false;}
+ }
+ report(){let bytes=0;for(const e of this.entries.values())bytes+=e.lease?.bytes??0;return {regions:this.entries.size,rebuilds:this.rebuilds,hits:this.hits,bytes,disposed:this.disposed};}
+ dispose(){if(this.disposed)return;if(this.building)throw Error('Cannot dispose frontier regions during build');this.disposed=true;for(const e of this.entries.values())this.retire(e);this.entries.clear();}
+}

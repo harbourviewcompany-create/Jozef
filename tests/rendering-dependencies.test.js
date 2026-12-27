@@ -35,3 +35,10 @@ test('mid-rebuild invalidation cannot certify stale output',()=>{
  assert.throws(()=>g.execute(['surface'],id=>{if(id==='surface')g.invalidate('source');}),/changed during/);
  assert.equal(g.isDirty('source'),true);assert.equal(g.isDirty('surface'),true);
 });
+
+test('terminal dependency disposal is idempotent and rejects stale use and mid-build disposal',()=>{
+ const g=new RenderingDependencies({source:[],surface:['source']});
+ assert.throws(()=>g.execute(['surface'],()=>g.dispose()),/during execution/);
+ g.execute(['surface'],()=>{});g.dispose();g.dispose();
+ assert.throws(()=>g.observe('source',[{}]),/disposed/);assert.throws(()=>g.execute(['surface'],()=>{}),/disposed/);assert.throws(()=>g.order(),/disposed/);
+});

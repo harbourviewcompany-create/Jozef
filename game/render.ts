@@ -2,7 +2,7 @@ import {RenderingResources} from './render-resources.js';
 import {weather,paintWeather} from './weather.js';
 import {paintAtmosphere} from './atmosphere.js';
 import {landscapeBase,landscapeDetails,character,createArtResources,marker,villageArt} from './art.js';
-import {classicView,terrainView,projectionRevision} from '../packages/presentation/projection.js';
+import {createProjectionCache} from '../packages/presentation/projection.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import type {Pose} from './motion.js';
 import type {createHud} from './hud.js';
@@ -12,6 +12,7 @@ export type Pick={x:number;y:number;position:Position};
 type Frame={w:PhysicalWorld;actor:ActorId;reduced:boolean;peerPosition:Position|undefined;localPose:Pose;otherPose:Pose;hud:ReturnType<ReturnType<typeof createHud>>;walking:boolean;eyes:ReturnType<typeof explorer>|undefined;view:'classic'|'valley';yaw:number;pitch:number};
 export function createWorldRenderer(resources=new RenderingResources()){
  const background=new RenderingSurface(undefined,resources),terrain=new RenderingSurface(undefined,resources),art=createArtResources(undefined,resources);
+ const projections=createProjectionCache();
  let valleyPicks:Pick[]=[];
  function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
  const {w,actor,reduced,peerPosition,localPose,otherPose,walking,eyes,view,yaw,pitch}=frame;
@@ -26,8 +27,8 @@ export function createWorldRenderer(resources=new RenderingResources()){
  const picks:Pick[]=[];
  if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose);atmosphere();return {projection:undefined,picks};}
  if(view==='classic'){
-  const projection=classicView(w,actor,Math.ceil(width/32),Math.ceil(height/32));
-  terrain.paint(ctx,['classic',projectionRevision('classic')],brush=>{
+  const {geometry:projection,entities}=projections.classic(w,actor,Math.ceil(width/32),Math.ceil(height/32));
+  terrain.paint(ctx,['classic',projections.revision('classic')],brush=>{
   for(let r=0;r<projection.height;r++)for(let c=0;c<projection.width;c++){
    const m=projection.tiles[r]?.[c];
    if(!m)continue;
@@ -44,20 +45,20 @@ export function createWorldRenderer(resources=new RenderingResources()){
   }
   });
   if(p.z===target.z)marker(ctx,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,reduced?0:w.clock);
-  for(const e of projection.entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen')))
+  for(const e of entities.filter(e=>e.kind!=='player').sort((a,b)=>Number(a.kind==='citizen')-Number(b.kind==='citizen')))
    villageArt(ctx,e.id,(e.position.x-projection.x)*32+16,(projection.y-e.position.y+1)*32,progress,feast,reduced?0:w.clock,market?.stone,field?.scores);
-  for(const e of projection.entities)if(e.kind==='player'){
+  for(const e of entities)if(e.kind==='player'){
    const q=e.id===actor?localPose.visual:peerPosition??otherPose.visual;
    character(ctx,(q.x-projection.x)*32+16,(projection.y-q.y)*32+4,e.id===actor,e.id===actor?localPose:otherPose);
   }
   atmosphere();
   return {projection,picks};
  }else{
-  const v=terrainView(w,actor);
+  const v=projections.terrain(w,actor);
   const iso=(q:Position):[number,number]=>[width/2+(q.x-p.x-q.z+p.z)*19,height/2-2+(q.x-p.x+q.z-p.z)*10-(q.y-p.y)*20];
-  terrain.paint(ctx,['valley',projectionRevision('valley')],brush=>{
+  terrain.paint(ctx,['valley',projections.revision('valley')],brush=>{
   const nextPicks:Pick[]=[];
-  for(const b of v.blocks.sort((a,b)=>a.x+a.z-b.x-b.z||a.y-b.y)){
+  for(const b of v.orderedBlocks){
    const [x,y]=iso(b);
    brush.fillStyle=b.material==='dirt'?'#784d39':'#344a5b';
    brush.beginPath();brush.moveTo(x-19,y);brush.lineTo(x-19,y+20);brush.lineTo(x,y+30);brush.lineTo(x+19,y+20);brush.lineTo(x+19,y);brush.fill();
@@ -79,5 +80,5 @@ export function createWorldRenderer(resources=new RenderingResources()){
  atmosphere();
  return {projection:undefined,picks:valleyPicks};
  }
- return {render:renderWorld,dispose(){background.dispose();terrain.dispose();art.dispose();valleyPicks=[];},resourceUsage(){return {background:background.report(),terrain:terrain.report(),art:art.resourceUsage()};}};
+ return {render:renderWorld,dispose(){background.dispose();terrain.dispose();art.dispose();projections.dispose();valleyPicks=[];},resourceUsage(){return {background:background.report(),terrain:terrain.report(),art:art.resourceUsage()};}};
 }

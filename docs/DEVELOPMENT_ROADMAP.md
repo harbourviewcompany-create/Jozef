@@ -32,3 +32,10 @@ JW310 prioritizes the playable Founding Valley over breadth. Next graphics work 
 true material/shadow quality, regional LOD/instancing, authored water/caves through
 versioned canonical geography, and character/controls polish. These remain open;
 the first GPU forest projection does not complete cinematic environmental acceptance.
+
+JW320 continuation within milestone 0: certify the exact-head browser correction,
+attribute GPU/presentation work using the production-renderer phase diagnostic,
+advance regional ownership and independently invalidated surfaces, and execute
+native iPhone acceptance using docs/NATIVE_RENDER_CERTIFICATION.md. Regional
+mesh reconstruction and resource pooling are not a substitute for frame pacing;
+all original thresholds, historical compatibility and release gates remain.

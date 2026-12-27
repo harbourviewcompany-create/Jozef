@@ -74,7 +74,7 @@ export class RenderingSurface {
  dispose(){
   if(this.disposed)return;
   if(this.painting)throw Error('Cannot dispose rendering surface during paint');
-  this.disposed=true;
+  this.disposed=true;this.graph.dispose();
   if(this.layer){this.layer.width=0;this.layer.height=0;}
   this.layer=undefined;this.brush=undefined;
   this.allocation?.release();this.allocation=undefined;

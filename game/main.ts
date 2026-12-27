@@ -17,7 +17,6 @@ import type {ActorId} from '../packages/world-kernel/contracts.js';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
-import type {classicView} from '../packages/presentation/projection.js';
 import {loadLocal} from '../packages/persistence/local.js';
 import {openWorldDB,openSession,classifyStorageFailure} from '../packages/persistence/indexed.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
@@ -38,7 +37,7 @@ function peerAt(now:number):Position|undefined{
 const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
-let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last:number|undefined,dirty=true;
+let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
 function say(s:string){status.textContent=s;element('#hud-sync',HTMLElement).textContent=(shared?'Shared valley · ':'Solo valley · ')+s;}
 if(shared){
  element('#save',HTMLElement).hidden=true;
@@ -229,12 +228,12 @@ function draw(){
   frontier.resize(Math.round(canvas.width*ratio),Math.round(canvas.height*ratio));
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose);
   projection=undefined;picks=[];presentedWorld=w;
-  if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes);profile.gpu(frontier.report());}
+  if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());}
   return;
  }
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
- if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes);}
+ if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);}
 }
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){

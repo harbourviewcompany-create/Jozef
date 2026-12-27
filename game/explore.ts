@@ -116,7 +116,7 @@ export function explorer(resources=new RenderingResources()){
  }
  function dispose(){
   if(disposed)return;
-  disposed=true;pendingTier=undefined;lens=undefined;graph.invalidate('raster');
+  disposed=true;pendingTier=undefined;lens=undefined;graph.dispose();
   layer.width=0;layer.height=0;
   frame=undefined;depths=undefined;allocation?.release();allocation=undefined;
  }
