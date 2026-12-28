@@ -106,3 +106,26 @@ production/evidence/jw353-cost-aware-compaction.md. New hosted exact
 browser certification, repeated measured performance, independent
 review and final six workflows required before merge/private preview.
 Native physical acceptance and restore remain open.
+
+## JW354 — owner-authorized gameplay-first contract and JW353 reconciliation
+
+Exact JW353 candidate 0ead47319520f3a04de2ace0723040d91ba45a5c:
+first browser 52406134492 success, repeat 52406269467 failure solely
+WebKit idle p95 GPU 39ms, Canvas 38ms (old 33.4ms). Artifact hashes
+verified, both runs preserve 480/480 first-directed movement samples,
+240/240 compact pixel/pick comparisons plus 240/240 JW352 comparisons,
+bounded resources and recovery. Draw calls 1097->671 with identical indices,
+paired WebKit p95 2ms higher, p99 lower. See JW353 evidence; do not claim
+the original repeat was green or 25ms goal achieved. Owner explicitly
+authorizes preview limits 40/83.3ms; production 33.4/50ms (stricter p99).
+JW354-v1 captures both from same unrounded samples, production misses remain
+visible; no change to gameplay correctness, simulation or movement latency
+gates, memory, persistence, synchronization or sample admission.
+Local strict/build/kernel 223/223. Six new push/PR workflows must pass the
+explicit preview policy on one final exact head, then verify actual artifacts,
+merge under existing authorization and deploy protected private preview only.
+Production HOLD; physical iPhone, physical visible latency, native heap,
+long endurance, two-device recovery, historical restore open. Next after
+private preview: enjoyable controls/camera/mining/building on iPhone,
+Founding Valley progression, progressive performance improvement.
+See production/evidence/jw354-gameplay-first-contract.md.

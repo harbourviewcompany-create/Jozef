@@ -1,5 +1,6 @@
 // Opt-in local evidence recorder. No save contents, network requests, device IDs,
 // command payloads, or telemetry are recorded. Ordinary play allocates nothing.
+import {PERFORMANCE_GATE_VERSION,frameBudgets,assessPerformance,SIMULATION_P95_LIMIT} from './performance-budgets.js';
 export const ENDURANCE_DURATION_MS=30*60*1000;
 const MAX_SAMPLES=432_001; // 240Hz for 30 minutes; overflow is a failed capture.
 const MEMORY_LIMIT=16*1024*1024;
@@ -27,11 +28,11 @@ export class EnduranceCapture{
  stop(now:number,resourceLimit:number){
   if(this.started===undefined||this.stopped)throw Error('Invalid endurance stop');this.stopped=true;
   const duration=now-this.started,frame=this.frames.summary(),simulation=this.simulations.summary();
-  const assess=(observed:number|null,count:number,limit:number)=>({observed,limit,status:observed===null||count<120?'insufficient-samples':observed<=limit?'pass':'fail'});
+  const gates=frameBudgets(frame.p95,frame.p99,frame.samples),simulationP95=assessPerformance(simulation.p95,simulation.samples,SIMULATION_P95_LIMIT);
   const minimumFrames=Math.floor(ENDURANCE_DURATION_MS/66.7);
   const complete=duration>=ENDURANCE_DURATION_MS&&!this.interruptions&&!frame.overflow&&!simulation.overflow&&frame.samples>=minimumFrames;
   return {durationMs:duration,requiredDurationMs:ENDURANCE_DURATION_MS,minimumFrames,complete,interruptions:this.interruptions,errors:this.errors,frame,simulation,
-   budgets:{frameP95:assess(frame.p95,frame.samples,33.4),frameP99:assess(frame.p99,frame.samples,66.7),simulationP95:assess(simulation.p95,simulation.samples,4)},
+   performanceGateVersion:PERFORMANCE_GATE_VERSION,budgets:{...gates.production,simulationP95},previewBudgets:{...gates.preview,simulationP95},
    resources:{samples:this.resourceSamples,minBytes:this.resourceSamples?this.minBytes:null,peakBytes:this.peakBytes,peakAllocations:this.peakAllocations,limit:resourceLimit,status:!this.resourceSamples?'insufficient-samples':this.peakBytes<=resourceLimit?'pass':'fail',views:this.views},
    // Aggregate counts are evidence, not proof of zero leaks across transitions.
    lifecycleLeaks:'requires transition-specific comparison',inputToVisible:'not measured'};

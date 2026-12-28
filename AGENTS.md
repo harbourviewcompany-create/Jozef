@@ -1,15 +1,15 @@
 # JW300 permanent game production instructions
 
 Build Jozef’s World Reborn as one persistent family civilization adventure.
-Follow docs/MASTER_GAME_PRODUCTION_CONTRACT.md (JW300/JW310). Check any active
+Follow docs/MASTER_GAME_PRODUCTION_CONTRACT.md (JW300/JW310/JW354). Check any active
 production/JW310_INTEGRATION.json lease before modifying shared renderer files.
 Read docs/DEVELOPMENT_ROADMAP.md, production/ENGINEERING_CHECKPOINT.md and the
 latest entries of production/MASTER_PRODUCTION_REGISTER.md before changing code.
 The roadmap is the sole dependency-ordered work queue; the register is historical
 evidence, not a competing plan. Keep prior open gates open until directly proven.
 
-- Preserve production HOLD. Do not merge PR #6, deploy, incur recurring costs,
-  overwrite family saves or weaken security/release gates without authorization.
+- Preserve production HOLD. No merge, deployment, recurring costs, family-save
+  overwrite or security/release-gate change without explicit authorization.
 - Preserve valuable existing implementations and user edits. Inspect main and the
   exact PR head before integration. Use isolated worktrees for independent tasks;
   serialize modifications to shared contracts, lockfiles and integration surfaces.
@@ -21,7 +21,13 @@ evidence, not a competing plan. Keep prior open gates open until directly proven
   evidence but never substitutes for native iPhone Safari acceptance.
 - Reproduce material defects, add meaningful regressions, implement a coherent
   slice, run focused then integrated checks, and review the final diff independently
-  against requirements. Never loosen assertions or omit slow samples to get green.
+  against requirements. Never loosen correctness assertions or omit slow samples.
+- JW354: prioritize enjoyable controls, camera, exploration and the Founding Valley.
+  Protected preview frame p95/p99 40/83.3 ms; production 33.4/50 ms, both from
+  identical unrounded evidence. Preserve all other gates. Preview-only success
+  never authorizes production. Use JOZEF_PERFORMANCE_GATE=production explicitly
+  to enforce production frame bounds; record misses and tighten with real evidence.
+  Do not block every playable preview on a production-only optimization target.
 - Use npm test for boundary/type/build/kernel verification; npm run test:browser
   for Chromium and mobile WebKit. Build/test commands share .typed-build: serialize
   them. Node 22.13+ is needed for SQLite. Serve only .typed-build, never source.

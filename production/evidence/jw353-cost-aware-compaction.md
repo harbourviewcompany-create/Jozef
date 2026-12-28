@@ -64,3 +64,34 @@ frame/movement gates. Target 25 ms p95 is an engineering goal, not gate
 relaxation. Repeat hosted verification on the same commit before PR
 integration, then six exact-head workflows. Native iPhone, heap,
 physical scanout/latency, two-phone endurance and restore remain open.
+
+## Repeated source evidence and JW354 owner-authorized preview disposition
+
+Exact isolated candidate 0ead47319520f3a04de2ace0723040d91ba45a5c.
+Run 52406134492 passed (strict 52406134452, kernel 52406134455);
+run 52406269467 failed ONLY the two old idle WebKit p95 checks
+(strict 52406269474, kernel 52406269350 passed; 268 browser passes,
+2 failures, 2 skipped). Artifact digest verified independently:
+18097566594 b61f8625982aab58d674c71d5c8d0d09b618448a5015bab594af01b81fb275b2;
+18097766080 d031451b9de5e996418a68a2c4419113efa073f1ed0f24ac9df57fd020cf667e.
+
+| Metric | First run | Repeat run |
+|---|---:|---:|
+| WebKit GPU frame p95/p99 | 29/37 | 39/42 |
+| WebKit Canvas frame p95/p99 | 27/49 | 38/62 |
+| WebKit GPU movement p95 | 65 | 76 |
+| WebKit Canvas movement p95 | 65 | 85 |
+| WebKit paired baseline/compact p95 | 22/24 | 27/29 |
+| WebKit paired baseline/compact p99 | 76/58 | 115/87 |
+
+Both runs: 480/480 first-directed movement observations, 240/240 exact
+compaction RGBA/pick samples (plus 240/240 JW352), bounded owned peak
+4,823,832 bytes GPU WebKit / 3,279,232 Canvas; zero stale recovery output.
+Both engines both runs submitted exactly 3,781,632 paired indices, draw
+calls 1,097 -> 671 (38.8% fewer). Compaction exact geometry and recovery
+verified; p99 in WebKit paired experiment improved, p95 worsened 2ms in
+both; integrated p95 target 25ms NOT met; no claim of uniform latency gain.
+All prior numerical evidence preserved. Under explicit owner JW354
+authorization, old repeat failure remains historical failure, but raw
+frame metrics meet preview 40/83.3ms, not production 33.4/50ms.
+Integrate verified correctness/source benefit for preview certification only.

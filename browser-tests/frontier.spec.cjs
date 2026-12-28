@@ -65,16 +65,16 @@ test('JW310 GPU context loss falls back safely and permits graphics recovery',as
  }
 });
 
-test('JW310 playable GPU mode retains unchanged frame and simulation gates',async({page},info)=>{
+test('JW310 playable GPU mode reports both frame tiers and enforces selected gate',async({page},info)=>{
  test.setTimeout(60000);
  await page.goto('http://127.0.0.1:8080/?frontier=1&profile=1');
  await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','0');
  const read=async()=>JSON.parse(await page.locator('#profile').textContent());
  await expect.poll(async()=>(await read()).budgets.frameP95.samples,{timeout:40000}).toBeGreaterThanOrEqual(120);
- const report=await read();const path=info.outputPath('frontier-performance.json');
+ const report=await read();report.certificationTier=require('./performance-gate.cjs').tier;const path=info.outputPath('frontier-performance.json');
  await require('node:fs/promises').writeFile(path,JSON.stringify(report,null,2));
  await info.attach('frontier-performance',{path,contentType:'application/json'});
- for(const key of ['frameP95','frameP99','simulationP95'])expect(report.budgets[key].status,JSON.stringify(report.budgets[key])).toBe('pass');
+ require('./performance-gate.cjs').assertFrameGate(report);
  expect(report.renderResources.status).toBe('pass');expect(report.failures).toBe(0);
 });
 

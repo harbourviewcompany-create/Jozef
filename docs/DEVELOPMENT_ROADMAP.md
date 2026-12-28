@@ -8,7 +8,7 @@ Current exact state and next command live in production/ENGINEERING_CHECKPOINT.m
 
 | Order | Milestone | Exit criteria / dependency |
 |---|---|---|
-| 0 | PR #6 stabilization | Unified rendering dependencies, bounded owned resources, independent surfaces, deterministic composition/regional invalidation; character/camera/targeting, contextual controls, simultaneous touch and interruption recovery. Reproduce and repair material defects; six exact-head hosted workflows; retain native device and release gates. Active. |
+| 0 | PR #8 joystick/camera and playable preview stabilization | Unified rendering dependencies, bounded owned resources, independent surfaces, deterministic composition/regional invalidation; character/camera/targeting, contextual controls, simultaneous touch and interruption recovery. Reproduce and repair material defects; six exact-head hosted workflows; retain native device and release gates. Active. |
 | 0a | Cinematic rendering and asset production (independent lane authorized by JW310) | Bounded shared allocation authority, measured Canvas/WebGL2/Babylon comparison, versioned original meshes, canonical-terrain GPU view with durable interaction, recovery and real screenshot review; private iPhone preview. Source integration active; native visual/GPU acceptance remains open. No duplicate world authority. |
 | 1 | World authority and spatial runtime | Extend existing canonical kernel only after 0: deterministic replay, collision/spatial consistency, transactional persistence, legacy compatibility, multiplayer convergence; concurrency/fault tests and resource bounds. |
 | 2 | Geography and regional streaming | Versioned procedural geography, bounded working set and cold/warm regional transitions; save/replay equivalence and streaming benchmarks. Depends on 1. |
@@ -23,8 +23,12 @@ Current exact state and next command live in production/ENGINEERING_CHECKPOINT.m
 
 Every exit requires operational vertical integration, meaningful automated regression
 and independent requirement-based review. Synthetic saves do not certify historical
-family data. CI performance thresholds remain frame p95 <=33.4ms, p99 <=66.7ms,
-simulation p95 <=4ms and input-to-visible p95 <=100ms with adequate samples.
+family data. JW354 protected private-preview CI frame p95 <=40ms, p99 <=83.3ms; production
+p95 <=33.4ms, p99 <=50ms. Both reported from identical samples. Simulation p95
+<=4ms and current submitted movement p95 <=100ms remain unchanged; physical
+input-to-visible <=100ms requires native evidence. Prioritize enjoyable controls,
+exploration, meaningful mining/construction and readable onboarding after PR #8;
+progressively tighten preview thresholds using device evidence, not blind waiver.
 Physical-device, memory and longer endurance gates in the register remain open.
 No merge or production activation is implied by passing development tests.
 
@@ -38,4 +42,5 @@ attribute GPU/presentation work using the production-renderer phase diagnostic,
 advance regional ownership and independently invalidated surfaces, and execute
 native iPhone acceptance using docs/NATIVE_RENDER_CERTIFICATION.md. Regional
 mesh reconstruction and resource pooling are not a substitute for frame pacing;
-all original thresholds, historical compatibility and release gates remain.
+the JW354 tiered frame limits above apply; historical compatibility and all other
+release gates remain.

@@ -1,4 +1,5 @@
 // Session-local aggregates only. Never collect URLs, names, positions or payloads.
+import {PERFORMANCE_GATE_VERSION,frameBudgets,assessPerformance,SIMULATION_P95_LIMIT} from './performance-budgets.js';
 import {MAX_SURFACE_PIXELS} from './render-surface.js';
 import {createEnduranceControl} from './endurance.js';
 import {MovementLatency} from './movement-latency.js';
@@ -42,12 +43,12 @@ export function diagnostics(){
  let renderBytes=0,peakRenderBytes=0,renderSamples=0,underlayPixels=0,peakUnderlayPixels=0;
  type GPUCounters={verticalGenerations:{hits:number;stores:number;evictions:number;rejected:number;retained:number;bytes:number};opaqueMode:string;extendedFrames:number;extendedPrefixIndices:number;boundedSkyFrames:number;boundedSkyFallbacks:number;figureUploads:number;figureCount:number;drawCalls:number;submitted:number;available:number;rebuilds:number;terrainRebuilds:number;decorRebuilds:number;staticUploads:number;staticReuses:number;regions:{regions:number;rebuilds:number;hits:number;bytes:number;disposed:boolean}};
  let frontier:GPUCounters|undefined,displayBacking:ReturnType<ReturnType<typeof createStage>['report']>|undefined;
- const budgets={frameP95:33.4,frameP99:66.7,simulationP95:4,inputP95:100};
- function assess(value:ReturnType<ReturnType<typeof samples>['report']>,metric:'p95'|'p99',limit:number){return {limit,observed:value[metric],samples:value.windowCount,status:value.windowCount<120?'insufficient-samples':value[metric]<=limit?'pass':'fail'};}
  function publish(){
   if(document.hidden)return;
   const frame=frames.report(),sim=simulation.report(),latency=input.report(),movement=movements.report();
-  output.textContent=JSON.stringify({frontier,displayBacking,opaqueUnderlay:{omittedPixels:underlayPixels,peakOmittedPixels:peakUnderlayPixels},renderResources:{bytes:renderBytes,peakBytes:peakRenderBytes,limit:renderBytesLimit,samples:renderSamples,status:renderSamples===0?'insufficient-samples':peakRenderBytes<=renderBytesLimit?'pass':'fail'},budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95),movementSubmissionP95:movement.budget},revision,failures,resumes,losses,retries,bytes,
+  const frameGates=frameBudgets(frame.p95,frame.p99,frame.windowCount);
+  const common={simulationP95:assessPerformance(sim.p95,sim.windowCount,SIMULATION_P95_LIMIT),inputP95:assessPerformance(latency.p95,latency.windowCount,100),movementSubmissionP95:movement.budget};
+  output.textContent=JSON.stringify({performanceGateVersion:PERFORMANCE_GATE_VERSION,frontier,displayBacking,opaqueUnderlay:{omittedPixels:underlayPixels,peakOmittedPixels:peakUnderlayPixels},renderResources:{bytes:renderBytes,peakBytes:peakRenderBytes,limit:renderBytesLimit,samples:renderSamples,status:renderSamples===0?'insufficient-samples':peakRenderBytes<=renderBytesLimit?'pass':'fail'},budgets:{...frameGates.production,...common},previewBudgets:{...frameGates.preview,...common},revision,failures,resumes,losses,retries,bytes,
    simulation:sim,input:latency,inputMetric:'command admission only; not visible latency',movementSubmission:movement,movementMetric:'solo 3D movement admission to first submitted directed transform change; not physical display scanout',frame,classic:classic.report(),valley:valley.report(),walking:walking.report(),
    switches:switches.report(),sync:sync.report(),recovery:recovery.report()},null,1);
  }

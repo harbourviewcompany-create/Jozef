@@ -19,7 +19,10 @@ with irreplaceable family data. No public deployment or paid services are needed
 4. Once the recorder completes, select **Export test report**. Preserve the
    JSON with the exact-source and real-device attestations. A short or background-
    interrupted test is explicitly incomplete. Compare frame p95 <=33.4 ms,
-   p99 <=66.7 ms, simulation p95 <=4 ms and owned-resource limit 9,292,800 bytes.
+   p99 <=50 ms (JW354 production), simulation p95 <=4 ms and owned-resource limit
+   9,292,800 bytes. A separate preview classification (40/83.3 ms) is reported
+   from the same samples; it never satisfies production or native acceptance.
+   The historical 66.7 ms minimum sample-density denominator is unchanged.
    All measured intervals are retained in bounded preallocated buffers; overflow
    invalidates completeness. No percentile rounding or slow-sample exclusion.
 5. Repeat on the other physical iPhone. Include distinct foreground 30-minute

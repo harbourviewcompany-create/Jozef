@@ -10,3 +10,10 @@ test('endurance captures slow frames without rounding or hiding them',()=>{
  const c=new EnduranceCapture();c.start(0);let t=0;for(let i=0;i<121;i++){c.frame(t);t+=34.01;c.simulation(5);}c.resources(4096,7,'classic');c.error();const r=c.stop(t,2048);
  assert.equal(r.budgets.frameP95.status,'fail');assert.equal(r.budgets.simulationP95.status,'fail');assert.equal(r.resources.status,'fail');assert.equal(r.errors,1);
 });
+test('JW354 endurance retains production failures even if preview passes',()=>{
+ const c=new EnduranceCapture();c.start(0);let t=0;for(let i=0;i<=45000;i++){c.frame(t);t+=40;c.simulation(1);}
+ const r=c.stop(ENDURANCE_DURATION_MS,2048);
+ assert.equal(r.complete,true);assert.equal(r.previewBudgets.frameP95.status,'pass');assert.equal(r.budgets.frameP95.status,'fail');
+ assert.equal(r.budgets.frameP95.observed,r.previewBudgets.frameP95.observed);
+ assert.equal(r.budgets.frameP95.samples,r.previewBudgets.frameP95.samples);
+});
