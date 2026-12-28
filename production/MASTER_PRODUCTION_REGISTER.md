@@ -975,3 +975,26 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   certified. Hosted independent verification required. JW338 hosted
   failed both modes with zero observed CPU steal, so host steal
   is not sole cause. Production HOLD. No integration yet.
+
+## JW341 — verified independent hosted candidate, exact-head integration (2026-12-27 EST)
+- Previous PR6 92ab6d139b5ff26796058fc39755489cc2efae4e at 4/6.
+  Both Canvas gates passed; both WebKit GPU p95 gates failed. Candidate
+  JW339 987e8202804a1b39c8b3a8634878b44bf92cc354 independently 3/3,
+  242 passed/2 skipped, WebKit GPU 25/31, Canvas 22/40 ms.
+- Combined JW341 fa8f59ba772f63d66e604ed24461e9672d2d58ad
+  independently 3/3 green (strict 52198623489; kernel 52198623496;
+  browser 52198623494, 244 passed/2 skipped; exact artifact verified).
+  WebKit GPU 27/32, Canvas 24/42; Chromium GPU 16.8/33.3, Canvas
+  16.7/16.8. Unchanged 33.4/66.7ms, simulation p95 4ms, owned
+  bytes 9,292,800. All four measured acceptance combinations pass.
+- 69 exact hosted RGBA comparisons per engine, exact picks, zero
+  outstanding leases. Additional local 107 paired frames and 60
+  continuously changing camera frames per engine exact; when moving,
+  no stale query omissions or outstanding query references. Candidate
+  local timing 5/8 retained; WebKit GPU 2/2. Native GPU query bytes
+  estimate, not measurement; rare individual peaks persist.
+- Only verified candidate tree integrated, documentation/evidence-only
+  successor. Final six exact-head checks still required; no merge,
+  deployment or production activation. Native device and other
+  previously open gates remain open. Evidence:
+  production/evidence/jw341-hosted/decision.md.
