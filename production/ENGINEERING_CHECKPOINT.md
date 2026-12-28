@@ -1,26 +1,43 @@
-# JW340 — camera-relative locomotion correction checkpoint — production HOLD
+# JW340 — input evidence and WebKit performance HOLD
 
-Base merged main d3d38365752a518a5b42ae613a4d576cac0958c0 (PR6).
-Existing isolated branch fix/jw340-camera-relative-joystick parent
- e0c357230f2d03df1bad54405b9ce071cf6409e3. Issue #7 records user
-reproduction. Prior push strict 52205539352 and kernel 52205539320 pass;
-browser 52205539329 fails (old compass-axis concurrent input assertions,
-WebKit GPU frame p95 38ms > 33.4ms). No thresholds loosened.
+Base main d3d38365752a518a5b42ae613a4d576cac0958c0 (PR6).
+PR8 branch fix/jw340-camera-relative-joystick, predecessor
+03db3907beb7442427c37586fada25431d6e1636. User joystick issue #7.
 
-This successor replaces the cardinal joystick selector with radial intent,
-proportional bounded cadence, current camera-ground projection (including
-third-person yaw offset), inverse isometric ground projection and balanced
-legal cardinal commands. GPU actor facing follows committed movement.
-Keyboard/access controls remain world-axis; the kernel and persistence
-contracts are unchanged. No live family saves modified.
+- Exact candidate 03db3907beb7442427c37586fada25431d6e1636: push
+  strict 52288493796 and kernel 52288493820, PR strict 52288500659
+  and kernel 52288500613 pass. Push browser 52288493793: 253 pass,
+  1 fail, 2 skipped; PR browser 52288500684: 252 pass, 2 fail, 2 skipped.
+  Both WebKit idle GPU frame p95 fail (40 and 38ms vs 33.4ms); the PR
+  also fails a nominal-axis test. Both browser gates remain mandatory.
+- Artifact 18047657176 SHA256
+  06a1ca3f1c07e33be1c60d18cfe9fd26c419969177444610b3f27b00e2fb811a.
+  The failing trace displayed a deflection (-23.9354,-1.7591), not
+  nominal pure left. Its five receipt steps were (0,1),(-1,0),(0,1),
+  (0,1),(-1,0). Reprojecting the observed deflection independently gives
+  axis share 0.310636 and a worst prefix error 0.446819 cells (limit
+  0.500001); the original nominal-axis expectation gave 0.662927.
+  Regression now observes trusted pointerdown coordinates and checks
+  both axes and every revision-ordered prefix, actual position, receipt
+  count and release; no relaxation of spatial or performance limits.
+- Sixteen deterministic DOM/timer lifecycle tests now run in npm test,
+  including 2000 interruption stress gestures, pressure/cadence, camera
+  change during hold, pointer ownership, neutral and background/modal
+  cancellation, no capture/timeouts leaks or late catch-up bursts.
+  npm test 190/190 passes; browser test syntax passes. These models do
+  not certify native touch or Safari. No production runtime change in
+  this evidence-only successor; exact-head hosted rerun required.
+- PR performance report: 141 intervals, p95/p99 38/48ms; simulation
+  p95 1ms and peak owned 4,776,472 bytes below 9,292,800. Revision 0,
+  zero input samples. Independent renderer phases show attached p95
+  24ms vs detached/idle 17ms, while timer queries are unavailable;
+  integrated GPU normal 28ms vs HUD-hidden 21ms, canvas-hidden 17ms.
+  This identifies presentation pressure; it is not native compositor
+  time or proof of a sole cause. Preserve renderer recovery/error
+  checks, full visibility and every unchanged budget. Independently
+  investigate renderer candidates before any integration. Production
+  HOLD; neither merge nor deploy until applicable gates are verified.
 
-Local npm test 174/174 passed. Local focused browser attempt blocked by
-missing browser executable, not a result on the implementation. New browser
-regressions inspect actual persisted positions/receipts and native Chromium
-contact ownership; prior obsolete directional expectations corrected with
-independent projected direction. Obtain hosted push/PR exact-head workflows,
-review browser artifacts and any failures; keep WebKit timing budget, physical
-Safari, visible input latency, retained heap, two-phone and historical restore
-open. Do not merge/deploy until verification; production HOLD.
-
-Prior checkpoint preserved in production register and PR6 history.
+Next: obtain six exact-head results, independent idle-GPU presentation
+investigation, native physical iPhone joystick re-test and outstanding
+release gates. Retain prior checkpoint in production register.
