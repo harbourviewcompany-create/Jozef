@@ -20,6 +20,9 @@ const publicOrigin=process.env['VALLEY_ORIGIN'];
 const tls=publicOrigin!==undefined;
 if(!tls&&bind!=='127.0.0.1')throw Error('Remote connections require HTTPS');
 if(tls&&(new URL(publicOrigin).protocol!=='https:'||new URL(publicOrigin).origin!==publicOrigin))throw Error('Specify an exact HTTPS origin');
+// Set only when a platform edge terminates HTTPS and is the sole route in.
+const proxied=process.env['VALLEY_TLS_PROXY']==='1';
+if(proxied&&!tls)throw Error('A TLS proxy needs an exact HTTPS origin');
 const cookieName=tls?'__Host-valley':'valley';
 function session(res:ServerResponse,token:string){
  res.setHeader('Set-Cookie',cookieName+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(sessionDays*86400)+(tls?'; Secure':''));
@@ -75,6 +78,8 @@ const listener:RequestListener=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Referrer-Policy','no-referrer');
+ res.setHeader('X-Frame-Options','DENY');
+ if(tls)res.setHeader('Strict-Transport-Security','max-age=31536000');
  const fail=(status:number)=>{if(res.headersSent){res.end();return;}res.writeHead(status);res.end();};
  try{
   const host=req.headers.host;
@@ -131,5 +136,5 @@ const listener:RequestListener=async(req,res)=>{
   res.end(bytes);
  }catch{fail(503);}
 };
-const server=tls?secureServer({minVersion:'TLSv1.2',key:readFileSync(process.env['VALLEY_KEY']??''),cert:readFileSync(process.env['VALLEY_CERT']??'')},listener):createServer(listener);
+const server=tls&&!proxied?secureServer({minVersion:'TLSv1.2',key:readFileSync(process.env['VALLEY_KEY']??''),cert:readFileSync(process.env['VALLEY_CERT']??'')},listener):createServer(listener);
 server.listen(port,bind,()=>{const address=server.address();if(address&&typeof address!=='string')port=address.port;process.send?.(port);console.log('Valley host ready');});
