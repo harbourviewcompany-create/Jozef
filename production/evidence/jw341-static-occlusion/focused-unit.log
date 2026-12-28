@@ -1,0 +1,12 @@
+✔ nonblocking bounded probes coalesce ordered proven-visible runs and invalidate every changed generation (1.792868ms)
+✔ malformed result, pending timeout, admission refusal and query error remain visible (0.797775ms)
+✔ a failed draw ends and retires query, preserves resource accounting and never marks hidden (0.199642ms)
+✔ observed numeric query result zero is a proof without coercing other result types (0.164748ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106.125997

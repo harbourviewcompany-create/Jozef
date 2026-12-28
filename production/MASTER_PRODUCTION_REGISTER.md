@@ -963,3 +963,15 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
 - Worker WebGL2 unavailable in pinned WebKit. Do not integrate
   uncertified candidate, lower gates, merge, or deploy. Raw evidence
   and known capture limitation: production/evidence/jw339-gpu-pressure.
+
+## JW341 — bounded static depth query authority
+- Independent actual conservative occlusion authority, stable generation
+  and exact ordered indices, ≤4 nonblocking queries, ≤128 segments,
+  explicit resource admission and retirement; zero inferred omissions.
+  167/167 units, 2/2 exact browser with 69 samples per engine, zero
+  differing bytes, canonical picks preserved, injected recovery exact.
+- Spawn submission 58440→41928; turned 42084→23652; edited
+  65370→51546. Both local WPE GPU gates pass; overall 5/8, not
+  certified. Hosted independent verification required. JW338 hosted
+  failed both modes with zero observed CPU steal, so host steal
+  is not sole cause. Production HOLD. No integration yet.

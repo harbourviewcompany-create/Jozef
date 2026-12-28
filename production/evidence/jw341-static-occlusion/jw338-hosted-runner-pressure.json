@@ -1,0 +1,512 @@
+{
+  "limitations": [
+    "Test-boundary aggregate host counters; neither process-isolated GPU/compositor timing nor physical-device evidence.",
+    "Unavailable counters are null; correlation does not prove causality."
+  ],
+  "results": [
+    {
+      "test": [
+        "",
+        "chromium",
+        "frame-attribution.spec.cjs",
+        "JW324 exact integrated frontier interval attribution"
+      ],
+      "retry": 0,
+      "status": "passed",
+      "durationMs": 3825,
+      "before": {
+        "unixMs": 1798418090057,
+        "monotonicMs": 422986,
+        "cpuTicks": [
+          7862,
+          422,
+          2880,
+          153947,
+          2958,
+          0,
+          325,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          1.24,
+          0.43,
+          0.18
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15056330752,
+        "cpuPressure": "some avg10=11.98 avg60=6.12 avg300=2.92 total=13191320\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 114912000\nuser_usec 82849000\nsystem_usec 32063000\nnice_usec 4228000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      },
+      "after": {
+        "unixMs": 1798418093891,
+        "monotonicMs": 426821,
+        "cpuTicks": [
+          8699,
+          422,
+          2960,
+          154538,
+          2973,
+          0,
+          328,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          1.22,
+          0.44,
+          0.18
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15098781696,
+        "cpuPressure": "some avg10=12.10 avg60=6.53 avg300=3.05 total=13739586\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 124102000\nuser_usec 91219000\nsystem_usec 32883000\nnice_usec 4228000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      }
+    },
+    {
+      "test": [
+        "",
+        "chromium",
+        "frame-attribution.spec.cjs",
+        "JW324 exact integrated canvas-first interval attribution"
+      ],
+      "retry": 0,
+      "status": "passed",
+      "durationMs": 3429,
+      "before": {
+        "unixMs": 1798418093893,
+        "monotonicMs": 426822,
+        "cpuTicks": [
+          8699,
+          422,
+          2960,
+          154538,
+          2973,
+          0,
+          328,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          1.22,
+          0.44,
+          0.18
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15100989440,
+        "cpuPressure": "some avg10=12.10 avg60=6.53 avg300=3.05 total=13740512\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 124106000\nuser_usec 91220000\nsystem_usec 32886000\nnice_usec 4228000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      },
+      "after": {
+        "unixMs": 1798418097330,
+        "monotonicMs": 430260,
+        "cpuTicks": [
+          8921,
+          422,
+          3017,
+          155620,
+          2974,
+          0,
+          331,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          1.22,
+          0.44,
+          0.18
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15155134464,
+        "cpuPressure": "some avg10=9.74 avg60=6.45 avg300=3.09 total=13856948\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 126936000\nuser_usec 93445000\nsystem_usec 33491000\nnice_usec 4228000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      }
+    },
+    {
+      "test": [
+        "",
+        "chromium",
+        "frontier.spec.cjs",
+        "JW310 playable GPU mode retains unchanged frame and simulation gates"
+      ],
+      "retry": 0,
+      "status": "passed",
+      "durationMs": 3895,
+      "before": {
+        "unixMs": 1798418127781,
+        "monotonicMs": 460710,
+        "cpuTicks": [
+          17366,
+          422,
+          3746,
+          158418,
+          3088,
+          0,
+          347,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.54,
+          0.83,
+          0.32
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15162912768,
+        "cpuPressure": "some avg10=23.37 avg60=14.04 avg300=5.32 total=21831287\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 218836000\nuser_usec 177891000\nsystem_usec 40945000\nnice_usec 4228000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      },
+      "after": {
+        "unixMs": 1798418131685,
+        "monotonicMs": 464615,
+        "cpuTicks": [
+          18092,
+          422,
+          3814,
+          159138,
+          3127,
+          0,
+          349,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.74,
+          0.9,
+          0.35
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15217582080,
+        "cpuPressure": "some avg10=19.20 avg60=13.84 avg300=5.40 total=22293615\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 226789000\nuser_usec 185151000\nsystem_usec 41638000\nnice_usec 4228000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      }
+    },
+    {
+      "test": [
+        "",
+        "chromium",
+        "viewport.spec.cjs",
+        "JW150 sustained frame and simulation acceptance budgets"
+      ],
+      "retry": 0,
+      "status": "passed",
+      "durationMs": 3359,
+      "before": {
+        "unixMs": 1798418369049,
+        "monotonicMs": 701979,
+        "cpuTicks": [
+          50379,
+          422,
+          9653,
+          214422,
+          3609,
+          0,
+          620,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.49,
+          1.73,
+          0.81
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15137579008,
+        "cpuPressure": "some avg10=12.15 avg60=11.06 avg300=7.91 total=45861743\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 610768000\nuser_usec 508022000\nsystem_usec 102746000\nnice_usec 4228000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      },
+      "after": {
+        "unixMs": 1798418372423,
+        "monotonicMs": 705353,
+        "cpuTicks": [
+          50582,
+          422,
+          9712,
+          215479,
+          3631,
+          0,
+          624,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.49,
+          1.73,
+          0.81
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15138131968,
+        "cpuPressure": "some avg10=10.67 avg60=10.88 avg300=7.92 total=45970133\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 613421000\nuser_usec 510050000\nsystem_usec 103371000\nnice_usec 4228000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      }
+    },
+    {
+      "test": [
+        "",
+        "webkit-mobile",
+        "frame-attribution.spec.cjs",
+        "JW324 exact integrated frontier interval attribution"
+      ],
+      "retry": 0,
+      "status": "passed",
+      "durationMs": 5019,
+      "before": {
+        "unixMs": 1798418391261,
+        "monotonicMs": 724191,
+        "cpuTicks": [
+          54400,
+          424,
+          10377,
+          218255,
+          3785,
+          0,
+          654,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.66,
+          1.81,
+          0.86
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 14694526976,
+        "cpuPressure": "some avg10=25.40 avg60=14.21 avg300=8.83 total=50504933\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 658573000\nuser_usec 548249000\nsystem_usec 110324000\nnice_usec 4241000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      },
+      "after": {
+        "unixMs": 1798418396294,
+        "monotonicMs": 729224,
+        "cpuTicks": [
+          55777,
+          424,
+          10458,
+          218784,
+          3785,
+          0,
+          655,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.77,
+          1.85,
+          0.87
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 14826647552,
+        "cpuPressure": "some avg10=20.25 avg60=14.24 avg300=8.94 total=51223754\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 673158000\nuser_usec 562020000\nsystem_usec 111138000\nnice_usec 4241000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      }
+    },
+    {
+      "test": [
+        "",
+        "webkit-mobile",
+        "frame-attribution.spec.cjs",
+        "JW324 exact integrated canvas-first interval attribution"
+      ],
+      "retry": 0,
+      "status": "passed",
+      "durationMs": 4081,
+      "before": {
+        "unixMs": 1798418396294,
+        "monotonicMs": 729224,
+        "cpuTicks": [
+          55777,
+          424,
+          10458,
+          218784,
+          3785,
+          0,
+          655,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.77,
+          1.85,
+          0.87
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 14826647552,
+        "cpuPressure": "some avg10=20.25 avg60=14.24 avg300=8.94 total=51223754\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 673158000\nuser_usec 562020000\nsystem_usec 111138000\nnice_usec 4241000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      },
+      "after": {
+        "unixMs": 1798418400397,
+        "monotonicMs": 733327,
+        "cpuTicks": [
+          56770,
+          424,
+          10524,
+          219344,
+          3785,
+          0,
+          657,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.63,
+          1.84,
+          0.87
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 14951657472,
+        "cpuPressure": "some avg10=18.26 avg60=14.28 avg300=9.03 total=51803489\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 683763000\nuser_usec 571947000\nsystem_usec 111816000\nnice_usec 4241000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      }
+    },
+    {
+      "test": [
+        "",
+        "webkit-mobile",
+        "frontier.spec.cjs",
+        "JW310 playable GPU mode retains unchanged frame and simulation gates"
+      ],
+      "retry": 0,
+      "status": "failed",
+      "durationMs": 5194,
+      "before": {
+        "unixMs": 1798418430005,
+        "monotonicMs": 762934,
+        "cpuTicks": [
+          63203,
+          424,
+          11222,
+          223848,
+          3791,
+          0,
+          667,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.67,
+          1.92,
+          0.93
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 14633046016,
+        "cpuPressure": "some avg10=16.67 avg60=14.32 avg300=9.52 total=56075830\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 755175000\nuser_usec 636277000\nsystem_usec 118898000\nnice_usec 4243000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      },
+      "after": {
+        "unixMs": 1798418435431,
+        "monotonicMs": 768361,
+        "cpuTicks": [
+          64719,
+          424,
+          11313,
+          224375,
+          3791,
+          0,
+          670,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          2.94,
+          1.98,
+          0.96
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15242121216,
+        "cpuPressure": "some avg10=16.17 avg60=14.39 avg300=9.60 total=56942928\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 771271000\nuser_usec 651435000\nsystem_usec 119836000\nnice_usec 4243000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      }
+    },
+    {
+      "test": [
+        "",
+        "webkit-mobile",
+        "viewport.spec.cjs",
+        "JW150 sustained frame and simulation acceptance budgets"
+      ],
+      "retry": 0,
+      "status": "failed",
+      "durationMs": 4225,
+      "before": {
+        "unixMs": 1798418790997,
+        "monotonicMs": 1123927,
+        "cpuTicks": [
+          154000,
+          425,
+          20453,
+          265567,
+          3838,
+          0,
+          774,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          4.86,
+          3.65,
+          2.03
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 14847537152,
+        "cpuPressure": "some avg10=25.35 avg60=26.19 avg300=17.77 total=128173112\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 1756537000\nuser_usec 1544259000\nsystem_usec 212278000\nnice_usec 4254000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      },
+      "after": {
+        "unixMs": 1798418795455,
+        "monotonicMs": 1128385,
+        "cpuTicks": [
+          155098,
+          425,
+          20526,
+          266153,
+          3839,
+          0,
+          776,
+          0,
+          0,
+          0
+        ],
+        "load": [
+          4.87,
+          3.67,
+          2.04
+        ],
+        "parallelism": 4,
+        "totalMemory": 16759279616,
+        "freeMemory": 15027765248,
+        "cpuPressure": "some avg10=22.84 avg60=25.68 avg300=17.78 total=128831016\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "cgroupCpu": "usage_usec 1768267000\nuser_usec 1555236000\nsystem_usec 213031000\nnice_usec 4254000\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+      }
+    }
+  ]
+}

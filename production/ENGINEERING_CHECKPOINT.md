@@ -31,3 +31,12 @@ Independent GPU depth-only proof + draw uniform cache, 163 unit,
 six exact paired and two recovery browser tests pass; unchanged
 local frame gates remain red. This branch is not an integration
 authorization. See production/evidence/jw339-gpu-pressure/decision.md.
+
+## JW341 — independent candidate, not integrated
+Actual bounded static depth-query authority reduces indexed submission
+28–44% in tested spawn and turned views, 21% in edited landscape.
+167/167 units, 2/2 exact/recovery browser tests (69 pixel comparisons
+per engine). Both unchanged local WebKit GPU gates pass 27/51,28/34,
+but overall matrix 5/8. Hold candidate on its own ref until hosted
+exact browser certification. PR6 stays 4/6. Preserve raw results:
+production/evidence/jw341-static-occlusion/decision.md.
