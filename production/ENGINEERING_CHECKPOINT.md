@@ -22,3 +22,12 @@ Evidence, runner-pressure limitations and rejected variants:
 production/evidence/jw337-hosted/decision.md. Prior checkpoint
 retained alongside evidence. Next: reconcile final exact-head
 workflows and then native-device acceptance; do not weaken gates.
+
+## JW339 candidate only — exact final JW337 hosted outcome
+PR6 92ab6d139b5ff26796058fc39755489cc2efae4e 4/6. Both browser
+jobs fail only WebKit GPU frame p95 (push 38, PR 35 against 33.4).
+Canvas passes both: 30/59 and 29/49ms. ZIP digests verified.
+Independent GPU depth-only proof + draw uniform cache, 163 unit,
+six exact paired and two recovery browser tests pass; unchanged
+local frame gates remain red. This branch is not an integration
+authorization. See production/evidence/jw339-gpu-pressure/decision.md.

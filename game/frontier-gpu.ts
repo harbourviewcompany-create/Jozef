@@ -92,7 +92,7 @@ type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
 const SELF_HIDE_DISTANCE=1.6;
 const ORIGIN:Position={x:0,y:0,z:0};
-export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean}={}){
+export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean}={}){
  canvas.width=0;canvas.height=0;
  const requestedOpaque=options.cacheSky?'reference':options.opaqueMode??'reference';
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power',stencil:requestedOpaque==='stencil-sky'});
@@ -239,6 +239,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  type Draw={set:BufferSet;offset:Position;rotation:number;frustum?:FrontierFrustum;key?:readonly number[]};
  const pendingDraws:Draw[]=[];
  let depthDrawCalls=0,boundedSkyFrames=0,boundedSkyFallbacks=0,extendedFrames=0,extendedPrefixIndices=0,deferOpaque=false;
+ let drawUniformState:{cut:number;rotation:number;x:number;y:number;z:number}|undefined;
+ let drawUniformWrites=0,provedColorClearOmissions=0;
  let prefixPlan:{ranges:MeshRange[];key:readonly number[];end:number}|undefined;
  let surface:WebGLProgram,sky:WebGLProgram;
  let attributes:number[]=[];
@@ -248,8 +250,11 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  attributes=['position','normal','color'].map(name=>graphics.getAttribLocation(surface,name));
  function paint(set:BufferSet,offset:Position=ORIGIN,rotation=0,frustum?:FrontierFrustum,key?:readonly number[],first=0,end=set.vertices){
   if(!set.vao||!set.vertices||end<=first)return;
-  graphics.uniform1f(locations.cut,set===decor?decorCut:0);
-  graphics.uniform1f(locations.rotation,rotation);graphics.uniform3f(locations.offset,offset.x,offset.y,offset.z);
+  const cut=set===decor?decorCut:0,state=options.cacheDrawUniforms?drawUniformState:undefined;
+  if(!state||!Object.is(state.cut,cut)){graphics.uniform1f(locations.cut,cut);drawUniformWrites++;}
+  if(!state||!Object.is(state.rotation,rotation)){graphics.uniform1f(locations.rotation,rotation);drawUniformWrites++;}
+  if(!state||!Object.is(state.x,offset.x)||!Object.is(state.y,offset.y)||!Object.is(state.z,offset.z)){graphics.uniform3f(locations.offset,offset.x,offset.y,offset.z);drawUniformWrites++;}
+  if(options.cacheDrawUniforms)drawUniformState={cut,rotation,x:offset.x,y:offset.y,z:offset.z};
   graphics.bindVertexArray(set.vao);available+=end-first;
   if(set.indexBytes){
    let runs:DrawRun[];
@@ -289,7 +294,12 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    prefixPlan=undefined;paintSky();graphics.enable(graphics.DEPTH_TEST);graphics.useProgram(surface);graphics.depthFunc(graphics.LEQUAL);
    paint(terrain,ORIGIN,0,frustum,key);boundedSkyFallbacks++;return 0;
   }
-  graphics.clearColor(.53,.68,.69,1);graphics.clearDepth(1);graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT);
+  // Safe prefix writes alpha=1 to every non-clear depth sample; the full
+  // sky triangle then writes every remaining sample at depth=1. A color clear
+  // has no observable contribution in this proved path. Fallback stays intact.
+  graphics.clearDepth(1);
+  if(options.omitProvedColorClear){graphics.clear(graphics.DEPTH_BUFFER_BIT);provedColorClearOmissions++;}
+  else{graphics.clearColor(.53,.68,.69,1);graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT);}
   paint(terrain,ORIGIN,0,frustum,key);
   let prefix=0;
   if(extendedSky&&v&&decor.ranges&&decor.indexBytes){
@@ -464,7 +474,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   }catch(error){
    graphics.disable(graphics.STENCIL_TEST);graphics.disable(graphics.BLEND);graphics.stencilMask(0xff);graphics.colorMask(true,true,true,true);graphics.depthMask(true);graphics.depthFunc(graphics.LEQUAL);if(boundedSky)graphics.depthRange(0,1);
    if(prepass){graphics.useProgram(surface);graphics.uniform1i(locations.depthOnly,0);}
-   pendingDraws.length=0;viewPlan=undefined;lightTick=undefined;graph.invalidate('lighting');graph.invalidate('weather');throw error;
+   pendingDraws.length=0;drawUniformState=undefined;viewPlan=undefined;lightTick=undefined;graph.invalidate('lighting');graph.invalidate('weather');throw error;
   }
   const presentedEye=viewPlan.eye;
   // The 32^3 ray sample cache is needed only if the player actually picks.
@@ -517,5 +527,5 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   figures.set(id,{mesh:next,kind,phase});figureUploads++;return next;
  }
  return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.cast(x,y),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;lens=undefined;rays.invalidate();cameraOcclusion?.invalidate();}},
-  report(){return {selfHidden,decorCut,bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,extendedFrames,extendedPrefixIndices,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
+  report(){return {drawUniformWrites,provedColorClearOmissions,selfHidden,decorCut,bytes,peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,extendedFrames,extendedPrefixIndices,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
 }

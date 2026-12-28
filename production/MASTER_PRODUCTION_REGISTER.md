@@ -950,3 +950,16 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   six workflows required. Physical iPhone, input-visible latency,
   native heap, two-phone/restore certification remain OPEN.
   See production/evidence/jw337-hosted/decision.md. Production HOLD.
+
+## JW339 — independent GPU presentation correction (2026-12-27 EST)
+- Exact integrated JW337 92ab6d139b5ff26796058fc39755489cc2efae4e
+  has 4/6 green; both browser jobs 233/1/2. Canvas passes both
+  (30/59 push, 29/49 PR); remaining WebKit GPU p95 38 and 35.
+- Isolated exact proved no-color-clear and identical draw-uniform
+  caching candidate: 163 unit, 6 paired and 2 recovery browser tests
+  passed; 834→279 uniform submissions, identical pixels/geometry/bytes,
+  local frame gates 2/12, focused GPU repeat 0/4. Host CPU steal
+  20.8–31.5% on recorded repeat, not a proof of sole cause.
+- Worker WebGL2 unavailable in pinned WebKit. Do not integrate
+  uncertified candidate, lower gates, merge, or deploy. Raw evidence
+  and known capture limitation: production/evidence/jw339-gpu-pressure.
