@@ -174,7 +174,7 @@ const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonEle
 const climbButton=element('#climb',HTMLButtonElement);
 const sell=element('#sell',HTMLButtonElement);
 const project=element('#project',HTMLButtonElement);
-const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
+const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement),chapterTitle:element('#chapter-title',HTMLElement),chapterSupplies:element('#chapter-supplies',HTMLElement),chapterStatus:element('#chapter-status',HTMLElement),chapterProgress:element('#chapter-progress',HTMLProgressElement)},command);
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);

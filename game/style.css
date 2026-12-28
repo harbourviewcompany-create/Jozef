@@ -95,3 +95,9 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
  #hud-panel{top:var(--edge-top);max-height:calc(100% - var(--edge-top) - var(--edge-bottom))}
 }
 #profile{position:absolute;z-index:2;left:var(--edge-left);bottom:var(--edge-bottom);font-size:11px;width:min(40%,240px);max-height:144px;overflow:auto;contain:layout paint;background:#10282d;color:#f5e7cc;padding:5px;pointer-events:none}
+
+/* JW355: compact recipe and chapter status inside the existing paused journal. */
+#chapter-card{padding:10px;display:grid;gap:6px;border:1px solid var(--hud-line);border-radius:10px;background:#203d43}
+#chapter-title{margin:0;color:#f6e5b9;font:600 15px/1.3 system-ui,sans-serif}
+#chapter-progress{width:100%;height:8px;accent-color:#ecc584}
+#chapter-supplies,#chapter-status{margin:0;color:#dce4c6;font-size:13px;line-height:1.35;overflow-wrap:anywhere}

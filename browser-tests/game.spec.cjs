@@ -107,6 +107,12 @@ test('legacy migration, journal rotation and missing journal fail-safe',async({p
 test('First Light is playable through the canvas and survives a return visit',async({page},testInfo)=>{
  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('First Light');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#chapter-title')).toHaveText('Build kiln');
+ await expect(page.locator('#chapter-supplies')).toHaveText('Earth 0/2');
+ await expect(page.locator('#chapter-progress')).toHaveJSProperty('value',0);
+ await page.screenshot({path:testInfo.outputPath('jw355-chapter-arrival.png')});
+ await page.locator('#hud-close').click();
  await page.screenshot({path:testInfo.outputPath('first-light-arrival.png')});
  const canvas=page.locator('#world');
  for(const row of [8,9,11]){
@@ -115,7 +121,17 @@ test('First Light is playable through the canvas and survives a return visit',as
  }
  await expect(page.locator('#inventory')).toHaveText('Earth 2 · Stone 1');
  for(let i=0;i<4;i++)await page.locator('[data-move="-1,0"]').click();
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#chapter-supplies')).toHaveText('Earth 2/2');
+ await expect(page.locator('#chapter-status')).toContainText('Ready');
+ await page.screenshot({path:testInfo.outputPath('jw355-kiln-ready.png')});
+ await page.locator('#hud-close').click();
  await page.getByRole('button',{name:'Build kiln'}).click();
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#chapter-title')).toHaveText('Light beacon');
+ await expect(page.locator('#chapter-progress')).toHaveJSProperty('value',1);
+ await expect(page.locator('#chapter-supplies')).toHaveText('Stone 1/1');
+ await page.locator('#hud-close').click();
  await page.getByRole('button',{name:'Light beacon'}).click();
  await expect(page.locator('#quest')).toContainText('Your beacon shines');
  await page.locator('#view').click();
@@ -125,6 +141,10 @@ test('First Light is playable through the canvas and survives a return visit',as
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('Your beacon shines');
  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#chapter-progress')).toHaveJSProperty('value',2);
+ await expect(page.locator('#chapter-title')).toHaveText('Build cottage');
+ await page.screenshot({path:testInfo.outputPath('jw355-cottage-after-reload.png')});
 });
 
 test('a Valley surface edit changes Classic and can be rebuilt there',async({page})=>{

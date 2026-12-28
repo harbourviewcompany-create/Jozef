@@ -44,3 +44,7 @@ native iPhone acceptance using docs/NATIVE_RENDER_CERTIFICATION.md. Regional
 mesh reconstruction and resource pooling are not a substitute for frame pacing;
 the JW354 tiered frame limits above apply; historical compatibility and all other
 release gates remain.
+
+## Milestone 0b — JW355 independent gameplay lane (PR #9)
+
+Start the audit and Founding Valley opening chapter independently of PR #8 certification. Order: canonical recipe/terrain preflight and journal; contextual resource and placement feedback; verified crafting/equipment and construction depth; west-road NPC/trade/mill/pitch continuity. Each slice requires scoped local and hosted evidence, independent review and preservation of earlier behavior. See docs/JW355_GAMEPLAY_PRODUCTION_CONTRACT.md. Reconcile after PR #8 merges; no PR #9 merge/deploy authorized. JW354 limits and production HOLD remain.

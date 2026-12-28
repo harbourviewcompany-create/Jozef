@@ -1,10 +1,11 @@
+import {openingChapter} from './chapter.js';
 import {landmark,shotScores} from '../packages/world-kernel/valley.js';
 import {works,plans,barley,caravan} from '../packages/world-kernel/content.js';
 import {marketSite} from '../packages/world-kernel/trade.js';
 import {climbTarget} from '../packages/world-kernel/physical.js';
 import {site,nearby} from '../packages/world-kernel/founding.js';
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
-type Controls={quest:HTMLElement;inventory:HTMLElement;action:HTMLButtonElement;climbButton:HTMLButtonElement;sell:HTMLButtonElement;project:HTMLButtonElement};
+type Controls={quest:HTMLElement;inventory:HTMLElement;action:HTMLButtonElement;climbButton:HTMLButtonElement;sell:HTMLButtonElement;project:HTMLButtonElement;chapterTitle:HTMLElement;chapterSupplies:HTMLElement;chapterStatus:HTMLElement;chapterProgress:HTMLProgressElement};
 export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>void){
  const {quest,inventory,action,climbButton,sell,project}=controls;
  climbButton.onclick=()=>command({type:'climb'});
@@ -14,6 +15,10 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  project.onclick=()=>{if(!project.hidden&&!project.disabled&&projectIntent)command(projectIntent);};
  return function update(w:PhysicalWorld,actor:ActorId){
  const p=w.entities[actor].position,stock=w.players[actor],target=site(w.seed);
+ const chapter=openingChapter(w,actor);
+ const status=chapter.next?(chapter.blocker??'Ready · resume and use the action in the world.'):'First Light and first harvest completed.';
+ for(const [node,value] of [[controls.chapterTitle,chapter.heading],[controls.chapterSupplies,chapter.supplies],[controls.chapterStatus,status]] as const)if(node.textContent!==value)node.textContent=value;
+ if(controls.chapterProgress.value!==chapter.completed)controls.chapterProgress.value=chapter.completed;
  let projectHidden=true,projectDisabled=false,projectLabel=project.textContent;
  let nextProject:Record<string,unknown>|undefined;
  const ledge=climbTarget(w,actor);
@@ -27,10 +32,13 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  const dx=target.x-p.x,dz=target.z-p.z;
  const guide=dz?Math.abs(dz)+(dz<0?' north':' south'):Math.abs(dx)>1?Math.abs(dx)+(dx<0?' left':' right'):'Climb to the surface';
  let objective=lit?'First Light · Your beacon shines. You can return from anywhere.':
-  !enough?(stage==='site'?'First Light · Mine two brown earth blocks for a kiln.':'Find a blue stone below the earth to kindle the beacon.'):
+  !enough?(stage==='site'?'First Light · Mine two brown earth blocks for a kiln ('+stock.dirt+'/2).':'Find a blue stone below the earth to kindle the beacon.'):
   !close?'Reach the gold marker · '+guide:'The valley is waiting for its first light.';
  const actionHidden=!lit&&(!close||!enough);
  if(action.hidden!==actionHidden)action.hidden=actionHidden;
+ const actionBlocked=!lit&&!actionHidden&&!!chapter.blocker;
+ if(action.disabled!==actionBlocked)action.disabled=actionBlocked;
+ if(actionBlocked)objective=chapter.blocker!;
  const label=lit?'Return home':blueprint.label;
  if(action.textContent!==label)action.textContent=label;
  actionIntent={type:lit?'home':stage==='site'?'found':'light'};
@@ -65,6 +73,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
   const available=stock.dirt>=cost.dirt&&stock.stone>=cost.stone&&(village?.grain??0)>=cost.grain;
   projectLabel=recipe.label;
   projectHidden=feast||!close||!available;
+  projectDisabled=!projectHidden&&!!chapter.blocker;
   nextProject={type:'settle',plan:next};
   const need=[cost.dirt?cost.dirt+' earth':'',cost.stone?cost.stone+' stone':'',cost.grain?cost.grain+' barley':''].filter(Boolean).join(' and ');
   objective=!village?'Your beacon shines. Build a home for Rowan with '+need+'.':
@@ -72,6 +81,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
    available?'The first harvest is in. Bake bread at the beacon.':
    'Rowan is tending barley · '+village.grain+'/'+cost.grain+' harvested · '+Math.floor(progress*100)+'% grown';
   if(!close&&available&&!feast)objective+=' Return home to continue.';
+  if(projectDisabled)objective=chapter.blocker!;
  }
  const mill=village?.mill,field=mill?.pitch;
  if(market){
@@ -109,7 +119,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
    }else objective='Valley football · '+guideWest;
   }else if(stock.stone&&!mill)objective+=' · Walk west to build a mill.';
  }
- if(!field||!nearby(p,landmark(w.seed,'pitch')))projectDisabled=false;
+ if(market&&(!field||!nearby(p,landmark(w.seed,'pitch'))))projectDisabled=false;
  projectIntent=projectHidden?undefined:nextProject;
  if(project.hidden!==projectHidden)project.hidden=projectHidden;
  if(project.disabled!==projectDisabled)project.disabled=projectDisabled;

@@ -54,3 +54,5 @@ review; shared multiplayer remains subject to existing secure-pairing operations
 Coordinate the hourly automation through production/JW310_INTEGRATION.json and
 isolated worktrees; one integration owner, disjoint write surfaces, non-force pushes
 only after rechecking the authoritative remote head. Never overwrite concurrent work.
+
+JW355 PR #9 gameplay-production lane: follow docs/JW355_GAMEPLAY_PRODUCTION_CONTRACT.md. Keep PR #8 certification/deployment independent; no PR #9 merge/deploy without authorization.

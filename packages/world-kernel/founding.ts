@@ -1,6 +1,6 @@
 import {clearBody} from './collision.js';
 import {plans} from './content.js';
-import type {Command,PhysicalWorld,Position} from './contracts.js';
+import type {ActorId,Command,PhysicalWorld,Position} from './contracts.js';
 import {nextRevision,resourceQuantity} from './domain.js';
 import {voxel} from './index.js';
 import {elevation} from './geography.js';
@@ -8,6 +8,19 @@ import {elevation} from './geography.js';
 export function site(seed:number):Position{return {x:-6,y:elevation(seed,-6,0)+1,z:0};}
 export function nearby(p:Position,q:Position){
  return Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z)<=2;
+}
+// Pure preflight shared by the command reducer and player-facing guidance.
+// Receipts and revisions are still checked by the reducer before admission.
+export function foundingBlocker(world:PhysicalWorld,actor:ActorId,type:'found'|'light'):string|undefined{
+ const target=site(world.seed),stock=world.players[actor];
+ if(!nearby(world.entities[actor].position,target))return 'Move closer to the beacon';
+ const cost=plans.get(type==='found'?'kiln':'light').cost;
+ if(type==='found'){
+  if(world.beacon||stock.dirt<cost.dirt)return 'Gather two earth for the kiln';
+  if(!voxel(world,{...target,y:target.y-1}))return 'Build a block under the marker';
+  if(voxel(world,target)||voxel(world,{...target,y:target.y+1}))return 'Mine the blocks covering the marker';
+ }else if(world.beacon?.stage!=='kiln'||stock.stone<cost.stone)return 'Bring one stone to the kiln';
+ return undefined;
 }
 export function founding(world:PhysicalWorld,c:Extract<Command,{type:'found'|'light'|'home'}>):PhysicalWorld{
  const fp=JSON.stringify([c.type,c.actor,c.revision]);
@@ -28,15 +41,12 @@ export function founding(world:PhysicalWorld,c:Extract<Command,{type:'found'|'li
   }
   throw Error('Clear a landing beside the beacon');
  }
- if(!nearby(player.position,target))throw Error('Move closer to the beacon');
+ const blocker=foundingBlocker(world,c.actor,c.type);if(blocker)throw Error(blocker);
  const cost=plans.get(c.type==='found'?'kiln':'light').cost;
  if(c.type==='found'){
-  if(world.beacon||stock.dirt<cost.dirt)throw Error('Gather two earth for the kiln');
-  if(!voxel(world,{...target,y:target.y-1}))throw Error('Build a block under the marker');
-  if(voxel(world,target)||voxel(world,{...target,y:target.y+1}))throw Error('Mine the blocks covering the marker');
   return {...next,beacon:{stage:'kiln',founder:c.actor},players:{...world.players,[c.actor]:{...stock,dirt:resourceQuantity(stock.dirt-cost.dirt)}}};
  }
- if(world.beacon?.stage!=='kiln'||stock.stone<cost.stone)throw Error('Bring one stone to the kiln');
+ if(world.beacon?.stage!=='kiln')throw Error('Bring one stone to the kiln');
  return {...next,beacon:{stage:'lit',founder:world.beacon.founder,keeper:c.actor,at:world.clock},
   players:{...world.players,[c.actor]:{...stock,stone:resourceQuantity(stock.stone-cost.stone)}}};
 }

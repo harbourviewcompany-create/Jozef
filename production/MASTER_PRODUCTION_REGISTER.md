@@ -1151,3 +1151,11 @@ long endurance, two-device recovery, historical restore open. Next after
 private preview: enjoyable controls/camera/mining/building on iPhone,
 Founding Valley progression, progressive performance improvement.
 See production/evidence/jw354-gameplay-first-contract.md.
+
+## JW355-A — First Light and first harvest: contextual recipe / construction guidance
+
+- Severity: gameplay usability. Root cause: existing progression and authoritative recipe data were not surfaced as a coherent journal; eligible-recipe buttons could mislead when terrain obstructed their construction.
+- Candidate correction: shared pure founding/settlement blockers used by reducers and HUD, actor-specific recipe quantities and shared barley, derived five-step journal; no new saved state. Bounded terrain checks. Added outcome-based tests and real browser screenshot assertions.
+- Evidence: local npm test 225/225, strict/boundary/build pass; browser syntax check passes. Local Chromium and mobile WebKit binaries unavailable, so gameplay browser outcomes and screenshots are not yet verified. See evidence/jw355-founding-valley.md (relative to production) and JW355 contract. Candidate branch engineering/jw355-chapter-guidance, parent PR #9 20eae9c594a5895f0a79da0266146d783f4d0ce5. Status: implemented candidate, awaiting hosted/browser and independent integration review; not resolved.
+- Acceptance: actual canvas-to-recipe progression, journal/stock correctness, terrain blocker parity, reload and cooperative conservation, unchanged JW354 limits, six final exact-head workflows. PR #8 independent; production HOLD; no PR #9 merge or deployment unless separately authorized.
+- Follow-on OPEN: placement preview and resource feedback, crafting/equipment depth, environmental/NPC progression, physical device/long endurance/historical recovery.

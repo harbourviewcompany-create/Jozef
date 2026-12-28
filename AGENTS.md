@@ -44,3 +44,8 @@ Independent artistic production and renderer benchmarks may proceed alongside
 certification under JW310. Never claim software GPU evidence is native hardware.
 Benchmark SDK downloads remain test-only and pinned; production must work offline
 after static assets load. Keep private previews separate from production HOLD.
+
+JW355 gameplay lane: read docs/JW355_GAMEPLAY_PRODUCTION_CONTRACT.md for the
+Founding Valley design, isolated PR #9 workflow and acceptance requirements. Do
+not modify PR #8 or its certification/deployment. Independently verify each
+candidate, keep the register current, and await explicit PR #9 merge authorization.

@@ -129,3 +129,8 @@ long endurance, two-device recovery, historical restore open. Next after
 private preview: enjoyable controls/camera/mining/building on iPhone,
 Founding Valley progression, progressive performance improvement.
 See production/evidence/jw354-gameplay-first-contract.md.
+
+## JW355 — Founding Valley chapter guidance (candidate, 2026-12-28)
+
+PR #9 draft baseline 20eae9c594a5895f0a79da0266146d783f4d0ce5, inheriting PR #8 0c329d074e412926ed29c99014b39fa2e1982349. Isolated candidate engineering/jw355-chapter-guidance; PR #8 not modified. See docs/JW355_GAMEPLAY_PRODUCTION_CONTRACT.md and production/evidence/jw355-founding-valley.md.
+Local npm test: 225/225 (boundary checks, strict TS, built game, kernel/runtime tests); two new chapter regressions. Browser command attempted Chromium and webkit-mobile First Light test, but both failed before game execution because pinned browser executables were absent. Hosted browser and screenshots, separate independent review, integration, and exact-head certification remain OPEN. Local diff review verified unchanged admission ordering, costs, receipts and save schema; not independent certification. No merge/deploy. Next: obtain hosted candidate artifacts, evaluate UI and regressions, reconcile PR #9 after PR #8 merges, then contextual resource/placement feedback.
