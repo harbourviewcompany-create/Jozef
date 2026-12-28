@@ -46,7 +46,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
  }
  function atmosphere(){ctx.save();try{ctx.scale(width/800,height/544);plans.paintLight(ctx,w.clock,width,height);plans.paintRain(ctx,w.seed,w.clock,reduced);}finally{ctx.restore();}}
  const picks:Pick[]=[];
- if(walking&&eyes){const rendered=eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose,paintScenery);if(rendered)atmosphere();return {projection:undefined,picks,rendered};}
+ if(walking&&eyes){const submitted=eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose,paintScenery);if(submitted)atmosphere();return {projection:undefined,picks,rendered:!!submitted,movementPosition:submitted||undefined};}
  paintScenery(height);
  if(view==='classic'){
   const {geometry:projection,entities}=projections.classic(w,actor,Math.ceil(width/32),Math.ceil(height/32));

@@ -1,6 +1,8 @@
 // Session-local aggregates only. Never collect URLs, names, positions or payloads.
 import {MAX_SURFACE_PIXELS} from './render-surface.js';
 import {createEnduranceControl} from './endurance.js';
+import {MovementLatency} from './movement-latency.js';
+import type {Position} from '../packages/world-kernel/contracts.js';
 import {FrameAttribution} from './frame-attribution.js';
 import type {createStage} from './stage.js';
 // Existing total allocation gate, now also counting renderer-owned foliage.
@@ -33,6 +35,7 @@ export function diagnostics(){
  const output=document.createElement('pre');
  output.id='profile';output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px';
  if(panel)document.querySelector('main')?.append(output);
+ const movements=new MovementLatency();
  const simulation=samples(),input=samples(),frames=samples(),classic=samples(),valley=samples(),walking=samples(),switches=samples(),sync=samples(),recovery=samples();
  let previous:number|undefined,switched:number|undefined,offline:number|undefined;
  let failures=0,resumes=0,losses=0,revision=0,bytes=0,retries=0;
@@ -43,19 +46,19 @@ export function diagnostics(){
  function assess(value:ReturnType<ReturnType<typeof samples>['report']>,metric:'p95'|'p99',limit:number){return {limit,observed:value[metric],samples:value.windowCount,status:value.windowCount<120?'insufficient-samples':value[metric]<=limit?'pass':'fail'};}
  function publish(){
   if(document.hidden)return;
-  const frame=frames.report(),sim=simulation.report(),latency=input.report();
-  output.textContent=JSON.stringify({frontier,displayBacking,opaqueUnderlay:{omittedPixels:underlayPixels,peakOmittedPixels:peakUnderlayPixels},renderResources:{bytes:renderBytes,peakBytes:peakRenderBytes,limit:renderBytesLimit,samples:renderSamples,status:renderSamples===0?'insufficient-samples':peakRenderBytes<=renderBytesLimit?'pass':'fail'},budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95)},revision,failures,resumes,losses,retries,bytes,
-   simulation:sim,input:latency,frame,classic:classic.report(),valley:valley.report(),walking:walking.report(),
+  const frame=frames.report(),sim=simulation.report(),latency=input.report(),movement=movements.report();
+  output.textContent=JSON.stringify({frontier,displayBacking,opaqueUnderlay:{omittedPixels:underlayPixels,peakOmittedPixels:peakUnderlayPixels},renderResources:{bytes:renderBytes,peakBytes:peakRenderBytes,limit:renderBytesLimit,samples:renderSamples,status:renderSamples===0?'insufficient-samples':peakRenderBytes<=renderBytesLimit?'pass':'fail'},budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95),movementSubmissionP95:movement.budget},revision,failures,resumes,losses,retries,bytes,
+   simulation:sim,input:latency,inputMetric:'command admission only; not visible latency',movementSubmission:movement,movementMetric:'solo 3D movement admission to first submitted directed transform change; not physical display scanout',frame,classic:classic.report(),valley:valley.report(),walking:walking.report(),
    switches:switches.report(),sync:sync.report(),recovery:recovery.report()},null,1);
  }
  document.addEventListener('visibilitychange',()=>{
   previous=undefined;switched=undefined;trace?.interrupt();
-  if(document.hidden)endurance?.interrupt();else resumes++;
+  if(document.hidden){endurance?.interrupt();movements.interrupt();}else resumes++;
  });
  window.addEventListener('error',()=>{failures++;endurance?.error();});
  window.addEventListener('unhandledrejection',()=>{failures++;endurance?.error();});
  const timer=panel?setInterval(publish,1000):undefined;
- window.addEventListener('pagehide',event=>{endurance?.interrupt();trace?.interrupt();if(!event.persisted){if(timer!==undefined)clearInterval(timer);if(trace)delete traceWindow.jozefFrameTrace;}});
+ window.addEventListener('pagehide',event=>{endurance?.interrupt();trace?.interrupt();movements.interrupt();if(!event.persisted){if(timer!==undefined)clearInterval(timer);if(trace)delete traceWindow.jozefFrameTrace;}});
  if(panel)publish();
  return {
   frame(now:number){
@@ -66,6 +69,12 @@ export function diagnostics(){
   },
   simulation(start:number){const elapsed=performance.now()-start;simulation.add(elapsed);endurance?.simulation(elapsed);trace?.simulation(elapsed);},
   input(start:number){input.add(performance.now()-start);},
+  movementAccepted(id:string,revision:number,started:number,dx:number,dz:number){movements.accept(id,revision,started,dx,dz);},
+  movementRejected(){movements.reject();},
+  movementForwarded(){movements.forward();},
+  movementCommitted(id:string,revision:number,position:Position){movements.commit(id,revision,performance.now(),position);},
+  movementFrame(revision:number,visual:Position){return movements.frame(revision,performance.now(),visual);},
+  movementInterrupted(){movements.interrupt();},
   change(){switched=performance.now();trace?.transition();lastTraceGPU=lastTraceRaster=0;},
   draw(view:'classic'|'valley'|'walking',start:number){
    const end=performance.now();

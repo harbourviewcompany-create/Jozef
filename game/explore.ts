@@ -142,7 +142,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
    if(slow>=3&&tier>0)pendingTier=tier-1;
    else if(fast>=30&&tier<tiers.length-1)pendingTier=tier+1;
   }
-  return true;
+  return p;
  }
  function dispose(){
   if(disposed)return;

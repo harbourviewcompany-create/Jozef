@@ -78,6 +78,7 @@ let activeBatch:PendingSave[]|undefined;
 function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
  canvas.dataset['committedCommand']=receipt.id;
  canvas.dataset['committedRevision']=String(receipt.revision);
+ if(profile&&committedWorld)profile.movementCommitted(receipt.id,receipt.revision,committedWorld.entities[actor].position);
 }
 let saving=false,failed=false,runtimeFailed=false,lastSave=0;
 let retryTimer:ReturnType<typeof setTimeout>|undefined,retryCount=0;
@@ -189,6 +190,7 @@ let stage:ReturnType<typeof createStage>|undefined;
 const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
 const camera=createCamera(canvas,()=>{dirty=true;},logicalSize);
 function invalidatePresentation(){
+ profile?.movementInterrupted();delete canvas.dataset['movementSubmittedRevision'];
  camera.cancel();
  cancelMovement();
  projection=undefined;
@@ -236,6 +238,10 @@ let presentedWorld:PhysicalWorld|undefined;
 let picks:{x:number;y:number;position:Position}[]=[];
 let lastHudWorld:PhysicalWorld|undefined,lastHudActor:ActorId|undefined,lastHud:ReturnType<typeof updateHud>|undefined;
 let lastConstructionWorld:PhysicalWorld|undefined,lastConstructionActor:ActorId|undefined;
+function movementFrame(revision:number,visual:Position){
+ const submitted=profile?.movementFrame(revision,visual);
+ if(submitted!==undefined)canvas.dataset['movementSubmittedRevision']=String(submitted);
+}
 function draw(){
  const w=currentWorld();
  if(!w)return;
@@ -258,6 +264,7 @@ function draw(){
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose,reduced);
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
+  movementFrame(w.revision,localPose.visual);
   // A world revision alone cannot certify a newly resized/switched camera.
   // Publish the submitted projection only after successful GPU submission;
   // resize, loss, suspension and perspective invalidation retire it. This
@@ -269,7 +276,7 @@ function draw(){
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  profile?.rendererEnd();
  if(profile?.traceActive&&walking&&eyes)profile.raster(eyes.resourceUsage().rebuilds);
- if(rendered.rendered){projection=rendered.projection;picks=rendered.picks;presentedWorld=w;if(walking){canvas.setAttribute('aria-label','First-person world');canvas.setAttribute('aria-busy','false');}}
+ if(rendered.rendered){if(rendered.movementPosition)movementFrame(w.revision,rendered.movementPosition);projection=rendered.projection;picks=rendered.picks;presentedWorld=w;if(walking){canvas.setAttribute('aria-label','First-person world');canvas.setAttribute('aria-busy','false');}}
  if(profile){profile.opaqueUnderlay(renderer.omittedUnderlayPixels);const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
  return rendered.rendered;
 }
@@ -281,8 +288,14 @@ function movementAllowed(now:number,continuous:boolean){
 function submitMovement(dx:number,dz:number,now:number){
  lastMovement=now;
  const started=profile?performance.now():0;
- command({type:'move',dx,dz});
- profile?.input(started);
+ const outcome=command({type:'move',dx,dz});
+ if(profile){
+  profile.input(started);
+  if(!walking)return;
+  if(outcome.status==='submitted')profile.movementAccepted(outcome.id,outcome.revision,started,dx,dz);
+  else if(outcome.status==='forwarded')profile.movementForwarded();
+  else profile.movementRejected();
+ }
 }
 function requestMovement(dx:number,dz:number,continuous=false){
  const now=performance.now();
@@ -388,7 +401,7 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('contextlost',event=>{
  event.preventDefault();canvasContextLost=true;renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
  if(presentationSuspended||closed||(walking&&frontier))return;
- inputMode.setMode('lost');profile?.loss();invalidatePresentation();say('Restoring picture…');
+ inputMode.setMode('lost');profile?.loss();profile?.movementInterrupted();invalidatePresentation();say('Restoring picture…');
 });
 canvas.addEventListener('contextrestored',()=>{
  canvasContextLost=false;if(presentationSuspended||closed)return;
@@ -398,7 +411,7 @@ canvas.addEventListener('contextrestored',()=>{
  inputMode.setMode(document.hidden?'hidden':overlay.isOpen?'menu':'gameplay');say('Picture restored');
 });
 function suspendPresentation(){
- if(presentationSuspended)return;presentationSuspended=true;invalidatePresentation();
+ if(presentationSuspended)return;presentationSuspended=true;profile?.movementInterrupted();invalidatePresentation();
  renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;frontier?.dispose();frontier=undefined;
  frontierCanvas.hidden=true;frontierView.hidden=true;stage?.setBackingActive(false);
  canvas.dataset['presentationState']='suspended';canvas.dataset['suspendedRenderBytes']=String(renderingResources.report().bytes);
