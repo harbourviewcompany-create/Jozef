@@ -7,6 +7,7 @@ import {createHud} from './hud.js';
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
 import {committedMotion} from './motion-commit.js';
+import {pendingPresentation} from './pending-presentation.js';
 import {frontierViewYaw,screenToGround,valleyToGround,movementSteps,MOVE_INTERVAL} from './steering.js';
 import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
@@ -75,6 +76,7 @@ if(!shared)try{
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
 type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position}|undefined};
 const motion=committedMotion();
+const pendingView=pendingPresentation();
 const pending:PendingSave[]=[];
 let activeBatch:PendingSave[]|undefined;
 function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
@@ -102,6 +104,7 @@ async function flush(){
     const next=pending[0];
     if(!next||next.raw!==raw)throw Error('Committed queue order mismatch');
     const committed=restore(raw);
+    pendingView.retire();
     if('entities' in committed)committedWorld=committed;
     const revision=next.receipt?.revision;
     motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now());
@@ -116,6 +119,7 @@ async function flush(){
   if(!runtimeFailed)say('World saved');
  }catch(e){
   failed=true;
+  pendingView.retire();
   motion.invalidate();
   runtime.suspend();
   const kind=classifyStorageFailure(e);
@@ -125,7 +129,9 @@ async function flush(){
 }
 function save(input:unknown=null){
  if(!failed&&!runtimeFailed&&pending.length<32&&(input!==null||pending.length===0)){
-  pending.push({raw:runtime.save(),input});
+  const raw=runtime.save();
+  pendingView.begin(pending.length,runtime.revision,presented);
+  pending.push({raw,input});
   lastSave=runtime.tick;
  }
  return flush();
@@ -145,6 +151,7 @@ function command(c:Record<string,unknown>):CommandOutcome{
   const from=walking&&c['type']==='move'?runtime.actorPosition(actor):undefined;
   const motionAdmission=from?{epoch:motion.admission(),from}:undefined;
   const prepared=runtime.dispatchPrepared(input);
+  pendingView.begin(pending.length,input.revision,presented);
   pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision},motionAdmission});
   lastSave=runtime.tick;
   dirty=true;
@@ -155,7 +162,7 @@ function command(c:Record<string,unknown>):CommandOutcome{
 let presented:PhysicalWorld|undefined,presentedTick=-1,presentedRevision=-1;
 function currentWorld():PhysicalWorld|undefined{
  if(shared)return remote;
- if((pending.length||failed)&&committedWorld)return committedWorld;
+ if(pending.length||failed)return pendingView.select(committedWorld);
  if(presented&&presentedTick===runtime.tick&&presentedRevision===runtime.revision)return presented;
  const state=runtime.presentationSnapshot();
  if(!('entities' in state))throw Error('Physical world required');
@@ -200,6 +207,7 @@ let stage:ReturnType<typeof createStage>|undefined;
 const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
 const camera=createCamera(canvas,()=>{dirty=true;},logicalSize);
 function invalidatePresentation(){
+ pendingView.retire();
  motion.invalidate();
  profile?.movementInterrupted();delete canvas.dataset['movementSubmittedRevision'];
  camera.cancel();
@@ -332,7 +340,7 @@ const inputMode=createInputMode({
  shared,
  suspendSolo:()=>runtime.suspend(),
  resumeSolo:()=>{last=undefined;if(!failed&&!runtimeFailed&&!document.hidden)runtime.start();},
- onChange:()=>{motion.invalidate();dirty=true;},
+ onChange:()=>{pendingView.retire();motion.invalidate();dirty=true;},
 });
 
 stage=createStage(shell,canvas,{
@@ -453,7 +461,7 @@ function frame(now:number){
  const elapsed=last===undefined||now<last?0:now-last;
  const started=profile?performance.now():0;
  let n=0;
- if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
+ if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
