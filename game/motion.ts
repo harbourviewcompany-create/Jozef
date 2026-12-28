@@ -1,4 +1,5 @@
 import type {Position} from '../packages/world-kernel/contracts.js';
+import {samePosition,type MotionAnchor} from './motion-commit.js';
 
 // Draw a step only after the displayed transform actually changes. This layer
 // cannot edit the world or move a blocked player.
@@ -8,7 +9,8 @@ export function gait(){
  let heading=-Math.PI/2,headingFrom=heading,headingTarget=heading;
  let from:Position|undefined,displayed:Position|undefined;
  let action:'idle'|'walk'|'climb'='idle';
- function sample(position:Position,now:number,reduced:boolean){
+ function sample(position:Position,now:number,reduced:boolean,anchor?:MotionAnchor){
+  const priorTime=lastTime;
   // A suspended or restarted presentation clock must not animate stale movement.
   if(!Number.isFinite(now)||now<lastTime||now-lastTime>1000){
    last=undefined;from=undefined;displayed=undefined;started=-Infinity;action='idle';heading=headingTarget;headingFrom=headingTarget;
@@ -19,7 +21,12 @@ export function gait(){
    if(dx!==0)facing=Math.sign(dx);
    if(Math.abs(dx)+Math.abs(dz)===1&&Math.abs(position.y-last.y)<=1){
     action=position.y>last.y?'climb':'walk';
-    from=displayed??last;started=now;side*=-1;
+    // The first rendered frame may already be later than the durable receipt.
+    // Start from that receipt only when it is between these samples and
+    // exactly describes this adjacent transition. Otherwise retain the
+    // original sample-time animation, including coalesced/recovery steps.
+    const anchored=anchor&&Number.isFinite(anchor.at)&&anchor.at>=priorTime&&anchor.at<=now&&samePosition(anchor.from,last)&&samePosition(anchor.to,position);
+    from=displayed??last;started=anchored?anchor.at:now;side*=-1;
     headingFrom=heading;headingTarget=Math.atan2(dx,dz);
    }else if(!dx&&!dz&&Math.abs(position.y-last.y)===1){
     action='climb';from=displayed??last;started=now;

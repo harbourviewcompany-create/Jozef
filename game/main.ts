@@ -6,6 +6,7 @@ import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
+import {committedMotion} from './motion-commit.js';
 import {frontierViewYaw,screenToGround,valleyToGround,movementSteps,MOVE_INTERVAL} from './steering.js';
 import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
@@ -72,7 +73,8 @@ if(!shared)try{
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
-type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number}};
+type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionEpoch?:number|undefined};
+const motion=committedMotion();
 const pending:PendingSave[]=[];
 let activeBatch:PendingSave[]|undefined;
 function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
@@ -100,7 +102,10 @@ async function flush(){
     const next=pending[0];
     if(!next||next.raw!==raw)throw Error('Committed queue order mismatch');
     const committed=restore(raw);
+    const before=committedWorld?.entities[actor].position;
     if('entities' in committed)committedWorld=committed;
+    const revision=next.receipt?.revision;
+    motion.publish(next.motionEpoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,before,committedWorld?.entities[actor].position,performance.now());
     pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
@@ -112,6 +117,7 @@ async function flush(){
   if(!runtimeFailed)say('World saved');
  }catch(e){
   failed=true;
+  motion.invalidate();
   runtime.suspend();
   const kind=classifyStorageFailure(e);
   say('Save failed: '+message(e)+' — play paused');
@@ -135,7 +141,7 @@ function command(c:Record<string,unknown>):CommandOutcome{
  try{
   const input={...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.revision};
   const prepared=runtime.dispatchPrepared(input);
-  pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision}});
+  pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision},motionEpoch:walking&&c['type']==='move'?motion.admission():undefined});
   lastSave=runtime.tick;
   dirty=true;
   void flush();
@@ -190,6 +196,7 @@ let stage:ReturnType<typeof createStage>|undefined;
 const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
 const camera=createCamera(canvas,()=>{dirty=true;},logicalSize);
 function invalidatePresentation(){
+ motion.invalidate();
  profile?.movementInterrupted();delete canvas.dataset['movementSubmittedRevision'];
  camera.cancel();
  cancelMovement();
@@ -232,7 +239,7 @@ walk.onclick=()=>{
 };
 const actors={p1:gait(),p2:gait()};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
- reducedMotion.addEventListener('change',()=>{dirty=true;});
+ reducedMotion.addEventListener('change',()=>{motion.invalidate();dirty=true;});
 let animating=false;
 let presentedWorld:PhysicalWorld|undefined;
 let picks:{x:number;y:number;position:Position}[]=[];
@@ -249,7 +256,8 @@ function draw(){
  const now=performance.now(),reduced=reducedMotion.matches;
  const interpolatedPeer=peerAt(now);
  const peerPosition=reduced?undefined:interpolatedPeer;
- const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced),p2:actors.p2.sample(w.entities.p2.position,now,reduced)};
+ const anchor=motion.take(w.revision,w.entities[actor].position);
+ const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined),p2:actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined)};
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
@@ -320,7 +328,7 @@ const inputMode=createInputMode({
  shared,
  suspendSolo:()=>runtime.suspend(),
  resumeSolo:()=>{last=undefined;if(!failed&&!runtimeFailed&&!document.hidden)runtime.start();},
- onChange:()=>{dirty=true;},
+ onChange:()=>{motion.invalidate();dirty=true;},
 });
 
 stage=createStage(shell,canvas,{
@@ -441,7 +449,7 @@ function frame(now:number){
  const elapsed=last===undefined||now<last?0:now-last;
  const started=profile?performance.now():0;
  let n=0;
- if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
+ if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
