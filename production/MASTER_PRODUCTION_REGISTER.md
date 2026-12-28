@@ -950,3 +950,11 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   six workflows required. Physical iPhone, input-visible latency,
   native heap, two-phone/restore certification remain OPEN.
   See production/evidence/jw337-hosted/decision.md. Production HOLD.
+
+## JW338 — independent publication/scheduler pressure candidate
+- Isolated transferable backing adoption, exact transparent bytes and
+  idempotent accessibility state. 164 unit tests passed; local browser
+  focus 7/10, unchanged frame gates failed in three cases.
+- A/B promotion and worker bitmap experiments excluded; runner aggregate
+  steal correlation and static/blank/live controls retained. No certified
+  integration and no change to PR6. See production/evidence/jw338-pressure.

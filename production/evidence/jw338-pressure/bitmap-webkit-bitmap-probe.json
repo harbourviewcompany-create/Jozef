@@ -1,0 +1,454 @@
+{
+  "cases": [
+    {
+      "width": 390,
+      "height": 664,
+      "yaw": 0,
+      "pitch": 0.1,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 390,
+      "height": 664,
+      "yaw": 3.141592653589793,
+      "pitch": -0.25,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 390,
+      "height": 664,
+      "yaw": 1.9,
+      "pitch": 0.55,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "yaw": 0,
+      "pitch": 0.1,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "yaw": 3.141592653589793,
+      "pitch": -0.25,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "yaw": 1.9,
+      "pitch": 0.55,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    }
+  ],
+  "samples": {
+    "raw": [
+      {
+        "compute": 37,
+        "workerPublication": 0,
+        "deliver": 38,
+        "publish": 1,
+        "interval": 110,
+        "total": 224
+      },
+      {
+        "compute": 22,
+        "workerPublication": 0,
+        "deliver": 26,
+        "publish": 0,
+        "interval": 58,
+        "total": 94
+      },
+      {
+        "compute": 25,
+        "workerPublication": 0,
+        "deliver": 27,
+        "publish": 0,
+        "interval": 54,
+        "total": 100.00000000000023
+      },
+      {
+        "compute": 16,
+        "workerPublication": 0,
+        "deliver": 16,
+        "publish": 0,
+        "interval": 57,
+        "total": 83.99999999999977
+      },
+      {
+        "compute": 26.999999999999773,
+        "workerPublication": 0,
+        "deliver": 35,
+        "publish": 7.000000000000227,
+        "interval": 46,
+        "total": 96
+      },
+      {
+        "compute": 18,
+        "workerPublication": 1,
+        "deliver": 27,
+        "publish": 0,
+        "interval": 71,
+        "total": 107
+      },
+      {
+        "compute": 23,
+        "workerPublication": 0,
+        "deliver": 39,
+        "publish": 0,
+        "interval": 119,
+        "total": 164
+      },
+      {
+        "compute": 37.00000000000023,
+        "workerPublication": 0,
+        "deliver": 40,
+        "publish": 1.9999999999997726,
+        "interval": 55,
+        "total": 101
+      },
+      {
+        "compute": 19,
+        "workerPublication": 0,
+        "deliver": 22,
+        "publish": 0,
+        "interval": 42,
+        "total": 71
+      },
+      {
+        "compute": 30,
+        "workerPublication": 0,
+        "deliver": 40,
+        "publish": 0,
+        "interval": 61,
+        "total": 117
+      },
+      {
+        "compute": 16,
+        "workerPublication": 0,
+        "deliver": 17,
+        "publish": 0,
+        "interval": 27,
+        "total": 65
+      },
+      {
+        "compute": 11,
+        "workerPublication": 0,
+        "deliver": 12,
+        "publish": 0,
+        "interval": 32,
+        "total": 56
+      },
+      {
+        "compute": 10,
+        "workerPublication": 0,
+        "deliver": 10,
+        "publish": 0,
+        "interval": 17,
+        "total": 33
+      },
+      {
+        "compute": 15,
+        "workerPublication": 0,
+        "deliver": 16,
+        "publish": 0,
+        "interval": 17,
+        "total": 48
+      },
+      {
+        "compute": 8,
+        "workerPublication": 0,
+        "deliver": 9,
+        "publish": 0,
+        "interval": 20,
+        "total": 36
+      },
+      {
+        "compute": 13,
+        "workerPublication": 0,
+        "deliver": 13,
+        "publish": 1,
+        "interval": 19,
+        "total": 47
+      },
+      {
+        "compute": 10,
+        "workerPublication": 0,
+        "deliver": 11,
+        "publish": 0,
+        "interval": 21,
+        "total": 35
+      },
+      {
+        "compute": 12,
+        "workerPublication": 0,
+        "deliver": 13,
+        "publish": 1,
+        "interval": 23,
+        "total": 50.000000000000455
+      },
+      {
+        "compute": 8,
+        "workerPublication": 0,
+        "deliver": 9.999999999999545,
+        "publish": 0,
+        "interval": 31,
+        "total": 41.999999999999545
+      },
+      {
+        "compute": 7,
+        "workerPublication": 0,
+        "deliver": 12,
+        "publish": 0,
+        "interval": 19,
+        "total": 36
+      },
+      {
+        "compute": 9,
+        "workerPublication": 0,
+        "deliver": 12,
+        "publish": 0,
+        "interval": 18,
+        "total": 34
+      },
+      {
+        "compute": 12.999999999999545,
+        "workerPublication": 0,
+        "deliver": 13.000000000000455,
+        "publish": 0,
+        "interval": 21,
+        "total": 37.000000000000455
+      },
+      {
+        "compute": 10,
+        "workerPublication": 0,
+        "deliver": 13.999999999999545,
+        "publish": 0,
+        "interval": 19,
+        "total": 48
+      },
+      {
+        "compute": 10.999999999999545,
+        "workerPublication": 0,
+        "deliver": 11,
+        "publish": 0,
+        "interval": 23,
+        "total": 38.999999999999545
+      }
+    ],
+    "bitmap": [
+      {
+        "compute": 14,
+        "workerPublication": 3.0000000000004547,
+        "deliver": 23.000000000000455,
+        "publish": 1,
+        "interval": 42,
+        "total": 75
+      },
+      {
+        "compute": 42,
+        "workerPublication": 1.0000000000004547,
+        "deliver": 53,
+        "publish": 0,
+        "interval": 27,
+        "total": 87
+      },
+      {
+        "compute": 27,
+        "workerPublication": 1,
+        "deliver": 36,
+        "publish": 0,
+        "interval": 63,
+        "total": 106
+      },
+      {
+        "compute": 14,
+        "workerPublication": 1,
+        "deliver": 31,
+        "publish": 0,
+        "interval": 20,
+        "total": 58
+      },
+      {
+        "compute": 8,
+        "workerPublication": 1,
+        "deliver": 11,
+        "publish": 0,
+        "interval": 19,
+        "total": 46
+      },
+      {
+        "compute": 7,
+        "workerPublication": 2.0000000000004547,
+        "deliver": 11,
+        "publish": 0,
+        "interval": 17,
+        "total": 30.000000000000455
+      },
+      {
+        "compute": 8,
+        "workerPublication": 1,
+        "deliver": 10.999999999999545,
+        "publish": 0,
+        "interval": 32,
+        "total": 47.999999999999545
+      },
+      {
+        "compute": 13,
+        "workerPublication": 0,
+        "deliver": 20,
+        "publish": 0,
+        "interval": 28,
+        "total": 62
+      },
+      {
+        "compute": 14.000000000000455,
+        "workerPublication": 0.9999999999995453,
+        "deliver": 15.000000000000455,
+        "publish": 0,
+        "interval": 20,
+        "total": 41
+      },
+      {
+        "compute": 12,
+        "workerPublication": 0,
+        "deliver": 18.000000000000455,
+        "publish": 0,
+        "interval": 23,
+        "total": 57
+      },
+      {
+        "compute": 12,
+        "workerPublication": 2,
+        "deliver": 23,
+        "publish": 0,
+        "interval": 18,
+        "total": 44
+      },
+      {
+        "compute": 10,
+        "workerPublication": 1,
+        "deliver": 18.000000000000455,
+        "publish": 0,
+        "interval": 30,
+        "total": 60
+      },
+      {
+        "compute": 13,
+        "workerPublication": 1,
+        "deliver": 17,
+        "publish": 0,
+        "interval": 32,
+        "total": 55.000000000000455
+      },
+      {
+        "compute": 16,
+        "workerPublication": 1,
+        "deliver": 20,
+        "publish": 0,
+        "interval": 16,
+        "total": 36
+      },
+      {
+        "compute": 8,
+        "workerPublication": 0,
+        "deliver": 12,
+        "publish": 0,
+        "interval": 24,
+        "total": 37.999999999999545
+      },
+      {
+        "compute": 12,
+        "workerPublication": 2,
+        "deliver": 16,
+        "publish": 0,
+        "interval": 17,
+        "total": 46
+      },
+      {
+        "compute": 8.999999999999545,
+        "workerPublication": 0,
+        "deliver": 10,
+        "publish": 0,
+        "interval": 17,
+        "total": 33.000000000000455
+      },
+      {
+        "compute": 9,
+        "workerPublication": 0,
+        "deliver": 10.999999999999545,
+        "publish": 0,
+        "interval": 28,
+        "total": 43.999999999999545
+      },
+      {
+        "compute": 8,
+        "workerPublication": 1,
+        "deliver": 16,
+        "publish": 0,
+        "interval": 19,
+        "total": 40
+      },
+      {
+        "compute": 8,
+        "workerPublication": 0,
+        "deliver": 10,
+        "publish": 0,
+        "interval": 20,
+        "total": 34
+      },
+      {
+        "compute": 11.999999999999545,
+        "workerPublication": 0,
+        "deliver": 18,
+        "publish": 0,
+        "interval": 19,
+        "total": 53
+      },
+      {
+        "compute": 11,
+        "workerPublication": 0,
+        "deliver": 12,
+        "publish": 0,
+        "interval": 16,
+        "total": 31
+      },
+      {
+        "compute": 8,
+        "workerPublication": 0,
+        "deliver": 10,
+        "publish": 0,
+        "interval": 16,
+        "total": 32.000000000000455
+      },
+      {
+        "compute": 9,
+        "workerPublication": 2,
+        "deliver": 12.999999999999545,
+        "publish": 0,
+        "interval": 17,
+        "total": 32.999999999999545
+      }
+    ]
+  }
+}

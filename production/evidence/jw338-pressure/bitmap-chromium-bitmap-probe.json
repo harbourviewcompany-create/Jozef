@@ -1,0 +1,454 @@
+{
+  "cases": [
+    {
+      "width": 390,
+      "height": 664,
+      "yaw": 0,
+      "pitch": 0.1,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 390,
+      "height": 664,
+      "yaw": 3.141592653589793,
+      "pitch": -0.25,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 390,
+      "height": 664,
+      "yaw": 1.9,
+      "pitch": 0.55,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "yaw": 0,
+      "pitch": 0.1,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "yaw": 3.141592653589793,
+      "pitch": -0.25,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "yaw": 1.9,
+      "pitch": 0.55,
+      "diffs": 0,
+      "max": 0,
+      "depthDiff": 0,
+      "coverage": true
+    }
+  ],
+  "samples": {
+    "raw": [
+      {
+        "compute": 16.399999999906868,
+        "workerPublication": 0,
+        "deliver": 16.800000000279397,
+        "publish": 0.6000000000931323,
+        "interval": 16.699999999999932,
+        "total": 33
+      },
+      {
+        "compute": 13,
+        "workerPublication": 0,
+        "deliver": 13.5,
+        "publish": 0.20000000018626451,
+        "interval": 16.600000000000023,
+        "total": 35
+      },
+      {
+        "compute": 13.299999999813735,
+        "workerPublication": 0,
+        "deliver": 13.700000000186265,
+        "publish": 0.10000000009313226,
+        "interval": 16.600000000000023,
+        "total": 32
+      },
+      {
+        "compute": 21.699999999720603,
+        "workerPublication": 0,
+        "deliver": 22.300000000279397,
+        "publish": 0.20000000018626451,
+        "interval": 16.799999999999955,
+        "total": 41.89999999990687
+      },
+      {
+        "compute": 20.399999999906868,
+        "workerPublication": 0,
+        "deliver": 21,
+        "publish": 0.2999999998137355,
+        "interval": 16.700000000000045,
+        "total": 33.40000000037253
+      },
+      {
+        "compute": 15.200000000186265,
+        "workerPublication": 0,
+        "deliver": 15.799999999813735,
+        "publish": 0,
+        "interval": 16.600000000000023,
+        "total": 31.699999999720603
+      },
+      {
+        "compute": 18.299999999813735,
+        "workerPublication": 0,
+        "deliver": 18.899999999906868,
+        "publish": 0.10000000009313226,
+        "interval": 16.59999999999991,
+        "total": 31.5
+      },
+      {
+        "compute": 11.700000000186265,
+        "workerPublication": 0,
+        "deliver": 12.200000000186265,
+        "publish": 0.19999999972060323,
+        "interval": 16.600000000000023,
+        "total": 27.700000000186265
+      },
+      {
+        "compute": 13.100000000093132,
+        "workerPublication": 0,
+        "deliver": 13.600000000093132,
+        "publish": 0.3000000002793968,
+        "interval": 16.700000000000045,
+        "total": 33.39999999990687
+      },
+      {
+        "compute": 10.899999999906868,
+        "workerPublication": 0,
+        "deliver": 11.299999999813735,
+        "publish": 0.19999999972060323,
+        "interval": 16.59999999999991,
+        "total": 33.39999999990687
+      },
+      {
+        "compute": 11.800000000279397,
+        "workerPublication": 0,
+        "deliver": 12.5,
+        "publish": 0.5,
+        "interval": 16.700000000000045,
+        "total": 33.3000000002794
+      },
+      {
+        "compute": 16.200000000186265,
+        "workerPublication": 0,
+        "deliver": 16.59999999962747,
+        "publish": 0.10000000009313226,
+        "interval": 16.600000000000023,
+        "total": 33.799999999813735
+      },
+      {
+        "compute": 17.600000000093132,
+        "workerPublication": 0,
+        "deliver": 18.299999999813735,
+        "publish": 0,
+        "interval": 16.59999999999991,
+        "total": 35
+      },
+      {
+        "compute": 15.299999999813735,
+        "workerPublication": 0.10000000009313226,
+        "deliver": 15.699999999720603,
+        "publish": 0.10000000009313226,
+        "interval": 16.699999999999818,
+        "total": 26.100000000093132
+      },
+      {
+        "compute": 14.700000000186265,
+        "workerPublication": 0,
+        "deliver": 15.399999999906868,
+        "publish": 0.10000000009313226,
+        "interval": 16.600000000000364,
+        "total": 33.39999999990687
+      },
+      {
+        "compute": 12.5,
+        "workerPublication": 0,
+        "deliver": 12.899999999906868,
+        "publish": 0.20000000018626451,
+        "interval": 16.59999999999991,
+        "total": 33.39999999990687
+      },
+      {
+        "compute": 18.899999999906868,
+        "workerPublication": 0,
+        "deliver": 19.299999999813735,
+        "publish": 0.20000000018626451,
+        "interval": 16.699999999999818,
+        "total": 34
+      },
+      {
+        "compute": 14.900000000372529,
+        "workerPublication": 0,
+        "deliver": 15.399999999906868,
+        "publish": 0.19999999972060323,
+        "interval": 16.700000000000273,
+        "total": 32.299999999813735
+      },
+      {
+        "compute": 12.899999999906868,
+        "workerPublication": 0,
+        "deliver": 13.400000000372529,
+        "publish": 0.10000000009313226,
+        "interval": 16.59999999999991,
+        "total": 33.8000000002794
+      },
+      {
+        "compute": 23.90000000037253,
+        "workerPublication": 0,
+        "deliver": 24.299999999813735,
+        "publish": 0.10000000009313226,
+        "interval": 33.29999999999973,
+        "total": 49.299999999813735
+      },
+      {
+        "compute": 15.399999999906868,
+        "workerPublication": 0,
+        "deliver": 15.800000000279397,
+        "publish": 0,
+        "interval": 16.699999999999818,
+        "total": 33.60000000009313
+      },
+      {
+        "compute": 19.5,
+        "workerPublication": 0,
+        "deliver": 20.600000000093132,
+        "publish": 0.20000000018626451,
+        "interval": 16.600000000000364,
+        "total": 43.39999999990687
+      },
+      {
+        "compute": 37.39999999990687,
+        "workerPublication": 0,
+        "deliver": 38.39999999990687,
+        "publish": 0.10000000009313226,
+        "interval": 16.59999999999991,
+        "total": 63.39999999990687
+      },
+      {
+        "compute": 17.399999999906868,
+        "workerPublication": 0,
+        "deliver": 18,
+        "publish": 0.10000000009313226,
+        "interval": 16.700000000000273,
+        "total": 39.700000000186265
+      }
+    ],
+    "bitmap": [
+      {
+        "compute": 17.399999999906868,
+        "workerPublication": 0.8000000002793968,
+        "deliver": 18.899999999906868,
+        "publish": 0,
+        "interval": 16.700000000000045,
+        "total": 32.799999999813735
+      },
+      {
+        "compute": 15.099999999627471,
+        "workerPublication": 0.20000000018626451,
+        "deliver": 15.900000000372529,
+        "publish": 0.09999999962747097,
+        "interval": 16.59999999999991,
+        "total": 33.3000000002794
+      },
+      {
+        "compute": 20.700000000186265,
+        "workerPublication": 0.39999999990686774,
+        "deliver": 22.100000000093132,
+        "publish": 0,
+        "interval": 16.700000000000045,
+        "total": 39.60000000009313
+      },
+      {
+        "compute": 14.299999999813735,
+        "workerPublication": 0.6000000000931323,
+        "deliver": 15.799999999813735,
+        "publish": 0,
+        "interval": 16.700000000000045,
+        "total": 31.199999999720603
+      },
+      {
+        "compute": 25.5,
+        "workerPublication": 0.19999999972060323,
+        "deliver": 26.300000000279397,
+        "publish": 0.20000000018626451,
+        "interval": 16.59999999999991,
+        "total": 45
+      },
+      {
+        "compute": 21.699999999720603,
+        "workerPublication": 0.3000000002793968,
+        "deliver": 22.899999999906868,
+        "publish": 0.10000000009313226,
+        "interval": 16.700000000000045,
+        "total": 51
+      },
+      {
+        "compute": 17,
+        "workerPublication": 1.2999999998137355,
+        "deliver": 19.300000000279397,
+        "publish": 0.10000000009313226,
+        "interval": 16.59999999999991,
+        "total": 33.10000000009313
+      },
+      {
+        "compute": 15.099999999627471,
+        "workerPublication": 0.20000000018626451,
+        "deliver": 15.799999999813735,
+        "publish": 0.09999999962747097,
+        "interval": 16.700000000000045,
+        "total": 35.299999999813735
+      },
+      {
+        "compute": 19.100000000093132,
+        "workerPublication": 1,
+        "deliver": 20.700000000186265,
+        "publish": 0.09999999962747097,
+        "interval": 16.59999999999991,
+        "total": 36.90000000037253
+      },
+      {
+        "compute": 28.200000000186265,
+        "workerPublication": 1.7999999998137355,
+        "deliver": 30.59999999962747,
+        "publish": 0,
+        "interval": 33.40000000000009,
+        "total": 83.6999999997206
+      },
+      {
+        "compute": 22.899999999906868,
+        "workerPublication": 0.3000000002793968,
+        "deliver": 23.899999999906868,
+        "publish": 0.10000000009313226,
+        "interval": 16.700000000000045,
+        "total": 41.39999999990687
+      },
+      {
+        "compute": 16.399999999906868,
+        "workerPublication": 0.39999999990686774,
+        "deliver": 17.5,
+        "publish": 0.10000000009313226,
+        "interval": 16.59999999999991,
+        "total": 19
+      },
+      {
+        "compute": 15,
+        "workerPublication": 0.39999999990686774,
+        "deliver": 15.900000000372529,
+        "publish": 0,
+        "interval": 16.699999999999818,
+        "total": 33.40000000037253
+      },
+      {
+        "compute": 14.100000000093132,
+        "workerPublication": 0.19999999972060323,
+        "deliver": 15,
+        "publish": 0.40000000037252903,
+        "interval": 16.700000000000045,
+        "total": 33.39999999990687
+      },
+      {
+        "compute": 11.299999999813735,
+        "workerPublication": 0.40000000037252903,
+        "deliver": 12.100000000093132,
+        "publish": 0.10000000009313226,
+        "interval": 16.700000000000045,
+        "total": 33.1999999997206
+      },
+      {
+        "compute": 12.200000000186265,
+        "workerPublication": 0.8999999999068677,
+        "deliver": 13.600000000093132,
+        "publish": 0,
+        "interval": 50,
+        "total": 78.40000000037253
+      },
+      {
+        "compute": 17.899999999906868,
+        "workerPublication": 0.20000000018626451,
+        "deliver": 18.59999999962747,
+        "publish": 0.09999999962747097,
+        "interval": 16.59999999999991,
+        "total": 38.799999999813735
+      },
+      {
+        "compute": 20,
+        "workerPublication": 0.39999999990686774,
+        "deliver": 21.299999999813735,
+        "publish": 0.10000000009313226,
+        "interval": 16.700000000000045,
+        "total": 42.60000000009313
+      },
+      {
+        "compute": 26.700000000186265,
+        "workerPublication": 0.19999999972060323,
+        "deliver": 28.299999999813735,
+        "publish": 0.19999999972060323,
+        "interval": 16.700000000000045,
+        "total": 57.89999999990687
+      },
+      {
+        "compute": 21.300000000279397,
+        "workerPublication": 0.2999999998137355,
+        "deliver": 22.100000000093132,
+        "publish": 0.10000000009313226,
+        "interval": 16.59999999999991,
+        "total": 39.5
+      },
+      {
+        "compute": 14.400000000372529,
+        "workerPublication": 0.6999999997206032,
+        "deliver": 15.600000000093132,
+        "publish": 0.09999999962747097,
+        "interval": 16.699999999999818,
+        "total": 34.39999999990687
+      },
+      {
+        "compute": 15.799999999813735,
+        "workerPublication": 0.39999999990686774,
+        "deliver": 16.800000000279397,
+        "publish": 0.10000000009313226,
+        "interval": 16.700000000000045,
+        "total": 29.700000000186265
+      },
+      {
+        "compute": 24.40000000037253,
+        "workerPublication": 0.19999999972060323,
+        "deliver": 27.199999999720603,
+        "publish": 0.8000000002793968,
+        "interval": 16.59999999999991,
+        "total": 32.59999999962747
+      },
+      {
+        "compute": 26.799999999813735,
+        "workerPublication": 0.7000000001862645,
+        "deliver": 30,
+        "publish": 1.3000000002793968,
+        "interval": 16.700000000000045,
+        "total": 51.8000000002794
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+const {test,expect}=require('@playwright/test'),fs=require('node:fs/promises');
+test('JW338 worker bitmap publication exactness and attached Canvas scheduling',async({page},info)=>{
+ test.setTimeout(120000);
+ const url='http://127.0.0.1:8080/jw338-bitmap.html';
+ await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;overflow:hidden;background:#345}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>'}));await page.goto(url);
+ const evidence=await page.evaluate(async()=>{
+  const {camera}=await import('/packages/presentation/camera.js'),{createPhysicalWorld}=await import('/packages/world-kernel/physical.js'),{captureRasterTerrain}=await import('/game/raster-job.js');
+  const w=createPhysicalWorld(17),p=w.entities.p1.position,stage=document.querySelector('canvas'),ctx=stage.getContext('2d',{alpha:false}),layer=document.createElement('canvas'),l=layer.getContext('2d');
+  const workerCode=`
+   import {camera,RaySampleCache} from '/packages/presentation/camera.js';
+   const cache=new RaySampleCache();
+   self.onmessage=({data:{terrain,view,bitmap}})=>{
+    const start=performance.now(),pixels=new Uint8ClampedArray(view.columns*view.rows*4),depths=new Float32Array(view.columns*view.rows);
+    const opaque=camera(terrain,view.p,view.yaw,view.pitch,view.width,view.height,cache).rasterize(view.columns,view.rows,pixels,depths);
+    const compute=performance.now()-start;
+    if(bitmap){
+     const canvas=new OffscreenCanvas(view.columns,view.rows),ctx=canvas.getContext('2d');
+     ctx.putImageData(new ImageData(pixels,view.columns,view.rows),0,0);
+     const image=canvas.transferToImageBitmap();canvas.width=0;canvas.height=0;
+     postMessage({image,depths,opaque,compute,publication:performance.now()-start-compute},[image,depths.buffer]);
+    }else postMessage({pixels,depths,opaque,compute,publication:performance.now()-start-compute},[pixels.buffer,depths.buffer]);
+   };`;
+  // Blob module imports need fully qualified URL because blob has no path base.
+  const worker=new Worker(URL.createObjectURL(new Blob([workerCode.replace("'/packages/presentation/camera.js'",JSON.stringify(location.origin+'/packages/presentation/camera.js'))],{type:'text/javascript'})),{type:'module'});
+  const job=(view,bitmap)=>new Promise((resolve,reject)=>{worker.onmessage=e=>resolve(e.data);worker.onerror=e=>reject(Error(e.message));worker.postMessage({terrain:captureRasterTerrain(w,p),view,bitmap});});
+  const visible=(src,width,height)=>{ctx.fillStyle='#789dba';ctx.fillRect(0,0,width,height);ctx.imageSmoothingEnabled=false;ctx.drawImage(src,0,0,width,height);};
+  const cases=[];
+  try{
+   for(const [width,height] of [[390,664],[844,390]])for(const [yaw,pitch] of [[0,.1],[Math.PI,-.25],[1.9,.55]]){
+    const columns=Math.round(300*Math.min(1,width/height)),rows=Math.round(300*Math.min(1,height/width));
+    stage.width=width;stage.height=height;layer.width=columns;layer.height=rows;
+    const view={p,yaw,pitch,width,height,columns,rows};
+    const raw=await job(view,false);l.putImageData(new ImageData(raw.pixels,columns,rows),0,0);visible(layer,width,height);
+    const expected=ctx.getImageData(0,0,width,height).data;
+    let bitmap;
+    try{bitmap=await job(view,true);}catch(e){return {unsupported:String(e),cases};}
+    visible(bitmap.image,width,height);const actual=ctx.getImageData(0,0,width,height).data;bitmap.image.close();
+    let diffs=0,max=0,depthDiff=0;
+    for(let i=0;i<expected.length;i++){let d=Math.abs(expected[i]-actual[i]);if(d)diffs++;max=Math.max(max,d);}
+    for(let i=0;i<raw.depths.length;i++)if(!Object.is(raw.depths[i],bitmap.depths[i]))depthDiff++;
+    cases.push({width,height,yaw,pitch,diffs,max,depthDiff,coverage:raw.opaque===bitmap.opaque});
+   }
+   const width=390,height=664,columns=176,rows=300;stage.width=width;stage.height=height;layer.width=columns;layer.height=rows;
+   const samples={raw:[],bitmap:[]};
+   for(const arm of ['raw','bitmap','bitmap','raw']){
+    for(let i=0;i<12;i++){
+     const view={p,yaw:.1+i*.011,pitch:.1,width,height,columns,rows},start=performance.now();
+     const result=await job(view,arm==='bitmap'),delivered=performance.now();
+     const frame=await new Promise(requestAnimationFrame),publishStart=performance.now();
+     if(arm==='raw'){l.putImageData(new ImageData(result.pixels,columns,rows),0,0);visible(layer,width,height);}
+     else{visible(result.image,width,height);result.image.close();}
+     const publish=performance.now()-publishStart,next=await new Promise(requestAnimationFrame);
+     samples[arm].push({compute:result.compute,workerPublication:result.publication,deliver:delivered-start,publish,interval:next-frame,total:performance.now()-start});
+    }
+   }
+   return {cases,samples};
+  }finally{worker.terminate();}
+ });
+ const path=info.outputPath('bitmap-probe.json');await fs.writeFile(path,JSON.stringify(evidence,null,2));await info.attach('bitmap-probe',{path,contentType:'application/json'});
+ if(!evidence.unsupported){expect(evidence.cases).toHaveLength(6);for(const arm of Object.values(evidence.samples))expect(arm).toHaveLength(24);}
+});

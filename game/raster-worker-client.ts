@@ -5,8 +5,8 @@ import {captureRasterTerrain,validRasterView,validRasterResult,type RasterJob,ty
 type Endpoint=Pick<Worker,'onmessage'|'onerror'|'onmessageerror'|'postMessage'|'terminate'>;
 type Pending={id:number;view:RasterView;lease:RenderingAllocation;timer:ReturnType<typeof setTimeout>;result?:RasterResult};
 // Exactly one generation owns work/transfer buffers. A consumer may copy
-// into its own accounted backing synchronously; retaining unowned result
-// buffers beyond consume is a caller contract violation.
+// or synchronously replace an equally sized, independently admitted backing
+// before this lease is released. Retaining unaccounted buffers is forbidden.
 export class RasterWorkerClient {
  private worker:Endpoint|undefined;
  private cacheLease:RenderingAllocation|undefined;
@@ -68,7 +68,8 @@ export class RasterWorkerClient {
  consume(id:number,apply:(result:RasterResult)=>void):boolean{
   const p=this.pending;if(this.disposed||!p||p.id!==id||!p.result)return false;
   // Remove generation before callback; keep the allocation admitted until
-  // the callback copies/publishes. Reentrant submission is blocked by owner.
+  // the callback copies or adopts into an existing admitted backing.
+  // Reentrant submission is blocked while the generations coexist.
   this.pending=undefined;this.consuming=true;
   try{apply(p.result);return true;}finally{this.consuming=false;p.lease.release();}
  }

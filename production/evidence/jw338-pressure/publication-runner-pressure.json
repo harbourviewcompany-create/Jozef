@@ -1,0 +1,260 @@
+{
+  "limitations": [
+    "Test-boundary aggregate host counters; neither process-isolated GPU/compositor timing nor physical-device evidence.",
+    "Unavailable counters are null; correlation does not prove causality."
+  ],
+  "results": [
+    {
+      "test": [
+        "",
+        "chromium",
+        "frontier.spec.cjs",
+        "JW310 playable GPU mode retains unchanged frame and simulation gates"
+      ],
+      "retry": 0,
+      "status": "failed",
+      "durationMs": 4556,
+      "before": {
+        "unixMs": 1798417203579,
+        "monotonicMs": 3749697,
+        "cpuTicks": [
+          116442,
+          2,
+          34555,
+          3182171,
+          247,
+          0,
+          2898,
+          51985,
+          0,
+          0
+        ],
+        "load": [
+          0.96,
+          0.93,
+          0.78
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 8014893056,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      },
+      "after": {
+        "unixMs": 1798417208622,
+        "monotonicMs": 3754739,
+        "cpuTicks": [
+          117397,
+          2,
+          34846,
+          3184791,
+          248,
+          0,
+          2919,
+          52842,
+          0,
+          0
+        ],
+        "load": [
+          1.76,
+          1.1,
+          0.84
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 7854927872,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      }
+    },
+    {
+      "test": [
+        "",
+        "chromium",
+        "viewport.spec.cjs",
+        "JW150 sustained frame and simulation acceptance budgets"
+      ],
+      "retry": 0,
+      "status": "passed",
+      "durationMs": 3833,
+      "before": {
+        "unixMs": 1798417214345,
+        "monotonicMs": 3760462,
+        "cpuTicks": [
+          117938,
+          2,
+          35057,
+          3188731,
+          248,
+          0,
+          2949,
+          53557,
+          0,
+          0
+        ],
+        "load": [
+          2.42,
+          1.25,
+          0.89
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 7828144128,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      },
+      "after": {
+        "unixMs": 1798417218207,
+        "monotonicMs": 3764325,
+        "cpuTicks": [
+          118171,
+          2,
+          35145,
+          3191712,
+          248,
+          0,
+          2955,
+          53819,
+          0,
+          0
+        ],
+        "load": [
+          2.39,
+          1.26,
+          0.9
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 7766896640,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      }
+    },
+    {
+      "test": [
+        "",
+        "webkit-mobile",
+        "frontier.spec.cjs",
+        "JW310 playable GPU mode retains unchanged frame and simulation gates"
+      ],
+      "retry": 0,
+      "status": "failed",
+      "durationMs": 9067,
+      "before": {
+        "unixMs": 1798417219344,
+        "monotonicMs": 3765461,
+        "cpuTicks": [
+          118260,
+          2,
+          35167,
+          3192579,
+          248,
+          0,
+          2955,
+          53876,
+          0,
+          0
+        ],
+        "load": [
+          2.39,
+          1.26,
+          0.9
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 7981080576,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      },
+      "after": {
+        "unixMs": 1798417229051,
+        "monotonicMs": 3775169,
+        "cpuTicks": [
+          120288,
+          2,
+          35489,
+          3197213,
+          249,
+          0,
+          2997,
+          56145,
+          0,
+          0
+        ],
+        "load": [
+          3.56,
+          1.55,
+          0.99
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 8004030464,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      }
+    },
+    {
+      "test": [
+        "",
+        "webkit-mobile",
+        "viewport.spec.cjs",
+        "JW150 sustained frame and simulation acceptance budgets"
+      ],
+      "retry": 0,
+      "status": "failed",
+      "durationMs": 5655,
+      "before": {
+        "unixMs": 1798417240201,
+        "monotonicMs": 3786319,
+        "cpuTicks": [
+          121401,
+          2,
+          36465,
+          3203077,
+          249,
+          0,
+          3041,
+          58882,
+          0,
+          0
+        ],
+        "load": [
+          3.93,
+          1.69,
+          1.05
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 7752990720,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      },
+      "after": {
+        "unixMs": 1798417246114,
+        "monotonicMs": 3792232,
+        "cpuTicks": [
+          122683,
+          2,
+          36632,
+          3206459,
+          249,
+          0,
+          3067,
+          59503,
+          0,
+          0
+        ],
+        "load": [
+          3.77,
+          1.7,
+          1.05
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 7828049920,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      }
+    }
+  ]
+}

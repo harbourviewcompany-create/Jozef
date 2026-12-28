@@ -268,7 +268,10 @@ function draw(){
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  profile?.rendererEnd();
  if(profile?.traceActive&&walking&&eyes)profile.raster(eyes.resourceUsage().rebuilds);
- if(rendered.rendered){projection=rendered.projection;picks=rendered.picks;presentedWorld=w;if(walking){canvas.setAttribute('aria-label','First-person world');canvas.setAttribute('aria-busy','false');}}
+ if(rendered.rendered){projection=rendered.projection;picks=rendered.picks;presentedWorld=w;if(walking){
+  if(canvas.getAttribute('aria-label')!=='First-person world')canvas.setAttribute('aria-label','First-person world');
+  if(canvas.getAttribute('aria-busy')!=='false')canvas.setAttribute('aria-busy','false');
+ }}
  if(profile){profile.opaqueUnderlay(renderer.omittedUnderlayPixels);const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
  return rendered.rendered;
 }

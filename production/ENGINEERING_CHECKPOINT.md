@@ -22,3 +22,9 @@ Evidence, runner-pressure limitations and rejected variants:
 production/evidence/jw337-hosted/decision.md. Prior checkpoint
 retained alongside evidence. Next: reconcile final exact-head
 workflows and then native-device acceptance; do not weaken gates.
+
+## Independent JW338 follow-up branch only
+The candidate source and pressure reporter are NOT integrated into PR6.
+Local unit 164/164; focused browser 7/10 with three original frame-gate
+failures. Preserve full evidence; no claim of certification.
+See production/evidence/jw338-pressure/decision.md.

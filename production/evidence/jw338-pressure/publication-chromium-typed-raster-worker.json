@@ -1,0 +1,105 @@
+{
+  "cases": [
+    {
+      "version": 2,
+      "eye": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "width": 390,
+      "height": 664,
+      "exact": 0,
+      "depthDiff": 0,
+      "coverage": true,
+      "computeMs": 39.8000000002794,
+      "elapsed": 78.89999999990687,
+      "bytes": 32768
+    },
+    {
+      "version": 2,
+      "eye": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "width": 390,
+      "height": 664,
+      "exact": 0,
+      "depthDiff": 0,
+      "coverage": true,
+      "computeMs": 43,
+      "elapsed": 45.200000000186265,
+      "bytes": 32768
+    },
+    {
+      "version": 2,
+      "eye": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "width": 844,
+      "height": 390,
+      "exact": 0,
+      "depthDiff": 0,
+      "coverage": true,
+      "computeMs": 7.7000000001862645,
+      "elapsed": 10.300000000279397,
+      "bytes": 32768
+    },
+    {
+      "version": 1,
+      "eye": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "width": 390,
+      "height": 664,
+      "exact": 0,
+      "depthDiff": 0,
+      "coverage": true,
+      "computeMs": 21.600000000093132,
+      "elapsed": 36.299999999813735,
+      "bytes": 32768
+    },
+    {
+      "version": 2,
+      "eye": {
+        "x": 99999,
+        "y": 5,
+        "z": 99999
+      },
+      "width": 390,
+      "height": 664,
+      "exact": 0,
+      "depthDiff": 0,
+      "coverage": true,
+      "computeMs": 30.399999999906868,
+      "elapsed": 32.200000000186265,
+      "bytes": 32768
+    }
+  ],
+  "cancelled": 6,
+  "next": 7,
+  "accepted": true,
+  "retired": {
+    "bytes": 0,
+    "peakBytes": 455168,
+    "limit": 9292800,
+    "allocations": 0
+  },
+  "released": {
+    "bytes": 0,
+    "peakBytes": 455168,
+    "limit": 9292800,
+    "allocations": 0
+  },
+  "client": {
+    "disposed": true,
+    "generation": 7,
+    "ready": false,
+    "bytes": 0
+  }
+}

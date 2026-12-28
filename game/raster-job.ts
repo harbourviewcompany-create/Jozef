@@ -2,7 +2,7 @@ import type {TerrainReadModel,Position,ChunkDirectory,FlatEdits,Voxel} from '../
 export const MAX_RASTER_EDITS=4096;
 export type RasterView=Readonly<{p:Position;yaw:number;pitch:number;width:number;height:number;columns:number;rows:number}>;
 export type RasterJob=Readonly<{id:number;terrain:TerrainReadModel;view:RasterView}>;
-export type RasterResult=Readonly<{id:number;pixels:Uint8ClampedArray;depths:Float32Array;opaque:number;computeMs:number}>;
+export type RasterResult=Readonly<{id:number;pixels:Uint8ClampedArray<ArrayBuffer>;depths:Float32Array<ArrayBuffer>;opaque:number;computeMs:number}>;
 export function validRasterView(v:RasterView){
  return !!v&&!!v.p&&[v.p.x,v.p.y,v.p.z,v.yaw,v.pitch,v.width,v.height].every(Number.isFinite)&&Math.max(Math.abs(v.p.x),Math.abs(v.p.y),Math.abs(v.p.z))<=100000&&v.width>0&&v.width<=960&&v.height>0&&v.height<=960&&[v.columns,v.rows].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=400);
 }
@@ -35,5 +35,5 @@ export function captureRasterTerrain(world:TerrainReadModel,p:Position,maxEdits=
 export function validRasterResult(value:unknown,id:number,view:RasterView):value is RasterResult{
  if(typeof value!=='object'||value===null)return false;
  const r=value as Partial<RasterResult>,size=view.columns*view.rows;
- return r.id===id&&r.pixels instanceof Uint8ClampedArray&&r.pixels.length===size*4&&r.depths instanceof Float32Array&&r.depths.length===size&&typeof r.opaque==='number'&&Number.isSafeInteger(r.opaque)&&r.opaque>=0&&r.opaque<=view.rows&&typeof r.computeMs==='number'&&Number.isFinite(r.computeMs)&&r.computeMs>=0;
+ return r.id===id&&r.pixels instanceof Uint8ClampedArray&&r.pixels.length===size*4&&r.pixels.buffer instanceof ArrayBuffer&&r.pixels.byteOffset===0&&r.pixels.buffer.byteLength===size*4&&r.depths instanceof Float32Array&&r.depths.length===size&&r.depths.buffer instanceof ArrayBuffer&&r.depths.byteOffset===0&&r.depths.buffer.byteLength===size*4&&r.pixels.buffer!==r.depths.buffer&&typeof r.opaque==='number'&&Number.isSafeInteger(r.opaque)&&r.opaque>=0&&r.opaque<=view.rows&&typeof r.computeMs==='number'&&Number.isFinite(r.computeMs)&&r.computeMs>=0;
 }

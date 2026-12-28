@@ -47,3 +47,12 @@ test('timeout, transfer exception and insufficient resource admission release ev
  let factories=0;const small=new RenderingResources(RAY_SAMPLE_BYTES+bytes-1),e=new RasterWorkerClient(small,()=>{},()=>{factories++;return new FakeWorker();});assert.equal(e.submit(world,view),undefined);assert.equal(factories,0);assert.equal(small.report().bytes,0);
  assert.equal(validRasterResult({id:1,pixels:new Uint8ClampedArray(4),depths:new Float32Array(1),opaque:0,computeMs:0},1,view),false);
 });
+
+test('worker result rejects aliased, shared and oversized transfer backing',()=>{
+ const size=view.columns*view.rows,valid={id:1,pixels:new Uint8ClampedArray(size*4),depths:new Float32Array(size),opaque:0,computeMs:0};
+ assert.equal(validRasterResult(valid,1,view),true);
+ assert.equal(validRasterResult({...valid,pixels:new Uint8ClampedArray(new ArrayBuffer(size*4+4),4,size*4)},1,view),false);
+ assert.equal(validRasterResult({...valid,depths:new Float32Array(new ArrayBuffer(size*4+4),0,size)},1,view),false);
+ assert.equal(validRasterResult({...valid,depths:new Float32Array(valid.pixels.buffer)},1,view),false);
+ assert.equal(validRasterResult({...valid,pixels:new Uint8ClampedArray(new SharedArrayBuffer(size*4))},1,view),false);
+});

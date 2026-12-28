@@ -9,6 +9,7 @@ import {OwnedRayPool} from './ray-pool.js';
 import {opaqueUnderlayRows} from './opaque-underlay.js';
 import type {RasterWorkerClient} from './raster-worker-client.js';
 import type {RasterResult} from './raster-job.js';
+import {adoptRasterFrame} from './raster-publication.js';
 
 export function explorer(resources=new RenderingResources(),options:{cachePlans?:boolean;worker?:RasterWorkerClient}={}){
  const sprites=createSpatialSpritePlans(options.cachePlans!==false),rays=new OwnedRayPool(resources);
@@ -73,9 +74,8 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   const nextTier=pendingTier??tier;pendingTier=undefined;
   if(changed||nextTier!==tier){options.worker?.cancel();pending=undefined;lens=undefined;rays.invalidate();graph.invalidate('raster');}
   resize(nextTier);
-  const image=frame,depthBuffer=depths;
+  let image=frame,depthBuffer=depths;
   if(!image||!depthBuffer)throw Error('Missing raster buffers');
-  const pixels=image.data,allocatedImage:ImageData=image,allocatedDepths:Float32Array=depthBuffer;
   const authoritative=w.entities[id].position;
   const candidate=localPose.visual;
   // Only interpolate level cardinal steps; climbing and obstructed eye paths snap.
@@ -94,13 +94,15 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
     const next=camera(w,p,yaw,pitch,logicalWidth,logicalHeight,rays.get());
     peakBytes=Math.max(peakBytes,width*height*12+rays.report().bytes);
     if(result){
-     // The reference raster keeps RGB under transparent samples. Preserve
-     // that contract rather than copying the worker's freshly zeroed RGB.
-     for(let k=0;k<pixels.length;k+=4){const a=result.pixels[k+3]!;if(a){pixels[k]=result.pixels[k]!;pixels[k+1]=result.pixels[k+1]!;pixels[k+2]=result.pixels[k+2]!;}pixels[k+3]=a;}
-     allocatedDepths.set(result.depths);firstOpaqueRow=result.opaque;
+     // Transfer ownership into the existing, equally sized renderer lease.
+     // The worker lease remains live until both old buffers are retired.
+     const replacement=adoptRasterFrame(image!,result,width,height);
+     brush.putImageData(replacement,0,0);
+     frame=image=replacement;depths=depthBuffer=result.depths;firstOpaqueRow=result.opaque;
+    }else{
+     firstOpaqueRow=next.rasterize(width,height,image!.data,depthBuffer!);
+     brush.putImageData(image!,0,0);
     }
-    else firstOpaqueRow=next.rasterize(width,height,pixels,allocatedDepths);
-    brush.putImageData(allocatedImage,0,0);
     lens=next;rebuilds++;
     const elapsed=result?.computeMs??performance.now()-started;
     slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
