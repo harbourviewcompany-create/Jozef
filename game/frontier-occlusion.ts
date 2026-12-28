@@ -13,10 +13,11 @@ export class FrontierOcclusion {
  private pending:Pending[]=[];
  private stable=0;private frame=0;private segments=0;private budget=0;
  private probes=0;private rejected=0;private omitted=0;private disposed=false;
- private refinements=0;private refinementAllowed=false;private refinable=0;
+ private serial=0;private refinements=0;private refinementAllowed=false;private refinable=0;
  constructor(private readonly gl:QueryGL,private readonly owner:RenderingResources,private readonly refine=false){}
  private retire(p:Pending){try{this.gl.deleteQuery(p.query);}catch{/* Context loss may invalidate the native object. */}finally{p.lease.release();}}
  invalidate(){
+  this.serial++;
   for(const p of this.pending)this.retire(p);
   this.pending=[];this.runs.clear();this.generation=undefined;this.stable=0;this.segments=0;this.budget=0;this.omitted=0;this.refinementAllowed=false;this.refinable=0;
  }
@@ -54,6 +55,21 @@ export class FrontierOcclusion {
   this.refinementAllowed=this.refine&&this.refinable>0&&this.stable>=2&&this.pending.length===0;
   if(this.refinementAllowed)for(const run of this.runs.values())if(run.some(s=>s.state==='unknown'||s.state==='pending')){this.refinementAllowed=false;break;}
  }
+ // A settled run can be copied into a compact batch only when no future
+ // query or refinement can change its ordered inclusion mask.
+ get epoch(){return this.serial;}
+ settled(key:string,first:number,count:number){
+  const segments=this.runs.get(key);
+  if(!segments||segments[0]?.first!==first||segments.reduce((n,s)=>n+s.count,0)!==count||
+   segments.some(s=>s.state==='unknown'||s.state==='pending'||(s.refinable&&this.segments<MAX_SEGMENTS)))return;
+  const spans:{first:number;count:number}[]=[];let omitted=0;
+  for(const s of segments){
+   if(s.state==='hidden'){omitted+=s.count;continue;}
+   const prior=spans.at(-1);if(prior&&prior.first+prior.count===s.first)prior.count+=s.count;else spans.push({first:s.first,count:s.count});
+  }
+  return {spans,omitted};
+ }
+ account(omitted:number){this.omitted+=omitted;}
  paint(key:string,first:number,count:number,draw:(first:number,count:number)=>void){
   if(this.disposed||!this.generation||this.stable<2){draw(first,count);return;}
   let segments=this.runs.get(key);

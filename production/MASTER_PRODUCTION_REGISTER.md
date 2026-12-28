@@ -1112,3 +1112,19 @@ workflows. Keep production HOLD and physical device/recovery gates open.
 ## JW352 hosted gate passed — integration successor
 
 Exact JW352 84f2fea2ecba783f5605f52e119609140d7902bb 3/3 hosted push workflows passed (strict 52354998841, kernel 52354998783, browser 52354998948: 266/0/2). Artifact 18076586486 verified SHA256 eca837cf28b9792292e9349af498576b4fafffe1b35ffb49888a55e384f3a886. WebKit GPU idle p95/p99 32/36ms, Canvas 27/51ms; all 480 directed movement samples complete (GPU WebKit 66ms p95, Canvas 77ms). 240/240 exact RGBA/pick comparisons, resource and recovery proofs; actual geometry reductions and paired timing retained in production/evidence/jw352-adaptive-occlusion.md. No change to runtime/source, tests or acceptance thresholds in this metadata-only successor. Record six exact-head results and checkout/tree equivalence before merge. User authorizes merge and existing protected private preview only upon six passes, no production activation. Physical device, heap, endurance and family restore remain open.
+
+## JW353 — cost-aware static index compaction, isolated candidate (2026-12-28 EST)
+
+- Final JW352 integration 4378c5ffa5c8686dd8438586e6446fdf4fdf8cf6
+  5/6 exact-head workflows; PR browser 52399569347 WebKit GPU/Canvas
+  40/36ms p95 fails 33.4ms, push 52399562993 33/27ms passes.
+  Verified artifact hashes and 480/480 directed submissions each run.
+- Optional exact settled-range index compaction preserves original ordered
+  geometry and depth proof. One admission/frame; <=192 KiB and six
+  entries; original fallback and ownership retirement. Identical borrowed
+  snapshot redraw suppression only; no pacing, shader, resolution,
+  input, acceptance contract, simulation or save changes.
+- Local regressions run. Hosted real pixel/pick and attached timing,
+  repeated unchanged integrated gate measurements required;
+  no integration or protected preview deployment until verified.
+  Evidence production/evidence/jw353-cost-aware-compaction.md.

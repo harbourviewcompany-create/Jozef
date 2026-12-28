@@ -91,3 +91,18 @@ JW351 9bdfd5a679a2e2d8c6a6fddd59b529d4409c21e2: strict/kernel pass; browser 5235
 ## JW352 hosted gate passed — integration successor
 
 Exact JW352 84f2fea2ecba783f5605f52e119609140d7902bb 3/3 hosted push workflows passed (strict 52354998841, kernel 52354998783, browser 52354998948: 266/0/2). Artifact 18076586486 verified SHA256 eca837cf28b9792292e9349af498576b4fafffe1b35ffb49888a55e384f3a886. WebKit GPU idle p95/p99 32/36ms, Canvas 27/51ms; all 480 directed movement samples complete (GPU WebKit 66ms p95, Canvas 77ms). 240/240 exact RGBA/pick comparisons, resource and recovery proofs; actual geometry reductions and paired timing retained in production/evidence/jw352-adaptive-occlusion.md. No change to runtime/source, tests or acceptance thresholds in this metadata-only successor. Record six exact-head results and checkout/tree equivalence before merge. User authorizes merge and existing protected private preview only upon six passes, no production activation. Physical device, heap, endurance and family restore remain open.
+
+## JW353 — cost-aware static index compaction, isolated candidate
+
+PR8 `4378c5ffa5c8686dd8438586e6446fdf4fdf8cf6` 5/6;
+push browser 52399562993 passes, PR browser 52399569347 fails two
+WebKit frame p95 gates (GPU 40ms, Canvas 36ms vs 33.4). Push 33/27ms.
+Both artifact SHA256 verified; 480/480 first-directed movement submissions
+on each. Candidate compacts only fully settled exact ordered depth-proved
+index streams, one optional copy batch/frame, <=192 KiB/6 owned entries,
+original geometry and viewport unchanged, and skips only redundant
+identical frozen presentation requests. Production HOLD. See
+production/evidence/jw353-cost-aware-compaction.md. New hosted exact
+browser certification, repeated measured performance, independent
+review and final six workflows required before merge/private preview.
+Native physical acceptance and restore remain open.

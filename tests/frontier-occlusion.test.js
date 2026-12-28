@@ -121,3 +121,16 @@ test('JW352 deterministic mixed coarse/child query oracle never drops any visibl
  }
  o.dispose();assert.equal(owner.report().allocations,0);
 });
+
+test('JW353 settled plans admit only exact resolved ordered ranges and invalidate stale proofs',()=>{
+ const gl=new GL(),owner=new RenderingResources(),o=new FrontierOcclusion(gl,owner,true),size=S*3;
+ const step=()=>{o.begin(['stable']);return paint(o,'near',size);};
+ step();step();step();assert.equal(o.settled('near',0,size),undefined);
+ [1,0,1].forEach((r,i)=>{gl.created[i].ready=true;gl.created[i].result=r;});
+ step();assert.equal(o.settled('near',0,size),undefined);
+ gl.created.slice(3).forEach((q,i)=>{q.ready=true;q.result=i%2===0?1:0;});
+ step();const plan=o.settled('near',0,size);
+ assert.deepEqual(plan,{spans:[{first:0,count:S/2},{first:2*S,count:S/2}],omitted:2*S});
+ assert.equal(o.settled('near',0,size-3),undefined);
+ const epoch=o.epoch;o.begin(['changed']);assert.ok(o.epoch>epoch);assert.equal(o.settled('near',0,size),undefined);o.dispose();assert.equal(owner.report().bytes,0);
+});
