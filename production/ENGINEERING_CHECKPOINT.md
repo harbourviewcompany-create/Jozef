@@ -41,3 +41,24 @@ PR8 branch fix/jw340-camera-relative-joystick, predecessor
 Next: obtain six exact-head results, independent idle-GPU presentation
 investigation, native physical iPhone joystick re-test and outstanding
 release gates. Retain prior checkpoint in production register.
+
+## JW349 — combined candidate, production HOLD (2026-12-28 EST)
+
+PR8 is unchanged at 2677cfd45b309944288691fd67bf2655e90186fb (4/6); main
+is d3d38365752a518a5b42ae613a4d576cac0958c0. JW347 exact parent
+22f4d5e31800b06cc1f5c64deb9eea53ee0077e9: hosted strict and kernel pass;
+browser 52302318006 has 259 passes, one WebKit GPU directed-latency failure
+117ms against 100ms. 44/44 exact paired pixel/pick comparisons, 119 cache
+hits, GPU terrain/decor rebuilds 121→2, idle WebKit GPU 25/28 and Canvas
+23/44ms. JW348 8d31514d4ce690501ab1c49fa50611b9a4e6c0b5: strict/kernel pass,
+browser 52303762407 256 passes, two GPU latency failures (103.9/117ms).
+Both artifact ZIP digests verified. Combined isolated source preserves both
+corrections, uses exact synchronous command origin after intervening gravity
+and before dispatch, consumes only after matching durable receipt, extends
+bounded paired timing attribution without weakening acceptance thresholds.
+Final local strict build, boundaries and 208/208 tests pass, six affected
+browser cases discovered. Evidence: production/evidence/jw349-combined-latency.md.
+Next: certify combined exact hosted push; if and only if fully green, review
+and integrate source against current PR8, obtain six final exact-head workflows.
+Native iPhone, physical visible-latency, heap, endurance, two-phone recovery
+and historical restore are not certified. No merge or deployment.

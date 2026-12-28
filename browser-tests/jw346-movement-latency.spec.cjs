@@ -57,6 +57,11 @@ for(const gpu of [false,true])test('JW346 trusted joystick to directed renderer 
   const m=report.movementSubmission;
   expect(m.accepted).toBe(m.submitted);expect(m.pending).toBe(0);
   expect(m.samples).toBeGreaterThanOrEqual(COUNT);
+  const attribution=m.attribution;
+  expect(attribution.samples).toBe(m.samples);
+  expect(attribution.firstFrameDirected).toBeGreaterThanOrEqual(0);
+  expect(attribution.firstFrameDirected).toBeLessThanOrEqual(m.samples);
+  for(const t of [attribution.commitToFirstP95,attribution.firstToDirectedP95,attribution.commitToDirectedP95])expect(Number.isFinite(t)&&t>=0).toBe(true);
   expect(m.budget.status).toBe('pass');
   expect(p95).toBeLessThanOrEqual(100);
   expect(errors).toEqual([]);

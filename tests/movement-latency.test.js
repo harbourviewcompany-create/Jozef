@@ -52,3 +52,26 @@ test('reversal requires new progress relative to the last submitted pose, not me
  assert.equal(t.frame(2,70,p(.69)),2);
  assert.equal(t.report().p95,40);
 });
+
+test('paired attribution distinguishes waiting for first submission from waiting for a changed directed pose',()=>{
+ const t=new MovementLatency();
+ t.frame(0,0,p(0)); t.accept('a',1,10,1,0);t.commit('a',1,30,p(1));
+ assert.equal(t.frame(1,45,p(0)),undefined);
+ assert.equal(t.frame(1,80,p(.1)),1);
+ assert.deepEqual(t.report().attribution,{samples:1,firstFrameDirected:0,commitToFirstP95:15,firstToDirectedP95:35,commitToDirectedP95:50});
+ t.frame(1,100,p(1));t.accept('b',2,110,-1,0);t.commit('b',2,120,p(0));
+ assert.equal(t.frame(2,130,p(.8)),2);
+ assert.deepEqual(t.report().attribution,{samples:2,firstFrameDirected:1,commitToFirstP95:15,firstToDirectedP95:35,commitToDirectedP95:50});
+});
+test('paired attribution follows the same bounded window and never certifies a backwards first-frame clock',()=>{
+ const t=new MovementLatency();
+ for(let i=1;i<=600;i++){
+  const start=i*200,dir=i%2?1:-1;t.frame(i-1,start,p(0));
+  t.accept('a'+i,i,start,dir,0);t.commit('a'+i,i,start+10,p(dir));
+  assert.equal(t.frame(i,start+30,p(dir*.1)),i);
+ }
+ assert.deepEqual(t.report().attribution,{samples:512,firstFrameDirected:512,commitToFirstP95:20,firstToDirectedP95:0,commitToDirectedP95:20});
+ t.accept('back',601,121000,1,0);t.commit('back',601,121010,p(1));t.frame(601,121050,p(0));
+ assert.equal(t.frame(601,121040,p(.1)),undefined);
+ assert.equal(t.report().invalid,1);assert.equal(t.report().budget.status,'incomplete');
+});
