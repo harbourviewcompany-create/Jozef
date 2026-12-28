@@ -64,3 +64,23 @@ test('anchored reversals remain bounded between the displayed pose and new autho
  assert.ok(reversed.visual.x>0&&reversed.visual.x<p.visual.x);
  assert.deepEqual(a.sample(from,340,false).visual,from);
 });
+
+test('a vertical-only physics update does not restart a horizontal receipt-anchored trajectory or heading',()=>{
+ const from={x:0,y:1,z:1},to={x:0,y:1,z:0},settled={...to,y:0};
+ const a=gait(),b=gait();
+ for(const pose of [a,b]){
+  pose.sample(from,100,false);
+  pose.sample(to,140,false,{from,to,at:120});
+ }
+ const falling=a.sample(settled,160,false),reference=b.sample(to,160,false);
+ assert.equal(falling.visual.z,reference.visual.z);
+ assert.equal(falling.heading,reference.heading);
+ assert.equal(falling.visual.y,1);
+ const mid=a.sample(settled,200,false);
+ assert.ok(mid.visual.y>0&&mid.visual.y<1);
+ assert.equal(mid.visual.z,b.sample(to,200,false).visual.z);
+ assert.equal(a.sample(settled,310,false).visual.z,0);
+ assert.equal(a.sample(settled,310,false).moving,true);
+ assert.deepEqual(a.sample(settled,350,false).visual,settled);
+ assert.equal(a.sample(settled,350,false).moving,false);
+});

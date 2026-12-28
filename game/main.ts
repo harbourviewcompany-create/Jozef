@@ -107,7 +107,7 @@ async function flush(){
     pendingView.retire();
     if('entities' in committed)committedWorld=committed;
     const revision=next.receipt?.revision;
-    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now());
+    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock);
     pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
@@ -268,7 +268,7 @@ function draw(){
  const now=performance.now(),reduced=reducedMotion.matches;
  const interpolatedPeer=peerAt(now);
  const peerPosition=reduced?undefined:interpolatedPeer;
- const anchor=motion.take(w.revision,w.entities[actor].position);
+ const anchor=motion.take(w.revision,w.entities[actor].position,w.clock);
  const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined),p2:actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined)};
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;

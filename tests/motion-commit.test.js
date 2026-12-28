@@ -55,3 +55,36 @@ test('actual seed 17 gravity between checkpoints cannot suppress a valid next du
  assert.equal(actual.action,'climb');
  assert.deepEqual(newGait.sample(durable,310,false).visual,b);
 });
+
+test('same-revision gravity after a receipt retains only the proved horizontal anchor',async()=>{
+ const {Runtime}=await import('../.typed-build/packages/runtime/index.js');
+ const {restore}=await import('../.typed-build/packages/runtime/snapshot.js');
+ const {createPhysicalWorld}=await import('../.typed-build/packages/world-kernel/physical.js');
+ const {gait}=await import('../.typed-build/game/motion.js');
+ const r=new Runtime(createPhysicalWorld(17));r.start();
+ const issue=(id,dz)=>r.dispatchPrepared({id,type:'move',actor:'p1',revision:r.revision,dx:0,dz});
+ issue('climb',1);const origin=r.actorPosition('p1');
+ const p=gait();p.sample(origin,100,false);
+ const receipt=issue('return',-1),committed=restore(receipt.raw);
+ const durable=committed.entities.p1.position;
+ assert.deepEqual(durable,{x:0,y:1,z:0});
+ r.advance(200);const actual=r.presentationSnapshot(),observed=actual.entities.p1.position;
+ assert.deepEqual(observed,{x:0,y:0,z:0});assert.equal(actual.revision,receipt.revision);
+ const m=committedMotion(),publish=()=>m.publish(m.admission(),receipt.revision,origin,durable,120,committed.clock);
+ for(const [rev,pos,clock] of [[receipt.revision,observed,committed.clock],
+  [receipt.revision,observed,committed.clock+1],
+  [receipt.revision+1,observed,actual.clock],
+  [receipt.revision,{...observed,x:1},actual.clock],
+  [receipt.revision,{...durable,y:2},actual.clock],
+  [receipt.revision,{...durable,y:-1},actual.clock]]){
+  publish();assert.equal(m.take(rev,pos,clock),undefined);
+ }
+ publish();const anchor=m.take(actual.revision,observed,actual.clock);
+ assert.deepEqual(anchor,{from:origin,to:observed,at:120,gravityAdjusted:true});
+ assert.equal(m.take(actual.revision,observed,actual.clock),undefined);
+ const pose=p.sample(observed,140,false,anchor);
+ assert.ok(pose.visual.z>0&&pose.visual.z<1);
+ assert.equal(pose.visual.y,origin.y); // no backdated fall
+ assert.equal(p.sample(observed,310,false).visual.z,observed.z);
+ assert.deepEqual(p.sample(observed,330,false).visual,observed);
+});

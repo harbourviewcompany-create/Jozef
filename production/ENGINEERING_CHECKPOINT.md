@@ -62,3 +62,24 @@ Next: certify combined exact hosted push; if and only if fully green, review
 and integrate source against current PR8, obtain six final exact-head workflows.
 Native iPhone, physical visible-latency, heap, endurance, two-phone recovery
 and historical restore are not certified. No merge or deployment.
+
+## JW351 — isolated gravity continuity, JW350 certification HOLD (2026-12-28 EST)
+
+JW350 exact 4b5c6fe8be2c80a6ea829e95cad59cef501194fb passed hosted strict
+52346700985 and kernel 52346700623; browser 52346700980: 260 pass, 2 fail,
+2 skipped. New interrupted-admission browser regressions pass both engines.
+Verified artifact 18071944437 SHA256
+5e6935a3a9789b516502366a319aadb8cfe3e66fb764953c1f743a13c76bb093.
+WebKit GPU 120/145ms directed p95/p99 (100ms p95 gate) and 39/45ms idle
+frame p95/p99 (33.4/66.7ms); 480 accepted/submitted, zero pending.
+Prior exact JW349 duplicate run 52346681113 also failed three performance
+gates. No performance waiver. Actual seed17 post-receipt gravity reproduction
+shows a valid horizontal anchor discarded on same-revision Y change; isolated
+JW351 permits only proof-bounded downward change, separates independent Y
+interpolation, and adds bounded HUD promotion diagnostics (not default CSS).
+Local strict/boundaries/build 212/212 pass. Full hosted run required.
+Evidence production/evidence/jw351-gravity-continuity.md. PR8 unchanged
+2677cfd45b309944288691fd67bf2655e90186fb; main unchanged d3d38365752a518a5b42ae613a4d576cac0958c0.
+User conditionally authorizes merge and existing protected private preview
+only after verified candidate integration and six passing final exact-head
+workflows. Keep production HOLD and physical device/recovery gates open.
