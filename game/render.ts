@@ -46,7 +46,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
  }
  function atmosphere(){ctx.save();try{ctx.scale(width/800,height/544);plans.paintLight(ctx,w.clock,width,height);plans.paintRain(ctx,w.seed,w.clock,reduced);}finally{ctx.restore();}}
  const picks:Pick[]=[];
- if(walking&&eyes){eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose,paintScenery);atmosphere();return {projection:undefined,picks};}
+ if(walking&&eyes){const rendered=eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose,paintScenery);if(rendered)atmosphere();return {projection:undefined,picks,rendered};}
  paintScenery(height);
  if(view==='classic'){
   const {geometry:projection,entities}=projections.classic(w,actor,Math.ceil(width/32),Math.ceil(height/32));
@@ -70,7 +70,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
   plans.sprites(ctx,{entities,actor,local:localPose,other:otherPose,peer:peerPosition,view:'classic',key:[projection.x,projection.y,projection.z],
    contains:()=>true,project:q=>[(q.x-projection.x)*32+16,(projection.y-q.y)*32],progress,feast,tick:reduced?0:w.clock,remaining:market?.stone,scores:field?.scores});
   atmosphere();
-  return {projection,picks};
+  return {projection,picks,rendered:true};
  }else{
   const v=projections.terrain(w,actor);
   const iso=(q:Position):[number,number]=>[width/2+(q.x-p.x-q.z+p.z)*19,height/2-2+(q.x-p.x+q.z-p.z)*10-(q.y-p.y)*20];
@@ -93,7 +93,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
    contains:e=>Math.abs(e.position.x-p.x)<=8&&Math.abs(e.position.z-p.z)<=8,project:iso,progress,feast,tick:reduced?0:w.clock,remaining:market?.stone,scores:field?.scores});
  }
  atmosphere();
- return {projection:undefined,picks:valleyPicks};
+ return {projection:undefined,picks:valleyPicks,rendered:true};
  }
  return {render:renderWorld,get omittedUnderlayPixels(){return omittedUnderlayPixels;},dispose(){background.dispose();terrain.dispose();art.dispose();projections.dispose();plans.dispose();valleyPicks=[];},resourceUsage(){return {omittedUnderlayPixels,background:background.report(),terrain:terrain.report(),art:art.resourceUsage(),plans:plans.report()};}};
 }

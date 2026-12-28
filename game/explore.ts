@@ -7,8 +7,10 @@ import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/cont
 import {createSpatialSpritePlans} from './spatial-sprites.js';
 import {OwnedRayPool} from './ray-pool.js';
 import {opaqueUnderlayRows} from './opaque-underlay.js';
+import type {RasterWorkerClient} from './raster-worker-client.js';
+import type {RasterResult} from './raster-job.js';
 
-export function explorer(resources=new RenderingResources(),options:{cachePlans?:boolean}={}){
+export function explorer(resources=new RenderingResources(),options:{cachePlans?:boolean;worker?:RasterWorkerClient}={}){
  const sprites=createSpatialSpritePlans(options.cachePlans!==false),rays=new OwnedRayPool(resources);
  const layer=document.createElement('canvas');
  let width=0,height=0,firstOpaqueRow=0;
@@ -47,6 +49,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   graph.invalidate('raster');slow=fast=0;lastChange=performance.now();
  }
  let lens:ReturnType<typeof camera>|undefined;
+ let pending:{id:number;revision:number;started:number}|undefined;
  let regionWatch:{directory:object;seed:number;generator:number|undefined;version:number;chunks:readonly number[]}|undefined;
  let regionScans=0;
  function observeRegion(w:PhysicalWorld,p:Position){
@@ -68,11 +71,11 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   const changed=ctx.canvas.width!==logicalWidth||ctx.canvas.height!==logicalHeight;
   logicalWidth=ctx.canvas.width;logicalHeight=ctx.canvas.height;
   const nextTier=pendingTier??tier;pendingTier=undefined;
-  if(changed||nextTier!==tier){lens=undefined;rays.invalidate();graph.invalidate('raster');}
+  if(changed||nextTier!==tier){options.worker?.cancel();pending=undefined;lens=undefined;rays.invalidate();graph.invalidate('raster');}
   resize(nextTier);
   const image=frame,depthBuffer=depths;
   if(!image||!depthBuffer)throw Error('Missing raster buffers');
-  const pixels=image.data;
+  const pixels=image.data,allocatedImage:ImageData=image,allocatedDepths:Float32Array=depthBuffer;
   const authoritative=w.entities[id].position;
   const candidate=localPose.visual;
   // Only interpolate level cardinal steps; climbing and obstructed eye paths snap.
@@ -84,18 +87,49 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   const p=safe?candidate:authoritative;
   observeRegion(w,p);
   graph.observe('view',[p.x,p.y,p.z,yaw,pitch,logicalWidth,logicalHeight,width,height]);
-  graph.execute(['raster'],node=>{
-   if(node!=='raster')return;
-   const started=performance.now();
-   lens=undefined;rays.invalidate();
-   const next=camera(w,p,yaw,pitch,logicalWidth,logicalHeight,rays.get());
-   peakBytes=Math.max(peakBytes,width*height*12+rays.report().bytes);
-   const opaqueStart=next.rasterize(width,height,pixels,depthBuffer);
-   brush.putImageData(image,0,0);
-   firstOpaqueRow=opaqueStart;lens=next;rebuilds++;
-   const elapsed=performance.now()-started;
-   slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
-  });
+  function publish(result?:RasterResult,started=performance.now()){
+   graph.execute(['raster'],node=>{
+    if(node!=='raster')return;
+    lens=undefined;rays.invalidate();
+    const next=camera(w,p,yaw,pitch,logicalWidth,logicalHeight,rays.get());
+    peakBytes=Math.max(peakBytes,width*height*12+rays.report().bytes);
+    if(result){
+     // The reference raster keeps RGB under transparent samples. Preserve
+     // that contract rather than copying the worker's freshly zeroed RGB.
+     for(let k=0;k<pixels.length;k+=4){const a=result.pixels[k+3]!;if(a){pixels[k]=result.pixels[k]!;pixels[k+1]=result.pixels[k+1]!;pixels[k+2]=result.pixels[k+2]!;}pixels[k+3]=a;}
+     allocatedDepths.set(result.depths);firstOpaqueRow=result.opaque;
+    }
+    else firstOpaqueRow=next.rasterize(width,height,pixels,allocatedDepths);
+    brush.putImageData(allocatedImage,0,0);
+    lens=next;rebuilds++;
+    const elapsed=result?.computeMs??performance.now()-started;
+    slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
+   });
+  }
+  // A worker result is never published for a different camera, region or
+  // viewport generation. Retain the previous complete canvas until the
+  // job resolves. During active movement or a superseded completion use the
+  // existing exact synchronous path so continuous motion cannot starve.
+  const worker=options.worker,revision=graph.revision('raster');
+  let stale=false;
+  if(worker&&pending){
+   const state=worker.report();
+   if(state.ready){
+    const job=pending;pending=undefined;
+    if(job.revision===revision&&graph.isDirty('raster')){
+     if(!worker.consume(job.id,result=>publish(result,job.started)))stale=true;
+    }else{worker.cancel();stale=true;}
+   }else if(state.failure||state.pending!==pending.id){pending=undefined;stale=true;}
+   else if(localPose.moving){worker.cancel();pending=undefined;stale=true;}
+   else return false;
+  }
+  if(graph.isDirty('raster')){
+   if(worker&&!stale&&!localPose.moving){
+    const started=performance.now(),id=worker.submit(w,{p,yaw,pitch,width:logicalWidth,height:logicalHeight,columns:width,rows:height});
+    if(id!==undefined){pending={id,revision,started};return false;}
+   }
+   publish();
+  }
   if(!lens)throw Error('Missing first-person raster');
   // Only the successfully published nearest-neighbour raster authorizes omission.
   underlay?.(opaqueUnderlayRows(firstOpaqueRow,height,logicalHeight));
@@ -108,10 +142,11 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
    if(slow>=3&&tier>0)pendingTier=tier-1;
    else if(fast>=30&&tier<tiers.length-1)pendingTier=tier+1;
   }
+  return true;
  }
  function dispose(){
   if(disposed)return;
-  disposed=true;pendingTier=undefined;lens=undefined;regionWatch=undefined;graph.dispose();sprites.dispose();rays.dispose();
+  disposed=true;options.worker?.cancel();pending=undefined;pendingTier=undefined;lens=undefined;regionWatch=undefined;graph.dispose();sprites.dispose();rays.dispose();
   layer.width=0;layer.height=0;
   frame=undefined;depths=undefined;allocation?.release();allocation=undefined;
  }

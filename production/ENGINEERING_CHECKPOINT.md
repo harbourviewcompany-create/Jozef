@@ -1,24 +1,22 @@
-# JW336 — verified host recovery and startup backing integration
+# JW337 isolated worker raster candidate — DO NOT integrate prematurely
 
-Production HOLD. Base PR6 6862ad3dfaf0ed9b0c7b41ef0aee9d52536d55f7;
-main 61d59c95257b862edd2603578142b05ed9a9bb63. Integrate the isolated JW335
-parent 7228e1b53d0069fb9e6cd2784073197b4b0037c5 and minimal initial Canvas
-backing only, after exact-head lease comparison. Hosted JW335 strict/kernel
-passed; browser 52188745641 227/1/2, sole failure Canvas p99 74ms vs 66.7ms.
-Actual live outage/quick restart regression passed. Local final strict/build/
-kernel 159/159 and startup 2/2. Prior source and all evidence retained.
+PR6 exact b8f30c489b1d41904b2a86bacce67d33bb1793db, main
+61d59c95257b862edd2603578142b05ed9a9bb63. Final JW336 5/6: push
+browser 52190950752 failed WebKit GPU 41/54 and Canvas 34/83ms;
+PR 52190952358 passed GPU 32/35 and Canvas 28/61ms; synthetic merge
+e20b179f307d9157f71feaf3fa9938c2c4bfa3fe same tree. Both artifacts
+hash verified. No main merge, production HOLD.
 
-Baseline local Canvas 0/3. Five candidate groups (A–E) did not consistently
-pass unchanged acceptance: 2/3, 0/3, 0/3, 1/5, 0/4. Exact pixel/depth checks
-alone cannot authorize a performance claim. Revert all speculative
-renderer algorithm changes; preserve raw measurements, failed A/A wide
-cross-context pixel comparison, rejected patches, hosted artifact digest
-and decisions under production/evidence/jw336-canvas/. No threshold,
-resolution, cadence, sample or historical save changes.
-
-Next: require all six exact-head workflows on integrated SHA; investigate
-cold Canvas/compositor separability and benchmark a generation-owned
-worker raster pipeline with exact picking, cancellation, atomic publication
-and input-to-visible latency rather than weakening the acceptance contract.
-Native iPhone, actual input-visible, 30-minute heap, two phones and
-historical restore remain open. PR6 draft, no main merge/deploy/spend.
+This isolated branch implements bounded terrain-only snapshot, real
+generation-owned module worker, resource admission/retirement, exact
+RGBA/depth/coverage, cancellation and synchronous compatibility fallback.
+Integrated prototype waits for coherent publication and preserves old
+frame/picking authority. Local 163/163; typed worker and interrupted
+perspective/suspension tests 4/4; focused 15/16. WebKit CPU walking draw
+p99 11–15ms, but only 1/3 first integrated frame budgets passed, and
+another focused WebKit run failed. No claim of eliminating compositor
+spikes. Preserve entire JW336 + JW337 evidence; see
+production/evidence/jw337-worker/decision.md. Do not advance PR6 from
+this branch until independently re-certified and full six exact-head
+workflows pass. Native device, input latency, heap, restore and two-phone
+gates open.

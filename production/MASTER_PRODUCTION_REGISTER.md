@@ -912,3 +912,22 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   Canvas tail remains OPEN. Native input-visible/heap/two-iPhone/historical
   restore evidence remains OPEN. Detailed raw evidence and next direction:
   production/evidence/jw336-canvas/decision.md. Production HOLD.
+
+## JW337 — measured isolated worker raster candidate (2026-12-27 EST)
+
+- Integrated JW336 b8f30c489b1d41904b2a86bacce67d33bb1793db 5/6;
+  PR browser passed, push browser failed WebKit GPU p95 41, Canvas
+  p95 34/p99 83ms. Exact synthetic checkout/tree verified and both raw
+  hosted artifacts SHA256 verified. PR6 stays draft; no release.
+- Isolated worker geometry/read-only terrain contract and bounded
+  transferable job, cancellation, timeout, resource ownership and
+  fallback; integrated prototype fences stale generation, preserves
+  complete prior frame and rejects invalid input. 163/163, direct
+  worker/interruption 4/4, focused 15/16. Isolated paired prototype exact
+  pixel/depth/coverage and cold attached max 137→25ms WPE. Integrated
+  walking synchronous draw p99 11–15ms but unstable full frame budget
+  (1/3 plus focused failure). Not integrated into PR6.
+- Preserve all raw passing/failing data. Next investigate browser
+  presentation/runner pressure and moving-camera coherent publication,
+  then full exact-head and physical certification. Evidence:
+  production/evidence/jw337-worker/decision.md. Production HOLD.

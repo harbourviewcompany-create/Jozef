@@ -1,7 +1,7 @@
 import {revision,resourceQuantity,nextRevision} from './domain.js';
 import {partition,readEdit,writeEdit,address,CHUNK_SIZE} from './spatial.js';
 import {generatedVoxel,elevation,materialAtElevation} from './geography.js';
-import type {World,PhysicalWorld,Position,Voxel,Material,Command} from './contracts.js';
+import type {World,PhysicalWorld,TerrainReadModel,Position,Voxel,Material,Command} from './contracts.js';
 type State=World|PhysicalWorld;
 type TerrainCommand=Extract<Command,{type:'mine'|'build'}>;
 const valid=(p:Position)=>p&&[p.x,p.y,p.z].every(n=>Number.isSafeInteger(n)&&Math.abs(n)<=100000);
@@ -10,7 +10,7 @@ export function createWorld(seed=1):World{if(!Number.isSafeInteger(seed))throw E
 export function createFoundingWorld(seed=1):World{return {...createWorld(seed),generator:1};}
 export function upgradeSpatial(world:State):State{if(world.version===2)return world;if(world.version!==1)throw Error('Unsupported world version');const {edits,...rest}=world;return {...rest,version:2,chunks:partition(edits)};}
 const legacyVoxel=(y:number):Voxel=>y<0?'stone':y===0?'dirt':null;
-export function voxel(world:State,p:Position):Voxel{if(!valid(p))throw Error('Invalid position');if(world.generator!==undefined&&world.generator!==1)throw Error('Unsupported generator');if(world.version===2){const e=readEdit(world.chunks,p);if(e.present)return e.value;}else{const v=world.edits[key(p)];if(v!==undefined)return v;}return world.generator===1?generatedVoxel(world.seed,p.x,p.y,p.z):legacyVoxel(p.y);}
+export function voxel(world:TerrainReadModel,p:Position):Voxel{if(!valid(p))throw Error('Invalid position');if(world.generator!==undefined&&world.generator!==1)throw Error('Unsupported generator');if(world.version===2){const e=readEdit(world.chunks,p);if(e.present)return e.value;}else{const v=world.edits[key(p)];if(v!==undefined)return v;}return world.generator===1?generatedVoxel(world.seed,p.x,p.y,p.z):legacyVoxel(p.y);}
 // A caller-owned bounded column query. Codes deliberately match the renderer's
 // halo representation: 0 is uninitialized, 1 air, 2 dirt, 3 stone.
 // Preserve explicit null edits and the legacy flat generator; compute the

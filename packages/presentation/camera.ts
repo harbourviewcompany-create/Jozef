@@ -1,5 +1,5 @@
 import {voxel} from '../world-kernel/index.js';
-import type {PhysicalWorld,Position} from '../world-kernel/contracts.js';
+import type {TerrainReadModel,Position} from '../world-kernel/contracts.js';
 
 // One generation of the bounded terrain lookup table belongs to exactly one
 // camera lens. The current lens may borrow storage; old lenses cannot read
@@ -19,7 +19,7 @@ export class RaySampleCache {
 
 // Coordinates in the 800 by 544 logical canvas. Both picking and rasterization
 // traverse the same voxel faces. The eye is inside the two-cell player volume.
-export function camera(world:PhysicalWorld,p:Position,yaw:number,pitch:number,width=800,height=544,samples?:RaySampleCache){
+export function camera(world:TerrainReadModel,p:Position,yaw:number,pitch:number,width=800,height=544,samples?:RaySampleCache){
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw Error('Invalid camera viewport');
  const fx=-Math.cos(yaw),fz=-Math.sin(yaw),rx=-fz,rz=fx;
  const c=Math.cos(pitch),s=Math.sin(pitch),focal=505*height/544;

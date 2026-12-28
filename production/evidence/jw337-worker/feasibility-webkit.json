@@ -1,0 +1,320 @@
+{
+  "readyMs": 76.00000000000003,
+  "cases": [
+    {
+      "version": 2,
+      "edited": false,
+      "width": 390,
+      "height": 664,
+      "eye": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "byteDiff": 0,
+      "depthDiff": 0,
+      "coverageDiff": 0,
+      "maxCaptureBytes": 291,
+      "timings": {
+        "sync": [
+          67,
+          20,
+          12,
+          11,
+          23
+        ],
+        "worker": [
+          33.999999999999886,
+          34,
+          13,
+          15.000000000000114,
+          14
+        ],
+        "capture": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "compute": [
+          31,
+          33,
+          12,
+          12,
+          12
+        ],
+        "intervalsSync": [
+          137,
+          28,
+          24,
+          19,
+          30
+        ],
+        "intervalsWorker": [
+          11,
+          17,
+          25,
+          11,
+          16,
+          16,
+          16,
+          15,
+          14
+        ]
+      }
+    },
+    {
+      "version": 2,
+      "edited": true,
+      "width": 390,
+      "height": 664,
+      "eye": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "byteDiff": 0,
+      "depthDiff": 0,
+      "coverageDiff": 0,
+      "maxCaptureBytes": 324,
+      "timings": {
+        "sync": [
+          23,
+          22,
+          21,
+          23,
+          17.999999999999773
+        ],
+        "worker": [
+          24.000000000000114,
+          24,
+          16,
+          17,
+          16
+        ],
+        "capture": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "compute": [
+          22.999999999999886,
+          20,
+          15.000000000000114,
+          15,
+          16
+        ],
+        "intervalsSync": [
+          37,
+          28,
+          30,
+          31,
+          29
+        ],
+        "intervalsWorker": [
+          15,
+          16,
+          18,
+          14,
+          16,
+          17,
+          16,
+          16,
+          16
+        ]
+      }
+    },
+    {
+      "version": 2,
+      "edited": true,
+      "width": 844,
+      "height": 390,
+      "eye": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "byteDiff": 0,
+      "depthDiff": 0,
+      "coverageDiff": 0,
+      "maxCaptureBytes": 324,
+      "timings": {
+        "sync": [
+          12,
+          5,
+          6,
+          6,
+          6
+        ],
+        "worker": [
+          5,
+          5,
+          5,
+          5,
+          4
+        ],
+        "capture": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "compute": [
+          4,
+          4,
+          5.000000000000227,
+          3,
+          4
+        ],
+        "intervalsSync": [
+          59,
+          18,
+          16,
+          18,
+          50
+        ],
+        "intervalsWorker": [
+          19,
+          15,
+          16,
+          13,
+          14
+        ]
+      }
+    },
+    {
+      "version": 1,
+      "edited": false,
+      "width": 390,
+      "height": 664,
+      "eye": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "byteDiff": 0,
+      "depthDiff": 0,
+      "coverageDiff": 0,
+      "maxCaptureBytes": 306,
+      "timings": {
+        "sync": [
+          9,
+          7,
+          8,
+          9,
+          9
+        ],
+        "worker": [
+          21.999999999999773,
+          21,
+          14,
+          18,
+          20
+        ],
+        "capture": [
+          14,
+          12,
+          5,
+          10,
+          12
+        ],
+        "compute": [
+          6.000000000000227,
+          8,
+          8.999999999999773,
+          8,
+          7
+        ],
+        "intervalsSync": [
+          27,
+          16,
+          20,
+          24,
+          19
+        ],
+        "intervalsWorker": [
+          16,
+          17,
+          17,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ]
+      }
+    },
+    {
+      "version": 2,
+      "edited": true,
+      "width": 390,
+      "height": 664,
+      "eye": {
+        "x": 99999,
+        "y": 5,
+        "z": 99999
+      },
+      "byteDiff": 0,
+      "depthDiff": 0,
+      "coverageDiff": 0,
+      "maxCaptureBytes": 321,
+      "timings": {
+        "sync": [
+          25.000000000000455,
+          21.999999999999545,
+          19,
+          17,
+          22
+        ],
+        "worker": [
+          27,
+          32.000000000000455,
+          16,
+          18.999999999999545,
+          20
+        ],
+        "capture": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "compute": [
+          25.999999999999773,
+          25,
+          16,
+          17,
+          19
+        ],
+        "intervalsSync": [
+          36,
+          37,
+          27,
+          30,
+          36
+        ],
+        "intervalsWorker": [
+          17,
+          16,
+          19,
+          14,
+          16,
+          16,
+          16,
+          16,
+          16
+        ]
+      }
+    }
+  ],
+  "environment": {
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1",
+    "dpr": 3
+  }
+}

@@ -1,4 +1,5 @@
 import {RenderingResources} from './render-resources.js';
+import {RasterWorkerClient} from './raster-worker-client.js';
 import {createFrontierGPU} from './frontier-gpu.js';
 import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
@@ -158,6 +159,9 @@ let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);
 const frontierRequested=new URLSearchParams(location.search).get('frontier')==='1';
+let rasterWorker:RasterWorkerClient|undefined;
+function prepareRasterWorker(){if(!frontierRequested){rasterWorker??=new RasterWorkerClient(renderingResources,()=>{dirty=true;});rasterWorker.warm();}return rasterWorker;}
+prepareRasterWorker();
 const frontierCanvas=document.createElement('canvas');frontierCanvas.id='frontier';frontierCanvas.hidden=true;
 frontierCanvas.setAttribute('aria-hidden','true');frontierCanvas.style.pointerEvents='none';
 canvas.after(frontierCanvas);
@@ -203,7 +207,8 @@ function cameraControls(){
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
  help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
- canvas.setAttribute('aria-label',walking?'First-person world':view==='valley'?'Valley view':'Classic world view');
+ canvas.setAttribute('aria-label',walking?(cinematic||!rasterWorker?'First-person world':'Preparing first-person world'):view==='valley'?'Valley view':'Classic world view');
+ canvas.setAttribute('aria-busy',String(walking&&!cinematic&&!!rasterWorker));
  if(!presentationSuspended&&!document.hidden){
   if(!cinematic&&canvasContextLost)inputMode.setMode('lost');
   else if(cinematic&&inputMode.mode==='lost')inputMode.setMode(overlay.isOpen?'menu':'gameplay');
@@ -216,7 +221,7 @@ function prepareExplorer(first=false){
  frontier?.setThirdPerson(frontierThird);
  if(frontier){renderer.dispose();renderer=createWorldRenderer(renderingResources);}
  frontierView.textContent=frontierThird?'First person':'Third person';
- if(!frontier)eyes??=explorer(renderingResources);
+ if(!frontier){const worker=prepareRasterWorker();eyes??=explorer(renderingResources,worker?{worker}:{});}
 }
 walk.onclick=()=>{
  try{if(!walking)prepareExplorer();}catch{say('3D unavailable. Other views are ready.');return;}
@@ -258,13 +263,14 @@ function draw(){
   // is not a compositor acknowledgement (a browser screenshot must confirm).
   if(frontierCanvas.dataset['submittedProjection']===undefined)frontierCanvas.dataset['submittedProjection']=(frontierThird?'third':'first')+':'+frontierCanvas.width+'x'+frontierCanvas.height;
   if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());if(stage)profile.displayBacking(stage.report());}
-  return;
+  return true;
  }
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  profile?.rendererEnd();
  if(profile?.traceActive&&walking&&eyes)profile.raster(eyes.resourceUsage().rebuilds);
- projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
+ if(rendered.rendered){projection=rendered.projection;picks=rendered.picks;presentedWorld=w;if(walking){canvas.setAttribute('aria-label','First-person world');canvas.setAttribute('aria-busy','false');}}
  if(profile){profile.opaqueUnderlay(renderer.omittedUnderlayPixels);const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
+ return rendered.rendered;
 }
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){
@@ -364,7 +370,7 @@ canvas.addEventListener('pointerup',e=>{
  command({type:mode,position,...(mode==='build'?{material}:{})});
 });
 canvas.addEventListener('contextlost',event=>{
- event.preventDefault();canvasContextLost=true;renderer.dispose();eyes?.dispose();eyes=undefined;
+ event.preventDefault();canvasContextLost=true;renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
  if(presentationSuspended||closed||(walking&&frontier))return;
  inputMode.setMode('lost');profile?.loss();invalidatePresentation();say('Restoring picture…');
 });
@@ -377,7 +383,7 @@ canvas.addEventListener('contextrestored',()=>{
 });
 function suspendPresentation(){
  if(presentationSuspended)return;presentationSuspended=true;invalidatePresentation();
- renderer.dispose();eyes?.dispose();eyes=undefined;frontier?.dispose();frontier=undefined;
+ renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;frontier?.dispose();frontier=undefined;
  frontierCanvas.hidden=true;frontierView.hidden=true;stage?.setBackingActive(false);
  canvas.dataset['presentationState']='suspended';canvas.dataset['suspendedRenderBytes']=String(renderingResources.report().bytes);
  delete frontierCanvas.dataset['gpuBytes'];delete frontierCanvas.dataset['target'];
@@ -385,7 +391,7 @@ function suspendPresentation(){
 }
 function resumePresentation(){
  if(closed||!presentationSuspended||document.hidden)return;
- renderer=createWorldRenderer(renderingResources);presentationSuspended=false;
+ renderer=createWorldRenderer(renderingResources);presentationSuspended=false;prepareRasterWorker();
  // Reconstruct only the desired perspective against the currently committed
  // world. Never restore a serialized/cached hit map or resume old pointer input.
  if(walking){try{prepareExplorer();}catch(error){frontier?.dispose();frontier=undefined;eyes?.dispose();eyes=undefined;walking=false;say('3D recovery interrupted. Other views are ready.');}}
@@ -412,7 +418,7 @@ function frame(now:number){
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
  if(!document.hidden&&!presentationSuspended&&inputMode.mode!=='lost'&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
-  try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
+  try{const rendered=draw();dirty=false;if(rendered)profile?.draw(walking?'walking':view,start);}
   catch(error){
    // A draw can observe CONTEXT_LOST_WEBGL before the queued DOM loss event.
    // Both signal orders share the same disposal/recovery and user status.
