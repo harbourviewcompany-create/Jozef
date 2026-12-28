@@ -1,0 +1,104 @@
+{
+  "reports": {
+    "direct": {
+      "pixels": {
+        "differences": 0,
+        "maxDelta": 0
+      },
+      "interval": {
+        "samples": 48,
+        "p50": 51,
+        "p95": 89,
+        "p99": 100,
+        "peak": 100
+      },
+      "submission": {
+        "samples": 50,
+        "p50": 3,
+        "p95": 13,
+        "p99": 34.000000000000455,
+        "peak": 34.000000000000455
+      },
+      "extraDisplayBytes": 0,
+      "temporaryBitmapBytes": 0
+    },
+    "copy2d": {
+      "pixels": {
+        "differences": 0,
+        "maxDelta": 0
+      },
+      "interval": {
+        "samples": 48,
+        "p50": 52,
+        "p95": 81,
+        "p99": 87,
+        "peak": 87
+      },
+      "submission": {
+        "samples": 50,
+        "p50": 15.00000000000091,
+        "p95": 35,
+        "p99": 41.999999999999545,
+        "peak": 41.999999999999545
+      },
+      "extraDisplayBytes": 1035840,
+      "temporaryBitmapBytes": 0
+    },
+    "bitmap": {
+      "pixels": {
+        "differences": 0,
+        "maxDelta": 0
+      },
+      "interval": {
+        "samples": 48,
+        "p50": 36,
+        "p95": 70,
+        "p99": 84,
+        "peak": 84
+      },
+      "submission": {
+        "samples": 50,
+        "p50": 7,
+        "p95": 14,
+        "p99": 19,
+        "peak": 19
+      },
+      "extraDisplayBytes": 1035840,
+      "temporaryBitmapBytes": 1035840
+    }
+  },
+  "unavailable": {
+    "offscreen": "Error: Offscreen WebGL2 unavailable"
+  },
+  "resources": {
+    "bytes": 4770936,
+    "peakBytes": 4770936,
+    "limit": 9292800,
+    "allocations": 21
+  },
+  "offscreenResources": {
+    "bytes": 0,
+    "peakBytes": 0,
+    "limit": 9292800,
+    "allocations": 0
+  },
+  "released": {
+    "bytes": 0,
+    "peakBytes": 4770936,
+    "limit": 9292800,
+    "allocations": 0
+  },
+  "offscreenReleased": {
+    "bytes": 0,
+    "peakBytes": 0,
+    "limit": 9292800,
+    "allocations": 0
+  },
+  "unchanged": true,
+  "limitations": [
+    "software or hosted browser, not native iPhone",
+    "visible output readback verifies RGBA equivalence, not display color calibration",
+    "awaited handoff submission includes optional asynchronous bitmap creation; no direct compositor timing",
+    "extra display and temporary bitmap byte estimates are separate from the original owned rendering budget"
+  ]
+}

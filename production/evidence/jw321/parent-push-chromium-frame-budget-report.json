@@ -1,0 +1,118 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.37 Safari/537.36",
+    "viewport": {
+      "width": 1280,
+      "height": 720,
+      "dpr": 1
+    },
+    "canvas": {
+      "width": 960,
+      "height": 540
+    }
+  },
+  "report": {
+    "renderResources": {
+      "bytes": 4841616,
+      "peakBytes": 4841616,
+      "limit": 9292800,
+      "samples": 61,
+      "status": "pass"
+    },
+    "budgets": {
+      "frameP95": {
+        "limit": 33.4,
+        "observed": 16.799999999999727,
+        "samples": 178,
+        "status": "pass"
+      },
+      "frameP99": {
+        "limit": 66.7,
+        "observed": 16.80000000000001,
+        "samples": 178,
+        "status": "pass"
+      },
+      "simulationP95": {
+        "limit": 4,
+        "observed": 0.10000000000582077,
+        "samples": 179,
+        "status": "pass"
+      },
+      "inputP95": {
+        "limit": 100,
+        "observed": 0,
+        "samples": 0,
+        "status": "insufficient-samples"
+      }
+    },
+    "revision": 0,
+    "failures": 0,
+    "resumes": 0,
+    "losses": 0,
+    "retries": 0,
+    "bytes": 0,
+    "simulation": {
+      "count": 179,
+      "windowCount": 179,
+      "p99": 0.10000000000582077,
+      "p95": 0.10000000000582077,
+      "peak": 1
+    },
+    "input": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "frame": {
+      "count": 178,
+      "windowCount": 178,
+      "p99": 16.80000000000001,
+      "p95": 16.799999999999727,
+      "peak": 34
+    },
+    "classic": {
+      "count": 2,
+      "windowCount": 2,
+      "p99": 15.200000000011642,
+      "p95": 15.200000000011642,
+      "peak": 16
+    },
+    "valley": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "walking": {
+      "count": 59,
+      "windowCount": 59,
+      "p99": 42.10000000000582,
+      "p95": 0.5,
+      "peak": 43
+    },
+    "switches": {
+      "count": 1,
+      "windowCount": 1,
+      "p99": 54.69999999998254,
+      "p95": 54.69999999998254,
+      "peak": 55
+    },
+    "sync": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    },
+    "recovery": {
+      "count": 0,
+      "windowCount": 0,
+      "p99": 0,
+      "p95": 0,
+      "peak": 0
+    }
+  }
+}

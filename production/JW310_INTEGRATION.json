@@ -1,0 +1,7 @@
+{
+  "owner": "engineering/jw341-verified-source-integration",
+  "base": "92ab6d139b5ff26796058fc39755489cc2efae4e",
+  "reserved": ["game/frontier-gpu.ts", "game/frontier-occlusion.ts", "game/main.ts", "playwright.config.cjs", "tools/runner-pressure-reporter.cjs", "browser-tests/jw339-gpu.spec.cjs", "browser-tests/jw339-gpu-recovery.spec.cjs", "browser-tests/jw341-occlusion.spec.cjs", "tests/frontier-occlusion.test.js", "production/ENGINEERING_CHECKPOINT.md", "production/MASTER_PRODUCTION_REGISTER.md", "production/JW310_INTEGRATION.json"],
+  "expires": "2026-12-28T01:42:00Z",
+  "policy": "Verified JW339/JW341 candidate source only; metadata/evidence-only successor. Non-force expected-head integration. Reconcile six exact-head push/PR workflows and record checkout/tree equivalence. Do not change the head while certification is in progress. Production HOLD; no merge or deployment."
+}

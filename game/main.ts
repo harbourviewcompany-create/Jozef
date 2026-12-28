@@ -1,4 +1,7 @@
-import {renderWorld} from './render.js';
+import {RenderingResources} from './render-resources.js';
+import {RasterWorkerClient} from './raster-worker-client.js';
+import {createFrontierGPU} from './frontier-gpu.js';
+import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {adventureInput} from './input.js';
@@ -7,11 +10,14 @@ import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
 import {explorer} from './explore.js';
 import {join} from './shared.js';
+import {createStage} from './stage.js';
+import {createInputMode} from './input-mode.js';
+import {createOverlay} from './overlay.js';
+import {classicTileFromLogical} from '../packages/presentation/coordinates.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
-import type {classicView} from '../packages/presentation/projection.js';
 import {loadLocal} from '../packages/persistence/local.js';
 import {openWorldDB,openSession,classifyStorageFailure} from '../packages/persistence/indexed.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
@@ -30,14 +36,19 @@ function peerAt(now:number):Position|undefined{
  return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t};
 }
 const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
-const context=canvas.getContext('2d');if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
+const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
-let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:ReturnType<typeof classicView>|undefined,last:number|undefined,dirty=true;
-function say(s:string){status.textContent=s;}
+let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
+function say(s:string){status.textContent=s;
+ // Restart the fade for each routine notice; other messages stay on screen.
+ delete status.dataset['transient'];if(s==='World saved'){void status.offsetWidth;status.dataset['transient']='';}
+ element('#hud-sync',HTMLElement).textContent=(shared?'Shared valley · ':'Solo valley · ')+s;}
 if(shared){
  element('#save',HTMLElement).hidden=true;
  element('main p',HTMLElement).textContent='Shared valley · Progress saves automatically';
  say('Connecting…');
+}
+async function connectShared(){
  try{
   send=await join((id,state)=>{
    const peer=id==='p1'?'p2':'p1';
@@ -50,7 +61,8 @@ if(shared){
    canvas.dataset['revision']=String(state.revision);
   },say,profile);
  }catch(e){say(message(e));}
-}else try{
+}
+if(!shared)try{
  const db=await openWorldDB();
  session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17)).save());
  runtime=new Runtime(session.world);
@@ -90,11 +102,10 @@ async function flush(){
     pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
-   // A checkpoint identical to the committed head needs no transaction.
    if(batch.length)throw Error('Incomplete batch finalization');
    activeBatch=undefined;
   }
-  if(failed&&!runtimeFailed&&!document.hidden)runtime.start();
+  if(failed&&!runtimeFailed&&!document.hidden&&inputMode.allowsGameplay())runtime.start();
   failed=false;retryCount=0;
   if(!runtimeFailed)say('World saved');
  }catch(e){
@@ -114,8 +125,8 @@ function save(input:unknown=null){
 }
 function command(c:Record<string,unknown>):CommandOutcome{
  function reject(reason:string):CommandOutcome{say(reason);return {status:'rejected',reason};}
- if(lost)return {status:'rejected',reason:'Renderer unavailable'};
- if(shared){if(!send)return reject('Shared world unavailable');send(c);return {status:'forwarded'};}
+ if(!inputMode.allowsGameplay())return {status:'rejected',reason:'Gameplay input unavailable'};
+ if(shared){if(!send)return reject('Shared world still connecting');send(c);return {status:'forwarded'};}
  if(runtimeFailed)return {status:'rejected',reason:'Simulation paused'};
  if(failed)return reject('Save failed — use Save to retry before continuing');
  if(pending.length>=32)return reject('Saving backlog — wait before continuing');
@@ -134,7 +145,7 @@ function currentWorld():PhysicalWorld|undefined{
  if(shared)return remote;
  if((pending.length||failed)&&committedWorld)return committedWorld;
  if(presented&&presentedTick===runtime.tick&&presentedRevision===runtime.revision)return presented;
- const state=runtime.snapshot();
+ const state=runtime.presentationSnapshot();
  if(!('entities' in state))throw Error('Physical world required');
  presented=state;presentedTick=runtime.tick;presentedRevision=runtime.revision;
  return state;
@@ -145,20 +156,76 @@ const sell=element('#sell',HTMLButtonElement);
 const project=element('#project',HTMLButtonElement);
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
+const renderingResources=new RenderingResources();
+let renderer=createWorldRenderer(renderingResources);
+const frontierRequested=new URLSearchParams(location.search).get('frontier')==='1';
+let rasterWorker:RasterWorkerClient|undefined;
+function prepareRasterWorker(){if(!frontierRequested){rasterWorker??=new RasterWorkerClient(renderingResources,()=>{dirty=true;});rasterWorker.warm();}return rasterWorker;}
+prepareRasterWorker();
+const frontierCanvas=document.createElement('canvas');frontierCanvas.id='frontier';frontierCanvas.hidden=true;
+frontierCanvas.setAttribute('aria-hidden','true');frontierCanvas.style.pointerEvents='none';
+canvas.after(frontierCanvas);
+let frontier:ReturnType<typeof createFrontierGPU>;
+let frontierThird=true;
+let closed=false,presentationSuspended=false,canvasContextLost=false;
+const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
+frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
+element('main',HTMLElement).append(frontierView);
+if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+function recoverFrontierLoss(){
+ camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
+ delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
+ if(presentationSuspended||closed||!wasActive)return;
+ profile?.loss();walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');
+}
+frontierCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();recoverFrontierLoss();});
+// Do not recreate a hidden or inactive GPU renderer merely because its old
+// context restored. Explicit perspective entry or foreground recovery owns it.
+frontierCanvas.addEventListener('webglcontextrestored',()=>{if(!closed&&!presentationSuspended)dirty=true;});
 const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButtonElement);
 const help=element('main p',HTMLElement),original=help.textContent;
-const camera=createCamera(canvas,()=>{dirty=true;});
+let stage:ReturnType<typeof createStage>|undefined;
+const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
+const camera=createCamera(canvas,()=>{dirty=true;},logicalSize);
+function invalidatePresentation(){
+ camera.cancel();
+ cancelMovement();
+ projection=undefined;
+ picks=[];
+ presentedWorld=undefined;
+ delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
+ dirty=true;
+}
 function cameraControls(){
+ if(!walking&&frontier){frontier.dispose();frontier=undefined;}
+ const cinematic=!!frontier&&walking&&!presentationSuspended;
+ frontierCanvas.hidden=!cinematic;frontierView.hidden=!cinematic;canvas.style.opacity=cinematic?'0':'1';
+ stage?.setBackingActive(!cinematic&&!presentationSuspended);
+ document.body.classList.toggle('frontier-active',cinematic);
+ if(!walking){eyes?.dispose();eyes=undefined;}
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
  help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
- canvas.setAttribute('aria-label',walking?'First-person world':view==='valley'?'Valley view':'Classic world view');
- camera.cancel();cancelMovement();projection=undefined;picks=[];presentedWorld=undefined;dirty=true;
+ canvas.setAttribute('aria-label',walking?(cinematic||!rasterWorker?'First-person world':'Preparing first-person world'):view==='valley'?'Valley view':'Classic world view');
+ canvas.setAttribute('aria-busy',String(walking&&!cinematic&&!!rasterWorker));
+ if(!presentationSuspended&&!document.hidden){
+  if(!cinematic&&canvasContextLost)inputMode.setMode('lost');
+  else if(cinematic&&inputMode.mode==='lost')inputMode.setMode(overlay.isOpen?'menu':'gameplay');
+ }
+ invalidatePresentation();
+}
+function prepareExplorer(first=false){
+ if(first)frontierThird=false;
+ if(frontierRequested&&!frontier)frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true});
+ frontier?.setThirdPerson(frontierThird);
+ if(frontier){renderer.dispose();renderer=createWorldRenderer(renderingResources);}
+ frontierView.textContent=frontierThird?'First person':'Third person';
+ if(!frontier){const worker=prepareRasterWorker();eyes??=explorer(renderingResources,worker?{worker}:{});}
 }
 walk.onclick=()=>{
- try{eyes??=explorer();}catch{say('3D unavailable. Other views are ready.');return;}
- walking=!walking;cameraControls();
+ try{if(!walking)prepareExplorer();}catch{say('3D unavailable. Other views are ready.');return;}
+ walking=!walking;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});
 };
 const actors={p1:gait(),p2:gait()};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -167,6 +234,7 @@ let animating=false;
 let presentedWorld:PhysicalWorld|undefined;
 let picks:{x:number;y:number;position:Position}[]=[];
 let lastHudWorld:PhysicalWorld|undefined,lastHudActor:ActorId|undefined,lastHud:ReturnType<typeof updateHud>|undefined;
+let lastConstructionWorld:PhysicalWorld|undefined,lastConstructionActor:ActorId|undefined;
 function draw(){
  const w=currentWorld();
  if(!w)return;
@@ -179,14 +247,34 @@ function draw(){
  animating=localPose.moving||otherPose.moving;
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
- const rendered=renderWorld(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
- projection=rendered.projection;picks=rendered.picks;presentedWorld=w;
+ if(lastConstructionWorld!==w||lastConstructionActor!==actor){
+  updateConstruction(w);lastConstructionWorld=w;lastConstructionActor=actor;
+ }
+ profile?.rendererStart();
+ if(frontier&&walking){
+  const {width,height}=logicalSize(),ratio=Math.min(1,720/Math.max(width,height));
+  frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
+  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose,reduced);
+  profile?.rendererEnd();
+  projection=undefined;picks=[];presentedWorld=w;
+  // A world revision alone cannot certify a newly resized/switched camera.
+  // Publish the submitted projection only after successful GPU submission;
+  // resize, loss, suspension and perspective invalidation retire it. This
+  // is not a compositor acknowledgement (a browser screenshot must confirm).
+  if(frontierCanvas.dataset['submittedProjection']===undefined)frontierCanvas.dataset['submittedProjection']=(frontierThird?'third':'first')+':'+frontierCanvas.width+'x'+frontierCanvas.height;
+  if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());if(stage)profile.displayBacking(stage.report());}
+  return true;
+ }
+ const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
+ profile?.rendererEnd();
+ if(profile?.traceActive&&walking&&eyes)profile.raster(eyes.resourceUsage().rebuilds);
+ if(rendered.rendered){projection=rendered.projection;picks=rendered.picks;presentedWorld=w;if(walking){canvas.setAttribute('aria-label','First-person world');canvas.setAttribute('aria-busy','false');}}
+ if(profile){profile.opaqueUnderlay(renderer.omittedUnderlayPixels);const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
+ return rendered.rendered;
 }
-// All presentation movement sources share one admission boundary.
-// No queued movement survives release, visibility changes or a view switch.
 let lastMovement=-Infinity;
 function requestMovement(dx:number,dz:number,continuous=false){
- if(document.hidden||lost||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
+ if(document.hidden||!inputMode.allowsGameplay()||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
  const now=performance.now();
  if(continuous&&now-lastMovement<190)return;
  lastMovement=now;
@@ -195,31 +283,85 @@ function requestMovement(dx:number,dz:number,continuous=false){
  profile?.input(started);
 }
 const cancelMovement=adventureInput(requestMovement);
+const shell=element('main',HTMLElement);
+
+const inputMode=createInputMode({
+ cancelCamera:()=>camera.cancel(),
+ cancelMovement,
+ shared,
+ suspendSolo:()=>runtime.suspend(),
+ resumeSolo:()=>{last=undefined;if(!failed&&!runtimeFailed&&!document.hidden)runtime.start();},
+ onChange:()=>{dirty=true;},
+});
+
+stage=createStage(shell,canvas,{
+ onResize:()=>invalidatePresentation(),
+});
+canvas.dataset['presentationState']='active';
+
+const overlay=createOverlay(shell,{
+ onOpenChange:open=>inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay'),
+ onPerspective:next=>{
+  if(next==='first'){try{prepareExplorer(true);}catch{say('3D unavailable');return;}}
+  walking=next==='first';if(next!=='first')view=next;
+  cameraControls();
+ },
+ onObjectives:()=>{dirty=true;},
+ onAccessibleMovement:()=>{cancelMovement();dirty=true;},
+ inventoryText:()=>element('#inventory',HTMLElement).textContent??'',
+});
+
 let material:'dirt'|'stone'='dirt';
+const mineChoice=element('#hud-mine',HTMLButtonElement),earthChoice=element('#hud-earth',HTMLButtonElement),stoneChoice=element('#hud-stone',HTMLButtonElement);
+function updateConstruction(w:PhysicalWorld){
+ const stock=w.players[actor];
+ if(earthChoice.disabled!==(stock.dirt<1))earthChoice.disabled=stock.dirt<1;
+ if(stoneChoice.disabled!==(stock.stone<1))stoneChoice.disabled=stock.stone<1;
+ const earthLabel='Build earth · '+stock.dirt,stoneLabel='Build stone · '+stock.stone;
+ if(earthChoice.textContent!==earthLabel)earthChoice.textContent=earthLabel;
+ if(stoneChoice.textContent!==stoneLabel)stoneChoice.textContent=stoneLabel;
+ const note=element('#hud-build-note',HTMLElement);
+ const guidance=mode==='mine'?'Tap terrain to collect resources.':(material==='dirt'?stock.dirt:stock.stone)>0?'Resume and tap a valid adjacent surface to build.':'Selected material depleted. Mine more or select another material.';
+ if(note.textContent!==guidance)note.textContent=guidance;
+}
+function updateTerrainMode(){
+ element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':material==='dirt'?'Build earth':'Build stone';
+ mineChoice.setAttribute('aria-pressed',String(mode==='mine'));
+ earthChoice.setAttribute('aria-pressed',String(mode==='build'&&material==='dirt'));
+ stoneChoice.setAttribute('aria-pressed',String(mode==='build'&&material==='stone'));
+ const w=currentWorld();if(w)updateConstruction(w);
+}
+mineChoice.onclick=()=>{mode='mine';updateTerrainMode();};
+earthChoice.onclick=()=>{mode='build';material='dirt';updateTerrainMode();};
+stoneChoice.onclick=()=>{mode='build';material='stone';updateTerrainMode();};
 element('#mode',HTMLElement).onclick=()=>{
  if(mode==='mine'){mode='build';material='dirt';}
  else if(material==='dirt'&&currentWorld()?.players[actor].stone)material='stone';
  else mode='mine';
- element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':material==='dirt'?'Build earth':'Build stone';
+ updateTerrainMode();
 };
-toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();};
+toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
-canvas.addEventListener('pointerdown',e=>{if(!lost)camera.begin(e,walking);});
+canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay())camera.begin(e,walking);});
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);
- if(!point||lost||dirty||!presentedWorld)return;
+ // A pending cosmetic redraw is not a geometry invalidation. Resize and
+ // perspective changes clear presentedWorld; authoritative revision and actor
+ // coordinates are checked below before using the last rendered hit map.
+ if(!point||!inputMode.allowsGameplay()||!presentedWorld)return;
  const current=currentWorld();
  if(!current||current.revision!==presentedWorld.revision||current.entities[actor].position.x!==presentedWorld.entities[actor].position.x||current.entities[actor].position.y!==presentedWorld.entities[actor].position.y||current.entities[actor].position.z!==presentedWorld.entities[actor].position.z)return;
  const {x,y}=point;
  if(walking){
-  const hit=eyes?.pick(x,y);
+  const {width,height}=logicalSize();
+  const hit=frontier&&walking?frontier.pick(x*frontierCanvas.width/width,y*frontierCanvas.height/height):eyes?.pick(x,y);
   if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material});
   return;
  }
  let position:Position;
  if(view==='classic'){
   if(!projection)return;
-  position={x:projection.x+Math.floor(x/32),y:projection.y-Math.floor(y/32),z:projection.z};
+  position=classicTileFromLogical(projection,x,y);
  }else{
   const hit=[...picks].reverse().find(t=>Math.abs(t.x-x)/19+Math.abs(t.y-y)/10<=1);
   if(!hit)return;
@@ -227,35 +369,77 @@ canvas.addEventListener('pointerup',e=>{
  }
  command({type:mode,position,...(mode==='build'?{material}:{})});
 });
-let lost=false;
-canvas.addEventListener('contextlost',event=>{event.preventDefault();lost=true;camera.cancel();cancelMovement();profile?.loss();say('Restoring picture…');});
+canvas.addEventListener('contextlost',event=>{
+ event.preventDefault();canvasContextLost=true;renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
+ if(presentationSuspended||closed||(walking&&frontier))return;
+ inputMode.setMode('lost');profile?.loss();invalidatePresentation();say('Restoring picture…');
+});
 canvas.addEventListener('contextrestored',()=>{
- lost=false;eyes?.dispose();eyes=undefined;walking=false;cameraControls();
- say('Picture restored');
+ canvasContextLost=false;if(presentationSuspended||closed)return;
+ renderer.dispose();renderer=createWorldRenderer(renderingResources);
+ if(walking&&frontier)return; // the inactive input canvas is not the visible GPU view
+ eyes?.dispose();eyes=undefined;walking=false;cameraControls();
+ inputMode.setMode(document.hidden?'hidden':overlay.isOpen?'menu':'gameplay');say('Picture restored');
+});
+function suspendPresentation(){
+ if(presentationSuspended)return;presentationSuspended=true;invalidatePresentation();
+ renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;frontier?.dispose();frontier=undefined;
+ frontierCanvas.hidden=true;frontierView.hidden=true;stage?.setBackingActive(false);
+ canvas.dataset['presentationState']='suspended';canvas.dataset['suspendedRenderBytes']=String(renderingResources.report().bytes);
+ delete frontierCanvas.dataset['gpuBytes'];delete frontierCanvas.dataset['target'];
+ if(profile&&stage)profile.displayBacking(stage.report());
+}
+function resumePresentation(){
+ if(closed||!presentationSuspended||document.hidden)return;
+ renderer=createWorldRenderer(renderingResources);presentationSuspended=false;prepareRasterWorker();
+ // Reconstruct only the desired perspective against the currently committed
+ // world. Never restore a serialized/cached hit map or resume old pointer input.
+ if(walking){try{prepareExplorer();}catch(error){frontier?.dispose();frontier=undefined;eyes?.dispose();eyes=undefined;walking=false;say('3D recovery interrupted. Other views are ready.');}}
+ cameraControls();canvas.dataset['presentationState']='active';
+ if(profile&&stage)profile.displayBacking(stage.report());
+}
+window.addEventListener('pagehide',event=>{
+ inputMode.setMode('hidden');suspendPresentation();
+ if(!event.persisted){closed=true;stage?.dispose();}
+});
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted||document.hidden)return;resumePresentation();
+ inputMode.setMode(canvasContextLost&&!(walking&&frontier)?'lost':overlay.isOpen?'menu':'gameplay');
 });
 function frame(now:number){
+ if(closed)return;
  profile?.frame(now);
- // Frame timestamps may predate module initialization or a resume event.
  const elapsed=last===undefined||now<last?0:now-last;
  const started=profile?performance.now():0;
  let n=0;
- if(!shared&&!runtimeFailed){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
+ if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
- if(!document.hidden&&!lost&&(n||dirty||travel||animating)){
+ if(!document.hidden&&!presentationSuspended&&inputMode.mode!=='lost'&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
-  try{draw();dirty=false;profile?.draw(walking?'walking':view,start);}
+  try{const rendered=draw();dirty=false;if(rendered)profile?.draw(walking?'walking':view,start);}
   catch(error){
-   profile?.error();
-   if(walking){eyes?.dispose();eyes=undefined;walking=false;cameraControls();say('3D interrupted. Returned to the previous view.');}
-   else{say('Drawing interrupted. '+message(error));dirty=false;}
+   // A draw can observe CONTEXT_LOST_WEBGL before the queued DOM loss event.
+   // Both signal orders share the same disposal/recovery and user status.
+   if(walking&&frontier?.isLost()){recoverFrontierLoss();}
+   else if(walking){profile?.error();eyes?.dispose();eyes=undefined;walking=false;cameraControls();say('3D interrupted. Returned to the previous view.');}
+   else{profile?.error();say('Drawing interrupted. '+message(error));dirty=false;}
   }
  }
+ profile?.finishFrame();
  requestAnimationFrame(frame);
 }
-if(!shared)document.addEventListener('visibilitychange',()=>{
- if(document.hidden){cancelRetry();runtime.suspend();void save();}
- else{last=undefined;if(!failed&&!runtimeFailed)runtime.start();}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  overlay.close();inputMode.setMode('hidden');suspendPresentation();
+  if(!shared){cancelRetry();void save();}
+ }else{
+  resumePresentation();inputMode.setMode(canvasContextLost&&!(walking&&frontier)?'lost':overlay.isOpen?'menu':'gameplay');
+ }
 });
+if(shared)void connectShared();
 requestAnimationFrame(frame);
+
+if(frontierRequested&&frontier){walking=true;cameraControls();}
+if(document.hidden){inputMode.setMode('hidden');suspendPresentation();}

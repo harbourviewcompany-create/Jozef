@@ -1,0 +1,72 @@
+{
+  "parent": "3753a6e715ad51c3262cc5dac2ee8d09c6bbb7f0",
+  "main": "61d59c95257b862edd2603578142b05ed9a9bb63",
+  "prCheckout": "345823e5884e333adcab45c17caead86001dd055",
+  "hosted": {
+    "push": {
+      "typescript": 52033815951,
+      "kernel": 52033815965,
+      "browser": 52033815952,
+      "browserArtifact": 17946025593,
+      "browserConclusion": "success",
+      "passed": 150,
+      "skipped": 2
+    },
+    "pr": {
+      "typescript": 52033822581,
+      "kernel": 52033822525,
+      "browser": 52033822541,
+      "browserArtifact": 17945277839,
+      "browserConclusion": "failure",
+      "passed": 148,
+      "failed": 2,
+      "skipped": 2
+    }
+  },
+  "local": {
+    "baselineDefects": {
+      "inactiveInputBackingPixels": 329160,
+      "hiddenGPUBackingPixels": 291600
+    },
+    "corrected": {
+      "inactiveInputBackingPixelsMax": 1,
+      "hiddenGPUBackingPixels": 0,
+      "ownedSuspendedBytes": 0
+    },
+    "unitKernelPassed": 122,
+    "lifecycleBrowserPassed": 15,
+    "lifecycleBrowserSkipped": 1,
+    "handoffBrowserPassed": 2,
+    "environment": "Linux software Chromium and WPE WebKit, mobile emulation; synthetic visibility suspension, not native iPhone",
+    "candidateFrameGates": {
+      "chromiumGPU": {
+        "p95": 83.29999999999973,
+        "p99": 116.59999999999945,
+        "samples": 134,
+        "status": "fail"
+      },
+      "chromiumCanvas": {
+        "p95": 16.799999999999727,
+        "p99": 33.34,
+        "samples": 174,
+        "status": "pass"
+      },
+      "webkitGPU": {
+        "p95": 54,
+        "p99": 76,
+        "samples": 150,
+        "status": "fail"
+      },
+      "webkitCanvas": {
+        "p95": 101,
+        "p99": 192,
+        "samples": 121,
+        "status": "fail"
+      },
+      "simulationAllPass": true,
+      "inputSamplesAbsent": true
+    },
+    "multiplayerBrowserPassed": 8
+  },
+  "scope": "No production changes, historical save writes or authority/persistence schema changes. Handoff alternatives are diagnostic only. GPU timer query unavailable in hosted WebKit; completion and attached/detached presentation are proxies."
+}

@@ -1,0 +1,687 @@
+{
+  "cases": [
+    {
+      "label": "portrait third",
+      "width": 390,
+      "height": 664,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 1,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        8,
+        8
+      ],
+      "submitted": [
+        58440,
+        58440
+      ],
+      "available": [
+        65934,
+        65934
+      ],
+      "prefix": 46080,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4808216,
+        4808216
+      ],
+      "gpuBytes": [
+        2075680,
+        2075680
+      ]
+    },
+    {
+      "label": "camera cutout",
+      "width": 390,
+      "height": 664,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 0,
+      "switches": 1,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        9,
+        9
+      ],
+      "submitted": [
+        46536,
+        46536
+      ],
+      "available": [
+        63078,
+        63078
+      ],
+      "prefix": 46080,
+      "cut": [
+        8.465551474626556,
+        8.465551474626556
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4705400,
+        4705400
+      ],
+      "gpuBytes": [
+        2075680,
+        2075680
+      ]
+    },
+    {
+      "label": "camera cutout recovery",
+      "width": 390,
+      "height": 664,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 1,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        8,
+        8
+      ],
+      "submitted": [
+        58440,
+        58440
+      ],
+      "available": [
+        65934,
+        65934
+      ],
+      "prefix": 46080,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4808216,
+        4808216
+      ],
+      "gpuBytes": [
+        2075680,
+        2075680
+      ]
+    },
+    {
+      "label": "first angled",
+      "width": 390,
+      "height": 664,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 0,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        11,
+        11
+      ],
+      "submitted": [
+        42084,
+        42084
+      ],
+      "available": [
+        65322,
+        65322
+      ],
+      "prefix": 46080,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4786184,
+        4786184
+      ],
+      "gpuBytes": [
+        2053648,
+        2053648
+      ]
+    },
+    {
+      "label": "landscape",
+      "width": 664,
+      "height": 390,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 0,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        5,
+        5
+      ],
+      "submitted": [
+        65370,
+        65370
+      ],
+      "available": [
+        65934,
+        65934
+      ],
+      "prefix": 46080,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4808216,
+        4808216
+      ],
+      "gpuBytes": [
+        2075680,
+        2075680
+      ]
+    },
+    {
+      "label": "eye elevated",
+      "width": 664,
+      "height": 390,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 0,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        9,
+        9
+      ],
+      "submitted": [
+        47640,
+        47640
+      ],
+      "available": [
+        65322,
+        65322
+      ],
+      "prefix": 46080,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4788488,
+        4788488
+      ],
+      "gpuBytes": [
+        2053648,
+        2053648
+      ]
+    },
+    {
+      "label": "out-of-bound eye fallback",
+      "width": 390,
+      "height": 664,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 0,
+      "depthSky": 0,
+      "fallback": 1,
+      "draws": [
+        2,
+        2
+      ],
+      "submitted": [
+        56262,
+        56262
+      ],
+      "available": [
+        64710,
+        64710
+      ],
+      "prefix": 0,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4766456,
+        4766456
+      ],
+      "gpuBytes": [
+        2031616,
+        2031616
+      ]
+    },
+    {
+      "label": "canonical edit",
+      "width": 390,
+      "height": 664,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 0,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        8,
+        8
+      ],
+      "submitted": [
+        58440,
+        58440
+      ],
+      "available": [
+        65958,
+        65958
+      ],
+      "prefix": 46080,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4811384,
+        4811384
+      ],
+      "gpuBytes": [
+        2075680,
+        2075680
+      ]
+    },
+    {
+      "label": "wet seed",
+      "width": 390,
+      "height": 664,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 0,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        8,
+        8
+      ],
+      "submitted": [
+        56904,
+        56904
+      ],
+      "available": [
+        65454,
+        65454
+      ],
+      "prefix": 45696,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4794968,
+        4794968
+      ],
+      "gpuBytes": [
+        2075680,
+        2075680
+      ]
+    },
+    {
+      "label": "reduced rain",
+      "width": 664,
+      "height": 390,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 0,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        8,
+        8
+      ],
+      "submitted": [
+        51528,
+        51528
+      ],
+      "available": [
+        65454,
+        65454
+      ],
+      "prefix": 45696,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4794968,
+        4794968
+      ],
+      "gpuBytes": [
+        2075680,
+        2075680
+      ]
+    },
+    {
+      "label": "figure capacity fallback",
+      "width": 390,
+      "height": 664,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 0,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        26,
+        26
+      ],
+      "submitted": [
+        69456,
+        69456
+      ],
+      "available": [
+        76950,
+        76950
+      ],
+      "prefix": 46080,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        5118968,
+        5118968
+      ],
+      "gpuBytes": [
+        2384128,
+        2384128
+      ]
+    },
+    {
+      "label": "after interruption",
+      "width": 390,
+      "height": 664,
+      "differing": 0,
+      "maxDelta": 0,
+      "picks": true,
+      "uncut": 1,
+      "switches": 0,
+      "depthSky": 1,
+      "fallback": 0,
+      "draws": [
+        8,
+        8
+      ],
+      "submitted": [
+        58440,
+        58440
+      ],
+      "available": [
+        65934,
+        65934
+      ],
+      "prefix": 46080,
+      "cut": [
+        0,
+        0
+      ],
+      "hidden": [
+        false,
+        false
+      ],
+      "owned": [
+        4810520,
+        4810520
+      ],
+      "gpuBytes": [
+        2075680,
+        2075680
+      ]
+    }
+  ],
+  "failed": true,
+  "stale": false,
+  "depthRange": [
+    0,
+    1
+  ],
+  "resources": [
+    {
+      "bytes": 4810520,
+      "peakBytes": 5409228,
+      "limit": 9292800,
+      "allocations": 24
+    },
+    {
+      "bytes": 4810520,
+      "peakBytes": 5409228,
+      "limit": 9292800,
+      "allocations": 24
+    }
+  ],
+  "reports": [
+    {
+      "selfHidden": false,
+      "decorCut": 0,
+      "uncutFrames": 0,
+      "programSwitches": 0,
+      "bytes": 2075680,
+      "peakBytes": 2384128,
+      "rebuilds": 6,
+      "disposed": false,
+      "lost": false,
+      "limit": 16777216,
+      "backend": "WebGL2",
+      "shaderMode": "reference",
+      "opaqueMode": "extended-depth-sky",
+      "stencilBits": 0,
+      "depthBits": 24,
+      "depthDrawCalls": 0,
+      "boundedSkyFrames": 11,
+      "boundedSkyFallbacks": 1,
+      "extendedFrames": 11,
+      "extendedPrefixIndices": 506112,
+      "figureUploads": 25,
+      "figureCount": 2,
+      "drawCalls": 8,
+      "submitted": 58440,
+      "available": 65934,
+      "terrainRebuilds": 6,
+      "decorRebuilds": 6,
+      "staticUploads": 2,
+      "staticReuses": 10,
+      "viewRebuilds": 11,
+      "lightingUpdates": 5,
+      "backgroundUpdates": 5,
+      "weatherUpdates": 8,
+      "weatherUploads": 2,
+      "weatherDraws": 5,
+      "rainCount": 0,
+      "weatherBytes": 2304,
+      "skyRebuilds": 0,
+      "skyReuses": 0,
+      "skyBytes": 0,
+      "rayPool": {
+        "bytes": 32768,
+        "allocations": 9,
+        "reuses": 3,
+        "disposed": false
+      },
+      "regions": {
+        "regions": 16,
+        "rebuilds": 89,
+        "hits": 7,
+        "bytes": 623576,
+        "disposed": false
+      },
+      "cameraOcclusion": {
+        "bytes": 4512,
+        "count": 188,
+        "ready": true,
+        "rebuilds": 6,
+        "solves": 8,
+        "hits": 1,
+        "last": {
+          "eye": {
+            "x": 7.545295346355342,
+            "y": 3.8200000000000003,
+            "z": 3.071733555915885
+          },
+          "fraction": 1,
+          "terrainBlocked": false,
+          "decorBlocked": false,
+          "anchorObstructed": false,
+          "clearanceLimited": false,
+          "voxelQueries": 25
+        },
+        "disposed": false
+      }
+    },
+    {
+      "selfHidden": false,
+      "decorCut": 0,
+      "uncutFrames": 12,
+      "programSwitches": 3,
+      "bytes": 2075680,
+      "peakBytes": 2384128,
+      "rebuilds": 6,
+      "disposed": false,
+      "lost": false,
+      "limit": 16777216,
+      "backend": "WebGL2",
+      "shaderMode": "reference",
+      "opaqueMode": "extended-depth-sky",
+      "stencilBits": 0,
+      "depthBits": 24,
+      "depthDrawCalls": 0,
+      "boundedSkyFrames": 11,
+      "boundedSkyFallbacks": 1,
+      "extendedFrames": 12,
+      "extendedPrefixIndices": 552192,
+      "figureUploads": 25,
+      "figureCount": 2,
+      "drawCalls": 8,
+      "submitted": 58440,
+      "available": 65934,
+      "terrainRebuilds": 6,
+      "decorRebuilds": 6,
+      "staticUploads": 2,
+      "staticReuses": 10,
+      "viewRebuilds": 12,
+      "lightingUpdates": 8,
+      "backgroundUpdates": 5,
+      "weatherUpdates": 9,
+      "weatherUploads": 2,
+      "weatherDraws": 5,
+      "rainCount": 0,
+      "weatherBytes": 2304,
+      "skyRebuilds": 0,
+      "skyReuses": 0,
+      "skyBytes": 0,
+      "rayPool": {
+        "bytes": 32768,
+        "allocations": 9,
+        "reuses": 3,
+        "disposed": false
+      },
+      "regions": {
+        "regions": 16,
+        "rebuilds": 89,
+        "hits": 7,
+        "bytes": 623576,
+        "disposed": false
+      },
+      "cameraOcclusion": {
+        "bytes": 4512,
+        "count": 188,
+        "ready": true,
+        "rebuilds": 6,
+        "solves": 8,
+        "hits": 2,
+        "last": {
+          "eye": {
+            "x": 7.545295346355342,
+            "y": 3.8200000000000003,
+            "z": 3.071733555915885
+          },
+          "fraction": 1,
+          "terrainBlocked": false,
+          "decorBlocked": false,
+          "anchorObstructed": false,
+          "clearanceLimited": false,
+          "voxelQueries": 25
+        },
+        "disposed": false
+      }
+    }
+  ],
+  "released": [
+    {
+      "bytes": 0,
+      "peakBytes": 5409228,
+      "limit": 9292800,
+      "allocations": 0
+    },
+    {
+      "bytes": 0,
+      "peakBytes": 5409228,
+      "limit": 9292800,
+      "allocations": 0
+    }
+  ],
+  "unchanged": true
+}

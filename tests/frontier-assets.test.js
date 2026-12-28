@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createFrontierDecor,buildingMesh,characterMesh,waterMesh,MAX_DECOR_TRIANGLES,FRONTIER_ASSET_VERSION} from '../.typed-build/game/frontier-assets.js';
+const ground=(x,z)=>Math.floor(Math.sin(x*.1)+Math.cos(z*.1));
+function inspect(mesh,maxTriangles){
+ assert.ok(mesh.positions instanceof Float32Array);
+ assert.equal(mesh.positions.length%9,0);
+ assert.equal(mesh.positions.length,mesh.normals.length);
+ assert.equal(mesh.positions.length,mesh.colors.length);
+ assert.ok(mesh.positions.length>0);assert.ok(mesh.positions.length/9<=maxTriangles);
+ for(const v of mesh.positions)assert.ok(Number.isFinite(v));
+ for(let i=0;i<mesh.normals.length;i+=3){
+  assert.ok(Math.abs(Math.hypot(mesh.normals[i],mesh.normals[i+1],mesh.normals[i+2])-1)<1e-6);
+ }
+ for(const v of mesh.colors)assert.ok(v>=0&&v<=1);
+}
+test('original frontier decoration has deterministic bounded geometry and valid normals',()=>{
+ assert.equal(FRONTIER_ASSET_VERSION,1);
+ const a=createFrontierDecor(17,{x:0,y:0,z:0},ground),b=createFrontierDecor(17,{x:0,y:0,z:0},ground);
+ inspect(a,MAX_DECOR_TRIANGLES);
+ assert.deepEqual(a,b);
+ assert.notDeepEqual(a.positions,createFrontierDecor(18,{x:0,y:0,z:0},ground).positions);
+ assert.ok(a.positions.length*4+a.normals.length*4+a.colors.length*4<3*1024*1024);
+});
+test('decor uses caller ground, leaves central clearing and owns detached arrays',()=>{
+ let calls=0;
+ const first=createFrontierDecor(5,{x:0,y:0,z:0},()=>{calls++;return 40;});
+ assert.ok(calls<=600);assert.ok(calls>100);
+ // Every near vertex belongs to a ground-aligned tree, rock or grass asset.
+ for(let i=0;i<first.positions.length;i+=3){
+  const x=first.positions[i],y=first.positions[i+1],z=first.positions[i+2];
+  if(Math.hypot(x,z)<100)assert.ok(y>=39.8);
+ }
+ const second=createFrontierDecor(5,{x:0,y:0,z:0},()=>40);
+ first.positions[0]=12345;assert.notEqual(second.positions[0],12345);
+});
+test('canonical settlement visuals and both animated family silhouettes are bounded',()=>{
+ for(const kind of ['cottage','farm','kiln','beacon','market','mill'])inspect(buildingMesh(kind,0,3,0),4000);
+ for(const daddy of [true,false])for(const phase of [0,1,Math.PI])inspect(characterMesh(daddy,phase),1500);
+ const father=characterMesh(true,0),child=characterMesh(false,0);
+ const maxY=mesh=>Math.max(...Array.from(mesh.positions).filter((_,i)=>i%3===1));
+ assert.ok(maxY(father)>maxY(child)+.3);
+ assert.notDeepEqual(characterMesh(true,0).positions,characterMesh(true,1).positions);
+});
+test('water is an explicit optional asset with bounded dimensions and no inferred terrain',()=>{
+ inspect(waterMesh(0,2,0,12,48),3000);
+ assert.throws(()=>waterMesh(0,0,0,100,10),/bounds/);
+ assert.throws(()=>waterMesh(0,0,0,1,1000),/bounds/);
+});
+test('asset public boundaries reject malformed values before producing buffers',()=>{
+ assert.throws(()=>createFrontierDecor(NaN,{x:0,y:0,z:0},ground),/seed/);
+ assert.throws(()=>createFrontierDecor(1,{x:Infinity,y:0,z:0},ground),/coordinates/);
+ assert.throws(()=>createFrontierDecor(1,{x:0,y:0,z:0},()=>NaN),/coordinates/);
+ assert.throws(()=>buildingMesh('cottage',0,NaN,0),/coordinates/);
+ assert.throws(()=>characterMesh(true,Infinity),/coordinates/);
+});
+
+test('actual generated mesh triangles prove flat material and reject differing vertex payload',async()=>{
+ const {flatTriangleMaterial}=await import('../.typed-build/game/frontier-buffers.js');
+ const {frontierTerrain,frontierApron}=await import('../.typed-build/game/frontier-terrain.js');
+ const {createPhysicalWorld}=await import('../.typed-build/packages/world-kernel/physical.js');
+ for(const seed of [1,17,77]){const w=createPhysicalWorld(seed),p=w.entities.p1.position;for(const mesh of [frontierTerrain(w,p,24),frontierApron(p,ground),createFrontierDecor(seed,p,ground)])assert.equal(flatTriangleMaterial(mesh),true);}
+ for(const id of ['cottage','farm','kiln','beacon','market','mill'])assert.equal(flatTriangleMaterial(buildingMesh(id,0,0,0)),true);
+ for(const a of [true,false])for(const phase of [0,.3,1,Math.PI])assert.equal(flatTriangleMaterial(characterMesh(a,phase)),true);
+ const mesh=characterMesh(true,0);mesh.colors[3]=mesh.colors[0]+.125;assert.equal(flatTriangleMaterial(mesh),false);
+});

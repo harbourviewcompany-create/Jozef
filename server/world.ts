@@ -1,6 +1,6 @@
-import {anchor,append,digest,entries,ownership,validateHistory,type Anchor} from './history.js';
+import {anchor,append,digest,ownership,validateHistory,type Anchor} from './history.js';
 import {grow} from '../packages/world-kernel/settlement.js';
-import {terrain} from './terrain.js';
+import {terrain,decodeTerrainRows} from './terrain.js';
 import {readFileSync,writeFileSync,statSync,existsSync,mkdirSync,linkSync,rmSync,openSync,closeSync,fsyncSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {isIntent,protocol} from '../packages/runtime/cooperation.js';
@@ -20,7 +20,7 @@ function cursor(value:unknown):value is Cursor{
  return object(value)&&typeof value['sequence']==='number'&&Number.isSafeInteger(value['sequence'])&&
   value['sequence']>=0&&typeof value['last']==='string';
 }
-function read(row:unknown,storage?:ReturnType<typeof terrain>,full=false):{state:RecordV1;size:number}{
+function read(row:unknown,storage?:Pick<ReturnType<typeof terrain>,'load'>,full=false):{state:RecordV1;size:number}{
  if(!object(row)||typeof row['body']!=='string'||hash(row['body'])!==row['checksum'])throw Error('Shared checkpoint damaged');
  const data:unknown=JSON.parse(row['body']);
  if(!object(data)||data['version']!==(storage?2:1)||typeof data['id']!=='string'||typeof data['raw']!=='string'||
@@ -97,18 +97,37 @@ function storeFor(db:DatabaseSync){
 }
 function checked(path:string,expected?:string,readOnly=true){
  const db=new DatabaseSync(path,{readOnly});
+ let inTx=false;
  try{
-  db.exec('BEGIN');
+  db.exec('PRAGMA busy_timeout=3000');
+  // Autocommit statement: its read lock ends when the scan finishes instead
+  // of spanning the explicit snapshot transaction and replay.
   if(db.prepare('PRAGMA integrity_check').get()?.['integrity_check']!=='ok')throw Error('SQLite integrity failure');
+  db.exec('BEGIN');inTx=true;
   const row=db.prepare('SELECT body,checksum FROM world WHERE slot=1').get();
-  const {state}=read(row,storeFor(db),true);
+  const hasTable=(name:string)=>!!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  // Only raw SQL reads inside the lock; no JSON parse, restore or replay.
+  const terrainRows=hasTable('terrain')?db.prepare('SELECT coord,body,digest FROM terrain ORDER BY coord').all():undefined;
+  const logRows=hasTable('chronicle')?db.prepare('SELECT revision,event FROM chronicle ORDER BY revision').all():[];
+  db.exec('COMMIT');inTx=false;
+  const storage=terrainRows===undefined?undefined:{load:(id:string,raw:string,size:number,_full=false)=>{
+   if(terrainRows.length!==size)throw Error('Missing terrain records');
+   return decodeTerrainRows(id,raw,terrainRows);
+  }};
+  const {state}=read(row,storage,true);
   if(!state.id||(expected!==undefined&&state.id!==expected))throw Error('Wrong world identity');
-  const log=entries(db);
+  const log:string[]=[];
+  for(const entry of logRows){
+   if(!entry||typeof entry['event']!=='string')throw Error('Damaged history');
+   const rawEntry=entry['event'],parsed:unknown=JSON.parse(rawEntry);
+   if(!Array.isArray(parsed)||parsed[1]!==entry['revision'])throw Error('History revision key mismatch');
+   log.push(rawEntry);
+  }
   if(state.head||log.length)state.events=validateHistory(state,log,JSON.parse(state.raw).clock);
   const body=JSON.stringify(state);
-  db.exec('COMMIT');
   return {state,row:{body,checksum:hash(body)}};
- }finally{db.close();}
+ }catch(error){if(inTx){try{db.exec('ROLLBACK');}catch{}}throw error;}
+ finally{db.close();}
 }
 function install(path:string,body:string,id:string){
  if(existsSync(path))throw Error('Destination already exists');

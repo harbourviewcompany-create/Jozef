@@ -1,0 +1,123 @@
+{
+  "frontier": {
+    "figureUploads": 2,
+    "figureCount": 2,
+    "drawCalls": 6,
+    "submitted": 59208,
+    "available": 65934,
+    "rebuilds": 1,
+    "terrainRebuilds": 1,
+    "decorRebuilds": 1,
+    "staticUploads": 2,
+    "staticReuses": 0,
+    "regions": {
+      "regions": 16,
+      "rebuilds": 16,
+      "hits": 0,
+      "bytes": 623576,
+      "disposed": false
+    }
+  },
+  "renderResources": {
+    "bytes": 5032056,
+    "peakBytes": 5032056,
+    "limit": 9292800,
+    "samples": 57,
+    "status": "pass"
+  },
+  "budgets": {
+    "frameP95": {
+      "limit": 33.4,
+      "observed": 16.800000000000068,
+      "samples": 168,
+      "status": "pass"
+    },
+    "frameP99": {
+      "limit": 66.7,
+      "observed": 33.30000000000001,
+      "samples": 168,
+      "status": "pass"
+    },
+    "simulationP95": {
+      "limit": 4,
+      "observed": 0.10000000000582077,
+      "samples": 169,
+      "status": "pass"
+    },
+    "inputP95": {
+      "limit": 100,
+      "observed": 0,
+      "samples": 0,
+      "status": "insufficient-samples"
+    }
+  },
+  "revision": 0,
+  "failures": 0,
+  "resumes": 0,
+  "losses": 0,
+  "retries": 0,
+  "bytes": 0,
+  "simulation": {
+    "count": 169,
+    "windowCount": 169,
+    "p99": 0.19999999999708962,
+    "p95": 0.10000000000582077,
+    "peak": 1
+  },
+  "input": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "frame": {
+    "count": 168,
+    "windowCount": 168,
+    "p99": 33.30000000000001,
+    "p95": 16.800000000000068,
+    "peak": 151
+  },
+  "classic": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "valley": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "walking": {
+    "count": 57,
+    "windowCount": 57,
+    "p99": 119.30000000000291,
+    "p95": 1,
+    "peak": 120
+  },
+  "switches": {
+    "count": 1,
+    "windowCount": 1,
+    "p99": 119.69999999999709,
+    "p95": 119.69999999999709,
+    "peak": 120
+  },
+  "sync": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "recovery": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  }
+}

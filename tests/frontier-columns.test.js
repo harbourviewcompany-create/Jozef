@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createWorld,createFoundingWorld,upgradeSpatial,voxel,writeVoxelColumn,highestSolidY,VOXEL_AIR,VOXEL_DIRT,VOXEL_STONE,MAX_VOXEL_COLUMN} from '../.typed-build/packages/world-kernel/index.js';
+import {createPhysicalWorld} from '../.typed-build/packages/world-kernel/physical.js';
+import {writeEdit} from '../.typed-build/packages/world-kernel/spatial.js';
+import {frontierTerrain,frontierApron,mergeTerrainMeshes} from '../.typed-build/game/frontier-terrain.js';
+import {createFrontierDecor} from '../.typed-build/game/frontier-assets.js';
+import {withFrontierGround,FRONTIER_GROUND_BYTES} from '../.typed-build/game/frontier-ground.js';
+import {RenderingResources} from '../.typed-build/game/render-resources.js';
+
+const code=v=>v===null?VOXEL_AIR:v==='dirt'?VOXEL_DIRT:VOXEL_STONE;
+test('canonical column query is exactly scalar voxel authority across legacy, generator, chunk and explicit air edits',()=>{
+ for(const base of [createWorld(17),createFoundingWorld(17),createFoundingWorld(-73),createFoundingWorld(Number.MAX_SAFE_INTEGER-1)]){
+  const edits={'-17,-17,-16':'stone','-17,-16,-16':null,'-17,0,-16':'dirt','16,16,15':'stone','16,15,15':null,'100000,99999,-100000':null};
+  const legacy={...base,edits};
+  for(const world of [legacy,upgradeSpatial(legacy)]){
+   for(const [x,z,min,max] of [[-17,-16,-32,31],[16,15,-20,25],[0,0,-26,25],[100000,-100000,99980,100000],[-100000,100000,-100000,-99937]]){
+    const out=new Uint8Array(MAX_VOXEL_COLUMN+4).fill(255);writeVoxelColumn(world,x,z,min,max,out,2);
+    const scalar=Array.from({length:max-min+1},(_,i)=>code(voxel(world,{x,y:min+i,z})));
+    assert.deepEqual([...out.slice(2,2+max-min+1)],scalar);
+    const top=scalar.findLastIndex(v=>v!==VOXEL_AIR);assert.equal(highestSolidY(world,x,z,min,max),top<0?undefined:min+top);
+    assert.deepEqual([...out.slice(0,2)],[255,255]);assert.ok(out.slice(2+max-min+1).every(v=>v===255));
+   }
+  }
+ }
+});
+test('column query rejects invalid admission before writing and uses current immutable edit generation',()=>{
+ const w=createPhysicalWorld(17),out=new Uint8Array(64).fill(255);
+ for(const args of [[0,0,-40,40,out],[0,0,1,0,out],[100001,0,0,1,out],[0,0,0,1,out,63],[0,0,.5,1,out]])assert.throws(()=>writeVoxelColumn(w,...args),/Invalid voxel column/);
+ assert.ok(out.every(n=>n===255));
+ const p={x:0,y:0,z:0};const a={...w,chunks:writeEdit(w.chunks,p,'stone')},b={...a,chunks:writeEdit(a.chunks,p,null)};
+ writeVoxelColumn(a,0,0,0,0,out);assert.equal(out[0],VOXEL_STONE);
+ writeVoxelColumn(b,0,0,0,0,out);assert.equal(out[0],VOXEL_AIR);
+ writeVoxelColumn(a,0,0,0,0,out);assert.equal(out[0],VOXEL_STONE);
+});
+const digest=mesh=>{const h=createHash('sha256');for(const a of [mesh.positions,mesh.normals,mesh.colors])h.update(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));return h.digest('hex');};
+const scalarGround=(w,p,x,z)=>{for(let y=p.y+14;y>=p.y-10;y--)if(voxel(w,{x:Math.round(x),y,z:Math.round(z)})!==null)return y+1;return p.y-10;};
+test('near mesh and far apron/decor byte hashes match exact JW323 source; edited terrain matches scalar ground',()=>{
+ const w=createPhysicalWorld(17),p=w.entities.p1.position,owner=new RenderingResources();
+ // These digests were measured from exact JW323 source before modifying it.
+ assert.equal(digest(frontierTerrain(w,p,24)),'6445a9637abcea6bc624a940d4b5286475f4c5c2ad96d0bb350839a206ac4d76');
+ const far=world=>withFrontierGround(owner,world,p,ground=>mergeTerrainMeshes(frontierApron(p,ground),createFrontierDecor(world.seed,p,ground)));
+ assert.equal(digest(far(w)),'87c00f3d57c88536ff1e6db328706a1d774937db263d3ebe24ed1ac77ecaeda5');
+ const edited={...w,chunks:writeEdit(writeEdit(w.chunks,{x:-24,y:p.y+14,z:16},'stone'),{x:24,y:p.y,z:16},null)};
+ const scalar=(x,z)=>scalarGround(edited,p,x,z);
+ assert.deepEqual(far(edited),mergeTerrainMeshes(frontierApron(p,scalar),createFrontierDecor(edited.seed,p,scalar)));
+ assert.equal(owner.report().bytes,0);assert.equal(owner.report().allocations,0);
+});
+test('ground staging is bounded, disposed on interruption, and rejects a stale retained sample',()=>{
+ const w=createPhysicalWorld(17),p=w.entities.p1.position,owner=new RenderingResources(FRONTIER_GROUND_BYTES);
+ const held=owner.reserve(1);assert.throws(()=>withFrontierGround(owner,w,p,()=>assert.fail()),/budget exceeded/);held.release();
+ let stale;assert.throws(()=>withFrontierGround(owner,w,p,ground=>{
+  stale=ground;assert.equal(owner.report().bytes,FRONTIER_GROUND_BYTES);
+  assert.equal(ground(-3,-4),scalarGround(w,p,-3,-4));assert.equal(ground(-3,-4),scalarGround(w,p,-3,-4));
+  assert.throws(()=>ground(106,0),/outside/);throw Error('interrupt');
+ }),/interrupt/);
+ assert.equal(owner.report().bytes,0);assert.throws(()=>stale(0,0),/released/);
+ withFrontierGround(owner,w,p,ground=>assert.equal(ground(0,0),scalarGround(w,p,0,0)));
+ assert.equal(owner.report().allocations,0);
+});
+
+test('translated negative-chunk and edited near meshes retain exact prior-generation triangle streams',()=>{
+ for(const [seed,x,y,z,expected] of [
+  [-23,-16,8,-24,'547c23445827911bc1d46fae1c149e8bf7ed162f1e59c2926cf509e668d928c9'],
+  [91,32,2,-8,'dd4265156d84130225a816d530d7561b27f48fde9057eb309f592927be9efebb'],
+  [17,-8,0,16,'47b0da65c2aaa6fa2c5d613154a1d685ca08b53c529356bd6dbc7b5621811aa6']
+ ]){
+  const w=createPhysicalWorld(seed);let chunks=w.chunks;
+  for(const [dx,dy,dz,m] of [[-1,0,0,null],[0,1,0,'stone'],[1,-1,1,null],[-8,2,7,'dirt']])chunks=writeEdit(chunks,{x:x+dx,y:y+dy,z:z+dz},m);
+  assert.equal(digest(frontierTerrain({...w,chunks},{x,y,z},24)),expected);
+ }
+});

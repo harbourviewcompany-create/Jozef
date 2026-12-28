@@ -1,0 +1,124 @@
+{
+  "reports": {
+    "direct": {
+      "pixels": {
+        "differences": 0,
+        "maxDelta": 0
+      },
+      "interval": {
+        "samples": 48,
+        "p50": 33.399999999999636,
+        "p95": 66.69999999999982,
+        "p99": 66.70000000000005,
+        "peak": 66.70000000000005
+      },
+      "submission": {
+        "samples": 50,
+        "p50": 1.2000000001862645,
+        "p95": 3.8999999999068677,
+        "p99": 5.399999999906868,
+        "peak": 5.399999999906868
+      },
+      "extraDisplayBytes": 0,
+      "temporaryBitmapBytes": 0
+    },
+    "copy2d": {
+      "pixels": {
+        "differences": 0,
+        "maxDelta": 0
+      },
+      "interval": {
+        "samples": 48,
+        "p50": 33.399999999999636,
+        "p95": 66.60000000000014,
+        "p99": 83.39999999999986,
+        "peak": 83.39999999999986
+      },
+      "submission": {
+        "samples": 50,
+        "p50": 36.1999999997206,
+        "p95": 53.5,
+        "p99": 87.5,
+        "peak": 87.5
+      },
+      "extraDisplayBytes": 1035840,
+      "temporaryBitmapBytes": 0
+    },
+    "bitmap": {
+      "pixels": {
+        "differences": 0,
+        "maxDelta": 0
+      },
+      "interval": {
+        "samples": 48,
+        "p50": 33.399999999999636,
+        "p95": 50.09999999999991,
+        "p99": 66.70000000000073,
+        "peak": 66.70000000000073
+      },
+      "submission": {
+        "samples": 50,
+        "p50": 32.6999999997206,
+        "p95": 54.10000000009313,
+        "p99": 60.8000000002794,
+        "peak": 60.8000000002794
+      },
+      "extraDisplayBytes": 1035840,
+      "temporaryBitmapBytes": 1035840
+    },
+    "offscreen": {
+      "pixels": {
+        "differences": 0,
+        "maxDelta": 0
+      },
+      "interval": {
+        "samples": 48,
+        "p50": 33.29999999999973,
+        "p95": 50,
+        "p99": 50.100000000000364,
+        "peak": 50.100000000000364
+      },
+      "submission": {
+        "samples": 50,
+        "p50": 24.90000000037253,
+        "p95": 48.6999999997206,
+        "p99": 52.1999999997206,
+        "peak": 52.1999999997206
+      },
+      "extraDisplayBytes": 1035840,
+      "temporaryBitmapBytes": 1035840
+    }
+  },
+  "unavailable": {},
+  "resources": {
+    "bytes": 4770936,
+    "peakBytes": 4770936,
+    "limit": 9292800,
+    "allocations": 21
+  },
+  "offscreenResources": {
+    "bytes": 4770936,
+    "peakBytes": 4770936,
+    "limit": 9292800,
+    "allocations": 21
+  },
+  "released": {
+    "bytes": 0,
+    "peakBytes": 4770936,
+    "limit": 9292800,
+    "allocations": 0
+  },
+  "offscreenReleased": {
+    "bytes": 0,
+    "peakBytes": 4770936,
+    "limit": 9292800,
+    "allocations": 0
+  },
+  "unchanged": true,
+  "limitations": [
+    "software or hosted browser, not native iPhone",
+    "visible output readback verifies RGBA equivalence, not display color calibration",
+    "awaited handoff submission includes optional asynchronous bitmap creation; no direct compositor timing",
+    "extra display and temporary bitmap byte estimates are separate from the original owned rendering budget"
+  ]
+}

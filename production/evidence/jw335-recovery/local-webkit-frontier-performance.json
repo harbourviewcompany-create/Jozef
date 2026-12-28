@@ -1,0 +1,141 @@
+{
+  "frontier": {
+    "opaqueMode": "extended-depth-sky",
+    "extendedFrames": 54,
+    "extendedPrefixIndices": 2488320,
+    "boundedSkyFrames": 54,
+    "boundedSkyFallbacks": 0,
+    "figureUploads": 2,
+    "figureCount": 2,
+    "drawCalls": 8,
+    "submitted": 58440,
+    "available": 65934,
+    "rebuilds": 1,
+    "terrainRebuilds": 1,
+    "decorRebuilds": 1,
+    "staticUploads": 2,
+    "staticReuses": 0,
+    "regions": {
+      "regions": 16,
+      "rebuilds": 16,
+      "hits": 0,
+      "bytes": 623576,
+      "disposed": false
+    }
+  },
+  "displayBacking": {
+    "logicalWidth": 390,
+    "logicalHeight": 664,
+    "backingWidth": 1,
+    "backingHeight": 1,
+    "estimatedBackingBytes": 4,
+    "backingActive": false,
+    "disposed": false
+  },
+  "opaqueUnderlay": {
+    "omittedPixels": 0,
+    "peakOmittedPixels": 0
+  },
+  "renderResources": {
+    "bytes": 4775448,
+    "peakBytes": 4775905,
+    "limit": 9292800,
+    "samples": 54,
+    "status": "pass"
+  },
+  "budgets": {
+    "frameP95": {
+      "limit": 33.4,
+      "observed": 27,
+      "samples": 151,
+      "status": "pass"
+    },
+    "frameP99": {
+      "limit": 66.7,
+      "observed": 31,
+      "samples": 151,
+      "status": "pass"
+    },
+    "simulationP95": {
+      "limit": 4,
+      "observed": 1,
+      "samples": 152,
+      "status": "pass"
+    },
+    "inputP95": {
+      "limit": 100,
+      "observed": 0,
+      "samples": 0,
+      "status": "insufficient-samples"
+    }
+  },
+  "revision": 0,
+  "failures": 0,
+  "resumes": 0,
+  "losses": 0,
+  "retries": 0,
+  "bytes": 0,
+  "simulation": {
+    "count": 152,
+    "windowCount": 152,
+    "p99": 1.0000000000001137,
+    "p95": 1,
+    "peak": 2
+  },
+  "input": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "frame": {
+    "count": 151,
+    "windowCount": 151,
+    "p99": 31,
+    "p95": 27,
+    "peak": 356
+  },
+  "classic": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "valley": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "walking": {
+    "count": 54,
+    "windowCount": 54,
+    "p99": 185,
+    "p95": 3,
+    "peak": 185
+  },
+  "switches": {
+    "count": 1,
+    "windowCount": 1,
+    "p99": 191,
+    "p95": 191,
+    "peak": 191
+  },
+  "sync": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "recovery": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  }
+}

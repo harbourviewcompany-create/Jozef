@@ -2,6 +2,7 @@ import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {isIntent} from '../packages/runtime/cooperation.js';
 import {rotate,interval} from './rotation.js';
+import {archiver} from './archiver.js';
 import {stream} from './stream.js';
 import {createServer,type RequestListener,type ServerResponse} from 'node:http';
 import {createServer as secureServer} from 'node:https';
@@ -35,10 +36,8 @@ setInterval(()=>{
 const archiveRoot=process.env['VALLEY_BACKUPS']??directory+'/backups';
 const snapshot=()=>rotate(directory+'/shared.sqlite',archiveRoot);
 snapshot();
-function archive(){
- try{snapshot();}
- catch{console.error('Backup failed. Check storage and verify world identity.');}
-}
+// The startup backup above blocks on purpose. Later ones must not stall play.
+const archive=archiver(directory+'/shared.sqlite',archiveRoot);
 setInterval(archive,interval).unref();
 // Only an explicitly enrolled independent destination enables this worker.
 // Never send pairing credentials, device tokens or the TLS key to the child.
@@ -63,8 +62,11 @@ const sendView=stream();
 const connections=new Map<ServerResponse,string>();
 function notify(exclude?:string){
  for(const [stream,token] of connections){
-  if(!access.authenticate(token)){stream.end();connections.delete(stream);continue;}
-  if(token!==exclude&&!stream.writableNeedDrain)stream.write(exclude?'data: changed\n\n':': alive\n\n');
+  // Called from a timer and after replies, so nothing here may throw.
+  try{
+   if(!access.authenticate(token)){stream.end();connections.delete(stream);continue;}
+   if(token!==exclude&&!stream.writableNeedDrain)stream.write(exclude?'data: changed\n\n':': alive\n\n');
+  }catch{console.error('Live update skipped. Verify the session database.');}
  }
 }
 setInterval(()=>notify(),15000).unref();
@@ -73,7 +75,7 @@ const listener:RequestListener=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Referrer-Policy','no-referrer');
- const fail=(status:number)=>{res.writeHead(status);res.end();};
+ const fail=(status:number)=>{if(res.headersSent){res.end();return;}res.writeHead(status);res.end();};
  try{
   const host=req.headers.host;
   const origin=publicOrigin??'http://127.0.0.1:'+port;
@@ -120,10 +122,12 @@ const listener:RequestListener=async(req,res)=>{
    return;
   }
   if(req.method!=='GET')return fail(405);
-  const file=['/','/shared','/?profile=1','/shared?profile=1'].includes(path)?'index.html':path.slice(1);
-  if(file!=='index.html'&&file!=='game/style.css'&&!/^(game|packages)\/[a-zA-Z0-9_\/-]+\.js$/.test(file))return fail(404);
+  // Page options such as ?frontier=1 are read by the client, not the host.
+  const file=['/','/shared'].includes(path.split('?',1)[0]??'')?'index.html':path.slice(1);
+  const pages=new Set(['index.html','game/style.css','gpu-certification.html','gpu-certification-build.json']);
+  if(!pages.has(file)&&!/^(game|packages)\/[a-zA-Z0-9_\/-]+\.js$/.test(file))return fail(404);
   const bytes=await readFile(new URL('../'+file,import.meta.url));
-  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8');
+  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.json')?'application/json':'text/html; charset=utf-8');
   res.end(bytes);
  }catch{fail(503);}
 };

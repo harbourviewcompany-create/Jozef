@@ -1,0 +1,665 @@
+{
+  "base": "58ef8720e70686a3f3854f42bf004addeedcce4a",
+  "main": "61d59c95257b862edd2603578142b05ed9a9bb63",
+  "parent": {
+    "checkouts": {
+      "push": "58ef8720e70686a3f3854f42bf004addeedcce4a",
+      "pr": "825f338dec8ebe066544945e3dad46cc8bacb865"
+    },
+    "runs": [
+      {
+        "event": "push",
+        "id": 52113287221,
+        "name": "Kernel regression",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "event": "push",
+        "id": 52113287239,
+        "name": "Strict TypeScript",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "event": "push",
+        "id": 52113287255,
+        "name": "Browser gameplay",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "event": "pull_request",
+        "id": 52113295063,
+        "name": "Kernel regression",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "event": "pull_request",
+        "id": 52113295095,
+        "name": "Strict TypeScript",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "event": "pull_request",
+        "id": 52113295098,
+        "name": "Browser gameplay",
+        "status": "completed",
+        "conclusion": "failure"
+      }
+    ],
+    "jobs": [
+      {
+        "job_id": 161141002511,
+        "lines": [
+          "2026-12-27T13:08:55.9236041Z [command]/usr/bin/git log -1 --format=%H",
+          "2026-12-27T13:08:55.9266152Z 58ef8720e70686a3f3854f42bf004addeedcce4a",
+          "2026-12-27T13:17:20.9618511Z     Error: {\"limit\":33.4,\"observed\":36,\"samples\":157,\"status\":\"fail\"}",
+          "2026-12-27T13:17:20.9632140Z   1 failed",
+          "2026-12-27T13:17:20.9633105Z   2 skipped",
+          "2026-12-27T13:17:20.9633270Z   169 passed (7.5m)"
+        ]
+      },
+      {
+        "job_id": 161141027141,
+        "lines": [
+          "2026-12-27T13:08:59.5516487Z HEAD is now at 825f338 Merge 58ef8720e70686a3f3854f42bf004addeedcce4a into 61d59c95257b862edd2603578142b05ed9a9bb63",
+          "2026-12-27T13:08:59.5557684Z [command]/usr/bin/git log -1 --format=%H",
+          "2026-12-27T13:08:59.5589266Z 825f338dec8ebe066544945e3dad46cc8bacb865",
+          "2026-12-27T13:17:37.1724750Z     Error: {\"limit\":33.4,\"observed\":35,\"samples\":132,\"status\":\"fail\"}",
+          "2026-12-27T13:17:37.1738660Z   1 failed",
+          "2026-12-27T13:17:37.1739598Z   2 skipped",
+          "2026-12-27T13:17:37.1739762Z   169 passed (7.6m)"
+        ]
+      }
+    ],
+    "artifacts": {
+      "push": 17978361476,
+      "pr": 17976939906
+    },
+    "browserCountsEach": {
+      "passed": 169,
+      "failed": 1,
+      "skipped": 2
+    },
+    "metrics": {
+      "push": {
+        "webkit-canvas-frame": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 33,
+            "samples": 161,
+            "status": "pass"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 63,
+            "samples": 161,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0,
+            "samples": 162,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "chromium-canvas-frame": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 16.700000000000273,
+            "samples": 177,
+            "status": "pass"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 16.799999999999955,
+            "samples": 177,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0.10000000009313226,
+            "samples": 178,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "webkit-gpu-frame": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 36,
+            "samples": 157,
+            "status": "fail"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 43,
+            "samples": 157,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0,
+            "samples": 158,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "chromium-gpu-frame": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 16.800000000000068,
+            "samples": 170,
+            "status": "pass"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 33.39999999999998,
+            "samples": 170,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0.10000000009313226,
+            "samples": 171,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        }
+      },
+      "pr": {
+        "webkit-canvas-frame": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 31,
+            "samples": 164,
+            "status": "pass"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 62,
+            "samples": 164,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0,
+            "samples": 165,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "chromium-canvas-frame": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 16.700000000000273,
+            "samples": 177,
+            "status": "pass"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 16.800000000000182,
+            "samples": 177,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0.1000000000349246,
+            "samples": 178,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "webkit-gpu-frame": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 35,
+            "samples": 132,
+            "status": "fail"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 49,
+            "samples": 132,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0,
+            "samples": 133,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "chromium-gpu-frame": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 16.799999999999727,
+            "samples": 169,
+            "status": "pass"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 33.39999999999998,
+            "samples": 169,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0.10000000000582077,
+            "samples": 170,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        }
+      }
+    }
+  },
+  "sourceBlobs": [
+    {
+      "path": "packages/world-kernel/geography.ts",
+      "blob": "19a5d897f1f5a2f7aff86a3e24f8be15b38199d3"
+    },
+    {
+      "path": "packages/world-kernel/index.ts",
+      "blob": "d23b43d30e281206f8daec9c2612f94520c19c77"
+    },
+    {
+      "path": "game/frontier-terrain.ts",
+      "blob": "f183269012f86f1967c703dc8a5caeb19f571de8"
+    },
+    {
+      "path": "game/frontier-regions.ts",
+      "blob": "addd90901e1e835d35d7dd8f88e17a723dfd8bd4"
+    },
+    {
+      "path": "game/frontier-gpu.ts",
+      "blob": "50560561de736abbb55288d31e416635bbc5020d"
+    },
+    {
+      "path": "game/frontier-ground.ts",
+      "blob": "97909b707e8fd771fff88c75267a6d6b02867c53"
+    },
+    {
+      "path": "game/frame-attribution.ts",
+      "blob": "ea4b02837db22101da64747375f3a6544a728b76"
+    },
+    {
+      "path": "game/diagnostics.ts",
+      "blob": "cae746aa1516132e639ab7945436deb673422044"
+    },
+    {
+      "path": "game/main.ts",
+      "blob": "7d867145c94f437b793e71f9f81c609fceb97df2"
+    },
+    {
+      "path": "tests/frontier-columns.test.js",
+      "blob": "4a7ff63af4cee509a08c656a7af6a1976cf4791c"
+    },
+    {
+      "path": "tests/frame-attribution.test.js",
+      "blob": "be13bf32e518d4f66781dc75d35f6a96887bb6b7"
+    },
+    {
+      "path": "browser-tests/frame-attribution.spec.cjs",
+      "blob": "5dbe1df602bcb0f43773ab4d42719346e54c914e"
+    },
+    {
+      "path": "benchmarks/jw324-reconstruction.mjs",
+      "blob": "4eb26e1cfd2f6c6becbc5676922a68f103ab10cf"
+    }
+  ],
+  "local": {
+    "unitPassed": 133,
+    "browserPassed": 17,
+    "browserFailed": 3,
+    "functionalPassed": 16,
+    "frameGatesPassed": 1,
+    "frameReports": {
+      "webkit-gpu": {
+        "budgets": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 41,
+            "samples": 178,
+            "status": "fail"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 52,
+            "samples": 178,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 1,
+            "samples": 179,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "resources": {
+          "bytes": 4770936,
+          "peakBytes": 4771393,
+          "limit": 9292800,
+          "samples": 75,
+          "status": "pass"
+        }
+      },
+      "webkit-canvas": {
+        "budgets": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 100,
+            "samples": 129,
+            "status": "fail"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 173,
+            "samples": 129,
+            "status": "fail"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 1,
+            "samples": 130,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "resources": {
+          "bytes": 2824064,
+          "peakBytes": 2824064,
+          "limit": 9292800,
+          "samples": 101,
+          "status": "pass"
+        }
+      },
+      "chromium-canvas": {
+        "budgets": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 33.299999999999955,
+            "samples": 160,
+            "status": "pass"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 66.59999999999991,
+            "samples": 160,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0.19999999995343387,
+            "samples": 161,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "resources": {
+          "bytes": 4874384,
+          "peakBytes": 4874384,
+          "limit": 9292800,
+          "samples": 59,
+          "status": "pass"
+        }
+      },
+      "chromium-gpu": {
+        "budgets": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 33.40000000000009,
+            "samples": 141,
+            "status": "fail"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 66.80000000000018,
+            "samples": 141,
+            "status": "fail"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0.10000000009313226,
+            "samples": 142,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "resources": {
+          "bytes": 5032056,
+          "peakBytes": 5032513,
+          "limit": 9292800,
+          "samples": 57,
+          "status": "pass"
+        }
+      }
+    },
+    "attribution": {
+      "webkit-gpu": {
+        "summary": {
+          "samples": 132,
+          "p95": 69,
+          "p99": 105
+        },
+        "cold": {
+          "samples": 1,
+          "p95": 622,
+          "p99": 622
+        },
+        "idle": {
+          "samples": 56,
+          "p95": 18,
+          "p99": 37
+        },
+        "draws": {
+          "samples": 76,
+          "p95": 74,
+          "p99": 622
+        },
+        "slowCount": 58,
+        "slowPriorRenderedWithin4ms": 52
+      },
+      "chromium-canvas": {
+        "summary": {
+          "samples": 122,
+          "p95": 16.799999999999955,
+          "p99": 49.93799999999999
+        },
+        "cold": {
+          "samples": 1,
+          "p95": 50,
+          "p99": 50
+        },
+        "idle": {
+          "samples": 80,
+          "p95": 16.799999999999955,
+          "p99": 16.800000000000068
+        },
+        "draws": {
+          "samples": 42,
+          "p95": 16.700000000000273,
+          "p99": 50
+        },
+        "slowCount": 2,
+        "slowPriorRenderedWithin4ms": 0
+      },
+      "webkit-canvas": {
+        "summary": {
+          "samples": 158,
+          "p95": 41,
+          "p99": 107
+        },
+        "cold": {
+          "samples": 1,
+          "p95": 94,
+          "p99": 94
+        },
+        "idle": {
+          "samples": 95,
+          "p95": 17,
+          "p99": 45
+        },
+        "draws": {
+          "samples": 63,
+          "p95": 52,
+          "p99": 248
+        },
+        "slowCount": 16,
+        "slowPriorRenderedWithin4ms": 13
+      },
+      "chromium-gpu": {
+        "summary": {
+          "samples": 122,
+          "p95": 66.69999999999982,
+          "p99": 183.39999999999986
+        },
+        "cold": {
+          "samples": 1,
+          "p95": 383.202,
+          "p99": 383.202
+        },
+        "idle": {
+          "samples": 52,
+          "p95": 33.30000000000007,
+          "p99": 50
+        },
+        "draws": {
+          "samples": 70,
+          "p95": 83.29999999999973,
+          "p99": 383.202
+        },
+        "slowCount": 29,
+        "slowPriorRenderedWithin4ms": 23
+      }
+    },
+    "environment": "Pinned Playwright Chromium141 and WebKit26 WPE, local software rendering; required libwoff restored locally, not physical Safari."
+  },
+  "benchmark": {
+    "samplesPerVersion": 21,
+    "summary": {
+      "parent": {
+        "near": {
+          "p50": 27.288615000000163,
+          "p95": 50.271727
+        },
+        "nearPack": {
+          "p50": 0.5430509999999913,
+          "p95": 6.351546999999982
+        },
+        "far": {
+          "p50": 26.07507600000008,
+          "p95": 75.06324600000002
+        },
+        "farPack": {
+          "p50": 1.5552379999999175,
+          "p95": 7.812232999999992
+        },
+        "reconstruction": {
+          "p50": 60.043952000000445,
+          "p95": 154.71999100000016
+        }
+      },
+      "candidate": {
+        "near": {
+          "p50": 9.36948700000005,
+          "p95": 21.82201200000003
+        },
+        "nearPack": {
+          "p50": 0.6104139999999916,
+          "p95": 2.7690840000000208
+        },
+        "far": {
+          "p50": 14.480734000000211,
+          "p95": 35.04379400000005
+        },
+        "farPack": {
+          "p50": 1.6790730000000167,
+          "p95": 15.692770999999993
+        },
+        "reconstruction": {
+          "p50": 28.31587999999988,
+          "p95": 58.70886200000001
+        }
+      }
+    },
+    "digests": {
+      "parent": {
+        "near": "6445a9637abcea6bc624a940d4b5286475f4c5c2ad96d0bb350839a206ac4d76",
+        "far": "87c00f3d57c88536ff1e6db328706a1d774937db263d3ebe24ed1ac77ecaeda5"
+      },
+      "candidate": {
+        "near": "6445a9637abcea6bc624a940d4b5286475f4c5c2ad96d0bb350839a206ac4d76",
+        "far": "87c00f3d57c88536ff1e6db328706a1d774937db263d3ebe24ed1ac77ecaeda5"
+      }
+    },
+    "initialCandidate": "Retained negative experiment: median improvement but reconstruction p95 worse. Final change uses direct halo neighbour indices and sparse-chunk top-solid query. Final comparison includes all samples."
+  },
+  "decision": "Canonical read-only column and top-solid query, reuse admitted halo and decor scratch, exact geometry; opt-in attribution only, no thresholds changed. No direct compositor or GPU time inferred from remainder. Native-device acceptance, full GPU effects, input-to-visible and reliable heap remain open."
+}

@@ -1,0 +1,11 @@
+{
+  "parentHead":"4cf211b2159561de95ac6ab8f061c1650eb17b5a",
+  "main":"61d59c95257b862edd2603578142b05ed9a9bb63",
+  "pullRequestCheckout":"df5dd662eaa5b1e38bfc48072682b2552d4b1d37",
+  "push":{"run":52153669467,"job":161270227037,"artifact":17994260940,"artifactSha256":"4401357ac2d8871c74dc22fe8f4fe42c5e0b07b1136cf02545b535aeec602f98","webkit":{"gpu":{"p95":41,"p99":50,"samples":143},"canvas":{"p95":34,"p99":76,"samples":159},"integratedGpu":{"normal":38,"promoted":41,"hudHidden":36,"canvasHidden":21},"integratedCanvas":{"normal":36,"promoted":35,"hudHidden":25,"canvasHidden":18}}},
+  "pullRequest":{"run":52153675194,"job":161270247427,"artifact":17994640190,"artifactSha256":"2fb212663b093a2f673f95461346aa226fb5bcee7954ddb4d8f51a9dda867e43","webkit":{"gpu":{"p95":43,"p99":47,"samples":141},"canvas":{"p95":38,"p99":84,"samples":156},"integratedGpu":{"normal":43,"promoted":39,"hudHidden":28,"canvasHidden":21},"integratedCanvas":{"normal":31,"promoted":35,"hudHidden":25,"canvasHidden":18}}},
+  "gates":{"frameP95Ms":33.4,"frameP99Ms":66.7,"simulationP95Ms":4,"inputP95Ms":100,"heapGrowthMiB30m":16},
+  "parentCertification":"4/6; 204 passed, 2 failed, 2 skipped in each browser run",
+  "localCandidate":{"unitKernelPassed":148,"browser":"not run; local executables unavailable"},
+  "limitations":["suppression proxy not native compositor duration","no GPU disjoint timer evidence","no native iPhone evidence","candidate hosted results pending, no threshold changes"]
+}

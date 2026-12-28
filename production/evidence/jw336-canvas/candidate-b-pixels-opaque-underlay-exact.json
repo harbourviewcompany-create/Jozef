@@ -1,0 +1,660 @@
+{
+  "cases": [
+    {
+      "label": "portrait down",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 258960,
+      "rows": 0,
+      "rebuilds": [
+        1,
+        1
+      ],
+      "initial": {
+        "bytes": 666368,
+        "peakBytes": 666368,
+        "limit": 9292800,
+        "allocations": 2
+      },
+      "ownership": [
+        {
+          "bytes": 1788224,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 4
+        },
+        {
+          "bytes": 666368,
+          "peakBytes": 666368,
+          "limit": 9292800,
+          "allocations": 2
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 666368,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "portrait level",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 115830,
+      "rows": 367,
+      "rebuilds": [
+        1,
+        1
+      ],
+      "initial": {
+        "bytes": 1788224,
+        "peakBytes": 1788224,
+        "limit": 9292800,
+        "allocations": 4
+      },
+      "ownership": [
+        {
+          "bytes": 1788224,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 4
+        },
+        {
+          "bytes": 1788224,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 4
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "portrait up",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 0,
+      "rows": 664,
+      "rebuilds": [
+        1,
+        1
+      ],
+      "initial": {
+        "bytes": 1788224,
+        "peakBytes": 1788224,
+        "limit": 9292800,
+        "allocations": 4
+      },
+      "ownership": [
+        {
+          "bytes": 1788224,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 4
+        },
+        {
+          "bytes": 1788224,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 4
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "landscape angled",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 223660,
+      "rows": 125,
+      "rebuilds": [
+        1,
+        1
+      ],
+      "initial": {
+        "bytes": 1935824,
+        "peakBytes": 1935824,
+        "limit": 9292800,
+        "allocations": 4
+      },
+      "ownership": [
+        {
+          "bytes": 1935824,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 4
+        },
+        {
+          "bytes": 1935824,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 4
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "wet",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 154830,
+      "rows": 267,
+      "rebuilds": [
+        1,
+        1
+      ],
+      "initial": {
+        "bytes": 1790528,
+        "peakBytes": 1790528,
+        "limit": 9292800,
+        "allocations": 5
+      },
+      "ownership": [
+        {
+          "bytes": 1790528,
+          "peakBytes": 1790528,
+          "limit": 9292800,
+          "allocations": 5
+        },
+        {
+          "bytes": 1790528,
+          "peakBytes": 1790528,
+          "limit": 9292800,
+          "allocations": 5
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1790528,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 1790528,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "reduced",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 181460,
+      "rows": 175,
+      "rebuilds": [
+        1,
+        1
+      ],
+      "initial": {
+        "bytes": 1935824,
+        "peakBytes": 1935824,
+        "limit": 9292800,
+        "allocations": 4
+      },
+      "ownership": [
+        {
+          "bytes": 1935824,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 4
+        },
+        {
+          "bytes": 1935824,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 4
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "reduced full-only safety",
+      "mode": "full-only",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 0,
+      "rows": 175,
+      "rebuilds": [
+        1,
+        1
+      ],
+      "initial": {
+        "bytes": 1935824,
+        "peakBytes": 1935824,
+        "limit": 9292800,
+        "allocations": 4
+      },
+      "ownership": [
+        {
+          "bytes": 1935824,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 4
+        },
+        {
+          "bytes": 1935824,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 4
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "reduced scenery-clip diagnostic",
+      "mode": "scenery-clip",
+      "differing": 3,
+      "deltas": [
+        {
+          "x": 693,
+          "y": 99,
+          "channel": 1,
+          "reference": 88,
+          "actual": 89
+        },
+        {
+          "x": 693,
+          "y": 99,
+          "channel": 2,
+          "reference": 106,
+          "actual": 107
+        },
+        {
+          "x": 693,
+          "y": 100,
+          "channel": 1,
+          "reference": 87,
+          "actual": 88
+        }
+      ],
+      "picks": true,
+      "omitted": 181460,
+      "rows": 175,
+      "rebuilds": [
+        1,
+        1
+      ],
+      "initial": {
+        "bytes": 1935824,
+        "peakBytes": 1935824,
+        "limit": 9292800,
+        "allocations": 4
+      },
+      "ownership": [
+        {
+          "bytes": 1935824,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 4
+        },
+        {
+          "bytes": 1935824,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 4
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 1935824,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "canonical edit",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 258960,
+      "rows": 0,
+      "rebuilds": [
+        1,
+        1
+      ],
+      "initial": {
+        "bytes": 666368,
+        "peakBytes": 666368,
+        "limit": 9292800,
+        "allocations": 2
+      },
+      "ownership": [
+        {
+          "bytes": 1788224,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 4
+        },
+        {
+          "bytes": 666368,
+          "peakBytes": 666368,
+          "limit": 9292800,
+          "allocations": 2
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1788224,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 666368,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "classic",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 0,
+      "rows": 544,
+      "rebuilds": [
+        0,
+        0
+      ],
+      "initial": {
+        "bytes": 2157696,
+        "peakBytes": 2157696,
+        "limit": 9292800,
+        "allocations": 3
+      },
+      "ownership": [
+        {
+          "bytes": 2157696,
+          "peakBytes": 2157696,
+          "limit": 9292800,
+          "allocations": 3
+        },
+        {
+          "bytes": 2157696,
+          "peakBytes": 2157696,
+          "limit": 9292800,
+          "allocations": 3
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 2157696,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 2157696,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "narrow classic",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 0,
+      "rows": 544,
+      "rebuilds": [
+        0,
+        0
+      ],
+      "initial": {
+        "bytes": 1929216,
+        "peakBytes": 1929216,
+        "limit": 9292800,
+        "allocations": 3
+      },
+      "ownership": [
+        {
+          "bytes": 1929216,
+          "peakBytes": 1929216,
+          "limit": 9292800,
+          "allocations": 3
+        },
+        {
+          "bytes": 1929216,
+          "peakBytes": 1929216,
+          "limit": 9292800,
+          "allocations": 3
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1929216,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 1929216,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "wide classic",
+      "mode": "background-clip",
+      "differing": 3,
+      "deltas": [
+        {
+          "x": 388,
+          "y": 79,
+          "channel": 0,
+          "reference": 43,
+          "actual": 39
+        },
+        {
+          "x": 388,
+          "y": 79,
+          "channel": 1,
+          "reference": 71,
+          "actual": 66
+        },
+        {
+          "x": 388,
+          "y": 79,
+          "channel": 2,
+          "reference": 76,
+          "actual": 72
+        }
+      ],
+      "picks": true,
+      "omitted": 0,
+      "rows": 544,
+      "rebuilds": [
+        0,
+        0
+      ],
+      "initial": {
+        "bytes": 1929216,
+        "peakBytes": 1929216,
+        "limit": 9292800,
+        "allocations": 3
+      },
+      "ownership": [
+        {
+          "bytes": 1929216,
+          "peakBytes": 1929216,
+          "limit": 9292800,
+          "allocations": 3
+        },
+        {
+          "bytes": 1929216,
+          "peakBytes": 1929216,
+          "limit": 9292800,
+          "allocations": 3
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 1929216,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 1929216,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    },
+    {
+      "label": "valley",
+      "mode": "background-clip",
+      "differing": 0,
+      "deltas": [],
+      "picks": true,
+      "omitted": 0,
+      "rows": 544,
+      "rebuilds": [
+        0,
+        0
+      ],
+      "initial": {
+        "bytes": 2719296,
+        "peakBytes": 2719296,
+        "limit": 9292800,
+        "allocations": 3
+      },
+      "ownership": [
+        {
+          "bytes": 2719296,
+          "peakBytes": 2719296,
+          "limit": 9292800,
+          "allocations": 3
+        },
+        {
+          "bytes": 2719296,
+          "peakBytes": 2719296,
+          "limit": 9292800,
+          "allocations": 3
+        }
+      ],
+      "released": [
+        {
+          "bytes": 0,
+          "peakBytes": 2719296,
+          "limit": 9292800,
+          "allocations": 0
+        },
+        {
+          "bytes": 0,
+          "peakBytes": 2719296,
+          "limit": 9292800,
+          "allocations": 0
+        }
+      ]
+    }
+  ],
+  "unchanged": true
+}

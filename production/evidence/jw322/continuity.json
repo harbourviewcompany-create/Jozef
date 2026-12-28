@@ -1,0 +1,114 @@
+{
+  "base": "592e60d42cee51bbe54600a1bf31efece710b8f3",
+  "main": "61d59c95257b862edd2603578142b05ed9a9bb63",
+  "prCheckout": "ce0e698964397742d3603603135a582cd3a7bd3e",
+  "parentHosted": {
+    "push": {
+      "typescript": 52035345695,
+      "kernel": 52035345725,
+      "browser": 52035345676,
+      "artifact": 17945748271,
+      "browserConclusion": "failure",
+      "passed": 155,
+      "failed": 1,
+      "skipped": 2
+    },
+    "pr": {
+      "typescript": 52035351107,
+      "kernel": 52035351160,
+      "browser": 52035351149,
+      "artifact": 17946776273,
+      "browserConclusion": "failure",
+      "passed": 153,
+      "failed": 3,
+      "skipped": 2
+    }
+  },
+  "parentWebKit": {
+    "push": {
+      "gpu": [
+        30,
+        48,
+        161
+      ],
+      "canvas": [
+        42,
+        82,
+        140
+      ]
+    },
+    "pr": {
+      "gpu": [
+        42,
+        54,
+        139
+      ],
+      "canvas": [
+        40,
+        77,
+        150
+      ]
+    }
+  },
+  "sourceScope": "Rendering and presentation only; all world, persistence, multiplayer and frame budget contracts retained.",
+  "experiment": "Sky renderbuffer is opt-in diagnostic only, production direct route unchanged. Initial local WPE cached/direct presentation p95 119/99 ms and completion 15/6 ms; 1\u20132 channels differed by one in portrait. Chromium 83.3/83.3ms exact. Eligibility requires zero differing channels and lower p95; no promotion.",
+  "integratedProbe": "Four 48-sample CSS counterfactuals on real running gameplay. Base Canvas diagnostic was Classic; candidate uses CPU first-person as the acceptance workload, so not a direct Canvas before/after comparison. Visibility suppression and CSS promotion are diagnostic only. No direct compositor timing.",
+  "localIntermediate": {
+    "targetedBrowserPassed": 21,
+    "frameGatesFailed": 3,
+    "chromiumGPU": [
+      100,
+      166.80000000000018,
+      144
+    ],
+    "webkitGPU": [
+      118,
+      245,
+      143
+    ],
+    "webkitCanvas": [
+      96,
+      168,
+      142
+    ],
+    "chromiumCanvas": [
+      16.800000000000182,
+      66.59999999999991,
+      165
+    ],
+    "note": "Actual sample counts in raw reports; preceding source before final context/focus and GPU uniform changes. No performance certification."
+  },
+  "localFinal": {
+    "unitKernelPassed": 122,
+    "browserPassed": 19,
+    "browserFailed": 3,
+    "frameThresholdsUnchanged": true,
+    "environment": "Linux software Chromium and WPE WebKit emulation; not native iPhone",
+    "allSimulationGatesPassed": true,
+    "contextLossDuringSubmission": "Both Chromium and WPE passed with post-recovery durable movement",
+    "chromiumGPU": {
+      "p95": 33.40000000000009,
+      "p99": 50,
+      "samples": 128,
+      "status": "fail"
+    },
+    "chromiumCanvas": {
+      "p95": 33.299999999999955,
+      "p99": 50,
+      "samples": 160,
+      "status": "pass"
+    },
+    "webkitGPU": {
+      "p95": 95,
+      "p99": 131,
+      "samples": 136,
+      "status": "fail"
+    },
+    "webkitCanvas": {
+      "p95": 142,
+      "p99": 175,
+      "samples": 132,
+      "status": "fail"
+    }
+  }
+}

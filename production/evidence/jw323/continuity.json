@@ -1,0 +1,280 @@
+{
+  "base": "f6c66971032e53b51160afe658518f8577a0538a",
+  "main": "61d59c95257b862edd2603578142b05ed9a9bb63",
+  "parentHosted": {
+    "runs": [
+      {
+        "event": "push",
+        "id": 52111818385,
+        "name": "Kernel regression",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "event": "push",
+        "id": 52111818457,
+        "name": "Strict TypeScript",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "event": "push",
+        "id": 52111818444,
+        "name": "Browser gameplay",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "event": "pull_request",
+        "id": 52111824489,
+        "name": "Kernel regression",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "event": "pull_request",
+        "id": 52111824460,
+        "name": "Strict TypeScript",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "event": "pull_request",
+        "id": 52111824441,
+        "name": "Browser gameplay",
+        "status": "completed",
+        "conclusion": "failure"
+      }
+    ],
+    "push": {
+      "checkout": "f6c66971032e53b51160afe658518f8577a0538a",
+      "browserJob": 161136364673,
+      "artifact": 17977910276,
+      "result": {
+        "passed": 167,
+        "failed": 1,
+        "skipped": 2
+      },
+      "webkitGPU": [
+        28,
+        32,
+        166
+      ],
+      "webkitCanvas": [
+        29,
+        72,
+        161
+      ]
+    },
+    "pr": {
+      "checkout": "a359a04a3fe05188f6e60ef37805acdac1731bc4",
+      "browserJob": 161136383679,
+      "artifact": 17976903881,
+      "result": {
+        "passed": 167,
+        "failed": 1,
+        "skipped": 2
+      },
+      "webkitGPU": [
+        35,
+        57,
+        132
+      ],
+      "webkitCanvas": [
+        26,
+        60,
+        171
+      ]
+    }
+  },
+  "sourceBlobs": [
+    {
+      "path": "packages/presentation/camera.ts",
+      "blob": "28aa5b3bc5f7ea125968d275e0023fc8aa7b807f"
+    },
+    {
+      "path": "game/ray-pool.ts",
+      "blob": "62467fd85e2e782fe977364ea3a32f098e67fd2e"
+    },
+    {
+      "path": "game/explore.ts",
+      "blob": "597a766a0fc26d7dd08018d74ba5168429cb6b2c"
+    },
+    {
+      "path": "game/frontier-gpu.ts",
+      "blob": "707fe5f0b8c93d2bb3db36c049a6be9dd28ca9af"
+    },
+    {
+      "path": "tests/rendering-budget.test.js",
+      "blob": "dca914c2e1dfc11b02a9e07a669683cfd012ea13"
+    },
+    {
+      "path": "tests/ray-pool.test.js",
+      "blob": "8e055456a18498946d2c72881d82516980e39b23"
+    },
+    {
+      "path": "browser-tests/frontier.spec.cjs",
+      "blob": "dd653a9fe55e80b036bdd9553f2a59a087fc1551"
+    },
+    {
+      "path": "browser-tests/render-plans.spec.cjs",
+      "blob": "12aa91340bb8391ff3a50b915f5df5de4a6d7c06"
+    }
+  ],
+  "localFinal": {
+    "unit": {
+      "passed": 126,
+      "failed": 0
+    },
+    "browser": {
+      "passed": 11,
+      "failed": 3,
+      "focusedFunctionalPassed": 10
+    },
+    "frame": {
+      "webkit-gpu": {
+        "budgets": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 114,
+            "samples": 141,
+            "status": "fail"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 185,
+            "samples": 141,
+            "status": "fail"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 1,
+            "samples": 142,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "resources": {
+          "bytes": 4770936,
+          "peakBytes": 4770936,
+          "limit": 9292800,
+          "samples": 115,
+          "status": "pass"
+        }
+      },
+      "webkit-canvas": {
+        "budgets": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 140,
+            "samples": 129,
+            "status": "fail"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 411,
+            "samples": 129,
+            "status": "fail"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 1,
+            "samples": 130,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "resources": {
+          "bytes": 2824064,
+          "peakBytes": 2824064,
+          "limit": 9292800,
+          "samples": 93,
+          "status": "pass"
+        }
+      },
+      "chromium-canvas": {
+        "budgets": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 16.800000000000182,
+            "samples": 163,
+            "status": "pass"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 50,
+            "samples": 163,
+            "status": "pass"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0.10000000009313226,
+            "samples": 164,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "resources": {
+          "bytes": 4874384,
+          "peakBytes": 4874384,
+          "limit": 9292800,
+          "samples": 60,
+          "status": "pass"
+        }
+      },
+      "chromium-gpu": {
+        "budgets": {
+          "frameP95": {
+            "limit": 33.4,
+            "observed": 49.90000000000009,
+            "samples": 121,
+            "status": "fail"
+          },
+          "frameP99": {
+            "limit": 66.7,
+            "observed": 83.29999999999995,
+            "samples": 121,
+            "status": "fail"
+          },
+          "simulationP95": {
+            "limit": 4,
+            "observed": 0.10000000009313226,
+            "samples": 122,
+            "status": "pass"
+          },
+          "inputP95": {
+            "limit": 100,
+            "observed": 0,
+            "samples": 0,
+            "status": "insufficient-samples"
+          }
+        },
+        "resources": {
+          "bytes": 5032056,
+          "peakBytes": 5032056,
+          "limit": 9292800,
+          "samples": 52,
+          "status": "pass"
+        }
+      }
+    },
+    "environment": "Pinned Playwright 1.56.1 Chromium 141 and WebKit 26 WPE; software rendering; local WebKit launcher missing libwoff2dec restored from Debian libwoff1 package in local browser cache; GTK validation skipped, WPE actually executed; not native Safari."
+  },
+  "scope": "Ray cache ownership, generation invalidation, immutable regional dependencies, resize recovery; no world or storage changes and no threshold change. CPU retained ray pool 32768 bytes now counted; optional GPU pick admission and dropping before resource growth. Exact-head successor workflows pending.",
+  "remaining": "No sustained frame certification, no native GPU timer/compositor proof, no physical iPhones or 30-minute reliable retained heap, no historical family-save restore; production HOLD."
+}

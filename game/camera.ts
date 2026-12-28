@@ -1,5 +1,5 @@
 export type View='classic'|'valley';
-export function createCamera(canvas:HTMLCanvasElement,invalidate:()=>void){
+export function createCamera(canvas:HTMLCanvasElement,invalidate:()=>void,logicalSize=()=>({width:canvas.width,height:canvas.height})){
  let yaw=0,pitch=.1;
  let drag:{id:number;x:number;y:number;yaw:number;pitch:number;moved:boolean;rotate:boolean}|undefined;
  function cancel(){
@@ -8,7 +8,8 @@ export function createCamera(canvas:HTMLCanvasElement,invalidate:()=>void){
  }
  function point(e:PointerEvent){
   const b=canvas.getBoundingClientRect();
-  return {x:(e.clientX-b.left)*canvas.width/b.width,y:(e.clientY-b.top)*canvas.height/b.height};
+  if(b.width<=0||b.height<=0)return;const {width,height}=logicalSize();
+  return {x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height};
  }
  function begin(e:PointerEvent,rotate=true){
   if(drag||e.button!==0||document.hidden)return;

@@ -254,3 +254,747 @@ Baseline: PR #4 merged at e65bbac; development integration authorized, productio
 - Captured targeting cancellation across perspective transitions: regression committed at a76c900; browser verification pending.
 - Camera interpolation is presentation-only and restricted to clear level cardinal paths; climbing snaps to authoritative position. Physical-device frame latency and endurance remain unverified.
 - Final exact-head six-workflow certification remains open. No production release authorization.
+
+
+## JW130 — Immersive gameplay interface reconstruction
+Baseline: 61d59c95257b862edd2603578142b05ed9a9bb63. Production HOLD.
+| ID | Dependency-ordered work | Acceptance | State |
+|---|---|---|---|
+| JW130-001 | Viewport stage and responsive projection | Full viewport, no distortion, correct picking in all views | Stage and responsive projection committed; independent picking acceptance open |
+| JW130-002 | HUD concept selection and overlay architecture | Compare five concepts; contextual controls, safe areas, accessible menus | Overlay committed; five-concept and acceptance evidence open |
+| JW130-003 | Independent input ownership | Simultaneous joystick and camera, no unintended commands, accessible alternative | Input ownership committed; adversarial acceptance open |
+| JW130-004 | Lifecycle and standalone continuity | Resize, orientation, visibility and save continuity; bounded resources | Lifecycle implementation committed; suspension and endurance acceptance open |
+| JW130-005 | Browser regression certification | Chromium/WebKit portrait and landscape, six exact-head workflows | Open |
+| JW130-006 | Physical acceptance | iPhone portrait/landscape, p95 frame <=33.4ms, input <=100ms | Release gate |
+No changes to authoritative world generation, persistence format or production infrastructure authorized by this phase.
+
+## JW150 — Permanent integrated subsystem engineering contract
+
+Owner directive: complete vertical subsystems through architecture, implementation, integration, adversarial testing, optimization, regression and operational certification. Preserve existing saves, strict TypeScript, deterministic authority, zero-dollar infrastructure and production HOLD. No release-gate weakening.
+
+| ID | Severity | Subsystem / dependency | Acceptance and outstanding evidence |
+|---|---|---|---|
+| JW150-001 | Critical | World authority / persistence | Zero lost accepted commands, duplicates or unauthorized overwrites; historical compatibility and interruption recovery; revalidate JW130 pause and concurrent-session tests. |
+| JW150-002 | Critical | Rendering, character, input / JW130 | Responsive three-perspective targeting, independent pointer ownership, bounded buffers and lifecycle recovery; browser and physical-device evidence pending. |
+| JW150-003 | High | Gameplay interface / JW150-002 | Contextual HUD, inventory, crafting, construction, objectives and perspective management; complete vertical integration before expansion. |
+| JW150-004 | Critical | Multiplayer / JW150-001,002 | Private pairing, ordered synchronization, reconnect, shared progression and eight-hour endurance; browser regression certification pending. |
+| JW150-005 | High | World generation and civilization / certified JW130 | JW140 living geography, streaming, biomes, wildlife, citizens, economy and infrastructure; not started under this contract. |
+| JW150-006 | High | Asset pipeline / rendering | Original reusable assets, animation and bounded mobile delivery; provenance and performance evidence required. |
+| JW150-007 | Critical | Operational infrastructure / all subsystems | Six passing exact-head workflows, independent restoration, physical iPhone and endurance gates; production HOLD. |
+
+Baseline evidence: PR #6 head 0014e7489c52da4b2efe1d2632ec09629b15c8b9, push TypeScript 51407881236 and kernel 51407881261 passed; PR TypeScript 51407901191 and kernel 51407901297 passed. Browser runs 51407881264 and 51407901209 in progress at inspection. This evidence does not certify subsequent commits. Existing JW100/JW130 gates remain authoritative and are not superseded.
+
+
+### JW130 independent review reconciliation — 2026-12-23
+- CodeRabbit review of f215629 identified keyboard focus restoration defect and potential asynchronous HUD initialization race. Keyboard filter correction f324a82 and regression a58f66e committed. At a58f66e474a84a3e9546617842cf5eb16c59398f all six workflows passed: push strict 51429678815, kernel 51429681041, browser 51429678792; PR strict 51429689460, kernel 51429687395, browser 51429687265 (job 158919053567: 104 passed in 3.7m). Individual test log evidence not separately established.
+- Readiness guards committed in c763a79 and 0283fd6; fresh exact-head certification required. Independent reviewer confirmation remains open.
+- Expanded adversarial acceptance remains OPEN: simultaneous touch and orientation, background admission interruption, repeated overlay transitions, independent three-view picking, measured rendering endurance and active multiplayer reconnect. Physical device, independent recovery and existing endurance release gates remain unchanged. Production HOLD.
+
+### JW130 certification gate reconciliation — 2026-12-23
+- Inspected head `4ace0904212cbc232c80460287956159f22bfced`: keyboard filter permits HUD menu focus; viewport regression asserts paused rejection, Escape focus restoration, ArrowLeft and WASD durable movement. CodeRabbit thread PRRT_kwDOWX6B687ITCgq resolved after source revalidation. Three PR workflows reported success at this head; push workflows and individual job logs not independently checked in this review.
+- JW130-003 remains OPEN: require native browser touch injection with independent movement and camera contacts, cancellation in both orders, orientation while both held, no unintended terrain commands; synthetic capture mocks are supplementary only.
+- JW130-004 remains OPEN: suspend during admission and after durable journal write; recover exact accepted prefix/suffix with zero duplicate or lost accepted commands. Require actual background lifecycle evidence separately from dispatched visibility events.
+- Proposed physical-device rendering budgets (not certified): frame interval p95 <=33.4 ms, p99 <=66.7 ms, input-to-visible p95 <=100 ms; after warmup, retained JS heap growth <=16 MiB over 30 minutes where reliable heap measurement is available. Record platform, sample count, quality and measurement method; unavailable heap instrumentation is not a pass. Existing eight-hour multiplayer and 24-hour simulation gates remain.
+- JW130-001 remains OPEN: independently derive expected world targets from fixed fixtures for Classic, Valley and first-person views, including resize and occlusion; verify committed coordinates, not only inventory totals.
+- JW150-004 remains OPEN: disconnect during active movement and command admission, reconnect with pending acknowledgements, compare authoritative revisions and receipts across two sessions, verify no duplicate execution or lost accepted commands.
+- Keep draft and production HOLD until expanded tests and six exact-head workflows pass; documentation commit requires fresh CI. Physical iPhone and independent restoration gates remain unchanged.
+
+### JW150 integration readiness review — 2026-12-23
+Reviewed PR #6 head 90d5a2f8ad5efe024f9ded3541f48e19fa7e3a4a against base 61d59c9. All six workflows passed: push strict 51455483597, kernel 51455483582, browser 51455483579 (job 159007338006, 106 passed); PR strict 51455494733, kernel 51455494775, browser 51455494808 (job 159007374107, 106 passed). JW130-005 browser CI satisfied for that head only. Keyboard focus correction and repeated captured-pointer overlay/orientation regression present in source. Synthetic pointer capture mocks do not certify native multi-touch. JW130-001 independent coordinate assertions, JW130-002 five-concept/contextual interface evidence, JW130-003 native simultaneous touch, JW130-004 interrupted background admission, JW150-004 active multiplayer reconnect and measured endurance remain open. Integration disposition: draft retained; expanded acceptance and independent reviewer confirmation required before merge. Production HOLD, physical devices, historical save provenance and independent restore gates retained. This documentation successor requires fresh exact-head CI.
+
+### JW150 expanded adversarial certification — 2026-12-23
+Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflows (push strict 51464327053, kernel 51464326982, browser 51464326927; PR strict 51464336666, kernel 51464336637, browser 51464336639). Browser jobs 159037329739 and 159037361890 each report 116 passed, 2 skipped, zero failures. Valley fixture elevation corrected after reproduced failures on both engines; exact receipt, material and revision assertions retained. Native Chromium trusted two-contact and lifecycle freeze tests passed; WebKit skips those CDP-specific cases only. Classic, Valley and first-person authoritative coordinate assertions and interrupted page closure passed. Physical iPhone native touch/backgrounding, pre-admission interruption, active multiplayer interruption expansion, independent reviewer confirmation, measured endurance and independent restore remain outstanding. No production authorization. Documentation successor requires fresh exact-head CI.
+
+### JW160 corrective integration — 2026-12-23
+- Failed candidate a25c1a3b0617e90a144e7e78bb6daf37b01a580d, PR browser run 51475150898: 120 passed, 2 skipped, 4 failed. Both WebKit cooperation failures occurred at initial terrain admission; persistence failure not established. Frame p95 reported 34 ms Chromium and 51 ms WebKit against 33.4 ms budget.
+- d9a1645 preserves unrounded percentile measurements and reuses diagnostic aggregates. 0af3ace separates pending cosmetic redraw from terrain admission while retaining presented-world revision and actor-position checks and explicit geometry invalidation; avoids redundant construction HUD updates. Root-cause hypothesis and performance improvements require browser verification; no pass claimed.
+- Final exact-head six-workflow certification, targeted terrain regression, multiplayer acknowledgement recovery and measured endurance remain open. No production release or threshold relaxation.
+
+
+### JW165 — Rendering architecture certification
+- Exact head `af7d2aa58ce49bd5c67943e7f9d61e92741b4cc2`: six failed workflows; strict PR run 51490554988 reports six TS2540 errors in camera hit-buffer writes. Corrected in `55e720b5924f50225fbb5adc192eb9a54fd8ebca` by separating mutable raster coordinates from immutable domain positions. Certification pending.
+- Independent layer invalidation, cached/uncached equivalence, bounded memory and WebKit performance remain open. No performance threshold or release gate relaxed. Production HOLD.
+
+
+### JW170 — Rendering resource lifecycle corrective checkpoint — 2026-12-26
+- Continuity: PR #6 draft head `ada07eaf38f0b70a16995988c7f430ba11f4bcac`, main `61d59c95257b862edd2603578142b05ed9a9bb63`; PR #4 merged. Exact baseline had five passing workflows (push strict 51633119787, kernel 51633119763, browser 51633119759; PR strict 51633128552, kernel 51633128573). PR browser 51633128617/job 159597131842 failed: 123 passed, 2 skipped, 1 failed, WebKit frame p95 46 ms/126 samples vs 33.4 ms.
+- Corrective successor: stable detached immutable presentation terrain identities across ticks and edits, independently invalidated static background and Classic/Valley terrain surfaces using the existing dependency engine, bounded first-person raster/depth reuse, deterministic disposal on perspective exit/context loss/page exit, cached Valley picks, legacy-generator distinction and nonserialized numeric geometry keys, fewer redundant DOM mutations. Authoritative save, journal, multiplayer protocol and simulation formats unchanged. Explicit owned surface/raster estimate limit 9,292,800 bytes (not total GPU/JS heap, excludes stage and pre-existing fixed art buffers).
+- Local exact source tests before commit: strict TypeScript/boundary build and 92/92 kernel/unit tests passed. Five targeted Chromium and three targeted WebKit-mobile functional tests passed, including cached-versus-fresh pixel/pick equivalence across terrain edits and orientation, first-person committed targeting, disposal and renderer context interruption. Chromium frame gate failed p99=133.3 ms/154 samples (limit 66.7); WebKit-mobile frame gate failed p95=219 ms/125 samples (limit 33.4). Unmodified baseline in same local WPE compatibility environment also failed p95=163 ms; these are not controlled device or hosted-runner comparisons, and performance improvement is NOT established. Discarded speculative compositor-layer layout, viewport resolution cap and cosmetic pacing experiments; preserved original thresholds and frame scheduling. The diagnostic overlay is bounded and opaque; no timing samples discarded. Neither physical Safari nor 30-minute retained heap, total GPU allocation, repeated native backgrounding, multiplayer endurance, full independent dynamic/weather/light/character/overlay surface separation, or zero-leak certification is established.
+- Disposition: lifecycle/geometry advances verified locally, performance gate OPEN; exact-head hosted workflows and independent integrated review pending. Investigate first-person compositor/raster upload and actual hosted WebKit timing before further surface expansion or merge. Preserve draft, zero recurring cost, historical saves, earlier physical-device/restore/endurance gates and production HOLD. No release or merge authorization inferred.
+
+
+### JW200 continuity and rendering ownership milestone
+- Inspected main `61d59c95257b862edd2603578142b05ed9a9bb63`, PR #6 source
+  `07add246b2969da0643d5b4330270441020330bf`, synthetic merge
+  `d5a1550057d3abad50f03942a9980d6f7a347b89`, CI jobs and review discussion.
+  Baseline has five passing workflows; PR browser 51973863128/job 160694662923
+  failed WebKit frame p95 40ms/146 samples vs 33.4ms (125 passed, 2 skipped).
+- Added permanent AGENTS.md, consolidated docs/DEVELOPMENT_ROADMAP.md and
+  production/ENGINEERING_CHECKPOINT.md. Existing gate history is retained.
+- Removed duplicate sky canvas (1,740,800 estimated RGBA bytes); background surface
+  remains the cache. Foliage (86,016 bytes) is renderer-owned, disposed and counted.
+  Context acquisition/reconstruction failures release attempted allocations.
+- Reproduced surface acquisition leak: 45,000 canvas pixels retained instead of 0.
+  Corrected null/throw cleanup and verified retry. Final local build/boundaries and
+  98 tests passed. Chromium art slice 64/64 passed; final cache/pick/disposal/frame
+  cases 2/2 passed. Performance artifact case 1/1 passed and saves complete JSON.
+- Short Chromium sample: frame p95/p99 16.8ms/176 samples, simulation p95 0.1ms/177,
+  owned backing 4,841,616 bytes. Input samples absent. No baseline improvement,
+  native iPhone, total-heap/GPU or endurance certification inferred. Local WebKit
+  cannot launch: required system libraries missing and sudo unavailable.
+- Hosted certification and independent external review remain open for this
+  successor. Full independent dynamic/light/weather/character/overlay surfaces
+  remain unfinished. Preserve draft, historical saves, zero recurring cost, native
+  devices, independent restore and prior endurance gates. Production HOLD.
+
+
+### JW310 — Interactive Living Frontier graphics production
+- Baseline main61d59c9, PR6 b1b7614; prior five/six workflows and WebKit39ms frame
+  failure preserved in refs/notes/jw200. No merge or production activation.
+- Integrated source ccbcd1ddb8ff849ab250d048ec5dc34007d79fb0 retains original mesh
+  asset library, shared9,292,800-byte backing admission, reproducible CPU/WebGL2/
+  Babylon comparison, and actual GPU exploration of the existing persistent world.
+- Original alpine/vegetation/architecture/family geometry has versioned provenance
+  and budgets. Near terrain comes directly from canonical voxels; distant apron
+  uses bounded canonical height queries. No world generator, save schema, commands,
+  private pairing or multiplayer storage changes. Production works without Babylon.
+- New first/third-person view available at ?frontier=1 with same input/commands and
+  existing fallback perspectives. Independent review repaired focus, hidden leases,
+  failed-frame picks, menu routing, perspective restoration, repeated context loss
+  and stale GL state. Shared budget includes GPU buffers and estimated color/depth;
+  excludes main display, transient JS arrays and unknown platform overhead.
+- Fresh local strict build/boundaries and112 tests pass. Chromium suite68 passed;
+  three optional comparison cases skipped there but separately passed3/3. Final
+  GPU cases5/5 pass, including960-square round trips, two loss/restore cycles and
+  exact canonical mined receipt. Same33.4/66.7/4ms gates retained in GPU frame test.
+- Comparative software SwiftShader results and limitations are in
+  docs/GRAPHICS_BENCHMARK.md; these do not establish native hardware speedup.
+  Hosted workflow enables comparative WebKit/Chromium runs. One worker controls
+  test interference; no threshold relaxation, retry-to-green or dropped samples.
+- Real portrait/landscape/desktop captures saved in production/evidence/jw310.
+  Visually PARTIAL: simplified materials, missing shadows/water/caves/wildlife/LOD,
+  repetitive vegetation and character framing remain below cinematic standard.
+  Supplied cinematic attachment unavailable; no reference-comparison pass claimed.
+- Private owner-only port3000 preview supports solo local persistence for iPhone
+  review; no public/shared production host activated. Actual native two-device,
+  endurance, historical family-save and independent restore gates remain OPEN.
+- JW300 standing contract recorded; one roadmap and resumable checkpoint updated.
+  Hourly automation coordination/lease established. Six final-head workflows and
+  final independent/native visual acceptance are pending. Production HOLD.
+
+
+### JW321 — Display backing authority and interrupted presentation recovery
+- Base exact JW320 source 3753a6e715ad51c3262cc5dac2ee8d09c6bbb7f0; main
+  61d59c95257b862edd2603578142b05ed9a9bb63. PR checkout
+  345823e5884e333adcab45c17caead86001dd055. Parent hosted 5/6; push browser
+  52033815952 passed 150/2 skipped, artifact17946025593; PR browser
+  52033822541 failed 2/148 passed/2 skipped, artifact17945277839.
+  Strict/kernel push 52033815951/52033815965 and PR 52033822581/52033822525 pass.
+- Parent GPU WebKit push p95/p99 28/32ms (169), PR 40/44ms (142);
+  Canvas WebKit push 29/53ms (164), PR 41/77ms (148).
+  Simulation p95 <=1ms in these samples; input samples absent. Frame limits
+  33.4/66.7ms unchanged. Do not certify based on only the favorable run.
+- Parent WebKit phase probe push/PR full finish p95 5/6ms, raster-discard
+  1/1ms; presented attached 22/31ms, CSS-promoted 22/28ms, detached and idle
+  17/17ms. GPU timer query unavailable. These are synchronized completion,
+  combined raster and presentation-pressure proxies, not independently measured
+  GPU shader or compositor duration. All raw reports retained under evidence/jw321.
+- Reproduced two lifecycle defects: transparent input canvas retained329,160
+  pixels while GPU rendering; hidden GPU retained291,600 pixels. Logical stage
+  coordinates now separate from backing dimensions; inactive input uses1x1,
+  GPU picking uses logical dimensions and full-viewport Canvas backing restores
+  independently. Stage reports backing estimates separately from owned limit.
+- Hidden/pagehide/BFCache transitions deterministically dispose renderer, explorer,
+  GPU and stage backings; zero accounted owner bytes; stale targets and revision
+  invalidated. Foreground reconstruction preserves requested first/third
+  perspective and rebuilds against current committed world. Active GPU is not
+  interrupted by loss of the inactive Canvas context; restoration cannot
+  allocate a hidden renderer. Existing shared authority and solo durable
+  save semantics are unchanged. No changes to authoritative kernel or saves.
+- Local strict build/boundaries and122/122 kernel tests passed. Targeted
+  lifecycle browser set15 passed/1 Chromium-only freeze case skipped on WPE;
+  two diagnostics passed. Repeated three-cycle synthetic suspension, orientation,
+  pointer/terrain targeting, context loss and durable reload exercised. Native
+  visibility and physical iPhone Safari are not tested by these cases.
+- Controlled handoff probe: local WebKit direct/copy/bitmap p95 89/81/70ms,
+  exact RGBA readback for available paths; Offscreen WebGL unavailable.
+  Each alternative requires extra1,035,840 display bytes; bitmap additionally
+  transient1,035,840. All accountable leases released and canonical world
+  unchanged. Chromium routes likewise pixel-exact. Do NOT enable a handoff
+  on this evidence; no candidate meets WebKit p95, and platform results vary.
+- Candidate local software frame gates: Chromium GPU83.3/116.6ms FAIL,
+  Canvas16.8/33.34ms PASS; WPE GPU54/76ms FAIL, Canvas101/192ms FAIL.
+  All simulation gates pass; input samples absent. Raw candidate reports retained.
+  No local frame performance certificate or claimed speedup; no budget modified.
+- All8 local Chromium/WPE multiplayer cases pass: cross-perspective edits,
+  host restart, offline recovery, durable interrupted bursts and lost receipts
+  while peer advances authority. No native two-device inference.
+- Next: fresh six exact-head workflows, isolate visible composite pressure in
+  integrated gameplay versus standalone scene, compare single-surface/direct
+  rendering and presentation diagnostics; preserve baseline visual equivalence,
+  no threshold/sampling reduction. Complete independent dynamic/character/
+  light/weather/ overlay surfaces. Native two-iPhone input and 30-minute
+  retained heap/storage/thermal tests remain open; production HOLD.
+
+### JW322 — Independent vector command surfaces and integrated presentation isolation
+- Exact prior JW321 head 592e60d42cee51bbe54600a1bf31efece710b8f3; main
+  61d59c95257b862edd2603578142b05ed9a9bb63. PR synthetic checkout
+  ce0e698964397742d3603603135a582cd3a7bd3e. Parent FOUR of six hosted
+  workflows pass: strict/kernel push 52035345695/52035345725 and PR
+  52035351107/52035351160. Push browser 52035345676 failed (155 passed,
+  1 failed, 2 skipped), artifact17945748271. PR browser 52035351149
+  failed (153 passed, 3 failed, 2 skipped), artifact17946776273.
+- WebKit parent push GPU p95/p99 30/48ms,161 samples PASS; Canvas42/82ms,
+  140 FAIL. PR GPU42/54ms,139 FAIL; Canvas40/77ms,150 FAIL. PR also
+  reproduced delayed context-loss event ordering: generic fallback status
+  instead of explicit world-preservation recovery. No gate or sample lowered.
+- Real running game compositor-pressure probe alternates normal, CSS promoted,
+  HUD suppressed and canvas suppressed; dimension equality, 48 intervals
+  per arm, no effect on command authority. Baseline local WPE GPU p95
+  77/55/84/30ms in those arms. Candidate WPE GPU87/129/113/39ms and
+  CPU first-person98/88/77/27ms; different software runs, not a speedup
+  comparison. Base Canvas was Classic (105/117/121/45ms), so not equivalent
+  to the candidate first-person workload. Suppression is diagnostic only;
+  promotion is inconsistent and NOT enabled. Native compositor/GPU-only
+  timing unavailable; these are presentation-pressure proxies.
+- Static graph definitions now precompute topological schedules/transitive
+  invalidation, removing repeated Set/DFS construction in the render hot path.
+  Canvas backgrounds (opaque, fully covered) and terrain retain existing
+  independent raster caches. Added independently invalidated vector command
+  plans for lighting gradient, weather, character projections, dynamic prop
+  projections and interaction marker. No extra fullscreen alpha backings.
+  Weather uses lazy owner-admitted Float64 rain pool (2304 bytes maximum)
+  with exact immediate fallback on exhaustion, releases on resize and disposal.
+  First-person depth plans prepare characters, props and interaction separately;
+  stable original depth/order tie break, shared raster-depth rejection and direct
+  vector composition, bounded retained commands. Lighting/weather remain
+  composed after the first-person pass in original order.
+- GPU camera uniform/frustum and lighting clock now persist independently;
+  no redundant uniform writes or frustum reconstruction on unchanged keys.
+  Existing regional GPU geometry/figure pools preserved. Experimental sky
+  renderbuffer explicitly opt-in only: local initial WPE cached/direct p95
+  119/99ms, synchronized completion15/6ms and 1–2 color channels differed
+  by 1. Chromium83.3/83.3ms, exact pixels. Adds approximately1,035,840 bytes
+  portrait; rejected for gameplay. Raw reports retain negative evidence.
+  GPU weather artwork and broader cross-backend surface unification remain
+  incomplete; no claim of fully independent GPU framebuffer surfaces.
+- GPU draw-time loss before queued DOM event uses same coordinated recovery as
+  event-first loss. Explicit walk/toggle returns focus to input stage so
+  keyboard movement remains available after perspective re-entry. No kernel,
+  authoritative multiplayer protocol, durable command or save-format changes.
+- Focused intermediate source: 21 cases passed including four lost-ack
+  multiplayer cases, all independent raster/vector/pick comparisons and
+  resource exhaustion/recovery. Three unchanged local software frame gates
+  failed, full reports retained. All strict builds and122 kernel tests pass.
+- Final source: strict build and122/122 unit/kernel pass; local browser
+  19 passed/3 failed. Both forced submission-loss/reentry tests pass, including
+  keyboard movement after recovery; exact vector/raster/culling/pick tests pass.
+  Chromium GPU33.40000000000009/50ms FAIL (strict p95 comparison), Canvas
+  33.3/50ms PASS; WPE GPU95/131ms FAIL, Canvas142/175ms FAIL. All four
+  simulation p95 gates pass; no input samples in frame-only workload.
+  Final raw reports and negative sky eligibility evidence preserved.
+- Evidence under production/evidence/jw322. Final head needs six fresh hosted
+  checks and continued performance investigation; production HOLD. No physical
+  iPhone, 30-minute retained heap or native compositor certification.
+
+## JW323 — Owned camera-ray generation and interrupted resize recovery (2026-12-27)
+
+- Exact parent f6c66971032e53b51160afe658518f8577a0538a, main
+  61d59c95257b862edd2603578142b05ed9a9bb63. Parent four of six hosted
+  checks passed (strict and kernel both events). Push browser52111818444
+  checkout exact parent and PR52111824441 checkout synthetic merge
+  a359a04a3fe05188f6e60ef37805acdac1731bc4 each 167 pass / one fail /
+  two skip. Push WebKit GPU28/32ms (166 samples) PASS; Canvas29/72ms
+  (161) FAIL p99. PR WebKit GPU35/57ms (132) FAIL p95; Canvas26/60ms
+  (171) PASS. All thresholds unchanged. Both hosted WebKit sky experiments
+  remain ineligible. Artifacts17977910276 and17976903881, raw frame and
+  integrated presentation counterfactual reports retained below.
+- First-person CPU and GPU ray/terrain sampling previously allocated a fresh
+  32 KiB Uint8Array per lens reconstruction outside the resource authority.
+  New lazy OwnedRayPool admits that exact backing, clears on generation change
+  and invalidates stale borrowers before reuse/drop/disposal. CPU retains one
+  fixed pool across orientations and camera revisions. GPU acquires only on a
+  pick; exhausted optional admission rejects the pick; mandatory buffer growth,
+  resize and terrain replacement can evict it. Loss and disposal reject picks.
+- CPU regional tokens now observe immutable terrain directory identity,
+  seed/generator/version and chunk bounds, avoiding scans on unchanged
+  terrain/clock/camera turn. Distant chunk edits do not rebuild raster;
+  near edits do. Bounds clamp at canonical world edge. A rejected resize
+  previously left the logical viewport updated and old buffers accepted as
+  current; retry now compares actual dimensions and dirty generation. Returning
+  to prior orientation following rejection also reconstructs safely. Failed
+  ray admission preserves reusable raster and rejects stale picking until retry.
+- Final source strict build +126/126 unit/kernel. Pinned Chromium and WPE:
+  ten focused functional cases passed (GPU authority, exact culling/pixels,
+  lazy-pool exhaustion/loss/reacquisition, first-person depth plans, cached
+  surfaces); four unchanged frame gates gave one pass, three failures.
+  CPU ray backing is included in the same 9,292,800-byte aggregate admission.
+  Owner releases to zero verified in focused tests. No material world,
+  save, command or multiplayer protocol edits.
+- Local source raw results and exact blob hashes in production/evidence/jw323.
+  Local final Chromium GPU49.90000000000009/83.3ms FAIL, Canvas16.8/50ms
+  PASS (121/163 samples); WPE GPU114/185ms FAIL (141), Canvas140/411ms
+  FAIL (129). All simulation and resource gates pass.
+  Local software rendering is variable and is not native device or hosted
+  verification; no input samples in frame-only test. Continue integrated GPU
+  and Canvas presentation attribution and tail-stall correction. Need distinct
+  GPU execution/fragment/compositor measures where reliable. Full GPU weather/
+  lighting/effect surfaces remain incomplete, 30-minute reliable heap and
+  native iPhones/endurance remain open. Do not use suppression, quality changes,
+  sample exclusions or threshold relaxation. New exact-head six workflows
+  pending. Production HOLD; no merge, deployment or spending.
+
+## JW324 — Canonical column reconstruction and exact integrated interval attribution (2026-12-27)
+
+- Exact parent 58ef8720e70686a3f3854f42bf004addeedcce4a, main
+  61d59c95257b862edd2603578142b05ed9a9bb63. Four of six hosted checks passed;
+  both browser jobs 169 passed / one failed / two skipped. Push52113287255
+  checkout exact parent, PR52113295098 synthetic merge
+  825f338dec8ebe066544945e3dad46cc8bacb865. WebKit push Canvas33/63ms and
+  PR Canvas31/62ms both pass p95/p99. GPU36/43ms push and35/49ms PR
+  both fail p95. Browser artifacts17978361476 and17976939906 retained.
+- Cold reconstruction factored read-only canonical bounded column query and
+  highest-solid query with shared material rule, per-column elevation, vertical
+  chunk-address reuse and exact null overrides. Legacy flat saves and generator1,
+  negative chunk and canonical edge column queries tested. Near halo now one
+  admitted reusable scratch per reconstruction, direct constant-stride neighbor
+  reads, same triangle sequence/attributes. Far decor uses bounded admitted
+  44,521-byte height staging, exact top-solid query (skips empty above-ground
+  chunk spans), no duplicate authority. Released on completion/interruption;
+  stale ground borrower rejects; existing geometry and resource limits unchanged.
+- Paired CPU-only benchmark 21 alternating fresh owner reconstructions/version,
+  all samples including cold retained. Parent near p50/p95 27.29/50.27ms,
+  candidate9.37/21.82ms. Far parent26.08/75.06ms, candidate14.48/35.04ms.
+  Aggregate reconstruction p50 60.04→28.32ms; p95 154.72→58.71ms.
+  Byte-for-byte SHA256 matches near and far meshes to exact prior compiled
+  source; three additional translated/edited near meshes match, plus independent
+  scalar terrain/ground equivalence. Initial attempted variant had worse p95;
+  negative results retained. CPU benchmark not an integrated frame gate.
+- Opt-in traceFrames=1 under profile=1 records previous callback's synchronous
+  simulation, full draw, renderer and geometry-rebuild costs against complete
+  subsequent RAF interval; bounded512 samples, no per-second raw serialization,
+  suspension resets continuity, report on demand. Trace absent in ordinary
+  acceptance. WPE GPU trace132 intervals p95 69ms; 58 over33.4ms, 52 followed
+  a renderer taking <=4ms. Idle p95 18ms; draw p95 74ms. Cold interval622ms,
+  renderer318ms. WPE CPU trace158 intervals p95 41ms; 13/16 slow intervals
+  followed <=4ms renderer. Unattributed remainder is NOT compositor/GPU time.
+  Establishes cold and post-submission pressure as separate dependencies.
+- Final strict build and133/133 unit/kernel tests pass. Exact runtime source
+  pinned Chromium/WPE local20 cases:17 pass/3 unchanged frame failures;
+  all16 functional and attribution cases pass. Chromium GPU33.40000000000009/
+  66.80000000000018ms FAIL, Canvas33.3/66.6ms PASS; WPE GPU41/52ms FAIL,
+  Canvas100/173ms FAIL. Simulation and owned backing all pass; no input samples
+  in frame-only tests. Local software timing variable, no native iPhone claim.
+- Next use current head's trace to isolate GPU execution and fragment/depth/
+  presentation pressure; experimentally optimize exact opaque composition/
+  shader work without changing fidelity, drawing cadence or sample thresholds.
+  No new GPU weather/lighting surface claim. Full physical device memory,
+  reliable retained heap, input-to-visible latency and historical family-save
+  restore remain open. Exact-head successor runs required. Production HOLD.
+  No merge, deployment or spend. Raw evidence production/evidence/jw324.
+
+## JW325 — exact opaque counterfactuals, GPU environmental dependency authority
+
+- Base JW324 d39748c5cc5b7f98bb7a336fce90488ffa3f331d; main
+  61d59c95257b862edd2603578142b05ed9a9bb63. Parent 5/6 hosted, exact push
+  174 pass/2 skip; PR synthetic merge 172 pass/2 fail/2 skip. PR both
+  WebKit frame p95=43ms (>33.4), Canvas p99=77ms (>66.7). Push both
+  WebKit p95=30ms. Full run IDs and job checkout evidence in continuity.
+- GPU viewport/background, clock/lighting and world-clock/seed/reduced-motion
+  weather independently invalidate through existing dependency authority.
+  No repeated viewport configuration or clean graph scheduling; no full-frame
+  weather backing. Deterministic wet-world wash + rain segments, bounded
+  persistent CPU and GL resources (4608 bytes), exact cached/fresh sampled
+  RGBA and canonical picks, orientation/edit/reduced-motion independence,
+  upload-abort cleanup and idempotent disposal verified in Chromium and WPE.
+  New GPU rain appearance is intentional; no mutation to kernel or saves.
+- Exact original versus fog, vertex-day, fog-day, stencil-sky, depth prepass
+  and no-clear examined; visual equivalence is necessary but not sufficient.
+  First fog WPE attached p95 108→81, repeat 95→115; stencil 53→109;
+  depth-prepass Chromium33.4→116.6. No-clear Chromium66.7→49.9 and
+  WPE101→129. No candidate has a consistent cross-engine win. Keep
+  original composition and shader as default; optional arms and negative
+  evidence retained. These are software timing proxies, not independently
+  measured fragment or compositor GPU time.
+- Final source strict boundary/type/build and 133 unit/kernel pass. Focused
+  browsers 6 functional pass/2 GPU frame-gate fail: Chromium p95=50,
+  p99≈66.7; WPE p95=118, p99=213ms. Prior integrated diagnostic 19 pass,
+  1 Canvas timing failure (WPE114/261ms); both earlier no-clear default
+  GPU timing failures retained. No budgets weakened, no slow samples omitted.
+- Remaining: exact-head successor workflows; native iPhone GPU/compositor,
+  sustained ≤33.4ms p95 and ≤66.7ms p99, input-to-visible and reliable
+  retained heap, full independent environmental surface/caching work,
+  historical family-save restoration, overall release certification.
+  Production HOLD, draft PR remains, no merge/deploy/spend. Evidence and
+  verified code blob identities: production/evidence/jw325/continuity.json.
+
+## JW326 — exact-head continuity, spatial depth-safe opaque prefix, native measurement harness
+
+- Exact JW325 head 02d2cc39e0bf656cff00b65fe77ef4dcfce721cc; main
+  61d59c95257b862edd2603578142b05ed9a9bb63; PR checkout
+  58e1eeb7f3b54321f3044c201c68f5313747b22f. Six verified checkout logs:
+  four passed, both browsers failed WebKit performance. Push 186 pass/
+  2 fail/2 skip, PR 187 pass/1 fail/2 skip. GPU WebKit37/53 push and38/41
+  PR p95/p99; Canvas32/71 push and32/65 PR. GPU trace 61/62 slow callbacks
+  followed renderer<=4ms in each. Hosted WebKit unavailable GPU timer;
+  attached p95 27/25 vs detached17/17ms; proxy only, not native compositor.
+- Implemented optional depth-safe ordered near-terrain prefix. The original
+  global-bounds candidate falls back because actual far mountains extend
+  beyond the safety proof. Prefix uses existing depth buffer (no stencil,
+  added framebuffer, duplicate geometry draw or extra vertex allocation);
+  unsafe near-depth bounds use original sky path. 20 exact pixel/pick cases
+  across Chromium/WebKit, equal draw counts/owned bytes, including wet and
+  reduced scenes, terrain edit, orientation, unsafe camera, >16 figures,
+  injected sky draw abort and successful recovery; zero owned leaks.
+- Counterfactual attached p95 first Chromium33.4→16.8, WPE25→20; reverse
+  Chromium33.3→33.3, WPE63→82; full CSS rectangle Chromium33.4→50,
+  WPE49→47. Inconsistent; keep original shader + compositor default.
+  Actual bandwidth and isolated fragment/compositor duration unmeasured.
+- Active rain resource reduction: 4608→2304 owned CPU/GPU bytes; direct
+  Float32 values match prior staging for 128 seeds ×9 ticks. No visual or
+  gameplay authority change. Added standalone synthetic
+  /gpu-certification.html with bounded optional actual GPU elapsed queries
+  for full/discard/sky, separate attached/detached/idle RAF, complete raw
+  evidence and abort/export. Query unsupported in both local engines.
+  No physical iPhone or connected native profiling Mac; runbook
+  docs/DEVICE_GPU_CERTIFICATION.md records required hardware evidence.
+- Final source 137/137 strict unit/kernel, 12 browser pass/2 unchanged
+  frame failures; Chromium GPU33.39999999999998/50 and Canvas16.7/33.4
+  pass. WPE GPU35/53 and Canvas45/66 fail p95. No budget weakened,
+  slow samples omitted or native results fabricated. Six successor
+  workflows, hardware counters, sustained native gameplay, input-to-visible,
+  reliable heap and historical restore remain open. Production HOLD.
+  Source identities and all parent/local raw evidence:
+  production/evidence/jw326/continuity.json. No merge/deploy/spend.
+
+## JW327-HUD — independently engineered mobile presentation candidate
+
+- Independent branch from exact `5d3e7980263556410017aee83125353d1d969ddc`;
+  preserves the newer audio relocation, transient save notice, shared invite and
+  archive fixes. Owner screenshots inform the shared safe-area HUD grid, compact
+  action dock, objective/status placement and GPU camera control modal ownership.
+- Strict boundary/build/type and 139/139 local unit/kernel tests pass; five new
+  browser regression cases per engine require hosted execution. Local browser
+  installation unavailable; no candidate screenshot/visual acceptance claimed.
+- Base exact push/PR browser runs 193 pass, 2 skip, 1 WebKit GPU p95 fail each
+  (38/36 ms against unchanged 33.4 ms). Production HOLD; independent branch,
+  no merge or deploy. Evidence, source base, open visual/device/performance gates
+  and next actions: `production/evidence/jw327-hud/continuation.md`.
+
+### JW327 independent HUD — hosted artifact review and presentation certificate correction
+
+- HUD predecessor `c4a4a054a2e7f275942faa24dd8a144c4e75ea2f`:
+  all three branch push workflows passed; 52149584362/161257125589
+  204 pass/2 skip. Artifact 17991897596 independently retrieved.
+  GPU frame p95/p99 Chromium 16.7/33.2 ms (171 samples), WebKit
+  31/41 ms (169 samples); WebKit simulation p95 1 ms, tracked peak
+  4,771,393 B. Not consistent or native device certification.
+- Review identified a black WebKit Frontier portrait screenshot and stale
+  stretched landscape projection; passing HUD DOM tests did not verify
+  actual frame content. Other Frontier gameplay captures nonblack; root
+  cause of the isolated black image not yet proven.
+- Successor publishes successful submitted projection spec (not compositor
+  acknowledgement) with existing invalidation and adds current-camera /
+  backing-size synchronization and actual composited pixel regression.
+  139/139 strict local unit/kernel; hosted browser pending. No extra
+  framebuffer, retries to evade failure, or gate reductions.
+- `production/evidence/jw327-hud/presentation-review.md` records raw
+  artifact identity, metrics, limitations and next action. HOLD, no merge/deploy.
+
+## JW328 — third-person camera obstruction candidate (2026-12-27; independent lane)
+
+- Parent: PR6 `5d3e7980263556410017aee83125353d1d969ddc`; main
+  `61d59c95257b862edd2603578142b05ed9a9bb63`. PR6 remains draft,
+  4/6 hosted workflows at parent; WebKit GPU frame p95 36/38 ms (33.4
+  required). No inherited authorization from older exact-head exception.
+- JW327 HUD branch `c4a4a054a2e7f275942faa24dd8a144c4e75ea2f`
+  three push runs passed (strict 52149584359, kernel 52149584356,
+  browser 52149584362, 204 pass/2 skip). Native visual review and
+  integrated exact-head acceptance remain open.
+- JW328 candidate: original third-person eye now retracts against
+  canonical terrain and bounded generated-tree/boulder extents, with
+  identical unobstructed and first-person eye math, shared picking
+  projection, immutable scene-keyed cache and renderer-owned 4,512-byte
+  bounds lease. At most 188 boxes; disposal/interrupted publication tested.
+  No new save/simulation or network authority. Conservative bounds and
+  anchor-inside/minimum-distance fallback require actual device review.
+- Strict build and local 145/145 tests passed. New browser regression
+  pending hosted execution (local executable absent). Isolated CPU moving
+  solve p95 0.036743 ms, p99 0.191804 ms; static p95 0.000280 ms, p99
+  0.000372 ms, 5,000 observations each; after disposal zero owner bytes
+  and allocations. Not native performance or heap acceptance.
+- Evidence and resumption: `production/evidence/jw328-camera/continuation.md`.
+  Independent lane only; reconcile with integration owner after checks.
+  Retain all performance/physical-device/save/multiplayer gates. HOLD;
+  no merge, deployment or production activation.
+
+## JW329 — owner-authorized development integration (2026-12-27)
+
+- Exact parent PR6 `5d3e7980263556410017aee83125353d1d969ddc`,
+  main `61d59c95257b862edd2603578142b05ed9a9bb63`; earlier
+  authorization for a different exact head does not transfer. Previous
+  integration lease expired. Owner specifically authorized combining
+  independently engineered HUD and camera into draft PR6, not release.
+- Camera `8e3af1674485f28929c0a607c02501e41208645c` verified three
+  push workflows (strict 52151694436/kernel 52151694369, each 145/145;
+  browser 52151694336/job 161263867697, 196 pass/2 skip). Artifact
+  17993611226: Chromium GPU p95/p99 16.7/16.8ms (172 samples),
+  WebKit 29/31ms (173 samples), simulation p95 1ms, peak owned
+  bytes 4,775,905. Prior parent push browser 52151691740 failed
+  WebKit p95 again (37/42ms, 156 samples, 193 pass/1 fail/2 skip).
+- HUD `a6e2bca825b6809abc3fdcd20c671584029fc859`: strict
+  52152138506/kernel 52152138497 139/139 each, browser 52152138475
+  job 161265292018 203 pass/1 fail/2 skip. Sole fail inherited
+  WebKit GPU p95 36ms vs 33.4ms (p99 43ms, 132 samples).
+  Both new projection and pixel regressions pass. Independently
+  retrieved artifact 17993716502: valid nonblack portrait and correctly
+  oriented first-person landscape; no stale stretched capture. Does not
+  establish physical-device reliability or that the isolated previous
+  black capture was a persistent renderer failure. Retain the negative
+  timing result, do not declare HUD browser workflow passed.
+- Combined source tested locally: strict build and 145/145 unit/kernel.
+  The source union preserves both independent commits, existing world
+  authority, HUD control IDs, exact first-person projection, canonical
+  terrain and bounded camera resource owner. No thresholds, workflow
+  sample rules, saves, network or persistence code modified.
+- Independent review: existing camera anchor-inside/clearance-limited
+  fallback can obscure/over-retract; future native visibility review
+  required. Historical CHANGES_REQUESTED review remains recorded; do not
+  bypass branch protection. Exact CI and artifact digests/limitations
+  in `production/evidence/jw329-integration/continuity.json`.
+- Publish to draft PR6 only under exact expected-head non-force update.
+  Require three push and three PR checks on combined head/synthetic
+  checkout; resolve any reproducible failures. Final outcome must not be
+  recorded by changing the just-certified source head. Production HOLD,
+  no main merge/deploy/spend/family save mutation.
+
+## JW330 — WebKit opaque-overdraw candidate (2026-12-27)
+
+- Parent PR6 `4cf211b2159561de95ac6ab8f061c1650eb17b5a`, main
+  `61d59c95257b862edd2603578142b05ed9a9bb63`; actual hosted results and
+  artifact digests preserved in `production/evidence/jw330-overdraw/baseline.json`.
+  Four of six workflows passed, two browser workflows failed WebKit GPU
+  and Canvas timing. Chromium passed; no prior performance exception carries.
+- Implemented conservative first-person opaque-underlay clipping and source
+  subrect copying; exact pixel/pick and resource tests. GPU extended ordered
+  prefix uses existing bounded indexed range proofs, visibility runs and
+  depth sentinel, same geometry and no added backing. Reference is library
+  default; isolated candidate explicitly selects extended mode in gameplay
+  for unchanged integrated acceptance. No source of authoritative gameplay,
+  save, network or simulation changed.
+- Local strict build/kernel 148/148; browser tests syntax checked; local
+  Playwright engines missing. New hosted exact-output and presentation
+  results pending, not certified. No thresholds or acceptance tests relaxed.
+  Candidate must demonstrate full browser acceptance and pixel equality
+  before integrating. Reconcile current PR head, then six exact workflows.
+- Production HOLD. Physical-device, 30-minute heap, true native timing,
+  historical family restore and two-iPhone private multiplayer gates open.
+
+## JW332 — exact raster reconstruction and fragment counterfactual (2026-12-27)
+
+- Independently reconciled JW330 `ab8054f114eebc09f7ff8d444170f32bd473b70b`:
+  strict/kernel passed; browser 52156909959 209 passed/3 failed/2 skipped.
+  WebKit GPU 39/43 ms (148), Canvas 35/81 ms (140); gates 33.4/66.7
+  unchanged. Verified ZIP digest and negative evidence in
+  `production/evidence/jw332-raster/jw330-result.json`.
+  Canvas reduced landscape differed by three channel bytes; do not waive.
+  GPU extended exact all ten cases; paired attached p95 31->28 ms;
+  retained bytes and index counts equal but integrated frame contract fails.
+- Source correction isolates ordinary 1:1 background compositing from
+  clipped antialiased geometry; no cropped image path. Adds exact RGBA/
+  depth batched DDA preserving original logical samples, conservative
+  deferred cutoff proof, and generation-safe synchronous borrowed buffers.
+  151/151 local strict/unit; paired Node CPU result mixed, not hardware
+  performance. Exact browser comparison and paired raster timing added.
+- Diagnostic opt-in GPU flat material prelighting uses validated
+  triangle-constant attributes; render comparison keeps identical opaque
+  mode, geometry, rendering resolution and fog/grain/day. Unpromoted;
+  exact pixels and measured positive gain required before selection.
+- JW331 shared stacking probe `809fc0505c7e6aabfe45265d4a787257cf20e663`
+  pending independent measurements at time of writing. Do not integrate
+  any candidate before all applicable gates and exact-head reconciliation.
+  Physical device, native GPU evidence, heap, two-iPhone and historical
+  restore remain open. HOLD; no merge/deployment/spending/threshold change.
+
+## JW333 — measured root presentation candidate (2026-12-27)
+
+- Reconciled JW331 `809fc0505c7e6aabfe45265d4a787257cf20e663`:
+  strict/kernel pass; browser 52157835471 212 passed/2 failed/2 skipped.
+  Exact artifact 17994549432 independently retrieved and digest checked;
+  details in `production/evidence/jw333-presentation/jw331-result.json`.
+  Both engines/backends and orientations, menu-visible and paused
+  unobstructed comparisons: zero composited RGBA differences, exact
+  geometry and hit-test checks, reference repeatability.
+- Live paired WebKit p95 root-auto GPU 39->37, Canvas 36->35 ms;
+  GPU p99 42->40, Canvas 36->38. Containment/combined arms mixed or worse.
+  No claim of 33.4 ms acceptance; existing games still failed 44/37ms.
+- Integrate only root-auto into isolated JW333 candidate atop JW332 (no
+  PR6/main/production change); full screenshot diagnostic uses explicit
+  historical isolate baseline. Preserve full HUD opacity, resolution,
+  geometry, gameplay and sample rules. JW332 in-flight results remain
+  authoritative for its own exact head. Reject combined candidate if any
+  new regression or integrated gate fails. Production HOLD.
+
+## JW334 — certified JW333 reconciliation with concurrent PR6 work (2026-12-27)
+
+- JW333 `227e923177dd7dbd6d4d17dc62c4faccdffc4e7e` strict/kernel/browser
+  push all passed; browser 52159586050 (224 passed, 2 skipped), artifact
+  17996731157 verified. WebKit GPU 30/37ms p95/p99 (164 samples), Canvas
+  26/62ms (169 samples); unchanged 33.4/66.7 limits; simulation 1ms both,
+  tracked resource peaks 4,775,905 and 2,824,064 B. Exact selected GPU
+  prefix, Canvas background path, batched raster and root stacking pass.
+  The diagnostic flat-material shader and scenery-clipping alternatives
+  show pixel differences and remain unselected.
+- JW332 predecessor both runs retained: 52159293950 fails GPU p95 34ms;
+  52159583609 passes GPU 33ms. Do not select only favorable samples.
+- Concurrent current PR6 parent `784aefc82a14bea2e380626fa42659664addcc0a`
+  is twelve commits ahead of JW333 common ancestor. Its six exact-head
+  results are 4/6 (browser push 52172190318 GPU p95/p99 34/37ms; PR
+  52172195704 37/47ms). Canvas 29/63 and 29/60 pass. Preserve newer
+  camera cutout and multiplayer/host hardening rather than reset history.
+- Three-way reconciliation preserves both histories and all parent
+  authoritative changes. Split draws retain decoration cut uniform and
+  self-hidden flag; new obstructed camera anchor/recovery pixel and picking
+  regression. 357/357 parent blob hashes independently checked;
+  local strict build and 156/156 unit/kernel tests passed.
+- Evidence and run IDs/digests:
+  `production/evidence/jw334-reconciliation/continuity.json`.
+  New head must meet all six workflows with actual checkout identity
+  reconciled. Production HOLD; no merge/deployment or weakened threshold.
+  Physical hardware timing, real input-visible latency, 30-minute heap,
+  real two-device multiplayer and historical restore remain open.
+
+## JW335 — host recovery candidate and negative GPU specialization (2026-12-27)
+
+- Parent 6862ad3dfaf0ed9b0c7b41ef0aee9d52536d55f7; four of six
+  exact-head checks passed. Push browser 52185614750 failed WebKit
+  host-restart page error (227 pass/1 fail/2 skip); PR browser 52185620507
+  failed GPU 41ms frame p95 and Canvas 78ms frame p99 (226/2/2).
+  Verified both artifacts by SHA256; preserve passing AND failing timings.
+- Trace localizes same-origin sync fetch error to shutdown/reload while
+  authenticated state later converges. Candidate event-based same-origin
+  RPC settles error/timeout/abort exactly once, retains security and
+  durable outbox. Enhanced real outage+quick restart test retains original
+  zero-page-error assertion. Original enhanced test passed three local
+  repeats, so browser-internal cause not fully established.
+- Local strict 159/159; Chromium and WebKit WPE pairing/cooperation 12/12.
+  Integrated GPU/Canvas gates 3/4; WebKit Canvas 25/100ms fails p99.
+  Native timing/consistent WebKit performance remain OPEN.
+- Uncut shader probe: Chromium exact, attached p95 33.3→16.8ms;
+  WebKit attached p95 25→25ms; completion proxy 8→4ms, but elevated eye
+  and reduced rain differ by one channel byte. Rejected; original renderer
+  retained. Raw evidence/patch and prior checkpoint preserved under
+  production/evidence/jw335-recovery/. No actual GPU-time claim.
+- Independent branch only pending hosted checks. Reconcile current PR head
+  before integration; no release gate changes, merge/deploy/spend or
+  historical save mutations. Physical device/heap/input latency/restore
+  gates remain open.
+
+## JW336 — Canvas tail attribution and verified integration scope (2026-12-27)
+
+- JW335 7228e1b53d0069fb9e6cd2784073197b4b0037c5: hosted strict
+  52188745646 and kernel 52188745648 passed; browser 52188745641 had
+  227 pass/1 fail/2 skip. The previous host-restart failure did not
+  reproduce; only Canvas p99 74ms (161 intervals) exceeded 66.7ms.
+  Verified artifact SHA256 and retained hosted raw timing/attribution.
+- Reproduced baseline WebKit Canvas 0/3. Tested five variants, including
+  viewport scenery culling, guarded cutoff, bounded column queries,
+  row invariants and kernel-proven empty sky. Unchanged timing acceptance
+  2/3, 0/3, 0/3, 1/5, 0/4, respectively. Original opacity regression and
+  separate same-context pixel/depth/startup tests passed 8/8 on D, but
+  performance did not. A cross-context wide A/A render differed by three
+  bytes; recorded rather than weakening the existing test.
+- Retain only minimal 1x1 initial Canvas backing until stage takes ownership
+  and independently verified JW335 transport correction. Revert all
+  experimental renderer/raster changes; no resolution, cadence, budget,
+  sampling or world change. Combined local 159/159 and 2/2 startup.
+- Integration is not merge readiness. New exact-head six workflows required;
+  Canvas tail remains OPEN. Native input-visible/heap/two-iPhone/historical
+  restore evidence remains OPEN. Detailed raw evidence and next direction:
+  production/evidence/jw336-canvas/decision.md. Production HOLD.
+
+## JW337 — measured isolated worker raster candidate (2026-12-27 EST)
+
+- Integrated JW336 b8f30c489b1d41904b2a86bacce67d33bb1793db 5/6;
+  PR browser passed, push browser failed WebKit GPU p95 41, Canvas
+  p95 34/p99 83ms. Exact synthetic checkout/tree verified and both raw
+  hosted artifacts SHA256 verified. PR6 stays draft; no release.
+- Isolated worker geometry/read-only terrain contract and bounded
+  transferable job, cancellation, timeout, resource ownership and
+  fallback; integrated prototype fences stale generation, preserves
+  complete prior frame and rejects invalid input. 163/163, direct
+  worker/interruption 4/4, focused 15/16. Isolated paired prototype exact
+  pixel/depth/coverage and cold attached max 137→25ms WPE. Integrated
+  walking synchronous draw p99 11–15ms but unstable full frame budget
+  (1/3 plus focused failure). Not integrated into PR6.
+- Preserve all raw passing/failing data. Next investigate browser
+  presentation/runner pressure and moving-camera coherent publication,
+  then full exact-head and physical certification. Evidence:
+  production/evidence/jw337-worker/decision.md. Production HOLD.
+
+## JW337 — independently hosted verification (2026-12-27 EST)
+
+- Exact isolated c9a692fde269f363fceb81145b517c7999f0884d passed
+  strict 52192856285, kernel 52192856232, browser 52192856238,
+  artifact 18009507887 SHA256 verified. WebKit GPU 26/29 and
+  Canvas 31/54ms, Chromium GPU 16.8/33.3 and Canvas 16.7/16.8ms;
+  all unchanged frame and owned-memory/simulation gates passed.
+  Five exact worker pixel/depth/coverage cases per browser; zero
+  owned allocations after disposal.
+- Independent follow-up rejected HUD promotion, new transfer-adoption
+  variant and worker bitmap paths: results mixed, local WPE gates
+  remained red. Host steal counters correlate with some slow
+  intervals, not isolated compositor duration. Preserve findings.
+- Integrate only previously verified JW337 source; successor differs
+  solely in production documentation and evidence. Final exact-head
+  six workflows required. Physical iPhone, input-visible latency,
+  native heap, two-phone/restore certification remain OPEN.
+  See production/evidence/jw337-hosted/decision.md. Production HOLD.
+
+## JW339 — independent GPU presentation correction (2026-12-27 EST)
+- Exact integrated JW337 92ab6d139b5ff26796058fc39755489cc2efae4e
+  has 4/6 green; both browser jobs 233/1/2. Canvas passes both
+  (30/59 push, 29/49 PR); remaining WebKit GPU p95 38 and 35.
+- Isolated exact proved no-color-clear and identical draw-uniform
+  caching candidate: 163 unit, 6 paired and 2 recovery browser tests
+  passed; 834→279 uniform submissions, identical pixels/geometry/bytes,
+  local frame gates 2/12, focused GPU repeat 0/4. Host CPU steal
+  20.8–31.5% on recorded repeat, not a proof of sole cause.
+- Worker WebGL2 unavailable in pinned WebKit. Do not integrate
+  uncertified candidate, lower gates, merge, or deploy. Raw evidence
+  and known capture limitation: production/evidence/jw339-gpu-pressure.
+
+## JW341 — bounded static depth query authority
+- Independent actual conservative occlusion authority, stable generation
+  and exact ordered indices, ≤4 nonblocking queries, ≤128 segments,
+  explicit resource admission and retirement; zero inferred omissions.
+  167/167 units, 2/2 exact browser with 69 samples per engine, zero
+  differing bytes, canonical picks preserved, injected recovery exact.
+- Spawn submission 58440→41928; turned 42084→23652; edited
+  65370→51546. Both local WPE GPU gates pass; overall 5/8, not
+  certified. Hosted independent verification required. JW338 hosted
+  failed both modes with zero observed CPU steal, so host steal
+  is not sole cause. Production HOLD. No integration yet.
+
+## JW341 — verified independent hosted candidate, exact-head integration (2026-12-27 EST)
+- Previous PR6 92ab6d139b5ff26796058fc39755489cc2efae4e at 4/6.
+  Both Canvas gates passed; both WebKit GPU p95 gates failed. Candidate
+  JW339 987e8202804a1b39c8b3a8634878b44bf92cc354 independently 3/3,
+  242 passed/2 skipped, WebKit GPU 25/31, Canvas 22/40 ms.
+- Combined JW341 fa8f59ba772f63d66e604ed24461e9672d2d58ad
+  independently 3/3 green (strict 52198623489; kernel 52198623496;
+  browser 52198623494, 244 passed/2 skipped; exact artifact verified).
+  WebKit GPU 27/32, Canvas 24/42; Chromium GPU 16.8/33.3, Canvas
+  16.7/16.8. Unchanged 33.4/66.7ms, simulation p95 4ms, owned
+  bytes 9,292,800. All four measured acceptance combinations pass.
+- 69 exact hosted RGBA comparisons per engine, exact picks, zero
+  outstanding leases. Additional local 107 paired frames and 60
+  continuously changing camera frames per engine exact; when moving,
+  no stale query omissions or outstanding query references. Candidate
+  local timing 5/8 retained; WebKit GPU 2/2. Native GPU query bytes
+  estimate, not measurement; rare individual peaks persist.
+- Only verified candidate tree integrated, documentation/evidence-only
+  successor. Final six exact-head checks still required; no merge,
+  deployment or production activation. Native device and other
+  previously open gates remain open. Evidence:
+  production/evidence/jw341-hosted/decision.md.

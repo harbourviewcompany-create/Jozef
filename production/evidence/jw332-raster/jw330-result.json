@@ -1,0 +1,11 @@
+{
+ "source":"ab8054f114eebc09f7ff8d444170f32bd473b70b",
+ "branch":"engineering/jw330-opaque-overdraw",
+ "parentPR":"4cf211b2159561de95ac6ab8f061c1650eb17b5a",
+ "strict":{"run":52156909966,"result":"success"},
+ "kernel":{"run":52156909969,"result":"success","localPassed":148},
+ "browser":{"run":52156909959,"job":161280602094,"result":"failure","passed":209,"failed":3,"skipped":2,"artifact":17995570871,"artifactSha256":"9a4b9971ef6c20b101bfd68f2dcd132a04a4c1c06be8d28ff8524cdf1f26b43d"},
+ "webkit":{"gpu":{"p95":39,"p99":43,"samples":148,"simulationP95":0,"peakOwnedBytes":4775905,"extendedFrames":76,"fallbackFrames":0},"canvas":{"p95":35,"p99":81,"samples":140,"simulationP95":0,"peakOwnedBytes":2824064,"omittedUnderlayPixels":166920},"gpuPairedAttached":{"referenceP95":31,"candidateP95":28,"referenceP99":34,"candidateP99":28,"samplesPerArm":48,"submittedReference":58440,"submittedCandidate":58440,"gpuBytesReference":2075680,"gpuBytesCandidate":2075680},"integrated":{"gpuNormal":39,"gpuCanvasHidden":20,"gpuHudHidden":34,"canvasNormal":32,"canvasCanvasHidden":18,"canvasHudHidden":25},"canvasExactDefect":{"case":"reduced","differingChannelBytes":3,"omittedPixels":181460,"underlayRows":175,"picksEqual":true,"releasedBytes":0},"gpuExact":"All ten extended and ten bounded cases exact on WebKit; original draw order, submitted indices, resource ownership and pick equality maintained."},
+ "candidateLocalPairedColdRebuild":{"samplesPerArmPerScene":22,"width":390,"height":664,"rasterColumns":176,"rasterRows":300,"p95Ms":[{"yaw":0,"pitch":0.1,"reference":14.988435,"batch":11.105916},{"yaw":1.9,"pitch":-0.25,"reference":18.573275,"batch":18.008406},{"yaw":3.141592653589793,"pitch":0.55,"reference":6.897870,"batch":7.407361}],"note":"Local Node CPU only; mixed p95 for down view, exact RGBA and Float32 depth compared against parent implementation for each pair; no browser or physical device performance attestation."},
+ "decision":"Reject promotion of JW330. Preserve exact extended GPU improvement candidate, diagnose Canvas partial clip/copy discrepancy and cold reconstruction. JW331 independent stacking probe pending."
+}

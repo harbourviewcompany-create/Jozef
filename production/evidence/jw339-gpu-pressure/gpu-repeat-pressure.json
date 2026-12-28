@@ -1,0 +1,260 @@
+{
+  "limitations": [
+    "Test-boundary aggregate host counters; neither process-isolated GPU/compositor timing nor physical-device evidence.",
+    "Unavailable counters are null; correlation does not prove causality."
+  ],
+  "results": [
+    {
+      "test": [
+        "",
+        "chromium",
+        "frontier.spec.cjs",
+        "JW310 playable GPU mode retains unchanged frame and simulation gates"
+      ],
+      "retry": 0,
+      "status": "failed",
+      "durationMs": 5044,
+      "before": {
+        "unixMs": 1798418587875,
+        "monotonicMs": 5133993,
+        "cpuTicks": [
+          177055,
+          2,
+          50178,
+          4309738,
+          412,
+          0,
+          4192,
+          108997,
+          0,
+          0
+        ],
+        "load": [
+          0.98,
+          1.08,
+          0.85
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 8110395392,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      },
+      "after": {
+        "unixMs": 1798418593507,
+        "monotonicMs": 5139625,
+        "cpuTicks": [
+          178107,
+          2,
+          50496,
+          4312602,
+          412,
+          0,
+          4214,
+          110152,
+          0,
+          0
+        ],
+        "load": [
+          2.16,
+          1.33,
+          0.94
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 7984295936,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      }
+    },
+    {
+      "test": [
+        "",
+        "chromium",
+        "frontier.spec.cjs",
+        "JW310 playable GPU mode retains unchanged frame and simulation gates"
+      ],
+      "retry": 0,
+      "status": "failed",
+      "durationMs": 7626,
+      "before": {
+        "unixMs": 1798418594813,
+        "monotonicMs": 5140931,
+        "cpuTicks": [
+          178212,
+          2,
+          50536,
+          4313545,
+          412,
+          0,
+          4215,
+          110264,
+          0,
+          0
+        ],
+        "load": [
+          2.16,
+          1.33,
+          0.94
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 8082755584,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      },
+      "after": {
+        "unixMs": 1798418603139,
+        "monotonicMs": 5149257,
+        "cpuTicks": [
+          179689,
+          2,
+          50923,
+          4317317,
+          414,
+          0,
+          4240,
+          112871,
+          0,
+          0
+        ],
+        "load": [
+          2.15,
+          1.35,
+          0.95
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 7994781696,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      }
+    },
+    {
+      "test": [
+        "",
+        "webkit-mobile",
+        "frontier.spec.cjs",
+        "JW310 playable GPU mode retains unchanged frame and simulation gates"
+      ],
+      "retry": 0,
+      "status": "failed",
+      "durationMs": 9683,
+      "before": {
+        "unixMs": 1798418603985,
+        "monotonicMs": 5150103,
+        "cpuTicks": [
+          179773,
+          2,
+          50944,
+          4317936,
+          414,
+          0,
+          4241,
+          112929,
+          0,
+          0
+        ],
+        "load": [
+          2.06,
+          1.34,
+          0.95
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 8105517056,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      },
+      "after": {
+        "unixMs": 1798418614248,
+        "monotonicMs": 5160366,
+        "cpuTicks": [
+          181795,
+          2,
+          51308,
+          4322677,
+          414,
+          0,
+          4287,
+          115672,
+          0,
+          0
+        ],
+        "load": [
+          2.87,
+          1.54,
+          1.02
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 8036716544,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      }
+    },
+    {
+      "test": [
+        "",
+        "webkit-mobile",
+        "frontier.spec.cjs",
+        "JW310 playable GPU mode retains unchanged frame and simulation gates"
+      ],
+      "retry": 0,
+      "status": "failed",
+      "durationMs": 11810,
+      "before": {
+        "unixMs": 1798418615129,
+        "monotonicMs": 5161246,
+        "cpuTicks": [
+          181870,
+          2,
+          51321,
+          4323346,
+          414,
+          0,
+          4288,
+          115728,
+          0,
+          0
+        ],
+        "load": [
+          2.87,
+          1.54,
+          1.02
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 8082051072,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      },
+      "after": {
+        "unixMs": 1798418627734,
+        "monotonicMs": 5173852,
+        "cpuTicks": [
+          183921,
+          2,
+          51791,
+          4330607,
+          416,
+          0,
+          4346,
+          118312,
+          0,
+          0
+        ],
+        "load": [
+          3.02,
+          1.62,
+          1.05
+        ],
+        "parallelism": 9,
+        "totalMemory": 10451402752,
+        "freeMemory": 8089038848,
+        "cpuPressure": null,
+        "cgroupCpu": null
+      }
+    }
+  ]
+}

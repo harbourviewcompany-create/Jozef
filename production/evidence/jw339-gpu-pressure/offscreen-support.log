@@ -1,0 +1,4 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+{"name":"chromium","result":{"supported":true,"workerRAF":true,"renderer":"WebKit WebGL","version":"WebGL 2.0 (OpenGL ES 3.0 Chromium)","error":0}}
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+{"name":"webkit","result":{"supported":false,"reason":"no worker WebGL2"}}

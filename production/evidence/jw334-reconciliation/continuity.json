@@ -1,0 +1,19 @@
+{
+  "milestone":"JW334 - reconcile certified JW333 with concurrent PR6 corrections",
+  "base":"61d59c95257b862edd2603578142b05ed9a9bb63",
+  "pr6Parent":"784aefc82a14bea2e380626fa42659664addcc0a",
+  "pr6ParentTree":"aadd538812b330944fc0992fcce45002389a5309",
+  "commonAncestor":"4cf211b2159561de95ac6ab8f061c1650eb17b5a",
+  "candidate":"227e923177dd7dbd6d4d17dc62c4faccdffc4e7e",
+  "candidateTree":"f5b73b9e399f3f5dff894f52268a5ad4be92691e",
+  "verifiedParentFiles":357,
+  "priorRuns":{
+    "JW333":{"strict":52159586025,"kernel":52159586052,"browser":52159586050,"browserJob":161289134378,"passed":224,"skipped":2,"status":"success","artifact":17996731157,"sha256":"79911c817724c41edf9c2488ebb2f8b999105b91e0a797c078bada1354e1bc99","webkit":{"gpu":{"p95":30,"p99":37,"samples":164,"simulationP95":1,"ownedPeakBytes":4775905},"canvas":{"p95":26,"p99":62,"samples":169,"simulationP95":1,"ownedPeakBytes":2824064}}},
+    "JW332":{"sha":"e025d7352b4b14483a3f79f8b6491106c457f944","browserRuns":[{"id":52159293950,"status":"failure","artifact":17995588611,"sha256":"a82da5b1aa2e673c251f9678295228c27160bb84f0349f71dcff075fa77bcb0d","gpu":[34,37],"canvas":[33,63]},{"id":52159583609,"status":"success","artifact":17995194462,"sha256":"6d55d59aa9bb300208510139d9240cabb4c8fb60429526c16eff27dbb5310f70","gpu":[33,40],"canvas":[28,63]}]},
+    "newPR6Parent":{"strictPush":52172190468,"kernelPush":52172190298,"strictPR":52172195674,"kernelPR":52172195692,"browserRuns":[{"id":52172190318,"status":"failure","artifact":18001542848,"sha256":"689751511d27d4801f562903c0a851038d6a760488ff741d919c7a526d14039d","gpu":[34,37],"canvas":[29,63]},{"id":52172195704,"status":"failure","artifact":18000089600,"sha256":"ad43f88ac5a719b832ddefdd640cedcb7b389c1fbc38d95fffbd092702a8874a","gpu":[37,47],"canvas":[29,60]}]}
+  },
+  "decisions":["Retain twelve independent PR6 changes including camera cutout, outbox, archived persistence and host hardening; combine only three certified JW333 commits.","Preserve cut uniform per split draw, self-hidden camera behavior and existing shared connection scheduling; add exact obstructed-anchor and recovery comparisons.","Default background-clip, exact batched DDA, extended-depth-sky and root isolation:auto. Scenery clip and flat-material diagnostic have nonzero pixel deltas; neither promoted.","Do not claim native execution, input-to-visible or 30-minute heap acceptance. Both prior stationary reports have zero input samples."],
+  "local":{"command":"npm test","passed":156,"failed":0,"browserSyntax":"frontier-depth.spec.cjs passed node --check","browserExecutables":"unavailable in local environment"},
+  "integration":"Owner authorized development integration to PR6 only; expected-head nonforce update; require independent six runs, preserve all negative results.",
+  "production":"HOLD"
+}

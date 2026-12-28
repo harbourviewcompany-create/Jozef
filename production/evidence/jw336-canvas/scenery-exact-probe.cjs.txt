@@ -1,0 +1,37 @@
+const {test,expect}=require('@playwright/test'),fs=require('node:fs/promises');
+test('JW336 viewport scenery culling preserves same-context pixels across lighting and aspect ratios',async({page},info)=>{
+ const url='http://127.0.0.1:8080/jw336.html';
+ await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body></body>'}));
+ await page.goto(url);
+ const report=await page.evaluate(async()=>{
+  const {landscapeBase,landscapeDetails,createArtResources}=await import('/game/art.js');
+  const art=createArtResources(),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false}),cases=[];
+  for(const [width,height] of [[390,664],[240,960],[320,570],[844,390],[960,240],[800,544]])for(const lit of [false,true])for(const [wind,tick,offset] of [[0,0,0],[.8,237,6],[-1,491,-13]]){
+   canvas.width=width;canvas.height=height;
+   const scale=Math.max(width/800,height/544),x=(width-800*scale)/2,y=(height-544*scale)/2;
+   const span=x<0?{left:(-x-4)/scale,right:(width-x+4)/scale}:undefined;
+   const paint=bounds=>{
+    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);landscapeBase(ctx,lit,bounds);landscapeDetails(ctx,lit,tick,bounds);art.ridge(ctx,offset,wind,tick,bounds);ctx.restore();
+    return ctx.getImageData(0,0,width,height).data;
+   };
+   const a=paint(undefined),b=paint(span),c=paint(undefined);
+   let differences=0,baselineDifferences=0;
+   for(let i=0;i<a.length;i++){if(a[i]!==b[i])differences++;if(a[i]!==c[i])baselineDifferences++;}
+   cases.push({width,height,lit,wind,tick,offset,culled:!!span,differences,baselineDifferences});
+  }
+  art.dispose();return {cases,released:art.resourceUsage()};
+ });
+ const path=info.outputPath('scenery-cull-exact.json');await fs.writeFile(path,JSON.stringify(report,null,2));await info.attach('scenery-cull-exact',{path,contentType:'application/json'});
+ expect(report.cases.some(c=>c.culled)).toBe(true);
+ for(const c of report.cases){expect(c.baselineDifferences,JSON.stringify(c)).toBe(0);expect(c.differences,JSON.stringify(c)).toBe(0);}
+ expect(report.released.bytes).toBe(0);
+});
+test('JW336 startup backing remains minimal before the gameplay viewport takes ownership',async({page})=>{
+ await page.route('**/game/main.js',r=>r.abort());
+ await page.goto('http://127.0.0.1:8080/');
+ expect(await page.locator('#world').evaluate(c=>[c.width,c.height])).toEqual([1,1]);
+ await page.unroute('**/game/main.js');
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ expect(await page.locator('#world').evaluate(c=>[c.width,c.height])).toEqual(await page.locator('main').evaluate(m=>{const r=m.getBoundingClientRect(),s=Math.min(1,960/Math.max(r.width,r.height));return [Math.round(r.width*s),Math.round(r.height*s)];}));
+});

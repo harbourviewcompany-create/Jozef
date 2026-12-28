@@ -1,0 +1,100 @@
+const {test,expect}=require('@playwright/test'),fs=require('node:fs/promises');
+test('JW337 bounded worker ray raster feasibility: exact pixels, transfer, cold and attached timing',async({page},info)=>{
+ test.setTimeout(90000);
+ const url='http://127.0.0.1:8080/jw337.html';
+ await page.route(url,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"></body>'}));
+ await page.goto(url);
+ const evidence=await page.evaluate(async()=>{
+  const {camera,RaySampleCache}=await import('/packages/presentation/camera.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const {writeEdit}=await import('/packages/world-kernel/spatial.js');
+  const root=location.origin,workerURL=URL.createObjectURL(new Blob([`
+   import {camera,RaySampleCache} from '${root}/packages/presentation/camera.js';
+   const cache=new RaySampleCache();
+   postMessage({ready:true});
+   onmessage=({data:j})=>{
+    const started=performance.now();
+    const pixels=new Uint8ClampedArray(j.columns*j.rows*4),depths=new Float32Array(j.columns*j.rows);
+    const lens=camera(j.world,j.p,j.yaw,j.pitch,j.width,j.height,cache);
+    const opaque=lens.rasterize(j.columns,j.rows,pixels,depths);
+    postMessage({id:j.id,opaque,pixels,depths,computeMs:performance.now()-started},[pixels.buffer,depths.buffer]);
+   };
+  `],{type:'text/javascript'}));
+  const start=performance.now(),worker=new Worker(workerURL,{type:'module'});
+  let pending;
+  const ready=new Promise((resolve,reject)=>{
+   worker.onerror=event=>reject(Error(event.message));
+   worker.onmessage=event=>{if(event.data.ready)resolve(performance.now()-start);else if(pending){const resolve=pending;pending=undefined;resolve(event.data);}};
+  });
+  const readyMs=await ready;
+  // No arbitrary full-world serialization. Only chunk identities overlapping
+  // the exact bounded ray box, or bounded legacy edit key lookup. The remaining
+  // empty gameplay fields exist solely for the existing camera function's type.
+  function capture(world,p){
+   const ox=Math.floor(p.x+.5),oy=Math.floor(p.y+1.62),oz=Math.floor(p.z+.5);
+   const lo=[ox-13,oy-13,oz-13].map(v=>Math.max(-100000,v)),hi=[ox+13,oy+14,oz+13].map(v=>Math.min(100000,v));
+   const base={seed:world.seed,generator:world.generator,revision:world.revision,clock:world.clock,entities:{p1:world.entities.p1,p2:world.entities.p2},players:world.players,receipts:{}};
+   if(world.version===2){
+    const chunks={};
+    for(let x=Math.floor(lo[0]/16);x<=Math.floor(hi[0]/16);x++)for(let y=Math.floor(lo[1]/16);y<=Math.floor(hi[1]/16);y++)for(let z=Math.floor(lo[2]/16);z<=Math.floor(hi[2]/16);z++){
+     const key=[x,y,z].join(',');if(world.chunks[key])chunks[key]=world.chunks[key];
+    }
+    return {...base,version:2,chunks};
+   }
+   const edits={};
+   for(let x=lo[0];x<=hi[0];x++)for(let y=lo[1];y<=hi[1];y++)for(let z=lo[2];z<=hi[2];z++){
+    const key=[x,y,z].join(',');if(Object.hasOwn(world.edits,key))edits[key]=world.edits[key];
+   }
+   return {...base,version:1,edits};
+  }
+  let world=createPhysicalWorld(17),p=world.entities.p1.position;
+  // Add exact null and solid edits, including far nonparticipating data.
+  let chunks=writeEdit(world.chunks,{x:p.x-3,y:p.y,z:p.z},null);
+  chunks=writeEdit(chunks,{x:p.x-4,y:p.y+2,z:p.z},'stone');
+  chunks=writeEdit(chunks,{x:99990,y:7,z:99990},'stone');
+  const edited={...world,chunks};
+  const legacy={...world,version:1,generator:undefined,edits:{'-3,2,0':'stone','-4,0,0':null,'99990,7,99990':'stone'}};
+  const scenarios=[
+   {world,p,width:390,height:664,columns:176,rows:300,yaw:0,pitch:.1},
+   {world:edited,p,width:390,height:664,columns:176,rows:300,yaw:1.9,pitch:-.25},
+   {world:edited,p,width:844,height:390,columns:300,rows:139,yaw:Math.PI,pitch:.55},
+   {world:legacy,p,width:390,height:664,columns:176,rows:300,yaw:0,pitch:.1},
+   {world:edited,p:{x:99999,y:5,z:99999},width:390,height:664,columns:176,rows:300,yaw:Math.PI,pitch:.8}
+  ];
+  const output=document.createElement('canvas'),ctx=output.getContext('2d',{alpha:false}),cache=new RaySampleCache();document.body.append(output);
+  const layer=document.createElement('canvas'),brush=layer.getContext('2d');const cases=[];let serial=0;
+  function present(j,pixels){layer.width=j.columns;layer.height=j.rows;brush.putImageData(new ImageData(pixels,j.columns,j.rows),0,0);output.width=j.width;output.height=j.height;ctx.fillStyle='#71928c';ctx.fillRect(0,0,j.width,j.height);ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,j.width,j.height);}
+  const raf=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  for(const j of scenarios){
+   const timings={sync:[],worker:[],capture:[],compute:[],intervalsSync:[],intervalsWorker:[]};
+   let byteDiff=0,depthDiff=0,coverageDiff=0,maxCaptureBytes=0;
+   for(let iteration=0;iteration<5;iteration++){
+    let reference,result;
+    for(const mode of iteration%2?['worker','sync']:['sync','worker']){
+     const first=await raf(),intervals=timings[mode==='sync'?'intervalsSync':'intervalsWorker'];
+     if(mode==='sync'){
+      const s=performance.now(),lens=camera(j.world,j.p,j.yaw,j.pitch,j.width,j.height,cache);
+      const pixels=new Uint8ClampedArray(j.columns*j.rows*4),depths=new Float32Array(j.columns*j.rows);
+      const opaque=lens.rasterize(j.columns,j.rows,pixels,depths);present(j,pixels);timings.sync.push(performance.now()-s);
+      reference={pixels,depths,opaque};intervals.push((await raf())-first);
+     }else{
+      let active=true,previous=first;const track=now=>{intervals.push(now-previous);previous=now;if(active)requestAnimationFrame(track);};requestAnimationFrame(track);
+      const s=performance.now(),snapshot=capture(j.world,j.p);
+      timings.capture.push(performance.now()-s);maxCaptureBytes=Math.max(maxCaptureBytes,JSON.stringify(snapshot).length);
+      const id=++serial,received=new Promise(resolve=>{pending=resolve;});
+      worker.postMessage({...j,world:snapshot,id});result=await received;
+      if(result.id!==id)throw Error('Invalid worker generation');
+      timings.compute.push(result.computeMs);present(j,result.pixels);timings.worker.push(performance.now()-s);active=false;await raf();
+     }
+    }
+    for(let k=0;k<reference.pixels.length;k++)if(reference.pixels[k]!==result.pixels[k])byteDiff++;
+    for(let k=0;k<reference.depths.length;k++)if(!Object.is(reference.depths[k],result.depths[k]))depthDiff++;
+    if(reference.opaque!==result.opaque)coverageDiff++;
+   }
+   cases.push({version:j.world.version,edited:j.world===edited,width:j.width,height:j.height,eye:j.p,byteDiff,depthDiff,coverageDiff,maxCaptureBytes,timings});
+  }
+  cache.dispose();worker.terminate();URL.revokeObjectURL(workerURL);output.remove();return {readyMs,cases,environment:{userAgent:navigator.userAgent,dpr:devicePixelRatio}};
+ });
+ const path=info.outputPath('worker-raster-feasibility.json');await fs.writeFile(path,JSON.stringify(evidence,null,2));await info.attach('worker-raster-feasibility',{path,contentType:'application/json'});
+ for(const c of evidence.cases){expect(c.byteDiff).toBe(0);expect(c.depthDiff).toBe(0);expect(c.coverageDiff).toBe(0);expect(c.timings.sync.length).toBe(5);expect(c.timings.worker.length).toBe(5);}
+});

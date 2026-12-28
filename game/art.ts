@@ -1,3 +1,4 @@
+import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import type {ActorId,Score} from '../packages/world-kernel/contracts.js';
 import {flight,keeper} from '../packages/world-kernel/valley.js';
 import type {Pose} from './motion.js';
@@ -21,13 +22,8 @@ function fir(c:Brush,x:number,y:number,h:number,near:boolean,sway=0){
  }
  c.restore();
 }
-// Cache the two light states. Only the foreground tracks the camera.
-let sky:HTMLCanvasElement|undefined,daylight=false;
-export function landscape(ctx:Brush,lit:boolean,time:number){
- if(!sky||daylight!==lit){
-  daylight=lit;sky=document.createElement('canvas');sky.width=800;sky.height=544;
-  const c=sky.getContext('2d');
-  if(!c)throw Error('Landscape canvas unavailable');
+// The renderer background surface owns caching; do not allocate a second sky.
+export function landscapeBase(c:Brush,lit:boolean){
   const g=c.createLinearGradient(0,0,0,330);
   g.addColorStop(0,lit?'#574663':'#244d70');g.addColorStop(.4,lit?'#f48d67':'#88c8c5');
   g.addColorStop(.65,'#ffdfa1');g.addColorStop(1,'#5c9190');
@@ -53,8 +49,8 @@ export function landscape(ctx:Brush,lit:boolean,time:number){
    c.lineTo(810,544);c.fillStyle=layer===0?'#598985':layer===1?'#376966':'#214c4d';c.fill();
    if(layer)for(let x=0;x<=810;x+=11)fir(c,x,ground(x)+8,19+layer*7+Math.sin(x*17)*13,layer===2);
   }
- }
- ctx.drawImage(sky,0,0);
+}
+export function landscapeDetails(ctx:Brush,lit:boolean,time:number){
  for(let i=0;i<3;i++){
   const x=(476+i*28+time*1.35)%940-60,y=63+12*Math.sin(i*2+time*.015);
   const flap=6*Math.sin(time*.45+i);
@@ -65,11 +61,47 @@ export function landscape(ctx:Brush,lit:boolean,time:number){
   disc(ctx,x,y,1.55+Math.sin(time*.16+i),'#ffe794cf');
  }
 }
-export function ridge(c:Brush,offset:number,wind=0,tick=0){
- for(let i=-2;i<13;i++){
-  const x= i*74-((offset*5)%74);
-  if(x<160||x>645)fir(c,x,306,120+38*Math.cos(i*13.2),true,wind*.035+Math.sin(tick*.08+i)*Math.abs(wind)*.025);
+export function landscape(ctx:Brush,lit:boolean,time:number){landscapeBase(ctx,lit);landscapeDetails(ctx,lit,time);}
+// Rasterize the invariant tree artwork once; animate the original foliage
+// transform at composition time. Trunks remain stationary.
+export const FOLIAGE_BYTES=128*168*4;
+export function createArtResources(createCanvas=()=>document.createElement('canvas'),resources=new RenderingResources()){
+ let ridgeFoliage:HTMLCanvasElement|undefined;
+ let disposed=false,peakBytes=0;
+ let allocation:RenderingAllocation|undefined;
+ function foliage(){
+ if(disposed)throw Error('Art resources disposed');
+ if(ridgeFoliage)return ridgeFoliage;
+ const reserved=resources.reserve(FOLIAGE_BYTES,'foliage');
+ let layer:HTMLCanvasElement|undefined;
+ try{
+ layer=createCanvas();layer.width=0;layer.height=0;layer.width=128;layer.height=168;
+ const c=layer.getContext('2d');if(!c)throw Error('Foliage canvas unavailable');
+ c.scale(2,2);c.translate(32,82);
+ for(let i=0;i<4;i++){
+  const top=-80+i*13,w=9+i*4;
+  shape(c,'#173c40',[[0,top],[-w,top+31],[0,top+27],[w,top+31]]);
+  shape(c,'#316056',[[0,top],[0,top+27],[w,top+31],[w*.46,top+20],[w*.6,top+22]]);
  }
+ ridgeFoliage=layer;allocation=reserved;peakBytes=FOLIAGE_BYTES;return layer;
+ }catch(error){if(layer){layer.width=0;layer.height=0;}reserved.release();throw error;}
+}
+function ridge(c:Brush,offset:number,wind=0,tick=0){
+ const layer=foliage();
+ for(let i=-2;i<13;i++){
+  const x=i*74-((offset*5)%74);
+  if(x>=160&&x<=645)continue;
+  const h=120+38*Math.cos(i*13.2),sway=wind*.035+Math.sin(tick*.08+i)*Math.abs(wind)*.025;
+  c.save();c.translate(x,306);c.scale(h/80,h/80);
+  c.fillStyle='#273e42';c.fillRect(-3,-29,6,30);
+  c.transform(1,0,sway,1,0,0);c.drawImage(layer,-32,-82,64,84);c.restore();
+ }
+}
+ return {ridge,dispose(){
+  if(disposed)return;disposed=true;
+  if(ridgeFoliage){ridgeFoliage.width=0;ridgeFoliage.height=0;}
+  ridgeFoliage=undefined;allocation?.release();allocation=undefined;
+ },resourceUsage(){return {bytes:ridgeFoliage?FOLIAGE_BYTES:0,peakBytes,disposed};}};
 }
 export function character(c:Brush,x:number,y:number,active:boolean,pose?:Pose){
  c.save();c.translate(x,y);

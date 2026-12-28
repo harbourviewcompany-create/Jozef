@@ -1,0 +1,141 @@
+{
+  "frontier": {
+    "opaqueMode": "extended-depth-sky",
+    "extendedFrames": 56,
+    "extendedPrefixIndices": 2580480,
+    "boundedSkyFrames": 56,
+    "boundedSkyFallbacks": 0,
+    "figureUploads": 2,
+    "figureCount": 2,
+    "drawCalls": 7,
+    "submitted": 59208,
+    "available": 65934,
+    "rebuilds": 1,
+    "terrainRebuilds": 1,
+    "decorRebuilds": 1,
+    "staticUploads": 2,
+    "staticReuses": 0,
+    "regions": {
+      "regions": 16,
+      "rebuilds": 16,
+      "hits": 0,
+      "bytes": 623576,
+      "disposed": false
+    }
+  },
+  "displayBacking": {
+    "logicalWidth": 960,
+    "logicalHeight": 540,
+    "backingWidth": 1,
+    "backingHeight": 1,
+    "estimatedBackingBytes": 4,
+    "backingActive": false,
+    "disposed": false
+  },
+  "opaqueUnderlay": {
+    "omittedPixels": 0,
+    "peakOmittedPixels": 0
+  },
+  "renderResources": {
+    "bytes": 5036568,
+    "peakBytes": 5037025,
+    "limit": 9292800,
+    "samples": 56,
+    "status": "pass"
+  },
+  "budgets": {
+    "frameP95": {
+      "limit": 33.4,
+      "observed": 16.800000000000182,
+      "samples": 158,
+      "status": "pass"
+    },
+    "frameP99": {
+      "limit": 66.7,
+      "observed": 33.399999999999864,
+      "samples": 158,
+      "status": "pass"
+    },
+    "simulationP95": {
+      "limit": 4,
+      "observed": 0.10000000009313226,
+      "samples": 159,
+      "status": "pass"
+    },
+    "inputP95": {
+      "limit": 100,
+      "observed": 0,
+      "samples": 0,
+      "status": "insufficient-samples"
+    }
+  },
+  "revision": 0,
+  "failures": 0,
+  "resumes": 0,
+  "losses": 0,
+  "retries": 0,
+  "bytes": 0,
+  "simulation": {
+    "count": 159,
+    "windowCount": 159,
+    "p99": 0.40000000002328306,
+    "p95": 0.10000000009313226,
+    "peak": 1
+  },
+  "input": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "frame": {
+    "count": 158,
+    "windowCount": 158,
+    "p99": 33.399999999999864,
+    "p95": 16.800000000000182,
+    "peak": 267
+  },
+  "classic": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "valley": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "walking": {
+    "count": 56,
+    "windowCount": 56,
+    "p99": 185.90000000002328,
+    "p95": 2.5,
+    "peak": 186
+  },
+  "switches": {
+    "count": 1,
+    "windowCount": 1,
+    "p99": 186.40000000002328,
+    "p95": 186.40000000002328,
+    "peak": 187
+  },
+  "sync": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  },
+  "recovery": {
+    "count": 0,
+    "windowCount": 0,
+    "p99": 0,
+    "p95": 0,
+    "peak": 0
+  }
+}

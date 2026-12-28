@@ -8,6 +8,8 @@ export const sessionDays=30;
 const day=86400000;
 export function devices(path:string,now=()=>Date.now()){
  const db=new DatabaseSync(path);
+ // Wait briefly for a revoke or backup tool instead of failing at once.
+ db.exec('PRAGMA busy_timeout=1000');
  db.exec('CREATE TABLE IF NOT EXISTS devices(actor TEXT PRIMARY KEY,secret TEXT UNIQUE,expires INTEGER); CREATE TABLE IF NOT EXISTS used(invite TEXT PRIMARY KEY)');
  db.exec('PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS progress(slot INTEGER PRIMARY KEY CHECK(slot=1),world TEXT NOT NULL,p1 INTEGER NOT NULL,p2 INTEGER NOT NULL)');
  db.exec('CREATE TABLE IF NOT EXISTS lineage(slot INTEGER PRIMARY KEY CHECK(slot=1),head TEXT NOT NULL,clock INTEGER NOT NULL)');
