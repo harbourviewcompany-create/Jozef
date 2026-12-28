@@ -931,3 +931,22 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   presentation/runner pressure and moving-camera coherent publication,
   then full exact-head and physical certification. Evidence:
   production/evidence/jw337-worker/decision.md. Production HOLD.
+
+## JW337 — independently hosted verification (2026-12-27 EST)
+
+- Exact isolated c9a692fde269f363fceb81145b517c7999f0884d passed
+  strict 52192856285, kernel 52192856232, browser 52192856238,
+  artifact 18009507887 SHA256 verified. WebKit GPU 26/29 and
+  Canvas 31/54ms, Chromium GPU 16.8/33.3 and Canvas 16.7/16.8ms;
+  all unchanged frame and owned-memory/simulation gates passed.
+  Five exact worker pixel/depth/coverage cases per browser; zero
+  owned allocations after disposal.
+- Independent follow-up rejected HUD promotion, new transfer-adoption
+  variant and worker bitmap paths: results mixed, local WPE gates
+  remained red. Host steal counters correlate with some slow
+  intervals, not isolated compositor duration. Preserve findings.
+- Integrate only previously verified JW337 source; successor differs
+  solely in production documentation and evidence. Final exact-head
+  six workflows required. Physical iPhone, input-visible latency,
+  native heap, two-phone/restore certification remain OPEN.
+  See production/evidence/jw337-hosted/decision.md. Production HOLD.

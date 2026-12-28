@@ -1,7 +1,7 @@
 {
-  "owner": "engineering/jw336-canvas-tail",
-  "base": "6862ad3dfaf0ed9b0c7b41ef0aee9d52536d55f7",
-  "reserved": ["index.html", "browser-tests/stage-startup.spec.cjs", "production/ENGINEERING_CHECKPOINT.md", "production/MASTER_PRODUCTION_REGISTER.md"],
-  "expires": "2026-12-28T00:05:00Z",
-  "policy": "Independent worktrees only. Integration owner alone updates PR6. Non-force push after remote-head comparison. Production HOLD. No speculative renderer algorithms integrated."
+  "owner": "engineering/jw337-verified-source-integration",
+  "base": "b8f30c489b1d41904b2a86bacce67d33bb1793db",
+  "reserved": ["game/explore.ts", "game/main.ts", "game/raster-job.ts", "game/raster-worker-client.ts", "game/raster-worker.ts", "game/render.ts", "packages/presentation/camera.ts", "packages/world-kernel/contracts.ts", "packages/world-kernel/index.ts", "production/ENGINEERING_CHECKPOINT.md", "production/MASTER_PRODUCTION_REGISTER.md"],
+  "expires": "2026-12-28T01:00:00Z",
+  "policy": "Only hosted-certified JW337 source admitted. Non-force expected-head integration. Six exact-head workflows needed; production HOLD. No speculative follow-up renderer changes, main merge, or deployment."
 }
