@@ -6,6 +6,7 @@ import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
+import {frontierViewYaw,screenToGround,valleyToGround,movementSteps,MOVE_INTERVAL} from './steering.js';
 import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
 import {explorer} from './explore.js';
@@ -206,7 +207,7 @@ function cameraControls(){
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
- help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
+ help.textContent=walking?'Drag to look. Joystick moves relative to your view. Tap a face to mine or build.':original;
  canvas.setAttribute('aria-label',walking?(cinematic||!rasterWorker?'First-person world':'Preparing first-person world'):view==='valley'?'Valley view':'Classic world view');
  canvas.setAttribute('aria-busy',String(walking&&!cinematic&&!!rasterWorker));
  if(!presentationSuspended&&!document.hidden){
@@ -273,16 +274,31 @@ function draw(){
  return rendered.rendered;
 }
 let lastMovement=-Infinity;
-function requestMovement(dx:number,dz:number,continuous=false){
- if(document.hidden||!inputMode.allowsGameplay()||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
- const now=performance.now();
- if(continuous&&now-lastMovement<190)return;
+const steps=movementSteps();
+function movementAllowed(now:number,continuous:boolean){
+ return !document.hidden&&inputMode.allowsGameplay()&&(!continuous||now-lastMovement>=MOVE_INTERVAL);
+}
+function submitMovement(dx:number,dz:number,now:number){
  lastMovement=now;
  const started=profile?performance.now():0;
  command({type:'move',dx,dz});
  profile?.input(started);
 }
-const cancelMovement=adventureInput(requestMovement,()=>walking?camera.yaw:undefined);
+function requestMovement(dx:number,dz:number,continuous=false){
+ const now=performance.now();
+ if(!movementAllowed(now,continuous)||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
+ submitMovement(dx,dz,now);
+}
+function requestStickMovement(x:number,y:number){
+ const now=performance.now();
+ if(!movementAllowed(now,true))return;
+ const vector=walking?screenToGround(x,y,frontierViewYaw(camera.yaw,!!frontier&&frontierThird)):view==='valley'?valleyToGround(x,y):{x,z:y};
+ // Advance on admitted attempts, even if terrain blocks one axis, so a
+ // diagonal can still attempt the other axis at the next legal cadence.
+ const step=steps.next(vector.x,vector.z);
+ if(step)submitMovement(step.dx,step.dz,now);
+}
+const cancelMovement=adventureInput(requestMovement,requestStickMovement,steps.reset);
 const shell=element('main',HTMLElement);
 
 const inputMode=createInputMode({

@@ -998,3 +998,30 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   deployment or production activation. Native device and other
   previously open gates remain open. Evidence:
   production/evidence/jw341-hosted/decision.md.
+
+
+## JW340 — camera-relative locomotion follow-up (2026-12-28 EST)
+
+- PR6 merged main d3d38365752a518a5b42ae613a4d576cac0958c0 after its
+  six exact-head workflows. Physical iPhone playtest then reproduced
+  joystick-left moving forward after an orbit. Main still uses cardinal
+  screen input as world axes. Baseline regression recorded failures on
+  Chromium and mobile WebKit. Private preview is not physical certification.
+- Initial isolated branch e0c357230f2d03df1bad54405b9ce071cf6409e3:
+  strict 52205539352 and kernel 52205539320 pass, browser 52205539329
+  fails: three obsolete compass-axis concurrent-touch assertions and
+  WebKit GPU frame p95 38ms vs 33.4ms. Neither failure waived.
+- Successor keeps the same authoritative cardinal move, receipts,
+  collision, recovery and bounded admission. Radial input, live 3D yaw
+  including the third-person orbit offset, inverse valley projection,
+  bounded-error diagonal traversal, deflection-dependent cadence and
+  committed-position 3D facing. Classic and keyboard/access controls
+  retain existing world-axis semantics. No schema or save migration.
+- npm test 174/174 passed locally, including exhaustive directional,
+  radial and shortest-arc checks. Local browser attempt blocked by
+  missing browser executable; new receipt-based browser, diagonal,
+  concurrent-contact and release tests require hosted verification.
+- No performance limit changed; exact-head push and PR browser gates
+  remain open. No physical iPhone re-test, merge or deployment on this
+  successor until verified. Discrete canonical grid remains a constraint;
+  continuous collision/physics and native visual latency remain future gates.

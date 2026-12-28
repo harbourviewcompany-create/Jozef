@@ -1,18 +1,46 @@
-// Turns a joystick offset (x right, y down on screen) into one cardinal world
-// step. The world contract accepts cardinal steps only.
-export type Step=readonly [number,number];
-// How much better another axis must be before a held direction changes.
-const STICKINESS=.12;
-
-export function steer(x:number,y:number,yaw:number|undefined,held:Step=[0,0]):Step{
- const length=Math.hypot(x,y);
- if(!length)return [0,0];
- // Flat views: screen axes are world axes.
- if(yaw===undefined)return Math.abs(x)>=Math.abs(y)?[Math.sign(x),0]:[0,Math.sign(y)];
- // 3D views: forward is (-cos,-sin) and right is (sin,-cos), as in the camera.
+// Presentation-only movement intent. Canonical movement remains a unit
+// cardinal command, with the existing collision, revision and receipt checks.
+export const MOVE_INTERVAL=190;
+export const STICK_RADIUS=24, STICK_DEAD_ZONE=10;
+export function frontierViewYaw(yaw:number,thirdPerson:boolean){return yaw+(thirdPerson ? .35 : 0);}
+export function radialIntent(x:number,y:number){
+ if(!Number.isFinite(x)||!Number.isFinite(y))return {x:0,y:0,strength:0,thumbX:0,thumbY:0};
+ const length=Math.hypot(x,y),scale=Math.min(1,STICK_RADIUS/Math.max(1,length));
+ const strength=Math.max(0,Math.min(1,(length-STICK_DEAD_ZONE)/(STICK_RADIUS-STICK_DEAD_ZONE)));
+ return {x:strength?x/length:0,y:strength?y/length:0,strength,thumbX:x*scale,thumbY:y*scale};
+}
+export function repeatInterval(strength:number){
+ const bounded=Number.isFinite(strength)?Math.max(0,Math.min(1,strength)):0;
+ return MOVE_INTERVAL+Math.round(350*(1-bounded));
+}
+// Same horizontal basis as the shader and ray camera. Pitch cannot affect
+// ground movement; an orbit changes the basis, not the canonical world axes.
+export function screenToGround(x:number,y:number,yaw:number){
  const sin=Math.sin(yaw),cos=Math.cos(yaw);
- const wx=(x*sin+y*cos)/length,wz=(-x*cos+y*sin)/length;
- const best=Math.max(Math.abs(wx),Math.abs(wz));
- if((held[0]||held[1])&&wx*held[0]+wz*held[1]>=best-STICKINESS)return held;
- return Math.abs(wx)>=Math.abs(wz)?[Math.sign(wx),0]:[0,Math.sign(wz)];
+ return {x:x*sin+y*cos,z:-x*cos+y*sin};
+}
+// Invert the valley's screen projection [(dx-dz)*19,(dx+dz)*10].
+// Only ground axes are transformed; elevation still belongs to collision.
+export function valleyToGround(x:number,y:number){
+ return {x:x/38+y/20,z:-x/38+y/20};
+}
+// Bounded-error directional quantization. Keep fractional intent as a
+// remainder rather than silently dropping a diagonal or inventing a move.
+export function movementSteps(){
+ let remainder=0,lastX=0,lastZ=0;
+ function reset(){remainder=0;lastX=lastZ=0;}
+ function next(x:number,z:number):{dx:number;dz:number}|undefined{
+  if(!Number.isFinite(x)||!Number.isFinite(z)){reset();return;}
+  const ax=Math.abs(x)<1e-9?0:Math.abs(x),az=Math.abs(z)<1e-9?0:Math.abs(z);
+  if(!ax&&!az){reset();return;}
+  const sx=ax?Math.sign(x):0,sz=az?Math.sign(z):0;
+  if(sx!==lastX||sz!==lastZ){remainder=0;lastX=sx;lastZ=sz;}
+  if(!ax)return {dx:0,dz:sz};
+  if(!az)return {dx:sx,dz:0};
+  const ratio=ax/(ax+az);
+  remainder+=ratio;
+  if(remainder>=.5){remainder-=1;return {dx:sx,dz:0};}
+  return {dx:0,dz:sz};
+ }
+ return {next,reset};
 }

@@ -1,4 +1,5 @@
 import type {Pose} from './motion.js';
+import {frontierViewYaw} from './steering.js';
 import {weather,writeRainClipVertices,MAX_RAIN_SEGMENTS} from './weather.js';
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import {camera} from '../packages/presentation/camera.js';
@@ -416,7 +417,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    });
   }
   if(rebuilt)rebuilds++;
-  const viewYaw=yaw+(thirdPerson?.35:0);
+  const viewYaw=frontierViewYaw(yaw,thirdPerson);
   const pitchView=thirdPerson?Math.max(-.9,Math.min(1.1,pitch+.18)):pitch;
   // Presentation-only spring arm. First-person eye and pick projection stay exact.
   const adjusted=thirdPerson&&cameraOcclusion?cameraOcclusion.resolve(world,p,viewYaw).eye:undefined;
@@ -470,7 +471,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    const phase=character?(entity.kind==='player'?Math.asin(Math.max(-1,Math.min(1,pose?.swing??0))):world.clock*.2):0;
    const figure=figureFor(entity.id,entity.kind,phase,()=>character?characterMesh(entity.id==='p1',phase):buildingMesh(entity.id,0,0,0));
    if(entity.id===id&&selfHidden)continue;
-   queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?-Math.PI/2:0);
+   queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?(entity.kind==='player'?(pose?.heading??-Math.PI/2):-Math.PI/2):0);
   }
   endOpaque();paintRain();
   graphics.bindVertexArray(null);
