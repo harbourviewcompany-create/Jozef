@@ -282,7 +282,7 @@ function requestMovement(dx:number,dz:number,continuous=false){
  command({type:'move',dx,dz});
  profile?.input(started);
 }
-const cancelMovement=adventureInput(requestMovement);
+const cancelMovement=adventureInput(requestMovement,()=>walking?camera.yaw:undefined);
 const shell=element('main',HTMLElement);
 
 const inputMode=createInputMode({

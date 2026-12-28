@@ -1,23 +1,32 @@
 // Single presentation input owner and repeat scheduler. World authority remains in the command gateway.
-export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>void){
+import {steer} from './steering.js';
+
+// heading returns the camera yaw in 3D views and undefined in flat views.
+export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>void,heading:()=>number|undefined=()=>undefined){
  const pad=document.querySelector<HTMLButtonElement>('#joystick');
  if(!pad)throw Error('Missing joystick');
- type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number};
+ type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number;x:number;y:number};
  let owner:Owner|undefined,timer:number|undefined;
  function stop(){
   const prior=owner;owner=undefined;window.clearTimeout(timer);timer=undefined;
   pad!.style.setProperty('--jx','0px');pad!.style.setProperty('--jy','0px');
   if(prior?.element.hasPointerCapture(prior.id))prior.element.releasePointerCapture(prior.id);
  }
+ // Re-read the camera so turning it while the stick is held changes course.
+ function aim(current:Owner){
+  const [dx,dz]=steer(current.x,current.y,heading(),[current.dx,current.dz]);
+  const changed=dx!==current.dx||dz!==current.dz;current.dx=dx;current.dz=dz;return changed;
+ }
  function repeat(){
   if(!owner||document.hidden||!owner.element.hasPointerCapture(owner.id)){stop();return;}
+  if(owner.element===pad)aim(owner);
   if(owner.dx||owner.dz)move(owner.dx,owner.dz,true);
   timer=window.setTimeout(repeat,190);
  }
  function begin(element:HTMLButtonElement,e:PointerEvent,dx:number,dz:number){
   if(owner||e.button!==0||document.hidden)return false;
   e.preventDefault();element.setPointerCapture(e.pointerId);
-  owner={element,id:e.pointerId,dx,dz};
+  owner={element,id:e.pointerId,dx,dz,x:0,y:0};
   if(dx||dz)move(dx,dz);
   timer=window.setTimeout(repeat,330);return true;
  }
@@ -26,9 +35,8 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
   const b=pad!.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
   const length=Math.hypot(x,y),scale=Math.min(1,24/Math.max(1,length));
   pad!.style.setProperty('--jx',x*scale+'px');pad!.style.setProperty('--jy',y*scale+'px');
-  const dx=length<10?0:Math.abs(x)>=Math.abs(y)?Math.sign(x):0;
-  const dz=length<10?0:Math.abs(y)>Math.abs(x)?Math.sign(y):0;
-  if(dx!==owner.dx||dz!==owner.dz){owner.dx=dx;owner.dz=dz;if(dx||dz)move(dx,dz,true);}
+  owner.x=length<10?0:x;owner.y=length<10?0:y;
+  if(aim(owner)&&(owner.dx||owner.dz))move(owner.dx,owner.dz,true);
  }
  function bindEnd(element:HTMLButtonElement){
   for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)
