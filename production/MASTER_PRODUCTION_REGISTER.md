@@ -1103,3 +1103,8 @@ Evidence production/evidence/jw351-gravity-continuity.md. PR8 unchanged
 User conditionally authorizes merge and existing protected private preview
 only after verified candidate integration and six passing final exact-head
 workflows. Keep production HOLD and physical device/recovery gates open.
+
+## JW352 — progressive bounded static-depth refinement (2026-12-28 EST)
+
+- JW351 exact evidence: browser 52350368460 261/1/2; all 480 movement submissions first directed, WebKit GPU p95 82ms, unchanged 100ms; GPU idle frame p95 39ms exceeds unchanged 33.4ms. Artifact 18073273113 SHA256 verified. Prior HUD promotion rejected. Full numerical evidence in production/evidence/jw352-adaptive-occlusion.md; PR8 comment 8159457357.
+- Isolated adaptive static occlusion splits positive coarse ranges only after discovery, maintains exact ordered child queries and unchanged four pending/128 segment bounds. No renderer/shader quality, scene, cadence, simulation, HUD or budget change. Local strict and 216/216 tests pass, 6144 deterministic oracle frames. Browser local executables unavailable; require hosted actual pixel/pick and paired attached timing plus all integrated gates. New candidate not certified. PR8 draft at prior head. Production HOLD; six exact-head results required before authorized merge and private preview. Native and historical recovery gates remain open.
