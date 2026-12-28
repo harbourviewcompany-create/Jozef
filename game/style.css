@@ -14,6 +14,10 @@ main{
  position:relative;display:grid;grid-template-columns:minmax(0,1fr) max-content;
  grid-template-rows:auto auto minmax(0,1fr) auto;gap:6px 8px;
  width:100%;height:100dvh;min-height:0;max-width:none;overflow:hidden;
+ /* The game stage is a fixed viewport, not a scrolling surface. Keep the
+    hidden fallback for engines without clip; only the actual menu and
+    objective regions remain independently scrollable. */
+ overflow:clip;
  padding:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
  /* The viewport has one document-owned stacking tree and explicit HUD z-index.
     Avoid a forced compositing isolation group; the paired screenshot probe

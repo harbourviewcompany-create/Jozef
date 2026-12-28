@@ -1,0 +1,14 @@
+# JW345 — common presentation experiment (NOT CERTIFIED)
+Base PR8 2677cfd45b309944288691fd67bf2655e90186fb; main d3d38365752a518a5b42ae613a4d576cac0958c0. No integration or deployment.
+
+## Reconciled exact-head gates
+- PR8 push 52291316096: 253 pass, one fail, two skipped; WebKit GPU p95/p99 39/57ms, Canvas 33/63ms. PR 52291323791: 252 pass, two fail, two skipped; GPU 56/73 and Canvas 42/71ms. Both strict/kernel events pass. Every corrected joystick case in both engines and both events passes.
+- Verified artifact SHA256: 18048443507 3a6a5e0bf681f5bc68d146922d91b5a3dc25b968d45014ce632f0c761bbd3a20; 18048138668 d75fcd765e4c9b6f4dc0a660ffdb7f9e4812c32e4136e3dc22ada5f58100d3ba.
+- No input samples, revision zero, owned rendering peak 4,776,472 bytes. PR GPU 116/120 draw-associated intervals; typical slow frames 2–4ms callback and 44–61ms unattributed. CPU steal delta two ticks; PSI some avg10 17.27→18.73%; no attribution to physical GPU or sole host cause.
+- Reject independent JW344 0d1b2e68714b88e936761984100809bb4bf9accd: browser run 52291778909 255 pass, three fail, two skipped; exact 101 compared RGBA frames per engine and fault recovery pass. WebKit attached paired p95 35→34ms, completion 7ms both, integrated GPU 49/62 and Canvas 41/68ms fail. One independent cooperative restart run reported native XMLHttpRequest /sync access-control page error from shared-transport.js send; revision six convergence still reached. Do not suppress errors or waive recovery. Artifact 18049856114 SHA256 9a2932060a3ebe96c7cd32babe09a6052ce55d92276641eeca17e4d3c09e190f.
+- All prior performance thresholds remain unchanged; no physical iPhone test.
+
+## Isolated hypothesis and falsification
+The fixed stage uses overflow:hidden (a scroll container) while only menus/objectives need their own scrolling. Try overflow:clip with hidden fallback to avoid unnecessary stage scrolling/compositor bookkeeping. No change to opacity, dimensions, simulation cadence, render scheduling, device resolution, or budget instrumentation. Compare pixel-identical complete snapshots and actual hit geometry in both perspectives, two orientations and both menu visibility states, verify stage cannot scroll and menu retains independent scrolling. Paired ABBA retains 128 intervals per arm and both engines' full gameplay suites.
+Test-only browser process/thread scheduler snapshot before and after paired blocks, no in-frame sampling; never inspect command lines or environment variables, cap observations, match PID/TID plus start time, distinguish missing data. Sums are surviving observed threads only, not native GPU or causal compositor attribution.
+Local npm test 193/193 passed; browser regression syntax verified; hosted actual browser pending. Reject unless exact pixels, interaction, full browser and unchanged performance gates pass, with paired evidence of improvement. No integration, merge, deployment or production activation.
