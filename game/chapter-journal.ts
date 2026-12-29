@@ -16,8 +16,8 @@ export function chapterJournal(w:PhysicalWorld,actor:ActorId){
  const milestones=names.map((name,index)=>({name,done:index<completed}));
  const inventory='Personal · Earth '+stock.dirt+' · Stone '+stock.stone+
   ' | Shared · Barley '+(village?.grain??0)+' · Flour '+(village?.mill?.flour??0);
+ if(completed===5)return {completed,milestones,inventory,recipe:undefined};
  const id=ids[completed];
- if(!id)return {completed,milestones,inventory,recipe:undefined};
  const blueprint=plans.get(id);
  const quantities={...stock,grain:village?.grain??0};
  const missing=missingMaterials(blueprint.cost,quantities);

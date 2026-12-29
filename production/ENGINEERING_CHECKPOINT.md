@@ -129,3 +129,7 @@ long endurance, two-device recovery, historical restore open. Next after
 private preview: enjoyable controls/camera/mining/building on iPhone,
 Founding Valley progression, progressive performance improvement.
 See production/evidence/jw354-gameplay-first-contract.md.
+
+## JW355 — opening chapter journal candidate (2026-12-28 EST)
+
+PR9 remains draft at 45e4a3b37c3d1da69b4b8134ca39e712420663fc. Its push/PR strict and kernel passed; browser 52433450138 and 52433457539 failed. Isolated preflight 846a971024ff8e7b04a124088517a212da54e024 strict/kernel passed, browser 52433961758 266 passed/4 failed/2 skipped; missing beacon milestone feedback reproduced on both browsers. Candidate 410ab2c52d2e2579c08830e51d0098f89cef57bf restores feedback and adds read-only journal, recipe action and durable-world progression tests. Hosted strict/kernel failed TS2493; explicit completion branch correction submitted. Exact successor certification pending. See production/evidence/jw355-chapter-journal.md. Next: strict/kernel/browser passes and artifact review, integrate only verified source; extend interactive inventory and spatial placement visuals. No merge/deploy, production HOLD; physical iPhone and historical recovery open.
