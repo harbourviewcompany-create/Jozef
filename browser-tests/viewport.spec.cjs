@@ -765,7 +765,8 @@ test('JW130 concurrent movement and camera pointers cancel independently',async(
   emit(canvas,'pointercancel',22,c.left+c.width*.7,c.top+c.height*.5);
   emit(pad,'pointerup',11,p.left+p.width*.2,p.top+p.height*.5);
  });
- await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
+ await expect.poll(async()=>(await persistedPosition(page)).z).toBe(before.z+1);
+ expect((await persistedPosition(page)).x).toBe(before.x);
  const committed=await persistedPosition(page);
  await page.waitForTimeout(600);
  expect(await persistedPosition(page)).toEqual(committed);
@@ -833,9 +834,13 @@ test('JW150 native Chromium two-contact movement and camera interruption',async(
   await page.evaluate(()=>{window.__touchEvidence=[];document.addEventListener('pointerdown',e=>window.__touchEvidence.push({trusted:e.isTrusted,type:e.pointerType,target:e.target.id}),true);});
   const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
   await send('touchStart',[movement]);
+  await expect.poll(async()=>(await persistedPosition(page)).z).toBeGreaterThan(before.z);
+  expect((await persistedPosition(page)).x).toBe(before.x);
   await send('touchStart',[movement,camera]);
-  await send('touchMove',[movement,{...camera,x:camera.x+40}]);
-  await expect.poll(async()=>(await persistedPosition(page)).x).toBeLessThan(before.x);
+  // A quarter turn makes screen-left world west; keep the first contact held.
+  const xBeforeTurn=(await persistedPosition(page)).x;
+  await send('touchMove',[movement,{...camera,x:camera.x-c.width*Math.PI/8}]);
+  await expect.poll(async()=>(await persistedPosition(page)).x).toBeLessThan(xBeforeTurn);
   const evidence=await page.evaluate(()=>window.__touchEvidence);
   expect(evidence).toEqual(expect.arrayContaining([{trusted:true,type:'touch',target:'joystick'},{trusted:true,type:'touch',target:'world'}]));
   await page.setViewportSize({width:844,height:390});
@@ -1024,7 +1029,7 @@ test('JW150 sustained frame and simulation acceptance budgets',async({page})=>{
  await page.locator('#explore').click();
  const read=async()=>JSON.parse(await page.locator('#profile').textContent());
  await expect.poll(async()=>(await read()).budgets?.frameP95.samples??0,{timeout:40000}).toBeGreaterThanOrEqual(120);
- const report=await read();
+ const report=await read();report.certificationTier=require('./performance-gate.cjs').tier;
  // Retain stage/camera timings and sample counts on passing and failing runs.
  // This separates synchronous drawing cost from browser scheduling evidence.
  const environment=await page.evaluate(()=>({userAgent:navigator.userAgent,
@@ -1033,10 +1038,7 @@ test('JW150 sustained frame and simulation acceptance budgets',async({page})=>{
  const reportPath=test.info().outputPath('frame-budget-report.json');
  await require('node:fs/promises').writeFile(reportPath,JSON.stringify({environment,report},null,2));
  await test.info().attach('frame-budget-report',{path:reportPath,contentType:'application/json'});
- for(const key of ['frameP95','frameP99','simulationP95']){
-  expect(report.budgets[key].samples,key).toBeGreaterThanOrEqual(120);
-  expect(report.budgets[key].status,JSON.stringify(report.budgets[key])).toBe('pass');
- }
+ require('./performance-gate.cjs').assertFrameGate(report);
  expect(report.failures).toBe(0);
  expect(report.losses).toBe(0);
  expect(report.frame.windowCount).toBeLessThanOrEqual(512);

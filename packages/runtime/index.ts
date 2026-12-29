@@ -8,7 +8,7 @@ import {climb,move,stepPhysical} from '../world-kernel/physical.js';
 import {apply} from '../world-kernel/index.js';
 import {restore,encode} from './snapshot.js';
 import {PresentationSnapshots} from './presentation.js';
-import type {World,PhysicalWorld} from '../world-kernel/contracts.js';
+import type {World,PhysicalWorld,ActorId,Position} from '../world-kernel/contracts.js';
 import {decodeCommand} from '../world-kernel/commands.js';
 type State=World|PhysicalWorld;
 type Phase='ready'|'running'|'suspended'|'closed';
@@ -38,6 +38,12 @@ export class Runtime{
  // Frozen detached terrain is reused across presentation ticks; ordinary
  // snapshots still return independent copies for persistence and consumers.
  presentationSnapshot():State{return this.#presentation.copy(this.#world);}
+ // Narrow detached read for presentation metadata captured synchronously
+ // before dispatch. Unlike a checkpoint, this includes intervening physics.
+ // It cannot grant authority or expose a mutable canonical position.
+ actorPosition(actor:ActorId):Position|undefined{
+  return 'entities' in this.#world?{...this.#world.entities[actor].position}:undefined;
+ }
  start():void{if(this.#phase==='closed')throw Error('Closed runtime');this.#phase='running';}
  suspend():void{if(this.#phase==='running'){this.#phase='suspended';this.#acc=0;}}
  close():void{this.#phase='closed';this.#acc=0;}

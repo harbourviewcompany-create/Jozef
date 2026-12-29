@@ -1,18 +1,23 @@
 const {test,expect}=require('@playwright/test'),fs=require('node:fs/promises');
 const URL='http://127.0.0.1:8080/';
-const arms=['reference','root-auto','panel-containment','combined'];
+const arms=['reference','root-auto','panel-containment','combined','bounded-hud-promotion'];
 
 // Only change stacking/paint invalidation properties. Never hide the canvas or
 // HUD, alter opacity, promote a full-screen layer, change DPR or skip a draw.
 async function setArm(page,arm){
  return page.evaluate(arm=>{
   const main=document.querySelector('main');
-  main.style.isolation=arm==='root-auto'||arm==='combined'?'auto':arm==='restore'?'':'isolate';
+  main.style.isolation=arm==='root-auto'||arm==='combined'||arm==='bounded-hud-promotion'?'auto':arm==='restore'?'':'isolate';
   const contained=arm==='panel-containment'||arm==='combined';
   // Non-interactive header/status have no overflowing focus ring; the objective
   // region already clips via overflow:auto. Nav focus outlines must not clip.
   for(const e of main.querySelectorAll(':scope > header,:scope > section,:scope > #status'))e.style.contain=contained?'layout paint':'';
   for(const e of main.querySelectorAll(':scope > nav'))e.style.contain=contained?'layout':'';
+  // Isolate only bounded visible HUD panels, not the full viewport. No
+  // opacity/visibility/geometry changes, diagnostic only: eligibility still
+  // requires exact RGBA and control hit-test equality.
+  const promote=arm==='bounded-hud-promotion';
+  for(const e of main.querySelectorAll(':scope > header,:scope > section,:scope > #status,:scope > nav,:scope > #hud-menu,:scope > #frontier-view'))e.style.willChange=promote?'transform':'';
  },arm);
 }
 async function start(page,backend,profile){
@@ -91,7 +96,8 @@ for(const backend of ['gpu','canvas']){
    geometryChecks.push({arm,stage:JSON.stringify(g.stage)===JSON.stringify(geometry0.stage),backing:JSON.stringify(g.backing)===JSON.stringify(geometry0.backing),center:JSON.stringify(g.center)===JSON.stringify(geometry0.center)});
   }
   await setArm(page,'restore');const summary=raw=>{const sorted=raw.slice().sort((a,b)=>a-b),q=p=>sorted[Math.ceil(sorted.length*p)-1];return {samples:raw.length,p50:q(.5),p95:q(.95),p99:q(.99),raw};};
-  const report={backend,intervals:Object.fromEntries(arms.map(a=>[a,summary(samples[a])])),geometryChecks,profile:await page.locator('#profile').evaluate(e=>JSON.parse(e.textContent)),limitations:['Software WebKit attached frame interval proxy, not native compositor timing.','Diagnostic paired experiment only; unchanged independent integrated gates remain authoritative.']};
+  const boundedLayerRGBABytesEstimate=await page.evaluate(()=>[...document.querySelectorAll('main > header,main > section,main > #status,main > nav,main > #hud-menu,main > #frontier-view')].filter(e=>!e.hidden&&getComputedStyle(e).display!=='none').reduce((sum,e)=>{const r=e.getBoundingClientRect();return sum+Math.ceil(r.width*devicePixelRatio)*Math.ceil(r.height*devicePixelRatio)*4;},0));
+  const report={backend,boundedLayerRGBABytesEstimate,intervals:Object.fromEntries(arms.map(a=>[a,summary(samples[a])])),geometryChecks,profile:await page.locator('#profile').evaluate(e=>JSON.parse(e.textContent)),limitations:['Software WebKit attached frame interval proxy, not native compositor timing.','Diagnostic paired experiment only; unchanged independent integrated gates remain authoritative.','Bounded HUD layer pixel estimate is not an actual compositor allocation or memory-bandwidth measurement.']};
   const path=info.outputPath('presentation-stack-timing.json');await fs.writeFile(path,JSON.stringify(report,null,2));await info.attach('presentation-stack-timing',{path,contentType:'application/json'});
   for(const v of Object.values(report.intervals)){expect(v.samples).toBe(48);expect(v.raw.every(x=>Number.isFinite(x)&&x>=0)).toBe(true);}
   expect(report.profile.failures).toBe(0);

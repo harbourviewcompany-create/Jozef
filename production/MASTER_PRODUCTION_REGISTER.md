@@ -998,3 +998,156 @@ Exact tested head 7e8bf15fe1317f2e22e663de26628b9e1ec7e7bf: six passing workflow
   deployment or production activation. Native device and other
   previously open gates remain open. Evidence:
   production/evidence/jw341-hosted/decision.md.
+
+
+## JW340 — camera-relative locomotion follow-up (2026-12-28 EST)
+
+- PR6 merged main d3d38365752a518a5b42ae613a4d576cac0958c0 after its
+  six exact-head workflows. Physical iPhone playtest then reproduced
+  joystick-left moving forward after an orbit. Main still uses cardinal
+  screen input as world axes. Baseline regression recorded failures on
+  Chromium and mobile WebKit. Private preview is not physical certification.
+- Initial isolated branch e0c357230f2d03df1bad54405b9ce071cf6409e3:
+  strict 52205539352 and kernel 52205539320 pass, browser 52205539329
+  fails: three obsolete compass-axis concurrent-touch assertions and
+  WebKit GPU frame p95 38ms vs 33.4ms. Neither failure waived.
+- Successor keeps the same authoritative cardinal move, receipts,
+  collision, recovery and bounded admission. Radial input, live 3D yaw
+  including the third-person orbit offset, inverse valley projection,
+  bounded-error diagonal traversal, deflection-dependent cadence and
+  committed-position 3D facing. Classic and keyboard/access controls
+  retain existing world-axis semantics. No schema or save migration.
+- npm test 174/174 passed locally, including exhaustive directional,
+  radial and shortest-arc checks. Local browser attempt blocked by
+  missing browser executable; new receipt-based browser, diagonal,
+  concurrent-contact and release tests require hosted verification.
+- No performance limit changed; exact-head push and PR browser gates
+  remain open. No physical iPhone re-test, merge or deployment on this
+  successor until verified. Discrete canonical grid remains a constraint;
+  continuous collision/physics and native visual latency remain future gates.
+
+## JW340 — trusted input oracle and interruption regression (2026-12-28 EST)
+
+- Exact candidate 03db3907beb7442427c37586fada25431d6e1636: push
+  strict 52288493796 and kernel 52288493820, PR strict 52288500659
+  and kernel 52288500613 pass. Push browser 52288493793: 253 pass,
+  1 fail, 2 skipped; PR browser 52288500684: 252 pass, 2 fail, 2 skipped.
+  Both WebKit idle GPU frame p95 fail (40 and 38ms vs 33.4ms); the PR
+  also fails a nominal-axis test. Both browser gates remain mandatory.
+- Artifact 18047657176 SHA256
+  06a1ca3f1c07e33be1c60d18cfe9fd26c419969177444610b3f27b00e2fb811a.
+  The failing trace displayed a deflection (-23.9354,-1.7591), not
+  nominal pure left. Its five receipt steps were (0,1),(-1,0),(0,1),
+  (0,1),(-1,0). Reprojecting the observed deflection independently gives
+  axis share 0.310636 and a worst prefix error 0.446819 cells (limit
+  0.500001); the original nominal-axis expectation gave 0.662927.
+  Regression now observes trusted pointerdown coordinates and checks
+  both axes and every revision-ordered prefix, actual position, receipt
+  count and release; no relaxation of spatial or performance limits.
+- Sixteen deterministic DOM/timer lifecycle tests now run in npm test,
+  including 2000 interruption stress gestures, pressure/cadence, camera
+  change during hold, pointer ownership, neutral and background/modal
+  cancellation, no capture/timeouts leaks or late catch-up bursts.
+  npm test 190/190 passes; browser test syntax passes. These models do
+  not certify native touch or Safari. No production runtime change in
+  this evidence-only successor; exact-head hosted rerun required.
+- PR performance report: 141 intervals, p95/p99 38/48ms; simulation
+  p95 1ms and peak owned 4,776,472 bytes below 9,292,800. Revision 0,
+  zero input samples. Independent renderer phases show attached p95
+  24ms vs detached/idle 17ms, while timer queries are unavailable;
+  integrated GPU normal 28ms vs HUD-hidden 21ms, canvas-hidden 17ms.
+  This identifies presentation pressure; it is not native compositor
+  time or proof of a sole cause. Preserve renderer recovery/error
+  checks, full visibility and every unchanged budget. Independently
+  investigate renderer candidates before any integration. Production
+  HOLD; neither merge nor deploy until applicable gates are verified.
+
+## JW349 — combined candidate, production HOLD (2026-12-28 EST)
+
+PR8 is unchanged at 2677cfd45b309944288691fd67bf2655e90186fb (4/6); main
+is d3d38365752a518a5b42ae613a4d576cac0958c0. JW347 exact parent
+22f4d5e31800b06cc1f5c64deb9eea53ee0077e9: hosted strict and kernel pass;
+browser 52302318006 has 259 passes, one WebKit GPU directed-latency failure
+117ms against 100ms. 44/44 exact paired pixel/pick comparisons, 119 cache
+hits, GPU terrain/decor rebuilds 121→2, idle WebKit GPU 25/28 and Canvas
+23/44ms. JW348 8d31514d4ce690501ab1c49fa50611b9a4e6c0b5: strict/kernel pass,
+browser 52303762407 256 passes, two GPU latency failures (103.9/117ms).
+Both artifact ZIP digests verified. Combined isolated source preserves both
+corrections, uses exact synchronous command origin after intervening gravity
+and before dispatch, consumes only after matching durable receipt, extends
+bounded paired timing attribution without weakening acceptance thresholds.
+Final local strict build, boundaries and 208/208 tests pass, six affected
+browser cases discovered. Evidence: production/evidence/jw349-combined-latency.md.
+Next: certify combined exact hosted push; if and only if fully green, review
+and integrate source against current PR8, obtain six final exact-head workflows.
+Native iPhone, physical visible-latency, heap, endurance, two-phone recovery
+and historical restore are not certified. No merge or deployment.
+
+## JW351 — isolated gravity continuity, JW350 certification HOLD (2026-12-28 EST)
+
+JW350 exact 4b5c6fe8be2c80a6ea829e95cad59cef501194fb passed hosted strict
+52346700985 and kernel 52346700623; browser 52346700980: 260 pass, 2 fail,
+2 skipped. New interrupted-admission browser regressions pass both engines.
+Verified artifact 18071944437 SHA256
+5e6935a3a9789b516502366a319aadb8cfe3e66fb764953c1f743a13c76bb093.
+WebKit GPU 120/145ms directed p95/p99 (100ms p95 gate) and 39/45ms idle
+frame p95/p99 (33.4/66.7ms); 480 accepted/submitted, zero pending.
+Prior exact JW349 duplicate run 52346681113 also failed three performance
+gates. No performance waiver. Actual seed17 post-receipt gravity reproduction
+shows a valid horizontal anchor discarded on same-revision Y change; isolated
+JW351 permits only proof-bounded downward change, separates independent Y
+interpolation, and adds bounded HUD promotion diagnostics (not default CSS).
+Local strict/boundaries/build 212/212 pass. Full hosted run required.
+Evidence production/evidence/jw351-gravity-continuity.md. PR8 unchanged
+2677cfd45b309944288691fd67bf2655e90186fb; main unchanged d3d38365752a518a5b42ae613a4d576cac0958c0.
+User conditionally authorizes merge and existing protected private preview
+only after verified candidate integration and six passing final exact-head
+workflows. Keep production HOLD and physical device/recovery gates open.
+
+## JW352 — progressive bounded static-depth refinement (2026-12-28 EST)
+
+- JW351 exact evidence: browser 52350368460 261/1/2; all 480 movement submissions first directed, WebKit GPU p95 82ms, unchanged 100ms; GPU idle frame p95 39ms exceeds unchanged 33.4ms. Artifact 18073273113 SHA256 verified. Prior HUD promotion rejected. Full numerical evidence in production/evidence/jw352-adaptive-occlusion.md; PR8 comment 8159457357.
+- Isolated adaptive static occlusion splits positive coarse ranges only after discovery, maintains exact ordered child queries and unchanged four pending/128 segment bounds. No renderer/shader quality, scene, cadence, simulation, HUD or budget change. Local strict and 216/216 tests pass, 6144 deterministic oracle frames. Browser local executables unavailable; require hosted actual pixel/pick and paired attached timing plus all integrated gates. New candidate not certified. PR8 draft at prior head. Production HOLD; six exact-head results required before authorized merge and private preview. Native and historical recovery gates remain open.
+
+## JW352 hosted gate passed — integration successor
+
+Exact JW352 84f2fea2ecba783f5605f52e119609140d7902bb 3/3 hosted push workflows passed (strict 52354998841, kernel 52354998783, browser 52354998948: 266/0/2). Artifact 18076586486 verified SHA256 eca837cf28b9792292e9349af498576b4fafffe1b35ffb49888a55e384f3a886. WebKit GPU idle p95/p99 32/36ms, Canvas 27/51ms; all 480 directed movement samples complete (GPU WebKit 66ms p95, Canvas 77ms). 240/240 exact RGBA/pick comparisons, resource and recovery proofs; actual geometry reductions and paired timing retained in production/evidence/jw352-adaptive-occlusion.md. No change to runtime/source, tests or acceptance thresholds in this metadata-only successor. Record six exact-head results and checkout/tree equivalence before merge. User authorizes merge and existing protected private preview only upon six passes, no production activation. Physical device, heap, endurance and family restore remain open.
+
+## JW353 — cost-aware static index compaction, isolated candidate (2026-12-28 EST)
+
+- Final JW352 integration 4378c5ffa5c8686dd8438586e6446fdf4fdf8cf6
+  5/6 exact-head workflows; PR browser 52399569347 WebKit GPU/Canvas
+  40/36ms p95 fails 33.4ms, push 52399562993 33/27ms passes.
+  Verified artifact hashes and 480/480 directed submissions each run.
+- Optional exact settled-range index compaction preserves original ordered
+  geometry and depth proof. One admission/frame; <=192 KiB and six
+  entries; original fallback and ownership retirement. Identical borrowed
+  snapshot redraw suppression only; no pacing, shader, resolution,
+  input, acceptance contract, simulation or save changes.
+- Local regressions run. Hosted real pixel/pick and attached timing,
+  repeated unchanged integrated gate measurements required;
+  no integration or protected preview deployment until verified.
+  Evidence production/evidence/jw353-cost-aware-compaction.md.
+
+## JW354 — owner-authorized gameplay-first contract and JW353 reconciliation
+
+Exact JW353 candidate 0ead47319520f3a04de2ace0723040d91ba45a5c:
+first browser 52406134492 success, repeat 52406269467 failure solely
+WebKit idle p95 GPU 39ms, Canvas 38ms (old 33.4ms). Artifact hashes
+verified, both runs preserve 480/480 first-directed movement samples,
+240/240 compact pixel/pick comparisons plus 240/240 JW352 comparisons,
+bounded resources and recovery. Draw calls 1097->671 with identical indices,
+paired WebKit p95 2ms higher, p99 lower. See JW353 evidence; do not claim
+the original repeat was green or 25ms goal achieved. Owner explicitly
+authorizes preview limits 40/83.3ms; production 33.4/50ms (stricter p99).
+JW354-v1 captures both from same unrounded samples, production misses remain
+visible; no change to gameplay correctness, simulation or movement latency
+gates, memory, persistence, synchronization or sample admission.
+Local strict/build/kernel 223/223. Six new push/PR workflows must pass the
+explicit preview policy on one final exact head, then verify actual artifacts,
+merge under existing authorization and deploy protected private preview only.
+Production HOLD; physical iPhone, physical visible latency, native heap,
+long endurance, two-device recovery, historical restore open. Next after
+private preview: enjoyable controls/camera/mining/building on iPhone,
+Founding Valley progression, progressive performance improvement.
+See production/evidence/jw354-gameplay-first-contract.md.

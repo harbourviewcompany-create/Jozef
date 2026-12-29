@@ -6,6 +6,10 @@ import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
+import {committedMotion} from './motion-commit.js';
+import {pendingPresentation} from './pending-presentation.js';
+import {needsPresentation} from './presentation-demand.js';
+import {frontierViewYaw,screenToGround,valleyToGround,movementSteps,MOVE_INTERVAL} from './steering.js';
 import {diagnostics} from './diagnostics.js';
 import {sound} from './sound.js';
 import {explorer} from './explore.js';
@@ -71,12 +75,15 @@ if(!shared)try{
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
-type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number}};
+type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position}|undefined};
+const motion=committedMotion();
+const pendingView=pendingPresentation();
 const pending:PendingSave[]=[];
 let activeBatch:PendingSave[]|undefined;
 function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
  canvas.dataset['committedCommand']=receipt.id;
  canvas.dataset['committedRevision']=String(receipt.revision);
+ if(profile&&committedWorld)profile.movementCommitted(receipt.id,receipt.revision,committedWorld.entities[actor].position);
 }
 let saving=false,failed=false,runtimeFailed=false,lastSave=0;
 let retryTimer:ReturnType<typeof setTimeout>|undefined,retryCount=0;
@@ -98,7 +105,10 @@ async function flush(){
     const next=pending[0];
     if(!next||next.raw!==raw)throw Error('Committed queue order mismatch');
     const committed=restore(raw);
+    pendingView.retire();
     if('entities' in committed)committedWorld=committed;
+    const revision=next.receipt?.revision;
+    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock);
     pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
@@ -110,6 +120,8 @@ async function flush(){
   if(!runtimeFailed)say('World saved');
  }catch(e){
   failed=true;
+  pendingView.retire();
+  motion.invalidate();
   runtime.suspend();
   const kind=classifyStorageFailure(e);
   say('Save failed: '+message(e)+' — play paused');
@@ -118,7 +130,9 @@ async function flush(){
 }
 function save(input:unknown=null){
  if(!failed&&!runtimeFailed&&pending.length<32&&(input!==null||pending.length===0)){
-  pending.push({raw:runtime.save(),input});
+  const raw=runtime.save();
+  pendingView.begin(pending.length,runtime.revision,presented);
+  pending.push({raw,input});
   lastSave=runtime.tick;
  }
  return flush();
@@ -132,8 +146,14 @@ function command(c:Record<string,unknown>):CommandOutcome{
  if(pending.length>=32)return reject('Saving backlog — wait before continuing');
  try{
   const input={...c,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join(''),actor,revision:runtime.revision};
+  // Read the exact synchronous command origin, not the older durable save:
+  // autonomous gravity may already have changed the actor's height. This
+  // metadata cannot be consumed before the matching journal finalization.
+  const from=walking&&c['type']==='move'?runtime.actorPosition(actor):undefined;
+  const motionAdmission=from?{epoch:motion.admission(),from}:undefined;
   const prepared=runtime.dispatchPrepared(input);
-  pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision}});
+  pendingView.begin(pending.length,input.revision,presented);
+  pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision},motionAdmission});
   lastSave=runtime.tick;
   dirty=true;
   void flush();
@@ -143,7 +163,7 @@ function command(c:Record<string,unknown>):CommandOutcome{
 let presented:PhysicalWorld|undefined,presentedTick=-1,presentedRevision=-1;
 function currentWorld():PhysicalWorld|undefined{
  if(shared)return remote;
- if((pending.length||failed)&&committedWorld)return committedWorld;
+ if(pending.length||failed)return pendingView.select(committedWorld);
  if(presented&&presentedTick===runtime.tick&&presentedRevision===runtime.revision)return presented;
  const state=runtime.presentationSnapshot();
  if(!('entities' in state))throw Error('Physical world required');
@@ -171,7 +191,7 @@ let closed=false,presentationSuspended=false,canvasContextLost=false;
 const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
 frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('main',HTMLElement).append(frontierView);
-if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
  delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
@@ -188,6 +208,9 @@ let stage:ReturnType<typeof createStage>|undefined;
 const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
 const camera=createCamera(canvas,()=>{dirty=true;},logicalSize);
 function invalidatePresentation(){
+ pendingView.retire();
+ motion.invalidate();
+ profile?.movementInterrupted();delete canvas.dataset['movementSubmittedRevision'];
  camera.cancel();
  cancelMovement();
  projection=undefined;
@@ -206,7 +229,7 @@ function cameraControls(){
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
- help.textContent=walking?'Drag to look. Tap a face to mine or build. Left is west, right is east.':original;
+ help.textContent=walking?'Drag to look. Joystick moves relative to your view. Tap a face to mine or build.':original;
  canvas.setAttribute('aria-label',walking?(cinematic||!rasterWorker?'First-person world':'Preparing first-person world'):view==='valley'?'Valley view':'Classic world view');
  canvas.setAttribute('aria-busy',String(walking&&!cinematic&&!!rasterWorker));
  if(!presentationSuspended&&!document.hidden){
@@ -217,7 +240,7 @@ function cameraControls(){
 }
 function prepareExplorer(first=false){
  if(first)frontierThird=false;
- if(frontierRequested&&!frontier)frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true});
+ if(frontierRequested&&!frontier)frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});
  frontier?.setThirdPerson(frontierThird);
  if(frontier){renderer.dispose();renderer=createWorldRenderer(renderingResources);}
  frontierView.textContent=frontierThird?'First person':'Third person';
@@ -229,20 +252,24 @@ walk.onclick=()=>{
 };
 const actors={p1:gait(),p2:gait()};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
- reducedMotion.addEventListener('change',()=>{dirty=true;});
+ reducedMotion.addEventListener('change',()=>{motion.invalidate();dirty=true;});
 let animating=false;
 let presentedWorld:PhysicalWorld|undefined;
 let picks:{x:number;y:number;position:Position}[]=[];
 let lastHudWorld:PhysicalWorld|undefined,lastHudActor:ActorId|undefined,lastHud:ReturnType<typeof updateHud>|undefined;
 let lastConstructionWorld:PhysicalWorld|undefined,lastConstructionActor:ActorId|undefined;
-function draw(){
- const w=currentWorld();
+function movementFrame(revision:number,visual:Position){
+ const submitted=profile?.movementFrame(revision,visual);
+ if(submitted!==undefined)canvas.dataset['movementSubmittedRevision']=String(submitted);
+}
+function draw(w=currentWorld()){
  if(!w)return;
  listen(w,actor);
  const now=performance.now(),reduced=reducedMotion.matches;
  const interpolatedPeer=peerAt(now);
  const peerPosition=reduced?undefined:interpolatedPeer;
- const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced),p2:actors.p2.sample(w.entities.p2.position,now,reduced)};
+ const anchor=motion.take(w.revision,w.entities[actor].position,w.clock);
+ const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined),p2:actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined)};
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
@@ -257,6 +284,7 @@ function draw(){
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose,reduced);
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
+  movementFrame(w.revision,localPose.visual);
   // A world revision alone cannot certify a newly resized/switched camera.
   // Publish the submitted projection only after successful GPU submission;
   // resize, loss, suspension and perspective invalidation retire it. This
@@ -268,21 +296,42 @@ function draw(){
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  profile?.rendererEnd();
  if(profile?.traceActive&&walking&&eyes)profile.raster(eyes.resourceUsage().rebuilds);
- if(rendered.rendered){projection=rendered.projection;picks=rendered.picks;presentedWorld=w;if(walking){canvas.setAttribute('aria-label','First-person world');canvas.setAttribute('aria-busy','false');}}
+ if(rendered.rendered){if(rendered.movementPosition)movementFrame(w.revision,rendered.movementPosition);projection=rendered.projection;picks=rendered.picks;presentedWorld=w;if(walking){if(canvas.getAttribute('aria-label')!=='First-person world')canvas.setAttribute('aria-label','First-person world');if(canvas.getAttribute('aria-busy')!=='false')canvas.setAttribute('aria-busy','false');}}
  if(profile){profile.opaqueUnderlay(renderer.omittedUnderlayPixels);const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
  return rendered.rendered;
 }
 let lastMovement=-Infinity;
-function requestMovement(dx:number,dz:number,continuous=false){
- if(document.hidden||!inputMode.allowsGameplay()||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
- const now=performance.now();
- if(continuous&&now-lastMovement<190)return;
+const steps=movementSteps();
+function movementAllowed(now:number,continuous:boolean){
+ return !document.hidden&&inputMode.allowsGameplay()&&(!continuous||now-lastMovement>=MOVE_INTERVAL);
+}
+function submitMovement(dx:number,dz:number,now:number){
  lastMovement=now;
  const started=profile?performance.now():0;
- command({type:'move',dx,dz});
- profile?.input(started);
+ const outcome=command({type:'move',dx,dz});
+ if(profile){
+  profile.input(started);
+  if(!walking)return;
+  if(outcome.status==='submitted')profile.movementAccepted(outcome.id,outcome.revision,started,dx,dz);
+  else if(outcome.status==='forwarded')profile.movementForwarded();
+  else profile.movementRejected();
+ }
 }
-const cancelMovement=adventureInput(requestMovement);
+function requestMovement(dx:number,dz:number,continuous=false){
+ const now=performance.now();
+ if(!movementAllowed(now,continuous)||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
+ submitMovement(dx,dz,now);
+}
+function requestStickMovement(x:number,y:number){
+ const now=performance.now();
+ if(!movementAllowed(now,true))return;
+ const vector=walking?screenToGround(x,y,frontierViewYaw(camera.yaw,!!frontier&&frontierThird)):view==='valley'?valleyToGround(x,y):{x,z:y};
+ // Advance on admitted attempts, even if terrain blocks one axis, so a
+ // diagonal can still attempt the other axis at the next legal cadence.
+ const step=steps.next(vector.x,vector.z);
+ if(step)submitMovement(step.dx,step.dz,now);
+}
+const cancelMovement=adventureInput(requestMovement,requestStickMovement,steps.reset);
 const shell=element('main',HTMLElement);
 
 const inputMode=createInputMode({
@@ -291,7 +340,7 @@ const inputMode=createInputMode({
  shared,
  suspendSolo:()=>runtime.suspend(),
  resumeSolo:()=>{last=undefined;if(!failed&&!runtimeFailed&&!document.hidden)runtime.start();},
- onChange:()=>{dirty=true;},
+ onChange:()=>{pendingView.retire();motion.invalidate();dirty=true;},
 });
 
 stage=createStage(shell,canvas,{
@@ -372,7 +421,7 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('contextlost',event=>{
  event.preventDefault();canvasContextLost=true;renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
  if(presentationSuspended||closed||(walking&&frontier))return;
- inputMode.setMode('lost');profile?.loss();invalidatePresentation();say('Restoring picture…');
+ inputMode.setMode('lost');profile?.loss();profile?.movementInterrupted();invalidatePresentation();say('Restoring picture…');
 });
 canvas.addEventListener('contextrestored',()=>{
  canvasContextLost=false;if(presentationSuspended||closed)return;
@@ -382,7 +431,7 @@ canvas.addEventListener('contextrestored',()=>{
  inputMode.setMode(document.hidden?'hidden':overlay.isOpen?'menu':'gameplay');say('Picture restored');
 });
 function suspendPresentation(){
- if(presentationSuspended)return;presentationSuspended=true;invalidatePresentation();
+ if(presentationSuspended)return;presentationSuspended=true;profile?.movementInterrupted();invalidatePresentation();
  renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;frontier?.dispose();frontier=undefined;
  frontierCanvas.hidden=true;frontierView.hidden=true;stage?.setBackingActive(false);
  canvas.dataset['presentationState']='suspended';canvas.dataset['suspendedRenderBytes']=String(renderingResources.report().bytes);
@@ -412,13 +461,13 @@ function frame(now:number){
  const elapsed=last===undefined||now<last?0:now-last;
  const started=profile?performance.now():0;
  let n=0;
- if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
+ if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
  if(!document.hidden&&!presentationSuspended&&inputMode.mode!=='lost'&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
-  try{const rendered=draw();dirty=false;if(rendered)profile?.draw(walking?'walking':view,start);}
+  try{const w=currentWorld();if(needsPresentation(w,presentedWorld,dirty,!!travel,animating)){const rendered=draw(w);dirty=false;if(rendered)profile?.draw(walking?'walking':view,start);}}
   catch(error){
    // A draw can observe CONTEXT_LOST_WEBGL before the queued DOM loss event.
    // Both signal orders share the same disposal/recovery and user status.

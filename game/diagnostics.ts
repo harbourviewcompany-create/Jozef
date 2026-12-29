@@ -1,6 +1,9 @@
 // Session-local aggregates only. Never collect URLs, names, positions or payloads.
+import {PERFORMANCE_GATE_VERSION,frameBudgets,assessPerformance,SIMULATION_P95_LIMIT} from './performance-budgets.js';
 import {MAX_SURFACE_PIXELS} from './render-surface.js';
 import {createEnduranceControl} from './endurance.js';
+import {MovementLatency} from './movement-latency.js';
+import type {Position} from '../packages/world-kernel/contracts.js';
 import {FrameAttribution} from './frame-attribution.js';
 import type {createStage} from './stage.js';
 // Existing total allocation gate, now also counting renderer-owned foliage.
@@ -33,29 +36,30 @@ export function diagnostics(){
  const output=document.createElement('pre');
  output.id='profile';output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px';
  if(panel)document.querySelector('main')?.append(output);
+ const movements=new MovementLatency();
  const simulation=samples(),input=samples(),frames=samples(),classic=samples(),valley=samples(),walking=samples(),switches=samples(),sync=samples(),recovery=samples();
  let previous:number|undefined,switched:number|undefined,offline:number|undefined;
  let failures=0,resumes=0,losses=0,revision=0,bytes=0,retries=0;
  let renderBytes=0,peakRenderBytes=0,renderSamples=0,underlayPixels=0,peakUnderlayPixels=0;
- type GPUCounters={opaqueMode:string;extendedFrames:number;extendedPrefixIndices:number;boundedSkyFrames:number;boundedSkyFallbacks:number;figureUploads:number;figureCount:number;drawCalls:number;submitted:number;available:number;rebuilds:number;terrainRebuilds:number;decorRebuilds:number;staticUploads:number;staticReuses:number;regions:{regions:number;rebuilds:number;hits:number;bytes:number;disposed:boolean}};
+ type GPUCounters={verticalGenerations:{hits:number;stores:number;evictions:number;rejected:number;retained:number;bytes:number};opaqueMode:string;extendedFrames:number;extendedPrefixIndices:number;boundedSkyFrames:number;boundedSkyFallbacks:number;figureUploads:number;figureCount:number;drawCalls:number;submitted:number;available:number;rebuilds:number;terrainRebuilds:number;decorRebuilds:number;staticUploads:number;staticReuses:number;regions:{regions:number;rebuilds:number;hits:number;bytes:number;disposed:boolean}};
  let frontier:GPUCounters|undefined,displayBacking:ReturnType<ReturnType<typeof createStage>['report']>|undefined;
- const budgets={frameP95:33.4,frameP99:66.7,simulationP95:4,inputP95:100};
- function assess(value:ReturnType<ReturnType<typeof samples>['report']>,metric:'p95'|'p99',limit:number){return {limit,observed:value[metric],samples:value.windowCount,status:value.windowCount<120?'insufficient-samples':value[metric]<=limit?'pass':'fail'};}
  function publish(){
   if(document.hidden)return;
-  const frame=frames.report(),sim=simulation.report(),latency=input.report();
-  output.textContent=JSON.stringify({frontier,displayBacking,opaqueUnderlay:{omittedPixels:underlayPixels,peakOmittedPixels:peakUnderlayPixels},renderResources:{bytes:renderBytes,peakBytes:peakRenderBytes,limit:renderBytesLimit,samples:renderSamples,status:renderSamples===0?'insufficient-samples':peakRenderBytes<=renderBytesLimit?'pass':'fail'},budgets:{frameP95:assess(frame,'p95',budgets.frameP95),frameP99:assess(frame,'p99',budgets.frameP99),simulationP95:assess(sim,'p95',budgets.simulationP95),inputP95:assess(latency,'p95',budgets.inputP95)},revision,failures,resumes,losses,retries,bytes,
-   simulation:sim,input:latency,frame,classic:classic.report(),valley:valley.report(),walking:walking.report(),
+  const frame=frames.report(),sim=simulation.report(),latency=input.report(),movement=movements.report();
+  const frameGates=frameBudgets(frame.p95,frame.p99,frame.windowCount);
+  const common={simulationP95:assessPerformance(sim.p95,sim.windowCount,SIMULATION_P95_LIMIT),inputP95:assessPerformance(latency.p95,latency.windowCount,100),movementSubmissionP95:movement.budget};
+  output.textContent=JSON.stringify({performanceGateVersion:PERFORMANCE_GATE_VERSION,frontier,displayBacking,opaqueUnderlay:{omittedPixels:underlayPixels,peakOmittedPixels:peakUnderlayPixels},renderResources:{bytes:renderBytes,peakBytes:peakRenderBytes,limit:renderBytesLimit,samples:renderSamples,status:renderSamples===0?'insufficient-samples':peakRenderBytes<=renderBytesLimit?'pass':'fail'},budgets:{...frameGates.production,...common},previewBudgets:{...frameGates.preview,...common},revision,failures,resumes,losses,retries,bytes,
+   simulation:sim,input:latency,inputMetric:'command admission only; not visible latency',movementSubmission:movement,movementMetric:'solo 3D movement admission to first submitted directed transform change; not physical display scanout',frame,classic:classic.report(),valley:valley.report(),walking:walking.report(),
    switches:switches.report(),sync:sync.report(),recovery:recovery.report()},null,1);
  }
  document.addEventListener('visibilitychange',()=>{
   previous=undefined;switched=undefined;trace?.interrupt();
-  if(document.hidden)endurance?.interrupt();else resumes++;
+  if(document.hidden){endurance?.interrupt();movements.interrupt();}else resumes++;
  });
  window.addEventListener('error',()=>{failures++;endurance?.error();});
  window.addEventListener('unhandledrejection',()=>{failures++;endurance?.error();});
  const timer=panel?setInterval(publish,1000):undefined;
- window.addEventListener('pagehide',event=>{endurance?.interrupt();trace?.interrupt();if(!event.persisted){if(timer!==undefined)clearInterval(timer);if(trace)delete traceWindow.jozefFrameTrace;}});
+ window.addEventListener('pagehide',event=>{endurance?.interrupt();trace?.interrupt();movements.interrupt();if(!event.persisted){if(timer!==undefined)clearInterval(timer);if(trace)delete traceWindow.jozefFrameTrace;}});
  if(panel)publish();
  return {
   frame(now:number){
@@ -66,6 +70,12 @@ export function diagnostics(){
   },
   simulation(start:number){const elapsed=performance.now()-start;simulation.add(elapsed);endurance?.simulation(elapsed);trace?.simulation(elapsed);},
   input(start:number){input.add(performance.now()-start);},
+  movementAccepted(id:string,revision:number,started:number,dx:number,dz:number){movements.accept(id,revision,started,dx,dz);},
+  movementRejected(){movements.reject();},
+  movementForwarded(){movements.forward();},
+  movementCommitted(id:string,revision:number,position:Position){movements.commit(id,revision,performance.now(),position);},
+  movementFrame(revision:number,visual:Position){return movements.frame(revision,performance.now(),visual);},
+  movementInterrupted(){movements.interrupt();},
   change(){switched=performance.now();trace?.transition();lastTraceGPU=lastTraceRaster=0;},
   draw(view:'classic'|'valley'|'walking',start:number){
    const end=performance.now();
@@ -75,7 +85,7 @@ export function diagnostics(){
   resources(ownedBytes:number,ownedPeak=ownedBytes,allocations=0,view:'classic'|'valley'|'canvas-first'|'frontier'='classic'){renderBytes=ownedBytes;peakRenderBytes=Math.max(peakRenderBytes,ownedPeak);renderSamples++;endurance?.resources(ownedBytes,allocations,view,ownedPeak);if(trace)traceBackend=view;},
   displayBacking(value:ReturnType<ReturnType<typeof createStage>['report']>){displayBacking=value;},
   opaqueUnderlay(pixels:number){underlayPixels=pixels;peakUnderlayPixels=Math.max(peakUnderlayPixels,pixels);},
-  gpu(value:GPUCounters){if(trace){trace.geometry(value.rebuilds>=lastTraceGPU?value.rebuilds-lastTraceGPU:value.rebuilds);lastTraceGPU=value.rebuilds;}frontier={opaqueMode:value.opaqueMode,extendedFrames:value.extendedFrames,extendedPrefixIndices:value.extendedPrefixIndices,boundedSkyFrames:value.boundedSkyFrames,boundedSkyFallbacks:value.boundedSkyFallbacks,figureUploads:value.figureUploads,figureCount:value.figureCount,drawCalls:value.drawCalls,submitted:value.submitted,available:value.available,rebuilds:value.rebuilds,terrainRebuilds:value.terrainRebuilds,decorRebuilds:value.decorRebuilds,staticUploads:value.staticUploads,staticReuses:value.staticReuses,regions:value.regions};},
+  gpu(value:GPUCounters){if(trace){trace.geometry(value.rebuilds>=lastTraceGPU?value.rebuilds-lastTraceGPU:value.rebuilds);lastTraceGPU=value.rebuilds;}frontier={verticalGenerations:value.verticalGenerations,opaqueMode:value.opaqueMode,extendedFrames:value.extendedFrames,extendedPrefixIndices:value.extendedPrefixIndices,boundedSkyFrames:value.boundedSkyFrames,boundedSkyFallbacks:value.boundedSkyFallbacks,figureUploads:value.figureUploads,figureCount:value.figureCount,drawCalls:value.drawCalls,submitted:value.submitted,available:value.available,rebuilds:value.rebuilds,terrainRebuilds:value.terrainRebuilds,decorRebuilds:value.decorRebuilds,staticUploads:value.staticUploads,staticReuses:value.staticReuses,regions:value.regions};},
   traceActive:!!trace,
   rendererStart(){trace?.rendererBegin(performance.now());},
   rendererEnd(){trace?.rendererEnd(performance.now());},
