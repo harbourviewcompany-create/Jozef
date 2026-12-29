@@ -1,3 +1,4 @@
+import {missingMaterials,valleyDirection} from './valley-guidance.js';
 import {landmark,shotScores} from '../packages/world-kernel/valley.js';
 import {works,plans,barley,caravan} from '../packages/world-kernel/content.js';
 import {marketSite} from '../packages/world-kernel/trade.js';
@@ -25,7 +26,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  const enough=stock.dirt>=blueprint.cost.dirt&&stock.stone>=blueprint.cost.stone;
  const close=nearby(p,target);
  const dx=target.x-p.x,dz=target.z-p.z;
- const guide=dz?Math.abs(dz)+(dz<0?' north':' south'):Math.abs(dx)>1?Math.abs(dx)+(dx<0?' left':' right'):'Climb to the surface';
+ const guide=valleyDirection(p,target);
  let objective=lit?'First Light · Your beacon shines. You can return from anywhere.':
   !enough?(stage==='site'?'First Light · Mine two brown earth blocks for a kiln.':'Find a blue stone below the earth to kindle the beacon.'):
   !close?'Reach the gold marker · '+guide:'The valley is waiting for its first light.';
@@ -66,9 +67,9 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
   projectLabel=recipe.label;
   projectHidden=feast||!close||!available;
   nextProject={type:'settle',plan:next};
-  const need=[cost.dirt?cost.dirt+' earth':'',cost.stone?cost.stone+' stone':'',cost.grain?cost.grain+' barley':''].filter(Boolean).join(' and ');
-  objective=!village?'Your beacon shines. Build a home for Rowan with '+need+'.':
-   village.plan==='cottage'?'Rowan has arrived. Prepare a field with '+need+'.':
+  const need=missingMaterials(cost,{...stock,grain:village?.grain??0});
+  objective=!village?(available?'Your beacon shines. Build a home for Rowan.':'Gather '+need+' to build Rowan’s home.'):
+   village.plan==='cottage'?(available?'Rowan has arrived. Plant barley.':'Gather '+need+' to plant barley.'):
    available?'The first harvest is in. Bake bread at the beacon.':
    'Rowan is tending barley · '+village.grain+'/'+cost.grain+' harvested · '+Math.floor(progress*100)+'% grown';
   if(!close&&available&&!feast)objective+=' Return home to continue.';
