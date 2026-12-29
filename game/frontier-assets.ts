@@ -66,6 +66,31 @@ function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  * No river is invented: waterMesh is an explicit separate caller-authorized asset.
  */
 export type FrontierOccluderSink=(minX:number,minY:number,minZ:number,maxX:number,maxY:number,maxZ:number)=>void;
+// Shared seeded layout keeps Canvas silhouettes and GPU decoration aligned.
+type DecorVisitor={
+ tree?:(x:number,z:number,h:number,variant:number)=>void;
+ rock?:(x:number,z:number,size:number,tint:number)=>void;
+ grass?:(x:number,z:number,h:number,turn:number,a:number,b:number)=>void;
+};
+function visitDecor(center:Point,r:()=>number,v:DecorVisitor){
+ const baseX=Math.floor(center.x/16)*16,baseZ=Math.floor(center.z/16)*16;
+ for(let i=0;i<136;i++){
+  const angle=r()*Math.PI*2,distance=9+r()*39,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
+  if(Math.hypot(x-center.x,z-center.z)<8)continue;
+  const h=3.2+r()*4.6,variant=r();v.tree?.(x,z,h,variant);
+ }
+ for(let i=0;i<52;i++){
+  const angle=r()*Math.PI*2,distance=7+r()*36,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
+  const size=.3+r()*.65,shade=.85+r()*.3;v.rock?.(x,z,size,shade);
+ }
+ for(let i=0;i<320;i++){
+  const x=baseX+(r()-.5)*76,z=baseZ+(r()-.5)*76,h=.15+r()*.4,turn=r()*Math.PI;
+  const a=.85+r()*.4,b=.85+r()*.4;v.grass?.(x,z,h,turn,a,b);
+ }
+}
+export function visitFrontierVegetation(seed:number,center:Point,v:Pick<DecorVisitor,'tree'|'grass'>){
+ seedValue(seed);position(center);visitDecor(center,random(seed),v);
+}
 export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink):FrontierMesh{
  seedValue(seed);position(center);
  const mesh=new Mesh(),r=random(seed),baseX=Math.floor(center.x/16)*16,baseZ=Math.floor(center.z/16)*16;
@@ -75,22 +100,17 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
   occluder(Math.fround(minX),Math.fround(minY),Math.fround(minZ),Math.fround(maxX),Math.fround(maxY),Math.fround(maxZ));
  };
  const height=(x:number,z:number)=>{const y=ground(Math.floor(x),Math.floor(z));finite(y);if(Math.abs(y)>100000)throw Error('Invalid frontier ground');return y;};
- for(let i=0;i<136;i++){
-  const angle=r()*Math.PI*2,distance=9+r()*39,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
-  if(Math.hypot(x-center.x,z-center.z)<8)continue;
-  const start=mesh.p.length;tree(mesh,x,height(x,z),z,3.2+r()*4.6,r());report(start);
- }
- for(let i=0;i<52;i++){
-  const angle=r()*Math.PI*2,distance=7+r()*36,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
-  const start=mesh.p.length;boulder(mesh,x,height(x,z),z,.3+r()*.65,tint(stone,.85+r()*.3));report(start);
- }
- for(let i=0;i<320;i++){
-  const x=baseX+(r()-.5)*76,z=baseZ+(r()-.5)*76,y=height(x,z),h=.15+r()*.4,turn=r()*Math.PI;
-  for(let j=0;j<2;j++){
-   const a=turn+j*Math.PI/2,dx=Math.cos(a)*.13,dz=Math.sin(a)*.13;
-   mesh.triangle({x:x-dx,y,z:z-dz},{x:x+dx*.3,y:y+h,z:z+dz*.3},{x:x+dx,y,z:z+dz},tint(moss,.85+r()*.4));
+ visitDecor(center,r,{
+  tree(x,z,h,variant){const start=mesh.p.length;tree(mesh,x,height(x,z),z,h,variant);report(start);},
+  rock(x,z,size,shade){const start=mesh.p.length;boulder(mesh,x,height(x,z),z,size,tint(stone,shade));report(start);},
+  grass(x,z,h,turn,a,b){
+   const y=height(x,z);
+   for(let j=0;j<2;j++){
+    const angle=turn+j*Math.PI/2,dx=Math.cos(angle)*.13,dz=Math.sin(angle)*.13;
+    mesh.triangle({x:x-dx,y,z:z-dz},{x:x+dx*.3,y:y+h,z:z+dz*.3},{x:x+dx,y,z:z+dz},tint(moss,j===0?a:b));
+   }
   }
- }
+ });
  // Deliberate mountain composition: three alternating layers of broad, faceted
  // peaks. Snowcaps use the same triangles at their upper quarter, no texture.
  for(let i=0;i<22;i++){

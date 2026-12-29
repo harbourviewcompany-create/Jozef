@@ -6,6 +6,7 @@ import {camera} from '../packages/presentation/camera.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import {createSpatialSpritePlans} from './spatial-sprites.js';
 import {OwnedRayPool} from './ray-pool.js';
+import {paintFirstPersonVegetation} from './first-person-vegetation.js';
 import {opaqueUnderlayRows} from './opaque-underlay.js';
 import type {RasterWorkerClient} from './raster-worker-client.js';
 import type {RasterResult} from './raster-job.js';
@@ -19,7 +20,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
  if(!context)throw Error('3D canvas unavailable');
  const brush=context;
  let frame:ImageData|undefined,depths:Float32Array|undefined;
- let rebuilds=0,peakBytes=0;
+ let rebuilds=0,peakBytes=0,vegetationPixels=0,vegetationTests=0;
  let disposed=false;
  let allocation:RenderingAllocation|undefined;
  const tiers=[200,250,300,400] as const;
@@ -86,7 +87,8 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   });
   const p=safe?candidate:authoritative;
   observeRegion(w,p);
-  graph.observe('view',[p.x,p.y,p.z,yaw,pitch,logicalWidth,logicalHeight,width,height]);
+  const decorCenter={x:Math.floor(authoritative.x/8)*8,y:authoritative.y,z:Math.floor(authoritative.z/8)*8};
+  graph.observe('view',[p.x,p.y,p.z,yaw,pitch,logicalWidth,logicalHeight,width,height,decorCenter.x,decorCenter.y,decorCenter.z]);
   function publish(result?:RasterResult,started=performance.now()){
    graph.execute(['raster'],node=>{
     if(node!=='raster')return;
@@ -100,9 +102,12 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
      allocatedDepths.set(result.depths);firstOpaqueRow=result.opaque;
     }
     else firstOpaqueRow=next.rasterize(width,height,pixels,allocatedDepths);
+    const vegetationStarted=performance.now();
+    const vegetation=paintFirstPersonVegetation(w,p,decorCenter,next.project,width,height,logicalWidth,logicalHeight,pixels,allocatedDepths);
+    vegetationPixels=vegetation.painted;vegetationTests=vegetation.tests;
     brush.putImageData(allocatedImage,0,0);
     lens=next;rebuilds++;
-    const elapsed=result?.computeMs??performance.now()-started;
+    const elapsed=result?result.computeMs+performance.now()-vegetationStarted:performance.now()-started;
     slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
    });
   }
@@ -150,6 +155,6 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   layer.width=0;layer.height=0;
   frame=undefined;depths=undefined;allocation?.release();allocation=undefined;
  }
- function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;const rayPool=rays.report();return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4+rayPool.bytes,peakBytes,rebuilds,regionScans,underlayRows:lens?opaqueUnderlayRows(firstOpaqueRow,height,logicalHeight):logicalHeight,rayPool,sprites:sprites.report()};}
+ function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;const rayPool=rays.report();return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4+rayPool.bytes,peakBytes,rebuilds,regionScans,vegetationPixels,vegetationTests,underlayRows:lens?opaqueUnderlayRows(firstOpaqueRow,height,logicalHeight):logicalHeight,rayPool,sprites:sprites.report()};}
  return {render,dispose,resourceUsage,pick:(x:number,y:number)=>lens?.cast(x,y)};
 }
