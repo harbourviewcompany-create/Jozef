@@ -8,11 +8,11 @@ import {createSpatialSpritePlans} from './spatial-sprites.js';
 import {OwnedRayPool} from './ray-pool.js';
 import {opaqueUnderlayRows} from './opaque-underlay.js';
 import type {RasterWorkerClient} from './raster-worker-client.js';
-import {rasterVegetation} from './vegetation.js';
+import {rasterVegetation,createVegetationColumns} from './vegetation.js';
 import type {RasterResult} from './raster-job.js';
 
 export function explorer(resources=new RenderingResources(),options:{cachePlans?:boolean;worker?:RasterWorkerClient}={}){
- const sprites=createSpatialSpritePlans(options.cachePlans!==false),rays=new OwnedRayPool(resources);
+ const sprites=createSpatialSpritePlans(options.cachePlans!==false),rays=new OwnedRayPool(resources),vegetationColumns=createVegetationColumns();
  const layer=document.createElement('canvas');
  let width=0,height=0,firstOpaqueRow=0;
  layer.width=0;layer.height=0;
@@ -101,7 +101,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
      allocatedDepths.set(result.depths);firstOpaqueRow=result.opaque;
     }
     else firstOpaqueRow=next.rasterize(width,height,pixels,allocatedDepths);
-    vegetation=rasterVegetation(w,p,next,pixels,allocatedDepths,width,height,logicalWidth,logicalHeight);
+    vegetation=rasterVegetation(w,p,next,pixels,allocatedDepths,width,height,logicalWidth,logicalHeight,vegetationColumns);
     brush.putImageData(allocatedImage,0,0);
     lens=next;rebuilds++;
     const elapsed=result?.computeMs??performance.now()-started;
@@ -148,10 +148,10 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
  }
  function dispose(){
   if(disposed)return;
-  disposed=true;options.worker?.cancel();pending=undefined;pendingTier=undefined;lens=undefined;regionWatch=undefined;graph.dispose();sprites.dispose();rays.dispose();
+  disposed=true;options.worker?.cancel();pending=undefined;pendingTier=undefined;lens=undefined;regionWatch=undefined;graph.dispose();sprites.dispose();rays.dispose();vegetationColumns.dispose();
   layer.width=0;layer.height=0;
   frame=undefined;depths=undefined;allocation?.release();allocation=undefined;
  }
- function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;const rayPool=rays.report();return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4+rayPool.bytes,peakBytes,rebuilds,regionScans,vegetation,underlayRows:lens?opaqueUnderlayRows(firstOpaqueRow,height,logicalHeight):logicalHeight,rayPool,sprites:sprites.report()};}
+ function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;const rayPool=rays.report();return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4+rayPool.bytes,peakBytes,rebuilds,regionScans,vegetation,vegetationColumns:vegetationColumns.report(),underlayRows:lens?opaqueUnderlayRows(firstOpaqueRow,height,logicalHeight):logicalHeight,rayPool,sprites:sprites.report()};}
  return {render,dispose,resourceUsage,pick:(x:number,y:number)=>lens?.cast(x,y),project:(q:Position)=>lens?.project(q)};
 }

@@ -43,17 +43,48 @@ export function paintVegetation(ctx:CanvasRenderingContext2D,x:number,y:number,s
 type Projector=Pick<ReturnType<typeof camera>,'project'>;
 export const VEGETATION_PIXEL_LIMIT=60000;
 export const VEGETATION_RADIUS=11;
+type PlantColumn=Readonly<{plant:Foliage;ground:number}>;
+function sampleColumn(world:PhysicalWorld,x:number,z:number,minY:number,maxY:number):PlantColumn|undefined{
+ const plant=vegetationAt(world.seed,x,z);if(!plant)return;
+ const ground=highestSolidY(world,x,z,minY,maxY);
+ if(ground===undefined||voxel(world,{x,y:ground,z})!=='dirt'||voxel(world,{x,y:ground+1,z})!==null)return;
+ return {plant,ground};
+}
+// One bounded integer-centred window, owned by the explorer. Reuse across
+// fractional movement and look changes only while canonical terrain identity,
+// generator, seed and vertical search bounds match. Cache misses as well.
+export function createVegetationColumns(){
+ const size=VEGETATION_RADIUS*2+1;
+ let generation:{directory:object;seed:number;generator:number|undefined;version:number;cx:number;cz:number;minY:number;maxY:number}|undefined;
+ let columns:(PlantColumn|null|undefined)[]=new Array(size*size),samples=0,hits=0,disposed=false;
+ function prepare(world:PhysicalWorld,cx:number,cz:number,minY:number,maxY:number){
+  if(disposed)throw Error('Vegetation window disposed');
+  const directory=world.version===2?world.chunks:world.edits,g=generation;
+  if(!g||g.directory!==directory||g.seed!==world.seed||g.generator!==world.generator||g.version!==world.version||g.cx!==cx||g.cz!==cz||g.minY!==minY||g.maxY!==maxY){
+   columns.fill(undefined);generation={directory,seed:world.seed,generator:world.generator,version:world.version,cx,cz,minY,maxY};
+  }
+ }
+ function read(world:PhysicalWorld,x:number,z:number){
+  const g=generation;if(!g)throw Error('Vegetation window not prepared');
+  const dx=x-g.cx+VEGETATION_RADIUS,dz=z-g.cz+VEGETATION_RADIUS;
+  if(dx<0||dx>=size||dz<0||dz>=size)throw Error('Vegetation column outside window');
+  const index=dx*size+dz,prior=columns[index];
+  if(prior!==undefined){hits++;return prior??undefined;}
+  const column=sampleColumn(world,x,z,g.minY,g.maxY);samples++;columns[index]=column??null;return column;
+ }
+ return {prepare,read,report:()=>({samples,hits,capacity:columns.length}),dispose(){disposed=true;generation=undefined;columns=[];}};
+}
 /** Bounded depth-tested raster billboards. Terrain raycasting remains the sole
  * picking authority. Only the published image and presentation depth change. */
-export function rasterVegetation(world:PhysicalWorld,center:Position,lens:Projector,pixels:Uint8ClampedArray,depths:Float32Array,width:number,height:number,logicalWidth:number,logicalHeight:number){
+export function rasterVegetation(world:PhysicalWorld,center:Position,lens:Projector,pixels:Uint8ClampedArray,depths:Float32Array,width:number,height:number,logicalWidth:number,logicalHeight:number,columns?:ReturnType<typeof createVegetationColumns>){
  const projected:{plant:Foliage;x:number;y:number;depth:number;scale:number}[]=[];
  const cx=Math.floor(center.x),cz=Math.floor(center.z),minY=Math.max(-100000,Math.floor(center.y)-8),maxY=Math.min(99999,Math.floor(center.y)+8);
  if(minY>maxY)return {visible:0,pixels:0,visited:0};
+ columns?.prepare(world,cx,cz,minY,maxY);
  for(let x=Math.max(-100000,cx-VEGETATION_RADIUS);x<=Math.min(100000,cx+VEGETATION_RADIUS);x++)for(let z=Math.max(-100000,cz-VEGETATION_RADIUS);z<=Math.min(100000,cz+VEGETATION_RADIUS);z++){
   const distance=(x-center.x)**2+(z-center.z)**2;if(distance>VEGETATION_RADIUS**2||distance<2.25)continue;
-  const plant=vegetationAt(world.seed,x,z);if(!plant)continue;
-  const ground=highestSolidY(world,x,z,minY,maxY);
-  if(ground===undefined||voxel(world,{x,y:ground,z})!=='dirt'||voxel(world,{x,y:ground+1,z})!==null)continue;
+  const column=columns?columns.read(world,x,z):sampleColumn(world,x,z,minY,maxY);if(!column)continue;
+  const {plant,ground}=column;
   const screen=lens.project({x,y:ground+1,z});if(!screen)continue;
   projected.push({...screen,plant});
  }

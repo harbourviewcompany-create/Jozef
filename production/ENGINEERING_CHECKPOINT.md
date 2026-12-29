@@ -386,3 +386,43 @@ syntax verified; full hosted Chromium/WebKit and screenshot acceptance pending.
 No physical device claim; new scope does not complete the entire game. Next:
 certify exact head, then integrate and provide the correct private playable
 build only on authorization. Production HOLD; no merge or deployment.
+
+## JW382 — visible tools, construction art and bounded movement work, 2026-12-29
+
+Isolated successor to JW381 exact head b8202202ace2e4c00a052db2526eaae101c04adc
+(PR15). Six non-browser hosted workflows passed (52634876872, 52634876854,
+52634876976, 52634883189, 52634883306, 52634883554); both browser workflows
+52634876823 and 52634883305 still running at preparation. Do not change their
+head while certification is in progress.
+
+Implemented original low-poly equipped pickaxe, hand and selected building
+block in first-person play, centered readiness reticle in both rendering
+paths, and short independent tool swing/place animation. Animation only
+follows a validated, confirmed terrain command whose exact single-revision
+canonical cell and inventory change are proven. Solo derives it from durable
+finalization; shared derives it from verified accepted host receipt after
+outbox finalization, never a duplicate or speculative movement. Suspend or
+retire on menu, loss, rotation, background, or perspective change. Reduced
+motion suppresses animation. No new full-world raster, new input overlay,
+authoritative state, or expenditure. Original canvas construction site now
+has stakes, a gold pennant and foundation; kiln has layered masonry, stone
+base and flame driven by canonical beacon stage. GPU building meshes unchanged.
+
+First-person foliage column query work now reuses one bounded 529-entry
+integer-region window across fractional steps and camera turns, clears on
+terrain identity, seed/generator, region or vertical range change; explicit
+disposal. Exact pixel/depth/hit equivalence verified across 16 fractional
+positions plus terrain/region/seed/height changes. 64 paired warm Node CPU
+samples at 176x300 raster: vegetation-only p50 0.429 -> 0.311 ms,
+p95 0.968 -> 0.694 ms, max 2.833 -> 1.049 ms. 27,575 cache hits and
+1,955 samples across 80 frames (~93% query reuse); no claim about total
+browser frame time or physical iPhone performance. No fidelity reduction.
+
+Verification: strict build/boundaries and 277/277 local tests passed after
+final art changes; new regression covers exact confirmed mine/place gesture,
+rejected/wrong-actor/trade/invalid/stale commands, deterministic cache
+equivalence and disposal. New hosted browser test captures equipped tool and
+reticle, confirmed mining and menu retirement; syntax verified, actual
+browser and physical-device evidence still pending. Production HOLD; no
+merge, deployment, save reset or paid infrastructure. Prioritize visible
+gameplay and verified interaction over historical family recovery.
