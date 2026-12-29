@@ -60,10 +60,16 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
 
  function listen(){
   if(stopped||suspended||!navigator.onLine||document.hidden||stream||!window.EventSource)return;
-  stream=new EventSource('/changes');
-  stream.onmessage=()=>{if(busy)refresh=true;else void poll();};
+  const source=new EventSource('/changes');stream=source;
+  source.onmessage=()=>{if(stream!==source||!live())return;if(busy)refresh=true;else void poll();};
+  // The HTTP polling lifecycle owns reconnect. Do not leave an autonomous
+  // EventSource retry running during host restart, suspension or page reload.
+  source.onerror=()=>{if(stream===source)disconnect();};
  }
- function disconnect(){stream?.close();stream=undefined;}
+ function disconnect(){
+  const source=stream;stream=undefined;
+  if(source){source.onmessage=null;source.onerror=null;source.close();}
+ }
  function preview(){
   if(!confirmed||!actor)return;
   let projected=confirmed;
@@ -79,12 +85,15 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   // always come from the last verified host response.
   update(actor,{...confirmed,entities:{...confirmed.entities,[actor]:projected.entities[actor]}});
  }
+ function live(controller?:AbortController){
+  return !stopped&&!suspended&&!document.hidden&&navigator.onLine&&!controller?.signal.aborted;
+ }
  function pause(reason:string){
-  stopped=true;disconnect();
+  stopped=true;ready=false;clearTimeout(timer);disconnect();active?.abort();
   say(reason);
  }
  async function poll(){
-  if(busy||stopped||suspended||document.hidden||!navigator.onLine)return;
+  if(busy||!live())return;
   clearTimeout(timer);
   busy=true;
   const sent=pending[0]??null;
@@ -92,7 +101,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   active=controller;
   try{
    const start=performance.now(),body=await post('/sync',sent,view.cursor(),controller);
-   if(suspended||controller.signal.aborted)return;
+   if(!live(controller))return;
    const reply=decodeReply(view.receive(JSON.parse(body)),sent);
    if(world&&(world!==reply.world||actor!==reply.actor||sequence>reply.sequence||revision>reply.state.revision))
     return pause('World or player changed. Reload to continue.');
@@ -110,12 +119,15 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
    }catch{return pause('Device queue changed or unavailable. Saved actions preserved. Reload to verify.');}
    confirmed=reply.state;
    clearSavedInvite();
+   // IDB finalization is asynchronous. Commit the verified receipt once, but
+   // never publish a connected UI or reopen SSE from a suspended/stale poll.
+   if(!live(controller))return;
    preview();
    if(!ready||sent)say(reply.result==='conflict'?'World changed. Try again.':
     reply.result==='invalid'?'Action unavailable':pending.length?'Confirming saved action…':'Connected · Player '+actor.slice(1));
    ready=true;delay=500;listen();
   }catch(error){
-   if(suspended||document.hidden)return;
+   if(!live(controller))return;
    profile?.interruption();
    view.reset();disconnect();if(confirmed&&actor)update(actor,confirmed);
    if(error instanceof Error){
@@ -125,7 +137,7 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
    ready=false;delay=Math.min(4000,delay*2);say('Reconnecting…');
   }finally{
    active=undefined;busy=false;
-   if(!stopped&&!suspended&&!document.hidden&&navigator.onLine){
+   if(live()){
     const soon=refresh||ready&&pending.length>0;
     refresh=false;
     timer=window.setTimeout(poll,soon?0:delay);
@@ -134,10 +146,10 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
   }
  }
  function suspend(){
-  suspended=true;clearTimeout(timer);disconnect();active?.abort();
+  suspended=true;ready=false;clearTimeout(timer);disconnect();active?.abort();view.reset();
  }
  function resume(){
-  suspended=false;view.reset();refresh=true;void poll();
+  suspended=false;ready=false;view.reset();refresh=true;void poll();
  }
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden)suspend();else resume();
@@ -152,13 +164,13 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
  await poll();
  if(confirmed||stopped)clearSavedInvite();
  return (action:Record<string,unknown>)=>{
-  if(!ready||stopped||suspended||!navigator.onLine||!actor||!queue||document.hidden)return;
+  if(!ready||!live()||!actor||!queue)return;
   if(pending.length+writing>=8){say('Waiting for the host to catch up');return;}
   writing++;
   // Start storage immediately even if a previous acknowledgement is delayed.
   void queue.enqueue(action,sequence,revision).then(list=>{
    pending=list;
-   if(ready&&!stopped&&!document.hidden){preview();void poll();}
+   if(ready&&live()){preview();void poll();}
   }).catch(error=>{
    if(error instanceof Error&&error.message==='Outbox full')say('Waiting for the host to catch up');
    else pause('Device queue unavailable. Reload to verify saved actions.');

@@ -6,19 +6,32 @@ import {climbTarget} from '../packages/world-kernel/physical.js';
 import {constructionObstruction} from '../packages/world-kernel/settlement.js';
 import {site,nearby,kilnObstruction} from '../packages/world-kernel/founding.js';
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
+// The climb hint depends on terrain and collision bodies, not the clock.
+ // Reuse one proof only across identical immutable terrain/entity directories.
+ // No cached value authorizes movement: the command gateway checks again.
+export function createClimbHint(compute=climbTarget){
+ let last:{world:PhysicalWorld;actor:ActorId;value:ReturnType<typeof climbTarget>}|undefined;
+ return (w:PhysicalWorld,actor:ActorId)=>{
+  const prior=last?.world;
+  if(last?.actor===actor&&prior&&prior.seed===w.seed&&prior.generator===w.generator&&prior.version===w.version&&
+   (prior.version===2?prior.chunks:prior.edits)===(w.version===2?w.chunks:w.edits)&&prior.entities===w.entities)return last.value;
+  const value=compute(w,actor);last={world:w,actor,value};return value;
+ };
+}
 type Controls={quest:HTMLElement;inventory:HTMLElement;action:HTMLButtonElement;climbButton:HTMLButtonElement;sell:HTMLButtonElement;project:HTMLButtonElement};
 export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>void){
  const {quest,inventory,action,climbButton,sell,project}=controls;
  climbButton.onclick=()=>command({type:'climb'});
  sell.onclick=()=>command({type:'trade',offer:'sell'});
  let actionIntent:Record<string,unknown>|undefined,projectIntent:Record<string,unknown>|undefined;
+ const climbHint=createClimbHint();
  action.onclick=()=>{if(!action.hidden&&!action.disabled&&actionIntent)command(actionIntent);};
  project.onclick=()=>{if(!project.hidden&&!project.disabled&&projectIntent)command(projectIntent);};
  return function update(w:PhysicalWorld,actor:ActorId){
  const p=w.entities[actor].position,stock=w.players[actor],target=site(w.seed);
  let projectHidden=true,projectDisabled=false,projectLabel=project.textContent;
  let nextProject:Record<string,unknown>|undefined;
- const ledge=climbTarget(w,actor);
+ const ledge=climbHint(w,actor);
  if(climbButton.hidden!==!ledge)climbButton.hidden=!ledge;
  if(ledge&&climbButton.textContent!=='Climb '+(ledge.y-p.y)+' ↑')climbButton.textContent='Climb '+(ledge.y-p.y)+' ↑';
  const stage:NonNullable<PhysicalWorld['beacon']>['stage']|'site'=w.beacon?.stage??'site';

@@ -1152,6 +1152,148 @@ private preview: enjoyable controls/camera/mining/building on iPhone,
 Founding Valley progression, progressive performance improvement.
 See production/evidence/jw354-gameplay-first-contract.md.
 
+## JW370 — independent Claude audit reconciliation (2026-12-28 EST)
+Exact main db16d2014a51b8c8c55adedec348e8f2eef9d3df; baseline strict build
+and 223/223 local tests pass. Confirmed expiring one-use Cloud pairing,
+unbounded history materialization, missing Cloud backups, missing native
+integration/solo export/offline/rate limiting and static headers.
+Candidate implements bounded 256-row full history verification without deletion,
+owner-issued recovery/revoke, persistent setup limit, static headers, lockfile,
+and pinned paginated owner export to existing portable format. 500k retained
+history synthetic reopen and adversarial corruption test; modeled Worker
+transaction interruption, expiry/recovery and 130-command paginated export
+with independent Node restore and duplicate receipt proof pass.
+See production/JW370_DURABILITY_REGISTER.md for individual issues,
+limitations and acceptance criteria. Main browser results not all green.
+Native Cloudflare, O(n) checkpoint CPU/storage, automated independent backup,
+Cloud restore, historical family data, clean npm ci, two physical iPhones,
+and production gates remain OPEN. Separate branch; no merge, deployment,
+paid service or live-data changes. PR9/JW360/JW361 untouched.
+
+Final local candidate: 227/227 tests passed (18.136s), 500,000-event
+synthetic open+sync 2.633s (157 MiB process RSS including fixture, not
+native Cloudflare evidence). Cloud route export tests and all existing
+Node recovery/backup regressions pass. Hosted certification pending.
+
+## JW371 — authenticated incremental history audit (2026-12-29 EST)
+PR12 predecessor 81fe097cb65c60532dfc188bcde0989c431de86d six hosted workflows
+successful: push types 52445720744, kernel 52445720772, browser 52445720730;
+PR types 52445724298, kernel 52445724252, browser 52445724216.
+Shared validator now supports atomic bounded page processing and independent
+HMAC-authenticated checkpoint cursors bound to immutable source hash and target
+world state; offline audit CLI never overwrites prior checkpoints. Full live
+startup and export validation remain in force. Native Wrangler 4.177.0 installed
+and built locally but environment uv_interface_addresses error 1 blocked
+server startup. Additional native local-only smoke CI added; results pending.
+No historical record deletion or save schema modification. Production HOLD,
+no merge/deployment, PR9/JW360/JW361 unchanged. See JW370 register and
+docs/JW371_INCREMENTAL_CHECKPOINTS.md. Next independent archival/pin custody,
+native CI and actual isolated Cloud restoration; authority startup optimization
+requires these proofs.
+Final local JW371 successor: 231/231 npm test, clean npm ci in isolated
+scratch; 500k retained SQLite history reopen+sync 3546ms / 158 MiB process
+RSS. Synthetic 1m semantic verifier, re-authenticated every 256 events,
+8140ms / 91 MiB sampled heap / 210 MiB final RSS; not a native resource
+pass or persisted 1m recovery certificate. Hosted 6+2 checks pending.
+
+## JW372 — independently authenticated historical archive (2026-12-29 EST)
+JW371 830bc0b0bc1a061d2b7655edf080c93a6f459bf4 native push 52527794508
+and PR 52527808585 pass actual local workerd restart, identity, duplicate
+receipt and export; PR synthetic merge a0fc91f. Types/kernel both events pass;
+both browsers still running at inspection. Implemented offline Ed25519 signed
+portable archive manifest with parent ancestry, explicit independent expected
+pin, separate filesystem pin journal and non-overwrite publication. Restore
+after source loss, corruption, rollback, fork, missing pin and abrupt process
+interruption tests; reject dropping an already retained history prefix.
+Native successor smoke expands to 130-command two-page export, independent
+signed archive and restore, restart identity and receipt retry. No live world
+data touched or pruned. See JW370 register and docs/JW372_TRUSTED_ARCHIVES.md.
+External durable pin/key custody, actual family recovery, automated backups
+and resource budgets remain OPEN. Production HOLD, no merge/deployment.
+Final JW372 local 236/236 (18.695s), strict/boundaries/build pass; 500k
+retained-history reopen+sync 3286ms / 159 MiB RSS. Five new archive adversarial
+tests passed, expanded native script syntax verified. Eight successor hosted
+checks pending; no change to existing release gates.
+
+## JW373 / JW374 — native scaling and backup acquisition (2026-12-29 EST)
+JW372 predecessor 3121143891097b3982f4b01c3436d3c7f384b252 native push
+52529701867 and PR 52529708232 passed 130-command independent signed restore,
+receipt retry and world identity after workerd restart. Successor scales test
+to 1,025 commands with export and cold-sync metrics. Bounded HTTPS acquisition
+and dedicated unsigned spool added for operator scheduling; signing remains
+independent. No schedule or live backup activated. Local 240/240 tests,
+strict build/boundaries pass. See JW370 durability register and
+docs/JW373_NATIVE_AND_BACKUP_ACQUISITION.md. Successor hosted checks, native
+resource budgets, live family-save restoration and external durable custody
+OPEN. Production HOLD, no deployment or merge.
+
+## JW374 — authenticated lost-ack recovery and dual-actor certification (2026-12-29 EST)
+Predecessor fadbecb9 native push/PR passed 1,025 retained commands, nine export
+pages, independent signed restore and restart. Seven of eight hosted checks;
+PR browser failed WebKit page error at cooperation host restart and GPU preview
+p95 41ms against 40ms. Preserve both OPEN with unchanged acceptance thresholds.
+Added prior-anchor single-successor pin reconciliation with full offline audit,
+fsync, no automatic trust update; validate all retained archives before publish
+and spool hashes before network access. Route-model lost acknowledgement with
+peer progress and restart passed, both receipts duplicate and 1026 retained
+rows. Native successor expands to same dual-actor case; hosted results pending.
+See JW370 register and JW372/JW373 guides. Production HOLD; no live schedule,
+physical custody certification, merge, deployment or unrelated branch changes.
+
+Final local successor: 243/243 npm test (17.935s), strict TypeScript,
+build/boundaries and operator/native syntax checks passed; 500k retained
+SQLite history reopen+sync 2308ms / 156 MiB RSS (not native).
+
+## JW375 — session lifecycle and bounded host shutdown (2026-12-29 EST)
+Predecessor 3276077 native push/PR passed 1026 events, both player duplicate
+receipts, independent signed restoration and workerd restart. Six of eight
+checks pass at inspection with browser workflows pending. Reproduced stale
+view publication after suspension during IndexedDB finalization against exact
+predecessor client; fixed lifecycle/cursor/receipt publication and SSE ownership.
+Native XHR abort/getter exceptions stay on rejection channel. Added graceful
+host drain with admission fence and bounded HTTP connections; real subprocess
+SIGTERM and SIGKILL receipt recovery. Existing WebKit and frame failures remain
+OPEN until certified; no renderer/gate change. See JW370 register and
+docs/JW375_SESSION_LIFECYCLE.md. Production HOLD; no deployment or merge.
+
+Reconciled predecessor browser: PR 52538740215/job 162550689850 passed
+270/2 skipped; push 52538724827/job 162550638997 failed only WebKit frontier
+preview p95 44ms against 40ms (139 frames), 269 passed/2 skipped. Both browser
+runs passed cooperation host restart. Seven of eight predecessor workflows
+passed. Earlier intermittent page-error remains tracked; no unrelated renderer
+changes or weakened gate. Added real stalled-body HTTP drain-deadline test
+(100 Continue confirms admission before shutdown).
+Final local successor: 247/247 npm test (18.864s), strict TypeScript/build/
+boundaries passed; 500k synthetic retained SQLite reopen+sync 5325ms/159MiB
+RSS (local, not native). Stalled admitted HTTP body forced close passed
+(2306ms test wall time including process setup). Exact prior client reproduced
+stale publication; candidate passed. Browser syntax check passed; hosted
+successor CI required. No real family-save access or merge/deploy authorization.
+
+## JW376 — authenticated exact-image startup (2026-12-29 EST)
+9990c63 native push/PR 1026 commands, dual receipts, independent signed restore
+and restart pass; strict/kernel both pass; browsers pending at inspection.
+Implemented optional Node exact-image startup proof, full offline signed audit,
+independent pin/key verification, exact byte hash under existing lease, default
+and Cloud full validation unchanged. Synthetic 500k full/proof 5121/137ms;
+integrated 4974/219ms; actual CLI/host and adversarial tests pass. Prior WebKit
+44ms preview miss confirmed from checksum-verified artifact; no proposed
+shader had a proven consistent gain, no threshold or renderer change. Owner
+prioritized building game and deferred physical test logistics. Live backup,
+physical custody/restore and two iPhone gates remain open. Production HOLD.
+Final local candidate: 249/249 npm test (19.450s), strict build/boundaries; 500k synthetic full 4889ms vs exact proof 224ms, RSS 159MiB. Actual host CLI test passed. Hosted successor certification remains required.
+
+## JW377 — walking smoothness and notification churn (2026-12-29 EST)
+Base 1f0ab4a all eight exact-head workflows passed; checksum-verified browser
+WebKit push 34/37ms p95/p99 and PR 26/31ms, preview pass; production variance
+remains (Chromium PR p99 83.3ms). Corrected proved flat-step cubic pacing and
+stale origin lag, removed routine save status rewrites/forced layout and
+unchanged pending-picture invalidation; no command loss or speculative travel.
+251/251 local tests; exact base fails both new motion regressions. Added browser
+receipt/status/reload regression and explicit batch-state waits without weakening
+prior assertions. New exact-head CI and native device performance remain OPEN.
+See JW370 register. Production HOLD; PR9, JW360 and JW361 unchanged.
+
 ## JW355 — opening chapter and interactive inventory (2026-12-28 EST)
 
 - PR9 remains draft at 45e4a3b37c3d1da69b4b8134ca39e712420663fc. Earlier preflight 846a971024ff8e7b04a124088517a212da54e024 strict/kernel passed, browser 52433961758 266 passed/4 failed/2 skipped; beacon message regression reproduced and corrected in chapter journal candidate. Journal successor 2cc01f7af6c8d13b8085eb62d95c24634da53068 strict 52443305152 and kernel 52443305176 passed; browser 52443305118 pending at isolation. Five existing chapter milestones are derived from canonical durable state; no parallel quest persistence.
@@ -1182,3 +1324,16 @@ PR9 previous exact head e3c95d52adf1585ec2100b99fe24be0164e0528b finished 5/6: p
 ## JW355 — certified complete-chapter source promotion (2026-12-29 EST)
 
 Combined exact source 3eaebd9645ef9dcd2b0227a933c9e9b7f9a45edb: strict 52529320547, kernel 52529320709 and browser 52529320490 passed; browser 276 passed, 2 skipped (13.3m). Downloaded actual artifact 18147688668, verified ZIP SHA256 1b168f69a212b51bbeaaae1275e9eb989e20e0bd59d92fd57c2855665586af39. Inspected mobile WebKit finale screenshot: top completion card and personal/valley shot counts fully visible; viewport assertion passed. Both optional placement and stale selection regressions passed on Chromium and WebKit. WebKit GPU idle p95/p99 28/32ms (172 samples, simulation p95 0ms, peak owned 4823832); Canvas 25/43ms (168 samples, simulation p95 0ms, peak owned 3279232). Both tiers pass in this candidate; previous failures are not erased. Previous PR exact head 0ec7d744129535359928fe401d91d0deb061cbb8 completed 4/6: push browser 52526176021 273/1/2, GPU WebKit p95 41ms/146 samples, p99 44; PR browser 52526183782 273/1/2, Canvas p95 46ms/120, p99 72. Artifact checksums previously recorded in PR discussion. Both misses exceed preview p95 40ms; no thresholds changed. This successor is metadata-only, source is identical to certified parent. Non-force promotion to PR9 authorized; six fresh exact-head workflows required before protected preview. Main 1e03e568645c19c90bc4506667a71cf30d043edd; no production merge/deployment. Isolated canvas foliage diagnostic candidate 77f3f02a5594ba7c34269340cbf702b6b1326238 is undergoing independent tests; do not promote before certification. Native iPhone walking, endurance, historical save restore remain OPEN. JW360/JW370 separate; production HOLD.
+
+## JW355 main reconciliation — 2026-12-29
+Source da2e9c4591e20b698035b66a86b1ed637b23425c + main
+0100e3e77fa7706a731bd965dcdc9cc549ca1f1b. Prior PR browser 52532016765
+failed only WebKit frontier 41ms p95/40ms preview (152 samples; 275 passed,
+2 skipped). Preserve chapter recipes, placement review and canonical terrain
+preflight alongside JW377 stable notification, receipt-aligned walking and
+explicit save completion. Avoid repeat climb hint geometry scans across
+clock-only snapshots; one exact immutable terrain/entity proof, invalidated
+by actor, terrain, peer occupancy or seed/version change; command remains
+authoritative. 266/266 local tests including 120 clock ticks and obstruction
+invalidation. Browser/device performance remains OPEN; budget unchanged.
+No merge, deployment or interference with independent PR10/13.

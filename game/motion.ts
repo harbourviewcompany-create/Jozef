@@ -1,5 +1,6 @@
 import type {Position} from '../packages/world-kernel/contracts.js';
 import {samePosition,type MotionAnchor} from './motion-commit.js';
+import {MOVE_INTERVAL} from './steering.js';
 
 // Draw a step only after the displayed transform actually changes. This layer
 // cannot edit the world or move a blocked player.
@@ -8,6 +9,7 @@ export function gait(){
  let lastTime=-Infinity;
  let heading=-Math.PI/2,headingFrom=heading,headingTarget=heading;
  let from:Position|undefined,displayed:Position|undefined;
+ let linearGround=false;
  let verticalStarted=-Infinity,verticalFrom:number|undefined;
  let action:'idle'|'walk'|'climb'='idle';
  function sample(position:Position,now:number,reduced:boolean,anchor?:MotionAnchor){
@@ -27,7 +29,18 @@ export function gait(){
     // exactly describes this adjacent transition. Otherwise retain the
     // original sample-time animation, including coalesced/recovery steps.
     const anchored=anchor&&Number.isFinite(anchor.at)&&anchor.at>=priorTime&&anchor.at<=now&&samePosition(anchor.from,last)&&samePosition(anchor.to,position);
-    from=displayed??last;started=anchored?anchor.at:now;side*=-1;
+    const nextStart=anchored?anchor.at:now;
+    const flat=position.y===last.y;
+    // Consecutive flat steps have a constant displacement per unit time.
+    // If the prior render preceded the receipt, evaluate the old segment at
+    // that receipt rather than inheriting an increasingly late frame sample.
+    const continuing=flat&&linearGround&&anchored&&from&&
+     dx*(last.x-from.x)+dz*(last.z-from.z)>0&&
+     (dx===0?last.x===from.x:last.z===from.z);
+    const previousBlend=Math.max(0,Math.min(1,(nextStart-started)/MOVE_INTERVAL));
+    const origin=displayed??last;
+    from=continuing&&from?{x:from.x+(last.x-from.x)*previousBlend,y:origin.y,z:from.z+(last.z-from.z)*previousBlend}:origin;
+    linearGround=flat;started=nextStart;side*=-1;
     // A gravity-adjusted destination is canonical now, not at the receipt.
     // Reuse only the receipt's horizontal time; begin the vertical observation now.
     verticalFrom=from.y;verticalStarted=anchored&&!anchor.gravityAdjusted?anchor.at:now;
@@ -40,9 +53,10 @@ export function gait(){
   }
   last=position;
   if(reduced){started=-Infinity;from=undefined;verticalStarted=-Infinity;verticalFrom=undefined;action='idle';heading=headingTarget;headingFrom=headingTarget;}
-  const t=Number.isFinite(started)&&Number.isFinite(now)?Math.max(0,(now-started)/190):1;
-  const verticalT=Number.isFinite(verticalStarted)&&Number.isFinite(now)?Math.max(0,(now-verticalStarted)/190):1;
-  const blend=t<1&&from?1-Math.pow(1-t,3):1;
+  const t=Number.isFinite(started)&&Number.isFinite(now)?Math.max(0,(now-started)/MOVE_INTERVAL):1;
+  const verticalT=Number.isFinite(verticalStarted)&&Number.isFinite(now)?Math.max(0,(now-verticalStarted)/MOVE_INTERVAL):1;
+  const turnBlend=t<1?1-Math.pow(1-t,3):1;
+  const blend=t<1&&from?(linearGround?t:turnBlend):1;
   const verticalBlend=verticalT<1&&verticalFrom!==undefined?1-Math.pow(1-verticalT,3):1;
   const visual=blend<1||verticalBlend<1?{
    x:from&&blend<1?from.x+(position.x-from.x)*blend:position.x,
@@ -51,7 +65,7 @@ export function gait(){
   }:position;
   displayed=visual;
   const turn=headingTarget-headingFrom;
-  heading=t<1?headingFrom+Math.atan2(Math.sin(turn),Math.cos(turn))*blend:headingTarget;
+  heading=t<1?headingFrom+Math.atan2(Math.sin(turn),Math.cos(turn))*turnBlend:headingTarget;
   const cycle=t<1?t:verticalT;
   return {facing,heading,swing:cycle<1?side*Math.sin(Math.PI*cycle):0,moving:cycle<1,visual,action:cycle<1?action:'idle' as const};
  }

@@ -50,10 +50,16 @@ let reviewPlacement=false;
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,tool:TerrainTool='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
-function say(s:string){status.textContent=s;
- // Restart the fade for each routine notice; other messages stay on screen.
- delete status.dataset['transient'];if(s==='World saved'){void status.offsetWidth;status.dataset['transient']='';}
- element('#hud-sync',HTMLElement).textContent=(shared?'Shared valley · ':'Solo valley · ')+s;}
+const syncStatus=element('#hud-sync',HTMLElement);
+function say(s:string){
+ // Stable autosave feedback must not replace text, restart CSS animation or
+ // synchronously flush layout on every movement receipt.
+ if(status.textContent!==s){status.textContent=s;
+  if(s==='World saved')status.dataset['transient']='';else delete status.dataset['transient'];
+ }
+ const label=(shared?'Shared valley · ':'Solo valley · ')+s;
+ if(syncStatus.textContent!==label)syncStatus.textContent=label;
+}
 if(shared){
  element('#save',HTMLElement).hidden=true;
  element('main p',HTMLElement).textContent='Shared valley · Progress saves automatically';
@@ -98,11 +104,12 @@ function cancelRetry(){if(retryTimer!==undefined){clearTimeout(retryTimer);retry
 function scheduleRetry(){if(retryCount>=3||retryTimer!==undefined||document.hidden||runtimeFailed)return;
  const delay=500*2**retryCount++;retryTimer=setTimeout(()=>{retryTimer=undefined;if(!document.hidden&&!runtimeFailed)void flush();},delay);
 }
-async function flush(){
+async function flush(announce=false){
+ if(announce&&!runtimeFailed)say('Saving…');
  if(saving)return;
  cancelRetry();
  saving=true;
- if(!runtimeFailed)say('Saving…');
+ canvas.dataset['saveState']='pending';
  try{
   while(pending.length){
    const batch=activeBatch??=pending.slice();
@@ -124,9 +131,11 @@ async function flush(){
   }
   if(failed&&!runtimeFailed&&!document.hidden&&inputMode.allowsGameplay())runtime.start();
   failed=false;retryCount=0;
+  canvas.dataset['saveState']='saved';
   if(!runtimeFailed)say('World saved');
  }catch(e){
   failed=true;
+  canvas.dataset['saveState']='failed';
   pendingView.retire();
   motion.invalidate();
   runtime.suspend();
@@ -135,14 +144,14 @@ async function flush(){
   if(kind==='transient')scheduleRetry();
  }finally{saving=false;}
 }
-function save(input:unknown=null){
+function save(input:unknown=null,announce=false){
  if(!failed&&!runtimeFailed&&pending.length<32&&(input!==null||pending.length===0)){
   const raw=runtime.save();
   pendingView.begin(pending.length,runtime.revision,presented);
   pending.push({raw,input});
   lastSave=runtime.tick;
  }
- return flush();
+ return flush(announce);
 }
 function command(c:Record<string,unknown>):CommandOutcome{
  placement.clear();
@@ -163,8 +172,10 @@ function command(c:Record<string,unknown>):CommandOutcome{
   pendingView.begin(pending.length,input.revision,presented);
   pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision},motionAdmission});
   lastSave=runtime.tick;
-  dirty=true;
-  void flush();
+  // The pending view may be exactly the already submitted picture. Only a
+  // changed selection needs a new draw before durable publication.
+  if(pendingView.select(committedWorld)!==presentedWorld)dirty=true;
+  void flush(c['type']!=='move');
   return {status:'submitted',id:input.id,revision:prepared.revision};
  }catch(e){return reject(message(e));}
 }
@@ -435,7 +446,7 @@ function terrainInteraction(w:PhysicalWorld,position:Position,point:{x:number;y:
 }
 window.addEventListener('blur',placement.clear);
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
-element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
+element('#save',HTMLElement).onclick=()=>{retryCount=0;return save(null,true);};
 canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay()){placement.clear();camera.begin(e,walking);}});
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);

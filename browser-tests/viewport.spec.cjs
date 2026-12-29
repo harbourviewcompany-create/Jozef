@@ -98,6 +98,7 @@ test('held directional movement stops durably after interruption',async({page})=
  await expect.poll(()=>persistedPosition(page)).not.toEqual(initial);
  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  const stopped=await persistedPosition(page);
  await page.waitForTimeout(800);
  await page.mouse.up();
@@ -167,6 +168,7 @@ test('real IndexedDB write abort retains command for exact retry and durable rel
  expect(await persistedPosition(page)).toEqual(before);
  await page.locator('#save').click();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  const after=await persistedPosition(page);
  expect(after.x).toBe(before.x-1);
  await expect(page.locator('#world')).toHaveAttribute('data-committed-command',/^[a-f0-9]{32}$/);
@@ -228,6 +230,7 @@ test('stale concurrent local session cannot overwrite a committed command',async
  const before=await persistedPosition(page);
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  const committed=await persistedPosition(page);
  expect(committed.x).toBe(before.x-1);
  await other.locator('[data-move="-1,0"]:visible').first().click();
@@ -304,6 +307,7 @@ test('committed sequence advances once per movement and survives reload',async({
  const position=await persistedPosition(page);
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  expect(await sequence()).toBeGreaterThan(before);
  const committed=await sequence();
  expect((await persistedPosition(page)).x).toBe(position.x-1);
@@ -318,6 +322,7 @@ test('invalid durable sequence fails closed without replacing saved world',async
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  const before=await persistedPosition(page);
  await page.evaluate(()=>new Promise((resolve,reject)=>{
   const req=indexedDB.open('jozef-reborn',1);
@@ -340,6 +345,7 @@ test('valid-looking sequence corruption is rejected against committed journal ch
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  const before=await persistedPosition(page);
  await page.evaluate(()=>new Promise((resolve,reject)=>{
   const req=indexedDB.open('jozef-reborn',1);
@@ -363,6 +369,7 @@ test('historical version-one committed journal remains readable and upgrades on 
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  const before=await persistedPosition(page);
  await page.evaluate(async()=>{
   const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('jozef-reborn',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
@@ -379,6 +386,7 @@ test('historical version-one committed journal remains readable and upgrades on 
  expect(await persistedPosition(page)).toEqual(before);
  await page.locator('[data-move="1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  expect((await persistedPosition(page)).x).toBe(before.x+1);
 });
 test('quota failure during checkpoint finalization preserves accepted command for reload',async({page})=>{
@@ -687,6 +695,7 @@ test('JW120 perspective transitions preserve committed character position and mo
   await page.locator('[data-move="-1,0"]:visible').first().click();
   await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
   await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  }
  const final=await persistedPosition(page);await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');expect(await persistedPosition(page)).toEqual(final);
@@ -787,9 +796,11 @@ test('JW130 keyboard movement resumes after pause focus restoration',async({page
  await page.keyboard.press('ArrowLeft');
  await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await page.keyboard.press('d');
  await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x);
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
 });
 
 
@@ -848,6 +859,7 @@ test('JW150 native Chromium two-contact movement and camera interruption',async(
   await send('touchCancel',[]);
   await expect.poll(()=>pad.evaluate(e=>e.style.getPropertyValue('--jx'))).toBe('0px');
   await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
   const stopped=await persistedPosition(page);
   await page.waitForTimeout(650);
   expect(await persistedPosition(page)).toEqual(stopped);

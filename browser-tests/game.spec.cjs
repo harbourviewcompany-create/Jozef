@@ -16,6 +16,7 @@ test('Founding Valley loads, mines, switches and restores',async({page})=>{
  await page.locator('#view').click();await expect(page.locator('#view')).toHaveText('Classic 2D');
  await page.locator('#view').click();await page.locator('#save').click();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await page.reload();await enableDirections(page);await expect(page.locator('#inventory')).toHaveText('Earth 1 · Stone 0');
  expect(errors).toEqual([]);
 });
@@ -134,6 +135,7 @@ test('First Light is playable through the canvas and survives a return visit',as
  await page.getByRole('button',{name:'Return home'}).click();
  await page.screenshot({path:testInfo.outputPath('first-light-beacon.png')});
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('Your beacon shines');
  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
@@ -259,6 +261,7 @@ test('a Valley surface edit changes Classic and can be rebuilt there',async({pag
  await canvas.click({position:await classicPoint(canvas,13,8)});
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
 });
 
 test('escape a mining shaft before the beacon and keep the stone on reload',async({page})=>{
@@ -274,6 +277,7 @@ test('escape a mining shaft before the beacon and keep the stone on reload',asyn
  await climb.click();
  await expect(climb).toBeHidden();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await page.reload();await enableDirections(page);
  await expect(page.locator('#inventory')).toHaveText('Earth 3 · Stone 1');
  await expect(climb).toBeHidden();
@@ -329,6 +333,7 @@ test('build a home and a working field from mined resources, then bake and reloa
  await page.getByRole('button',{name:'Bake bread'}).click({timeout:45000});
  await expect(page.locator('#quest')).toContainText('Bread for the valley');
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('Bread for the valley');
  await page.locator('#hud-menu').click();
@@ -347,6 +352,7 @@ test('build a home and a working field from mined resources, then bake and reloa
  await page.getByRole('button',{name:'Buy stone'}).click({timeout:32000});
  await expect(page.locator('#inventory')).toContainText('Stone 1');
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('3 stone in stock');
  await expect(page.locator('#explore')).toBeInViewport({ratio:1});
@@ -366,6 +372,7 @@ test('build a home and a working field from mined resources, then bake and reloa
  await page.getByRole('button',{name:'Shoot'}).click();
  await expect(page.locator('#quest')).toContainText('/1 · Best streak');
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('/1 · Best streak');
  await page.screenshot({path:testInfo.outputPath('west-road-football.png')});
@@ -407,6 +414,7 @@ test('first person mines and replaces a Classic tile, drag only rotates',async({
  await page.mouse.up();
  await page.locator('#save').click();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await page.reload();await enableDirections(page);
  await expect(inventory).toContainText('Earth 0');
  await canvas.click({position:await classicPoint(canvas,11,8)});
@@ -468,6 +476,7 @@ test('hold to walk repeats and stops on release',async({page})=>{
  await expect.poll(revision,{intervals:[100]}).toBeGreaterThanOrEqual(2);
  await page.mouse.up();
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  const stopped=await revision();
  await page.waitForTimeout(450);
  expect(await revision()).toBe(stopped);
