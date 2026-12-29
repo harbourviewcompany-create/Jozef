@@ -44,3 +44,12 @@ native iPhone acceptance using docs/NATIVE_RENDER_CERTIFICATION.md. Regional
 mesh reconstruction and resource pooling are not a substitute for frame pacing;
 the JW354 tiered frame limits above apply; historical compatibility and all other
 release gates remain.
+
+### JW370 independent durability lane (owner-authorized)
+Before irreversible world changes, establish a verified owner export/restore
+path, recoverable player identity and native Cloudflare transactional tests.
+Then engineer authenticated checkpoint/archive, independent scheduled backups,
+solo export/import and offline synchronization in dependency order; certify
+two iPhones, historical restoration and all release gates. See the linked
+JW370 register for findings/evidence; this lane does not modify Founding Valley
+PR9 or personalized sports/skills JW360. No merge or deployment authorization.

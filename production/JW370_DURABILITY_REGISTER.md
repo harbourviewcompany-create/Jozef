@@ -1,0 +1,51 @@
+# JW370 — World Durability, Recovery & Multiplayer Reliability
+Owner-authorized isolated development; production HOLD. Baseline main
+db16d2014a51b8c8c55adedec348e8f2eef9d3df (merge PR11). Claude report dated
+2026-12-28, attachment SHA-256 3a3fc58601960d00b3fcb620d8e29a0d8920ce17472100556f0e79539dccfb18.
+Read-only baseline build and npm test: 223/223. The audit is not a release
+certificate. No live family world, deployment, secrets or other PRs accessed.
+
+| ID / severity | Independently verified baseline evidence | Candidate status / exit evidence |
+|---|---|---|
+| JW370-001 critical | Cloud setup HMAC per actor, devices.used permanent; 30-day TTL and final-week renewal | Fresh random per-actor hashed 15-minute invite, legacy link disabled on first issuance, replaces selected session only when paired. Cloud 180-day TTL, refresh at most daily; expired/revoked tokens refuse renewal. SQLite route-model tests pass; native iPhone pending. |
+| JW370-002 critical | world.checked loads all chronicle rows and events; no deletion. This is full chain validation, not simulation replay. | Startup/identify verify every event in 256-row ordered keyset pages; full export retains legacy format. 500k synthetic persisted events reopen, mid-page corruption rejected, all rows retained. Node RSS remains above 128 MiB including fixture/SQLite; no native resource claim. O(n) validation and stored history still OPEN; design authenticated incremental checkpoints and independently verified archival before any pruning. |
+| JW370-003 critical | Node rotation exists; Cloud worker lacks export and scheduled backups | Owner-only read-only export-start/page routes pin to world checksum; bounded SQL pages, abort on changed state; offline CLI verifies complete portable record then publishes without overwriting. Model export 130 commands in two pages and independent Node restore/retry pass. Live backup, Cloud restore procedure, automated independent backup and capacity certification OPEN. No R2 or paid service enrolled. |
+| JW370-004 high | Solo saves are browser-local, no save export/import UI found | OPEN; coordinate separate client changes with gameplay PR; require verified recovery without save overwrite. |
+| JW370-005 high | Cloud SQL/fs adapters and worker lack runtime-specific tests; integrity PRAGMA shim returns fabricated ok | Actual Worker route model via Node SQLite + real transaction rollback plus 3 route tests; native Wrangler/workerd integration and storage integrity semantics OPEN; do not treat shim as native integrity proof. |
+| JW370-006 high | Setup code change does not delete device sessions | Explicit per-player revocation and invite cancellation, active streams checked immediately. Tests preserve other player's session. Code rotation is deliberately separate from revocation. |
+| JW370-007 high | No setup guess limit | Persistent global 6 failures/5-minute window; owner-authenticated action clears counter, sixth failure denies subsequent attempts; restart/expiry tested. Shared rate limit can temporarily deny legitimate operator; stronger abuse resistance OPEN. Use high entropy setup code. |
+| JW370-008 high | No service worker/manifest in baseline tree | OPEN; requires versioned static cache + strict isolation of private API responses and safe offline outbox reconciliation. |
+| JW370-009 high | Home Screen Safari sharing not tested | OPEN; two physical iPhones with Home Screen, expiry, re-pairing, network interruption and historical recovery. |
+| JW370-010 medium | No tracked package-lock; install workflow uses npm install | Candidate lockfile for exact existing versions; offline clean install unavailable (ENOTCACHED). CI migration to npm ci requires verified clean install; OPEN. |
+| JW370-011 medium | Static assets bypass API reply headers | Cloud prepare copies _headers for static assets. Local staged file verified; actual response headers require native Workers/production-like test. |
+| JW370-012 medium | README lacks Cloudflare operations; production HOLD is valid and remains mandatory | Document owner recovery and export in docs/JW370_CLOUD_RECOVERY.md, link README. |
+| JW370-013 medium | Dense source/repository evidence footprint | Maintainability concern; no indiscriminate cleanup or history deletion. OPEN. |
+| JW370-014 high/privacy decision | Repo metadata reports public visibility | Owner decision required to make private; no setting change. |
+| JW370-015 high/release | Main push browser 52442184051 failure; latest main browser 52444721636 in progress at inspection; strict 52444721655 and kernel 52444721709 success | Six final candidate exact-head workflows and independent device evidence required. No broad rendering changes. |
+| JW370-016 medium/gameplay | Claude sampled marker/3D view only | Not reproduced locally; refer independent gameplay track without changing PR9/JW360/JW361. |
+| JW370-017 informational | Claude reported history secret scan and phone-sized Chromium | Not independently replicated; no claim of secret scan or physical testing. |
+
+## Dependency order
+1. Establish independent portable backup + restoration path with existing format.
+   Do not change live world before verified, separately retained export.
+2. Fresh invite/revoke and rate limit: certify native DO + two physical devices.
+3. Design authenticated checkpoint and historical archive: no row deletion or
+   skipped validation without independently durable archive + lineage proof;
+   500k/1m bounded cold-start CPU/memory and interruption/concurrency tests.
+4. Scheduled backups, capacity and Cloud-to-Cloud isolated restore without
+   paid plan or overwriting existing family save; identify independent destination.
+5. Solo export/import, offline cache and synchronization, native Home Screen
+   access; coordinate disjoint gameplay write surface.
+6. Exact-head CI, native device/endurance, historical restore and owner approval.
+
+Do not merge or deploy. No production activation or changes to PR9/JW360/JW361.
+
+Final local candidate verification: strict TypeScript, boundaries and build,
+227/227 npm test (18.136s); simulated 500k authority open + sync 2.633s,
+157 MiB process RSS including fixture and SQLite. Focused run with V8
+--max-old-space-size=64 passed (2.566s open+sync, RSS 141 MiB; earlier
+candidate). These figures are not Cloudflare memory/CPU acceptance.
+Cloud prepare and exact static headers copy verified; node --check Worker,
+export endpoint and CLI pass. Fresh offline npm ci failed ENOTCACHED
+(undici-types), so CI install migration deferred. No local Playwright
+executables or native runtime; hosted push/PR workflows required.

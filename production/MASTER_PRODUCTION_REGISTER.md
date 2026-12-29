@@ -1151,3 +1151,26 @@ long endurance, two-device recovery, historical restore open. Next after
 private preview: enjoyable controls/camera/mining/building on iPhone,
 Founding Valley progression, progressive performance improvement.
 See production/evidence/jw354-gameplay-first-contract.md.
+
+## JW370 — independent Claude audit reconciliation (2026-12-28 EST)
+Exact main db16d2014a51b8c8c55adedec348e8f2eef9d3df; baseline strict build
+and 223/223 local tests pass. Confirmed expiring one-use Cloud pairing,
+unbounded history materialization, missing Cloud backups, missing native
+integration/solo export/offline/rate limiting and static headers.
+Candidate implements bounded 256-row full history verification without deletion,
+owner-issued recovery/revoke, persistent setup limit, static headers, lockfile,
+and pinned paginated owner export to existing portable format. 500k retained
+history synthetic reopen and adversarial corruption test; modeled Worker
+transaction interruption, expiry/recovery and 130-command paginated export
+with independent Node restore and duplicate receipt proof pass.
+See production/JW370_DURABILITY_REGISTER.md for individual issues,
+limitations and acceptance criteria. Main browser results not all green.
+Native Cloudflare, O(n) checkpoint CPU/storage, automated independent backup,
+Cloud restore, historical family data, clean npm ci, two physical iPhones,
+and production gates remain OPEN. Separate branch; no merge, deployment,
+paid service or live-data changes. PR9/JW360/JW361 untouched.
+
+Final local candidate: 227/227 tests passed (18.136s), 500,000-event
+synthetic open+sync 2.633s (157 MiB process RSS including fixture, not
+native Cloudflare evidence). Cloud route export tests and all existing
+Node recovery/backup regressions pass. Hosted certification pending.

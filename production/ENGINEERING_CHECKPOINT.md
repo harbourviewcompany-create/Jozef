@@ -129,3 +129,15 @@ long endurance, two-device recovery, historical restore open. Next after
 private preview: enjoyable controls/camera/mining/building on iPhone,
 Founding Valley progression, progressive performance improvement.
 See production/evidence/jw354-gameplay-first-contract.md.
+
+## JW370 — isolated durability lane, production HOLD
+Base main db16d2014a51b8c8c55adedec348e8f2eef9d3df. Separate
+engineering/jw370-world-durability branch. Baseline 223/223; route-model
+integration and 500k synthetic persisted history regression added.
+Review production/JW370_DURABILITY_REGISTER.md. Continue with native Cloudflare
+runtime tests, real independent export verification under separate authorization,
+then authenticated checkpoint/archive design and scheduled backups. Do not
+prune history or overwrite family data. No merge/deployment, no PR9/JW360
+changes. Existing unrelated rendering/release gates remain open.
+Final local candidate: 227/227 npm test, strict/boundaries/build; static
+asset headers staged and syntax verified. Hosted exact-head gates pending.

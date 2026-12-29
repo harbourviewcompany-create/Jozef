@@ -28,10 +28,16 @@ export function root(s:Progress){
  return digest(JSON.stringify(['valley-50',s.id,s.p1.sequence,s.p1.last,s.p2.sequence,s.p2.last]));
 }
 export function validateHistory(s:Progress,events:unknown,clock:number){
- if(!s.origin||!Array.isArray(events)||!events.length)throw Error('Missing history');
+ if(!Array.isArray(events))throw Error('Missing history');
+ validateHistoryStream(s,events,events.length,clock);
+ return events as string[];
+}
+// Verify every historical link without retaining the entire chronicle in memory.
+export function validateHistoryStream(s:Progress,events:Iterable<unknown>,count:number,clock:number){
+ if(!s.origin||!Number.isSafeInteger(count)||count<1)throw Error('Missing history');
  let previous=s.origin,time=0;
  const total=s.p1.sequence+s.p2.sequence;
- let revision=total-events.length;
+ let revision=total-count;
  if(!Number.isSafeInteger(total)||revision<0)throw Error('Invalid history length');
  const fingerprints:Partial<Record<'p1'|'p2',string>>={};
  const applied:Partial<Record<'p1'|'p2',number>>={};
@@ -67,8 +73,25 @@ export function validateHistory(s:Progress,events:unknown,clock:number){
  for(const actor of ['p1','p2'] as const){
   if(seen[actor]!==undefined&&!fingerprints[actor])throw Error('History fingerprint mismatch');
  }
- if(previous!==s.head)throw Error('History head mismatch');
- return events as string[];
+ if(revision!==total||previous!==s.head)throw Error('History head mismatch');
+}
+export const historyPageSize=256;
+export function* historyRows(db:DatabaseSync):Generator<string>{
+ const first=db.prepare('SELECT revision,event FROM chronicle ORDER BY revision LIMIT ?');
+ const next=db.prepare('SELECT revision,event FROM chronicle WHERE revision>? ORDER BY revision LIMIT ?');
+ let after:number|undefined;
+ while(true){
+  const rows=after===undefined?first.all(historyPageSize):next.all(after,historyPageSize);
+  for(const r of rows){
+   const event=r['event'],revision=r['revision'];
+   if(typeof event!=='string'||typeof revision!=='number'||!Number.isSafeInteger(revision))throw Error('Damaged history');
+   const row:unknown=JSON.parse(event);
+   if(!Array.isArray(row)||row[1]!==revision)throw Error('History revision key mismatch');
+   after=revision;
+   yield event;
+  }
+  if(rows.length<historyPageSize)return;
+ }
 }
 export function entries(db:DatabaseSync){
  if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chronicle'").get())return [];
