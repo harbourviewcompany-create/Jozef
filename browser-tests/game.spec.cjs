@@ -137,6 +137,37 @@ test('First Light is playable through the canvas and survives a return visit',as
  await page.locator('#hud-close').click();
 });
 
+test('quick inventory equips a mined material, resumes and conserves the stock',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const pack=page.locator('#inventory'),canvas=page.locator('#world');
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await pack.click();
+ await expect(page.locator('#hud-panel-title')).toHaveText('Inventory');
+ await expect(page.locator('#hud-earth')).toBeDisabled();
+ await expect(page.locator('#hud-stone')).toBeDisabled();
+ await page.locator('#hud-mine').click();
+ await expect(page.locator('#hud-panel')).toBeHidden();
+ await expect(pack).toBeFocused();
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(pack).toHaveText('Earth 1 · Stone 0');
+ await pack.click();
+ await expect(page.locator('#hud-earth')).toHaveText('Build earth · 1');
+ await page.locator('#hud-earth').click();
+ await expect(page.locator('#hud-panel')).toBeHidden();
+ await expect(page.locator('#mode')).toHaveText('Build earth');
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await pack.click();
+ await expect(page.locator('#hud-earth')).toBeDisabled();
+ await expect(page.locator('#hud-earth')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#hud-build-note')).toContainText('depleted');
+ await page.locator('#hud-mine').click();
+ await expect(page.locator('#mode')).toHaveText('Mine');
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.reload();
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+});
+ 
 test('a Valley surface edit changes Classic and can be rebuilt there',async({page})=>{
  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth 0');

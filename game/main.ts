@@ -4,6 +4,8 @@ import {createFrontierGPU} from './frontier-gpu.js';
 import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
+import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
+import type {TerrainTool} from './terrain-inventory.js';
 import {chapterJournal,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
@@ -43,7 +45,7 @@ function peerAt(now:number):Position|undefined{
 const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
-let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
+let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,tool:TerrainTool='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
 function say(s:string){status.textContent=s;
  // Restart the fade for each routine notice; other messages stay on screen.
  delete status.dataset['transient'];if(s==='World saved'){void status.offsetWidth;status.dataset['transient']='';}
@@ -373,34 +375,29 @@ const overlay=createOverlay(shell,{
  inventoryText:()=>element('#inventory',HTMLElement).textContent??'',
 });
 
-let material:'dirt'|'stone'='dirt';
-const mineChoice=element('#hud-mine',HTMLButtonElement),earthChoice=element('#hud-earth',HTMLButtonElement),stoneChoice=element('#hud-stone',HTMLButtonElement);
+const toolButtons={mine:element('#hud-mine',HTMLButtonElement),dirt:element('#hud-earth',HTMLButtonElement),stone:element('#hud-stone',HTMLButtonElement)};
+const modeButton=element('#mode',HTMLButtonElement),toolNote=element('#hud-build-note',HTMLElement);
 function updateConstruction(w:PhysicalWorld){
- const stock=w.players[actor];
- if(earthChoice.disabled!==(stock.dirt<1))earthChoice.disabled=stock.dirt<1;
- if(stoneChoice.disabled!==(stock.stone<1))stoneChoice.disabled=stock.stone<1;
- const earthLabel='Build earth · '+stock.dirt,stoneLabel='Build stone · '+stock.stone;
- if(earthChoice.textContent!==earthLabel)earthChoice.textContent=earthLabel;
- if(stoneChoice.textContent!==stoneLabel)stoneChoice.textContent=stoneLabel;
- const note=element('#hud-build-note',HTMLElement);
- const guidance=mode==='mine'?'Tap terrain to collect resources.':(material==='dirt'?stock.dirt:stock.stone)>0?'Resume and tap a valid adjacent surface to build.':'Selected material depleted. Mine more or select another material.';
- if(note.textContent!==guidance)note.textContent=guidance;
+ const model=terrainToolView(tool,w.players[actor]);
+ for(const slot of model.slots){
+  const button=toolButtons[slot.id],pressed=String(slot.selected);
+  if(button.disabled===slot.available)button.disabled=!slot.available;
+  if(button.textContent!==slot.label)button.textContent=slot.label;
+  if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+ }
+ if(modeButton.textContent!==model.label)modeButton.textContent=model.label;
+ if(toolNote.textContent!==model.note)toolNote.textContent=model.note;
 }
-function updateTerrainMode(){
- element('#mode',HTMLElement).textContent=mode==='mine'?'Mine':material==='dirt'?'Build earth':'Build stone';
- mineChoice.setAttribute('aria-pressed',String(mode==='mine'));
- earthChoice.setAttribute('aria-pressed',String(mode==='build'&&material==='dirt'));
- stoneChoice.setAttribute('aria-pressed',String(mode==='build'&&material==='stone'));
- const w=currentWorld();if(w)updateConstruction(w);
+function selectTool(next:TerrainTool){
+ const w=currentWorld();
+ if(!w||!canEquip(next,w.players[actor]))return;
+ tool=next;updateConstruction(w);
+ if(overlay.isInventoryShortcut)overlay.close();
 }
-mineChoice.onclick=()=>{mode='mine';updateTerrainMode();};
-earthChoice.onclick=()=>{mode='build';material='dirt';updateTerrainMode();};
-stoneChoice.onclick=()=>{mode='build';material='stone';updateTerrainMode();};
-element('#mode',HTMLElement).onclick=()=>{
- if(mode==='mine'){mode='build';material='dirt';}
- else if(material==='dirt'&&currentWorld()?.players[actor].stone)material='stone';
- else mode='mine';
- updateTerrainMode();
+for(const choice of ['mine','dirt','stone'] as const)toolButtons[choice].onclick=()=>selectTool(choice);
+modeButton.onclick=()=>{
+ const w=currentWorld();
+ if(w)selectTool(nextTerrainTool(tool,w.players[actor]));
 };
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
@@ -417,7 +414,7 @@ canvas.addEventListener('pointerup',e=>{
  if(walking){
   const {width,height}=logicalSize();
   const hit=frontier&&walking?frontier.pick(x*frontierCanvas.width/width,y*frontierCanvas.height/height):eyes?.pick(x,y);
-  if(hit)command(mode==='mine'?{type:mode,position:hit.position}:{type:mode,position:hit.adjacent,material});
+  if(hit)command(tool==='mine'?{type:'mine',position:hit.position}:{type:'build',position:hit.adjacent,material:tool});
   return;
  }
  let position:Position;
@@ -427,9 +424,9 @@ canvas.addEventListener('pointerup',e=>{
  }else{
   const hit=[...picks].reverse().find(t=>Math.abs(t.x-x)/19+Math.abs(t.y-y)/10<=1);
   if(!hit)return;
-  position={...hit.position,y:hit.position.y+(mode==='build'?1:0)};
+  position={...hit.position,y:hit.position.y+(tool==='mine'?0:1)};
  }
- command({type:mode,position,...(mode==='build'?{material}:{})});
+ command(tool==='mine'?{type:'mine',position}:{type:'build',position,material:tool});
 });
 canvas.addEventListener('contextlost',event=>{
  event.preventDefault();canvasContextLost=true;renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
