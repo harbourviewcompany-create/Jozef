@@ -166,3 +166,14 @@ actual isolated Cloud restoration. Native resource budget and physical
 custody remain open; no authority startup shortcut, merge or deployment.
 Final local candidate: 236/236, strict build/boundaries, 5 signed archive
 regressions and native smoke syntax pass. Exact successor CI pending.
+
+## JW373 / JW374 — acquisition successor
+Predecessor 3121143891097b3982f4b01c3436d3c7f384b252 native push+PR passed
+130-command signed independent restore and workerd restart. Successor native
+smoke tests 1,025 commands and paged bounded acquisition; hosted certification
+pending. Added operator-only bounded HTTPS collection and content-addressed
+private unsigned spool (no pruning or signing); adversarial tests pass.
+Local 240/240, strict build and boundaries pass. Next inspect exact successor
+hosted results, characterize native resource scaling, complete independent
+backup operations and isolated restoration with authorization. No live access,
+paid services, deployment, merge or PR9/JW360/JW361 changes.

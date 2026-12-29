@@ -1214,3 +1214,15 @@ Final JW372 local 236/236 (18.695s), strict/boundaries/build pass; 500k
 retained-history reopen+sync 3286ms / 159 MiB RSS. Five new archive adversarial
 tests passed, expanded native script syntax verified. Eight successor hosted
 checks pending; no change to existing release gates.
+
+## JW373 / JW374 — native scaling and backup acquisition (2026-12-29 EST)
+JW372 predecessor 3121143891097b3982f4b01c3436d3c7f384b252 native push
+52529701867 and PR 52529708232 passed 130-command independent signed restore,
+receipt retry and world identity after workerd restart. Successor scales test
+to 1,025 commands with export and cold-sync metrics. Bounded HTTPS acquisition
+and dedicated unsigned spool added for operator scheduling; signing remains
+independent. No schedule or live backup activated. Local 240/240 tests,
+strict build/boundaries pass. See JW370 durability register and
+docs/JW373_NATIVE_AND_BACKUP_ACQUISITION.md. Successor hosted checks, native
+resource budgets, live family-save restoration and external durable custody
+OPEN. Production HOLD, no deployment or merge.

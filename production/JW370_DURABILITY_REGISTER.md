@@ -110,3 +110,26 @@ SIGKILL at pin link boundaries and shortened valid chronicle rejection.
 Existing 500k SQLite reopen remains passing (3286ms / 159 MiB process RSS),
 not a native resource certificate. Native smoke and operator CLI syntax pass;
 expanded hosted runtime and browser evidence required on final successor.
+
+## JW373 / JW374 — native scaling and bounded backup acquisition
+JW372 exact head 3121143891097b3982f4b01c3436d3c7f384b252: native push
+52529701867/job 162519692586 and PR 52529708232/job 162519714705 pass;
+PR synthetic merge ca82043. Logs confirm 130 retained commands, verified
+signed independent restore and identical world across restart. Push strict
+52529701843/kernel 52529701889/browser 52529701872 succeed; PR strict
+52529708182/kernel 52529708362 succeed; PR browser 52529708224 last observed
+in progress. JW373-001 extends synthetic workerd test to 1,025 commands and
+client latency/byte/page metrics on initial and restart; hosted successor OPEN.
+JW374-001 implements bounded HTTPS acquisition with snapshot pin/world
+validation, full portable verification, independent unsigned spool, exclusive
+publication, disk capacity and no pruning. JW374-002 tests reject corrupt,
+partial, out-of-order, changed or oversized responses, wrong world, overlap,
+crash residue, exhausted capacity and changed existing file. Local 240/240
+(17.985s), strict TS/build/boundaries, four focused acquisition cases and
+all three operator/native script syntax checks pass; 500k SQLite retained
+reopen+sync 2177ms / 159 MiB RSS. Not native resource certification.
+See docs/JW373_NATIVE_AND_BACKUP_ACQUISITION.md. Real scheduled execution,
+independent physical key/pin custody, actual family save recovery, successor
+hosted CI, native scaling and safe authority startup acceleration remain OPEN.
+No live credentials, recurring expenditure, historical pruning, deployment,
+merge or unrelated branch changes.
