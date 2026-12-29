@@ -46,8 +46,10 @@ button:focus-visible{outline:3px solid #ffd889;outline-offset:1px}
 main>#status{grid-area:3/1/4/3;align-self:start;justify-self:start;max-width:min(100%,320px);max-height:100%;overflow:hidden;background:var(--hud-bg);border-radius:7px;padding:4px 8px;color:#d4e1cc;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 main>#status:empty{display:none}
 /* Preserve existing status announcements and persist urgent notices in journal. */
-main>#status[data-transient]{animation:status-fade 0s linear 2s forwards}
-@keyframes status-fade{to{opacity:0}}
+main>#status[data-transient=a]{animation:status-fade-a 0s linear 2s forwards}
+main>#status[data-transient=b]{animation:status-fade-b 0s linear 2s forwards}
+@keyframes status-fade-a{to{opacity:0}}
+@keyframes status-fade-b{to{opacity:0}}
 
 /* Movement: keep optional directional controls, maintain full touch targets. */
 main>nav[aria-label="Movement"]{grid-area:4/1/5/3;justify-self:start;align-self:end;display:flex;gap:4px;align-items:center;flex-wrap:wrap;width:max-content;max-width:190px}
@@ -145,3 +147,12 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #journal-materials [data-count]{font-variant-numeric:tabular-nums;font-weight:650}
 #journal-materials [data-shortage]{font-size:11px;color:#f2c39a}
 #journal-materials li[data-state="ready"] [data-shortage]{color:#b5dfb2}
+
+/* One receipt-driven visual confirmation; never blocks movement or placement. */
+#construction-feedback{position:absolute;z-index:2;left:50%;bottom:calc(var(--edge-bottom) + 122px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;background:#193a37ef;color:#f7e2b4;border:1px solid #dfc18a;border-radius:12px;padding:9px 15px;font:650 14px system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+#construction-feedback .construction-check{display:grid;place-items:center;background:#487457;color:#f3f0d4;border-radius:8px;width:24px;height:24px;font-size:17px}
+#construction-feedback[data-pulse=a]{animation:construction-confirm-a 2s ease-out both}
+#construction-feedback[data-pulse=b]{animation:construction-confirm-b 2s ease-out both}
+@keyframes construction-confirm-a{0%{opacity:0;transform:translate(-50%,6px) scale(.96)}10%,78%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0}}
+@keyframes construction-confirm-b{0%{opacity:0;transform:translate(-50%,6px) scale(.96)}10%,78%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#construction-feedback[data-pulse]{animation:none}}

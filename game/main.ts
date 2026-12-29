@@ -4,6 +4,7 @@ import {createFrontierGPU} from './frontier-gpu.js';
 import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
+import {createConstructionFeedback} from './construction-feedback.js';
 import {createPlacementReview} from './placement-review.js';
 import {classicOutline,valleyOutline,perspectiveOutline} from './placement-outline.js';
 import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
@@ -47,13 +48,20 @@ function peerAt(now:number):Position|undefined{
 const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const placement=createPlacementReview(element('main',HTMLElement),confirmPlacement);
 let reviewPlacement=false;
+const constructionFeedback=createConstructionFeedback(element('#construction-feedback',HTMLElement));
+const syncStatus=element('#hud-sync',HTMLElement);let transientVariant=false;
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,tool:TerrainTool='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
-function say(s:string){status.textContent=s;
- // Restart the fade for each routine notice; other messages stay on screen.
- delete status.dataset['transient'];if(s==='World saved'){void status.offsetWidth;status.dataset['transient']='';}
- element('#hud-sync',HTMLElement).textContent=(shared?'Shared valley · ':'Solo valley · ')+s;}
+function say(s:string){
+ if(status.textContent!==s)status.textContent=s;
+ // Alternate equivalent animation names; never synchronously force layout
+ // between durable commits. Urgent notices cancel the routine fade.
+ if(s==='World saved'){transientVariant=!transientVariant;status.dataset['transient']=transientVariant?'a':'b';}
+ else if(status.dataset['transient']!==undefined)delete status.dataset['transient'];
+ const sync=(shared?'Shared valley · ':'Solo valley · ')+s;
+ if(syncStatus.textContent!==sync)syncStatus.textContent=sync;
+}
 if(shared){
  element('#save',HTMLElement).hidden=true;
  element('main p',HTMLElement).textContent='Shared valley · Progress saves automatically';
@@ -117,7 +125,7 @@ async function flush(){
     const revision=next.receipt?.revision;
     motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock);
     pending.shift();batch.shift();dirty=true;
-    if(next.receipt)acknowledge(next.receipt);
+    if(next.receipt){acknowledge(next.receipt);constructionFeedback.committed(next.input);}
    });
    if(batch.length)throw Error('Incomplete batch finalization');
    activeBatch=undefined;
@@ -493,6 +501,7 @@ function resumePresentation(){
  if(profile&&stage)profile.displayBacking(stage.report());
 }
 window.addEventListener('pagehide',event=>{
+ constructionFeedback.clear();
  inputMode.setMode('hidden');suspendPresentation();
  if(!event.persisted){closed=true;stage?.dispose();}
 });
