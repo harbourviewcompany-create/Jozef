@@ -4,7 +4,7 @@ import {works,plans,barley,caravan} from '../packages/world-kernel/content.js';
 import {marketSite} from '../packages/world-kernel/trade.js';
 import {climbTarget} from '../packages/world-kernel/physical.js';
 import {constructionObstruction} from '../packages/world-kernel/settlement.js';
-import {site,nearby} from '../packages/world-kernel/founding.js';
+import {site,nearby,kilnObstruction} from '../packages/world-kernel/founding.js';
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
 type Controls={quest:HTMLElement;inventory:HTMLElement;action:HTMLButtonElement;climbButton:HTMLButtonElement;sell:HTMLButtonElement;project:HTMLButtonElement};
 export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>void){
@@ -31,7 +31,10 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  let objective=lit?'First Light · Your beacon shines. You can return from anywhere.':
   !enough?(stage==='site'?'First Light · Mine two brown earth blocks for a kiln.':'Find a blue stone below the earth to kindle the beacon.'):
   !close?'Reach the gold marker · '+guide:'The valley is waiting for its first light.';
+ const blockedKiln=stage==='site'&&close&&enough?kilnObstruction(w):undefined;
+ if(blockedKiln)objective=blockedKiln==='foundation'?'Build a block under the gold marker.':'Clear the two spaces above the gold marker.';
  const actionHidden=!lit&&(!close||!enough);
+ if(action.disabled!==!!blockedKiln)action.disabled=!!blockedKiln;
  if(action.hidden!==actionHidden)action.hidden=actionHidden;
  const label=lit?'Return home':blueprint.label;
  if(action.textContent!==label)action.textContent=label;

@@ -9,6 +9,12 @@ export function site(seed:number):Position{return {x:-6,y:elevation(seed,-6,0)+1
 export function nearby(p:Position,q:Position){
  return Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z)<=2;
 }
+export function kilnObstruction(world:PhysicalWorld):'foundation'|'clearance'|undefined{
+ const target=site(world.seed);
+ if(!voxel(world,{...target,y:target.y-1}))return 'foundation';
+ if(voxel(world,target)||voxel(world,{...target,y:target.y+1}))return 'clearance';
+ return undefined;
+}
 export function founding(world:PhysicalWorld,c:Extract<Command,{type:'found'|'light'|'home'}>):PhysicalWorld{
  const fp=JSON.stringify([c.type,c.actor,c.revision]);
  if(Object.hasOwn(world.receipts,c.id)){
@@ -32,8 +38,9 @@ export function founding(world:PhysicalWorld,c:Extract<Command,{type:'found'|'li
  const cost=plans.get(c.type==='found'?'kiln':'light').cost;
  if(c.type==='found'){
   if(world.beacon||stock.dirt<cost.dirt)throw Error('Gather two earth for the kiln');
-  if(!voxel(world,{...target,y:target.y-1}))throw Error('Build a block under the marker');
-  if(voxel(world,target)||voxel(world,{...target,y:target.y+1}))throw Error('Mine the blocks covering the marker');
+  const blocked=kilnObstruction(world);
+  if(blocked==='foundation')throw Error('Build a block under the marker');
+  if(blocked==='clearance')throw Error('Mine the blocks covering the marker');
   return {...next,beacon:{stage:'kiln',founder:c.actor},players:{...world.players,[c.actor]:{...stock,dirt:resourceQuantity(stock.dirt-cost.dirt)}}};
  }
  if(world.beacon?.stage!=='kiln'||stock.stone<cost.stone)throw Error('Bring one stone to the kiln');
