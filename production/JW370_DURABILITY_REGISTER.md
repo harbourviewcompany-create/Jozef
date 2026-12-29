@@ -161,3 +161,39 @@ pending. No live access, schedule activation, spending, merge or deployment.
 Final local successor: 243/243 npm test (17.935s), strict TypeScript,
 build/boundaries and operator/native syntax checks passed; 500k retained
 SQLite history reopen+sync 2308ms / 156 MiB RSS (not native).
+
+## JW375 — session lifecycle / controlled shutdown
+Exact predecessor 327607709e65b758e89cd596084fbacacbc2a269 native push
+52538724828/job 162550638970 and PR 52538740219/job 162550689735 passed
+1026 retained events, both actor duplicate receipts after independent signed
+restore and workerd restart, nine export pages; PR synthetic merge c13da251.
+Push strict 52538724850/kernel 52538724833, PR strict 52538740577/kernel
+52538740273 pass. Browser 52538724827/52538740215 pending at inspection.
+JW375-001: exact predecessor client defect reproduced by controlled async
+IDB/XHR test (3 view publications vs expected 2 during suspension). Guard
+post-finalization lifecycle, clear readiness and invalidate cursor on suspend,
+abort on terminal pause, reconnect from fresh reply. Single SSE owner, detach
+stale callbacks, close failed stream; guard native XHR getter/abort exceptions.
+JW375-002: Node host graceful SIGTERM/SIGINT drain, 2s HTTP deadline and
+mutation admission fence after incomplete request body; close authority and
+device stores, retain SIGKILL durability. Real process test validates both
+players, partial command denied, exact receipt retry and hard kill/restart.
+Browser test preserves original final page-error assertion and explicitly
+retains abrupt SIGKILL/reload as well as normal shutdown/restart. Prior WebKit
+page-error and preview p95 defect OPEN, no renderer, thresholds or CORS policy
+changes. See docs/JW375_SESSION_LIFECYCLE.md. No live access, scheduling,
+merge/deployment, paid services, history deletion or unrelated-PR changes.
+
+Reconciled predecessor browser: PR 52538740215/job 162550689850 passed
+270/2 skipped; push 52538724827/job 162550638997 failed only WebKit frontier
+preview p95 44ms against 40ms (139 frames), 269 passed/2 skipped. Both browser
+runs passed cooperation host restart. Seven of eight predecessor workflows
+passed. Earlier intermittent page-error remains tracked; no unrelated renderer
+changes or weakened gate. Added real stalled-body HTTP drain-deadline test
+(100 Continue confirms admission before shutdown).
+Final local successor: 247/247 npm test (18.864s), strict TypeScript/build/
+boundaries passed; 500k synthetic retained SQLite reopen+sync 5325ms/159MiB
+RSS (local, not native). Stalled admitted HTTP body forced close passed
+(2306ms test wall time including process setup). Exact prior client reproduced
+stale publication; candidate passed. Browser syntax check passed; hosted
+successor CI required. No real family-save access or merge/deploy authorization.

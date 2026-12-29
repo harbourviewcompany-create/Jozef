@@ -193,3 +193,28 @@ or activate a schedule without operational custody; production HOLD.
 Final local successor: 243/243 npm test (17.935s), strict TypeScript,
 build/boundaries and operator/native syntax checks passed; 500k retained
 SQLite history reopen+sync 2308ms / 156 MiB RSS (not native).
+
+## JW375 — cancellation and host drain successor
+Predecessor 3276077 native push/PR: 1026 commands, both actor receipts,
+independent signed restore and restart passed; strict/kernel both pass, browser
+pending. Reproduced exact prior client stale view during IDB finalize while
+suspended, corrected post-finalization readiness/presentation guard, cursor and
+SSE ownership, native XHR exceptions. Real host graceful drain fences partial
+commands; hard kill/restart remains directly tested. Next inspect both predecessor
+and successor browser logs, no threshold reduction; native resource scaling and
+owner-authorized external custody/operational backup remain open. No history
+rewrite, startup audit bypass, live access, deployment or merge.
+
+Reconciled predecessor browser: PR 52538740215/job 162550689850 passed
+270/2 skipped; push 52538724827/job 162550638997 failed only WebKit frontier
+preview p95 44ms against 40ms (139 frames), 269 passed/2 skipped. Both browser
+runs passed cooperation host restart. Seven of eight predecessor workflows
+passed. Earlier intermittent page-error remains tracked; no unrelated renderer
+changes or weakened gate. Added real stalled-body HTTP drain-deadline test
+(100 Continue confirms admission before shutdown).
+Final local successor: 247/247 npm test (18.864s), strict TypeScript/build/
+boundaries passed; 500k synthetic retained SQLite reopen+sync 5325ms/159MiB
+RSS (local, not native). Stalled admitted HTTP body forced close passed
+(2306ms test wall time including process setup). Exact prior client reproduced
+stale publication; candidate passed. Browser syntax check passed; hosted
+successor CI required. No real family-save access or merge/deploy authorization.

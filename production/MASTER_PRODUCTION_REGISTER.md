@@ -1243,3 +1243,29 @@ physical custody certification, merge, deployment or unrelated branch changes.
 Final local successor: 243/243 npm test (17.935s), strict TypeScript,
 build/boundaries and operator/native syntax checks passed; 500k retained
 SQLite history reopen+sync 2308ms / 156 MiB RSS (not native).
+
+## JW375 — session lifecycle and bounded host shutdown (2026-12-29 EST)
+Predecessor 3276077 native push/PR passed 1026 events, both player duplicate
+receipts, independent signed restoration and workerd restart. Six of eight
+checks pass at inspection with browser workflows pending. Reproduced stale
+view publication after suspension during IndexedDB finalization against exact
+predecessor client; fixed lifecycle/cursor/receipt publication and SSE ownership.
+Native XHR abort/getter exceptions stay on rejection channel. Added graceful
+host drain with admission fence and bounded HTTP connections; real subprocess
+SIGTERM and SIGKILL receipt recovery. Existing WebKit and frame failures remain
+OPEN until certified; no renderer/gate change. See JW370 register and
+docs/JW375_SESSION_LIFECYCLE.md. Production HOLD; no deployment or merge.
+
+Reconciled predecessor browser: PR 52538740215/job 162550689850 passed
+270/2 skipped; push 52538724827/job 162550638997 failed only WebKit frontier
+preview p95 44ms against 40ms (139 frames), 269 passed/2 skipped. Both browser
+runs passed cooperation host restart. Seven of eight predecessor workflows
+passed. Earlier intermittent page-error remains tracked; no unrelated renderer
+changes or weakened gate. Added real stalled-body HTTP drain-deadline test
+(100 Continue confirms admission before shutdown).
+Final local successor: 247/247 npm test (18.864s), strict TypeScript/build/
+boundaries passed; 500k synthetic retained SQLite reopen+sync 5325ms/159MiB
+RSS (local, not native). Stalled admitted HTTP body forced close passed
+(2306ms test wall time including process setup). Exact prior client reproduced
+stale publication; candidate passed. Browser syntax check passed; hosted
+successor CI required. No real family-save access or merge/deploy authorization.
