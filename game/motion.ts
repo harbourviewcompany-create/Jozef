@@ -1,5 +1,6 @@
 import type {Position} from '../packages/world-kernel/contracts.js';
 import {samePosition,type MotionAnchor} from './motion-commit.js';
+import {MOVE_INTERVAL} from './steering.js';
 
 // Draw a step only after the displayed transform actually changes. This layer
 // cannot edit the world or move a blocked player.
@@ -10,11 +11,18 @@ export function gait(){
  let from:Position|undefined,displayed:Position|undefined;
  let verticalStarted=-Infinity,verticalFrom:number|undefined;
  let action:'idle'|'walk'|'climb'='idle';
- function sample(position:Position,now:number,reduced:boolean,anchor?:MotionAnchor){
+ let linearHorizontal=false;
+ const progress=(at:number,start:number)=>Number.isFinite(start)&&Number.isFinite(at)?Math.min(1,Math.max(0,(at-start)/MOVE_INTERVAL)):1;
+ const eased=(t:number)=>1-Math.pow(1-t,3);
+ function horizontalAt(at:number,target:Position,origin:Position){
+  const t=progress(at,started),b=linearHorizontal?t:eased(t);
+  return {x:origin.x+(target.x-origin.x)*b,z:origin.z+(target.z-origin.z)*b};
+ }
+ function sample(position:Position,now:number,reduced:boolean,anchor?:MotionAnchor,steadyLevel=false){
   const priorTime=lastTime;
   // A suspended or restarted presentation clock must not animate stale movement.
   if(!Number.isFinite(now)||now<lastTime||now-lastTime>1000){
-   last=undefined;from=undefined;displayed=undefined;started=-Infinity;verticalStarted=-Infinity;verticalFrom=undefined;action='idle';heading=headingTarget;headingFrom=headingTarget;
+   last=undefined;from=undefined;displayed=undefined;linearHorizontal=false;started=-Infinity;verticalStarted=-Infinity;verticalFrom=undefined;action='idle';heading=headingTarget;headingFrom=headingTarget;
   }
   lastTime=now;
   if(last){
@@ -27,7 +35,16 @@ export function gait(){
     // exactly describes this adjacent transition. Otherwise retain the
     // original sample-time animation, including coalesced/recovery steps.
     const anchored=anchor&&Number.isFinite(anchor.at)&&anchor.at>=priorTime&&anchor.at<=now&&samePosition(anchor.from,last)&&samePosition(anchor.to,position);
-    from=displayed??last;started=anchored?anchor.at:now;side*=-1;
+    // Reconstruct the previously admitted path at the new receipt, rather
+    // than accumulating a frame of delay at every grid cell. Only use a
+    // steady stride for exact, level, same-axis solo GPU transitions.
+    let origin=displayed??last;
+    const level=steadyLevel&&anchored&&!anchor.gravityAdjusted&&position.y===last.y;
+    if(level&&from&&from.y===last.y&&origin.y===last.y){
+     origin={...origin,...horizontalAt(anchor.at,last,from)};
+    }
+    linearHorizontal=!!level&&origin.y===position.y&&(origin.x===position.x||origin.z===position.z);
+    from=origin;started=anchored?anchor.at:now;side*=-1;
     // A gravity-adjusted destination is canonical now, not at the receipt.
     // Reuse only the receipt's horizontal time; begin the vertical observation now.
     verticalFrom=from.y;verticalStarted=anchored&&!anchor.gravityAdjusted?anchor.at:now;
@@ -36,13 +53,13 @@ export function gait(){
     // Vertical physics must not restart an already admitted horizontal path
     // or its heading. Only the newly observed Y trajectory is redirected.
     action='climb';verticalFrom=(displayed??last).y;verticalStarted=now;
-   }else if(dx||dz||position.y!==last.y){started=-Infinity;from=undefined;verticalStarted=-Infinity;verticalFrom=undefined;action='idle';}
+   }else if(dx||dz||position.y!==last.y){started=-Infinity;from=undefined;linearHorizontal=false;verticalStarted=-Infinity;verticalFrom=undefined;action='idle';}
   }
   last=position;
-  if(reduced){started=-Infinity;from=undefined;verticalStarted=-Infinity;verticalFrom=undefined;action='idle';heading=headingTarget;headingFrom=headingTarget;}
-  const t=Number.isFinite(started)&&Number.isFinite(now)?Math.max(0,(now-started)/190):1;
-  const verticalT=Number.isFinite(verticalStarted)&&Number.isFinite(now)?Math.max(0,(now-verticalStarted)/190):1;
-  const blend=t<1&&from?1-Math.pow(1-t,3):1;
+  if(reduced){started=-Infinity;from=undefined;linearHorizontal=false;verticalStarted=-Infinity;verticalFrom=undefined;action='idle';heading=headingTarget;headingFrom=headingTarget;}
+  const t=progress(now,started);
+  const verticalT=progress(now,verticalStarted);
+  const blend=t<1&&from?(linearHorizontal?t:eased(t)):1;
   const verticalBlend=verticalT<1&&verticalFrom!==undefined?1-Math.pow(1-verticalT,3):1;
   const visual=blend<1||verticalBlend<1?{
    x:from&&blend<1?from.x+(position.x-from.x)*blend:position.x,
@@ -51,7 +68,7 @@ export function gait(){
   }:position;
   displayed=visual;
   const turn=headingTarget-headingFrom;
-  heading=t<1?headingFrom+Math.atan2(Math.sin(turn),Math.cos(turn))*blend:headingTarget;
+  heading=t<1?headingFrom+Math.atan2(Math.sin(turn),Math.cos(turn))*eased(t):headingTarget;
   const cycle=t<1?t:verticalT;
   return {facing,heading,swing:cycle<1?side*Math.sin(Math.PI*cycle):0,moving:cycle<1,visual,action:cycle<1?action:'idle' as const};
  }

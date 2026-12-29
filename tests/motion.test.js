@@ -84,3 +84,39 @@ test('a vertical-only physics update does not restart a horizontal receipt-ancho
  assert.deepEqual(a.sample(settled,350,false).visual,settled);
  assert.equal(a.sample(settled,350,false).moving,false);
 });
+
+test('solo detailed level stride moves equal distances at equal frame intervals',()=>{
+ const a=gait(),from={x:0,y:0,z:0},to={x:1,y:0,z:0};
+ a.sample(from,0,false,undefined,true);
+ let prior=0;
+ for(let i=1;i<=19;i++){
+  const at=10+i*10;
+  const pose=a.sample(to,at,false,i===1?{from,to,at:10}:undefined,true);
+  assert.ok(Math.abs(pose.visual.x-prior-1/19)<1e-10);
+  prior=pose.visual.x;
+ }
+ assert.equal(prior,1);
+});
+test('100 consecutive level receipts carry the pose forward without accumulating frame lag',()=>{
+ const a=gait(),p=x=>({x,y:0,z:0});
+ a.sample(p(0),0,false,undefined,true);
+ for(let i=1;i<=100;i++){
+  const at=10+(i-1)*190;
+  const pose=a.sample(p(i),at+10,false,{from:p(i-1),to:p(i),at},true);
+  assert.ok(Math.abs(pose.visual.x-(i-1+10/190))<1e-10);
+  a.sample(p(i),at+180,false,undefined,true);
+ }
+ assert.deepEqual(a.sample(p(100),10+100*190,false,undefined,true).visual,p(100));
+});
+test('steady stride does not predict steps, applies only to exact level moves and respects reduced motion',()=>{
+ const a=gait(),from={x:0,y:0,z:0},to={x:1,y:0,z:0};
+ a.sample(from,0,false,undefined,true);
+ assert.deepEqual(a.sample(from,100,false,undefined,true).visual,from);
+ assert.deepEqual(a.sample(to,120,false,{from,to,at:110},true).visual,{...from,x:10/190});
+ const up={x:2,y:1,z:0};
+ const climb=a.sample(up,140,false,{from:to,to:up,at:130},true);
+ assert.equal(climb.action,'climb');assert.ok(climb.visual.y>0&&climb.visual.y<1);
+ assert.deepEqual(a.sample(up,145,true,undefined,true).visual,up);
+ const jump={x:20,y:1,z:0};
+ assert.deepEqual(a.sample(jump,150,false,{from:up,to:jump,at:149},true).visual,jump);
+});

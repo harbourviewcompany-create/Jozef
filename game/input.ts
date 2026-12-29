@@ -1,7 +1,7 @@
 import {radialIntent,repeatInterval,MOVE_INTERVAL} from './steering.js';
 
 // Single presentation input owner and repeat scheduler. World authority remains in the command gateway.
-export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>void,stick:(x:number,y:number)=>void,resetStick:()=>void){
+export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>void,stick:(x:number,y:number,attemptAt:number)=>void,resetStick:()=>void){
  const pad=document.querySelector<HTMLButtonElement>('#joystick');
  if(!pad)throw Error('Missing joystick');
  type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number;strength:number;lastAttempt:number};
@@ -21,7 +21,7 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
   if(!owner||document.hidden||!owner.element.hasPointerCapture(owner.id)){stop();return;}
   if(owner.element===pad){
    if(!owner.strength){timer=undefined;return;}
-   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz);
+   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz,owner.lastAttempt);
    scheduleStick(owner);
   }else{
    if(owner.dx||owner.dz)move(owner.dx,owner.dz,true);
@@ -50,7 +50,7 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
   // Direction and pressure update continuously without submitting extra
   // commands on pointermove. Each scheduled step uses the current camera.
   if(!wasActive){
-   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz);
+   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz,owner.lastAttempt);
    scheduleStick(owner);
   }else if(repeatInterval(priorStrength)!==repeatInterval(intent.strength))scheduleStick(owner);
  }

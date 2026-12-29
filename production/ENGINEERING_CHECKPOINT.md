@@ -139,3 +139,31 @@ User-reported on protected preview of certified PR8 merge `1e03e568645c19c90bc45
 - Vegetation: existing detailed WebGL2 renderer contains canonical-grounded tree/grass assets; Canvas fallback has only scenery and entity sprites. Expose detailed mode in settings, persist preference independently, release inactive raster resources and retain compatibility fallback. Native forest screenshots and Canvas vegetation parity remain open; do not claim Canvas foliage restored.
 - Existing old 25 ms wording is not a merge requirement or current target; owner prioritizes playable responsive movement and gradual improvement under JW354. Physical evidence overrides perceived readiness; do not change preview thresholds or historical save/security gates.
 - Focused local Node type-stripped look/journal tests 3/3 passed, source/browser syntax checked (not full strict TypeScript build). New browser coverage: look axis settings + reload, detailed GPU selection/fallback, stable walking HUD and durable reload, fresh batch vs independently recovered faulted stage. Hosted strict/kernel/browser, independent review, native iPhone walk/video and save-pacing investigation required; no merge/deploy authorization for this new PR. Production HOLD.
+
+## JW362 — steady local detailed-view locomotion, isolated candidate
+
+Exact PR10 parent `cd77eabd47ed28fad65501de666fff585949eb33`, branch
+`fix/jw361-native-gameplay-feedback`, remains untouched while its browser
+workflows run. Push strict/kernel 52423119621/52423119630 and PR strict/kernel
+52423123548/52423123518 passed; browser 52423119617/52423123719 pending at
+inspection. User requests higher quality after testing the existing detailed
+view. Production HOLD; PR9 is independent.
+
+- JW362-01: deterministic model reproduces missed full-pressure repeats under
+  variable sub-millisecond scheduler-to-gate clock-read overhead. Share the
+  attempt instant with admission; no catch-up, cadence or command change.
+- JW362-02: solo detailed 3D exact level receipt interpolation at steady
+  per-cell speed; reconstruct prior admitted path at the next receipt to
+  prevent cumulative displayed-frame lag. Never speculate; preserve reduced
+  motion, canonical collision/command authority, shared and Canvas behavior
+  and existing assets. Does not remove stalls caused by delayed receipts or
+  renderer submission; native physical smoothness is not measured.
+- Focused Node 24 type-stripped input/motion model: 26/26 pass; includes
+  equal frame increments, 100 consecutive receipts, reduced motion, climbing,
+  lifecycle, pressure, no catch-up, and 2,000 interrupted gestures. This is
+  not strict TypeScript compilation, browser or native-device certification.
+- Next: exact candidate push strict/kernel/browser; inspect held-input and
+  directed latency results against unchanged JW354 limits; independent
+  review before reconciling current PR10 and all six final workflows.
+  No merge, deployment or production activation; native iPhone, Canvas
+  vegetation parity and other historical open gates remain unresolved.

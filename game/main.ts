@@ -285,7 +285,8 @@ function draw(w=currentWorld()){
  const interpolatedPeer=peerAt(now);
  const peerPosition=reduced?undefined:interpolatedPeer;
  const anchor=motion.take(w.revision,w.entities[actor].position,w.clock);
- const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined),p2:actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined)};
+ const steadyWalk=walking&&!!frontier&&!shared;
+ const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined,steadyWalk&&actor==='p1'),p2:actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined,steadyWalk&&actor==='p2')};
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
@@ -319,7 +320,7 @@ function draw(w=currentWorld()){
 let lastMovement=-Infinity;
 const steps=movementSteps();
 function movementAllowed(now:number,continuous:boolean){
- return !document.hidden&&inputMode.allowsGameplay()&&(!continuous||now-lastMovement>=MOVE_INTERVAL);
+ return !document.hidden&&inputMode.allowsGameplay()&&(!continuous||now>=lastMovement+MOVE_INTERVAL);
 }
 function submitMovement(dx:number,dz:number,now:number){
  lastMovement=now;
@@ -338,8 +339,7 @@ function requestMovement(dx:number,dz:number,continuous=false){
  if(!movementAllowed(now,continuous)||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
  submitMovement(dx,dz,now);
 }
-function requestStickMovement(x:number,y:number){
- const now=performance.now();
+function requestStickMovement(x:number,y:number,now:number){
  if(!movementAllowed(now,true))return;
  const vector=walking?screenToGround(x,y,frontierViewYaw(camera.yaw,!!frontier&&frontierThird)):view==='valley'?valleyToGround(x,y):{x,z:y};
  // Advance on admitted attempts, even if terrain blocks one axis, so a
