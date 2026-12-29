@@ -197,3 +197,30 @@ RSS (local, not native). Stalled admitted HTTP body forced close passed
 (2306ms test wall time including process setup). Exact prior client reproduced
 stale publication; candidate passed. Browser syntax check passed; hosted
 successor CI required. No real family-save access or merge/deploy authorization.
+
+## JW376 — exact-image admission and evidence reconciliation
+Predecessor 9990c63be0c8937cc275646f7ce1cf1e68440922 native push 52578141932
+(job 162687680524) and PR 52578150637 (job 162687707758, synthetic merge
+6033111c765780a0cd02bb6781e6e0775dcc3deb) passed dual receipt/1026 retained
+commands, independent signed restore and restart. Push strict 52578141897 /
+kernel 52578141882 and PR strict 52578150851 / kernel 52578150690 passed;
+browser runs 52578141855/52578150780 in progress at inspection.
+JW376-001: Node exact SQLite image signed only after full offline audit;
+verify externally retained pin/signature, whole-file SHA256 and identity under
+existing authority lease, retain header/terrain checks and device guard. No
+mutable history prefix shortcut; normal and Cloudflare startup unchanged.
+Adversarial tamper, stale/wrong pin/key, journal, and corrupt historical audit
+rejection; 500k synthetic full vs proof 5121/137ms, integrated 4974/219ms.
+Offline CLI and actual opt-in Node host integration pass. No live keys or
+configuration activated. Initial Cloud route-model failed due missing fs alias
+exports; corrected to fail closed for physical file proof calls, route tests pass.
+JW376-002: previous 44/40ms performance defect remains OPEN; verified artifact
+18153985296 SHA256 3c68dcd12a67c7c66d76c829332bd496c6466038c5de038005b6e51589b4550e.
+Frame 44/59, simulation 0ms, submit p95 4ms; reference phase attached 28 vs
+detached 17ms, full finish 7 vs discard 2ms, no GPU timer. No proven renderer
+correction, budget/sample alteration or changes to other branches.
+Owner deferred actual family backup and physical iPhone test logistics in
+favor of development; keep open gates (no actual live restore, backup schedule,
+independent physical custody, native devices or production certification).
+See docs/JW376_AUTHENTICATED_STARTUP.md. No merge/deployment/spending.
+Final local candidate: 249/249 npm test (19.450s), strict build/boundaries; 500k synthetic full 4889ms vs exact proof 224ms, RSS 159MiB. Actual host CLI test passed. Hosted successor certification remains required.

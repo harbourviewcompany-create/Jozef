@@ -1269,3 +1269,16 @@ RSS (local, not native). Stalled admitted HTTP body forced close passed
 (2306ms test wall time including process setup). Exact prior client reproduced
 stale publication; candidate passed. Browser syntax check passed; hosted
 successor CI required. No real family-save access or merge/deploy authorization.
+
+## JW376 — authenticated exact-image startup (2026-12-29 EST)
+9990c63 native push/PR 1026 commands, dual receipts, independent signed restore
+and restart pass; strict/kernel both pass; browsers pending at inspection.
+Implemented optional Node exact-image startup proof, full offline signed audit,
+independent pin/key verification, exact byte hash under existing lease, default
+and Cloud full validation unchanged. Synthetic 500k full/proof 5121/137ms;
+integrated 4974/219ms; actual CLI/host and adversarial tests pass. Prior WebKit
+44ms preview miss confirmed from checksum-verified artifact; no proposed
+shader had a proven consistent gain, no threshold or renderer change. Owner
+prioritized building game and deferred physical test logistics. Live backup,
+physical custody/restore and two iPhone gates remain open. Production HOLD.
+Final local candidate: 249/249 npm test (19.450s), strict build/boundaries; 500k synthetic full 4889ms vs exact proof 224ms, RSS 159MiB. Actual host CLI test passed. Hosted successor certification remains required.

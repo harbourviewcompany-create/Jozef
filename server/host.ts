@@ -1,4 +1,7 @@
 import {execFile} from 'node:child_process';
+import {createPublicKey} from 'node:crypto';
+import {lstatSync} from 'node:fs';
+import type {StartupAdmission} from './startup-proof.js';
 import {fileURLToPath} from 'node:url';
 import {isIntent} from '../packages/runtime/cooperation.js';
 import {rotate,interval} from './rotation.js';
@@ -27,7 +30,16 @@ function session(res:ServerResponse,token:string){
 const directory=process.env['VALLEY_DIR']??'.valley';
 mkdirSync(directory,{recursive:true,mode:0o700});
 const access=devices(directory+'/devices.sqlite');
-const authority=openAuthority(directory+'/shared.sqlite',undefined,undefined,access.remember);
+// Explicit operator admission for an independently audited exact image only.
+// Absent settings retain full validation; partial or stale settings fail closed.
+const proofPath=process.env['VALLEY_STARTUP_PROOF'],publicPath=process.env['VALLEY_STARTUP_PUBLIC_KEY'],expectedPin=process.env['VALLEY_STARTUP_PIN'];
+let admission:StartupAdmission|undefined;
+if(proofPath!==undefined||publicPath!==undefined||expectedPin!==undefined){
+ if(!proofPath||!publicPath||!expectedPin)throw Error('Incomplete startup proof configuration');
+ for(const path of [proofPath,publicPath]){const info=lstatSync(path);if(!info.isFile()||info.size>8192)throw Error('Invalid startup proof file');}
+ admission={proof:JSON.parse(readFileSync(proofPath,'utf8')),publicKey:createPublicKey(readFileSync(publicPath)),expectedPin};
+}
+const authority=openAuthority(directory+'/shared.sqlite',undefined,undefined,access.remember,admission);
 // Advance gravity and crops without a connected player or a polling request.
 const pulseTimer=setInterval(()=>{
  try{authority.pulse();}

@@ -218,3 +218,15 @@ RSS (local, not native). Stalled admitted HTTP body forced close passed
 (2306ms test wall time including process setup). Exact prior client reproduced
 stale publication; candidate passed. Browser syntax check passed; hosted
 successor CI required. No real family-save access or merge/deploy authorization.
+
+## JW376 — exact-image fast admission candidate
+Predecessor 9990c63 native push/PR and strict/kernel pass; browsers still
+running at inspection. Offline full signed exact SQLite image audit and opt-in
+Node startup proof; changed bytes or missing trust fail closed, no mutable
+suffix shortcut. Synthetic 500k 5121ms vs 137ms, repeat 4974/219ms; CLI/host,
+corruption/rollback checks pass; Cloud alias compatibility repaired. Full
+Cloud runtime scan unchanged. Prior performance artifact confirms 44ms p95
+and 59ms p99, CPU simulation 0ms/draw 4ms; no native GPU attribution, no
+renderer budget change. Owner deferred family-file and physical device
+logistics; continue development, keep acceptance gates OPEN. No merge/deploy.
+Final local candidate: 249/249 npm test (19.450s), strict build/boundaries; 500k synthetic full 4889ms vs exact proof 224ms, RSS 159MiB. Actual host CLI test passed. Hosted successor certification remains required.

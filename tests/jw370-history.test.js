@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
+import {generateKeyPairSync} from 'node:crypto';
+import {fingerprintFrozenImage} from '../.typed-build/server/startup-proof.js';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {initialize,openAuthority} from '../.typed-build/server/world.js';
+import {initialize,openAuthority,attestFrozenAuthority} from '../.typed-build/server/world.js';
 import {digest,root,historyPageSize} from '../.typed-build/server/history.js';
 test('500,000 preserved events reopen and validate using bounded SQL pages',{timeout:120000},t=>{
  const dir=mkdtempSync(join(tmpdir(),'jw370-history-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
@@ -40,4 +42,9 @@ test('500,000 preserved events reopen and validate using bounded SQL pages',{tim
  db.prepare('UPDATE chronicle SET event=? WHERE revision=?').run(middle,historyPageSize+1);
  const restored=openAuthority(path,()=>0,()=>0);restored.close();
  db.close();
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const {proof,pin}=attestFrozenAuthority(path,id,fingerprintFrozenImage(path).sha,privateKey);
+ const fastStart=performance.now(),fast=openAuthority(path,()=>0,()=>0,undefined,{proof,publicKey,expectedPin:pin});
+ assert.equal(fast.sync('p1').sequence,count);fast.close();
+ t.diagnostic('Authenticated exact-image reopen + sync: '+Math.round(performance.now()-fastStart)+' ms (500k retained events; no suffix shortcut)');
 });

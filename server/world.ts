@@ -5,7 +5,8 @@ import {readFileSync,writeFileSync,statSync,existsSync,mkdirSync,linkSync,rmSync
 import {dirname,join} from 'node:path';
 import {isIntent,protocol} from '../packages/runtime/cooperation.js';
 import {DatabaseSync} from 'node:sqlite';
-import {createHash,randomUUID} from 'node:crypto';
+import {createHash,randomUUID,type KeyObject} from 'node:crypto';
+import {fingerprintFrozenImage,sealStartupProof,verifyStartupProof,type StartupAdmission} from './startup-proof.js';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
@@ -95,14 +96,14 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
 function storeFor(db:DatabaseSync){
  return db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='terrain'").get()?terrain(db):undefined;
 }
-function checked(path:string,expected?:string,readOnly=true,retainHistory=true){
+function checked(path:string,expected?:string,readOnly=true,retainHistory=true,exactImage=false){
  const db=new DatabaseSync(path,{readOnly});
  let inTx=false;
  try{
   db.exec('PRAGMA busy_timeout=3000');
   // Autocommit statement: its read lock ends when the scan finishes instead
   // of spanning the explicit snapshot transaction and replay.
-  if(db.prepare('PRAGMA integrity_check').get()?.['integrity_check']!=='ok')throw Error('SQLite integrity failure');
+  if(!exactImage&&db.prepare('PRAGMA integrity_check').get()?.['integrity_check']!=='ok')throw Error('SQLite integrity failure');
   db.exec('BEGIN');inTx=true;
   const row=db.prepare('SELECT body,checksum FROM world WHERE slot=1').get();
   const hasTable=(name:string)=>!!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name);
@@ -134,7 +135,7 @@ function checked(path:string,expected?:string,readOnly=true,retainHistory=true){
    if(typeof count!=='number')throw Error('Invalid history count');
    if(state.head||count){
     if(!hasLog||count===0)throw Error('Missing history');
-    validateHistoryStream(state,historyRows(db),count,JSON.parse(state.raw).clock);
+    if(!exactImage)validateHistoryStream(state,historyRows(db),count,JSON.parse(state.raw).clock);
    }
    db.exec('COMMIT');inTx=false;
   }
@@ -275,7 +276,21 @@ export function recover(source:string,destination:string,id:string){
   return id;
  }finally{lock.close();}
 }
-export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number,point:Anchor)=>void){
+// Offline only: a full validation of exact, independently identified bytes
+// before signing. The signer operates on a frozen copy, never the live host.
+export function attestFrozenAuthority(path:string,id:string,expectedSource:string,key:KeyObject){
+ if(readFileSync(path+'.id','utf8')!==id)throw Error('Wrong world identity');
+ const lease=ownership(path);
+ try{
+  const before=fingerprintFrozenImage(path);
+  if(before.sha!==expectedSource)throw Error('Independent source checksum mismatch');
+  checked(path,id,true,false);
+  const after=fingerprintFrozenImage(path);
+  if(after.sha!==before.sha||after.stamp!==before.stamp)throw Error('Frozen source changed during audit');
+  return sealStartupProof(id,before.sha,key);
+ }finally{lease.close();}
+}
+export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number,point:Anchor)=>void,admission?:StartupAdmission){
  const id=readFileSync(path+'.id','utf8');
  const file=statSync(path);
  const lease=ownership(path);
@@ -283,7 +298,9 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
  try{
  // SQLite must roll back a hot journal before the first integrity read.
  // Only the host holding the world ownership lock opens this check writable.
- const current=checked(path,id,false,false).state;
+ const confirm=admission?verifyStartupProof(path,id,admission):undefined;
+ const current=checked(path,id,!!confirm,false,!!confirm).state;
+ confirm?.();
  const db=opened=new DatabaseSync(path);
  remember?.(id,current.p1.sequence,current.p2.sequence,anchor(db,current,JSON.parse(current.raw).clock));
  db.exec('PRAGMA busy_timeout=3000; PRAGMA synchronous=FULL');
