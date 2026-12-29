@@ -7,3 +7,26 @@ await copyFile('index.html','.typed-build/index.html');
 await copyFile('gpu-certification.html','.typed-build/gpu-certification.html');
 const declared=process.env.GITHUB_SHA??process.env.JOZEF_SOURCE_COMMIT??'';
 await writeFile('.typed-build/gpu-certification-build.json',JSON.stringify({declaredCommit:/^[0-9a-f]{40}$/i.test(declared)?declared:null,source:process.env.GITHUB_SHA?'github-actions':process.env.JOZEF_SOURCE_COMMIT?'operator-declared':'unverified-local-build'}));
+
+// Offline shell: network first, falling back to the copy saved at install.
+// Only listed files are handled, so sync and setup requests are never cached.
+const {readdir,readFile}=await import('node:fs/promises');
+const {createHash}=await import('node:crypto');
+const files=['./','./game/style.css'];
+for(const root of ['game','packages'])
+ for(const name of await readdir('.typed-build/'+root,{recursive:true}))
+  if(name.endsWith('.js'))files.push('./'+root+'/'+name.replaceAll('\\','/'));
+files.sort();
+const version=createHash('sha256');
+for(const file of files)version.update(file).update(await readFile('.typed-build/'+(file==='./'?'index.html':file.slice(2))));
+await writeFile('.typed-build/sw.js',`const name='valley-${version.digest('hex').slice(0,16)}';
+const files=${JSON.stringify(files)};
+const known=new Set(files.map(f=>new URL(f,self.location).pathname));
+self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(all=>Promise.all(all.filter(k=>k.startsWith('valley-')&&k!==name).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+ const url=new URL(e.request.url),path=url.pathname==='/shared'?'/':url.pathname;
+ if(e.request.method!=='GET'||url.origin!==self.location.origin||!known.has(path))return;
+ e.respondWith(fetch(e.request).catch(async()=>(await (await caches.open(name)).match(path))??Response.error()));
+});
+`);

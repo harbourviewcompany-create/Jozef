@@ -74,6 +74,15 @@ export function devices(path:string,now=()=>Date.now(),lifetime=sessionDays){
   db.prepare('INSERT OR REPLACE INTO recovery_invites VALUES(?,?,0)').run(actor,'revoked:'+actor);
   db.prepare('DELETE FROM devices WHERE actor=?').run(actor);
  }
+ // A changed setup code signs everyone out. The first code seen is only
+ // recorded, so deploying this signs nobody out.
+ db.exec('CREATE TABLE IF NOT EXISTS setup_code(slot INTEGER PRIMARY KEY CHECK(slot=1),secret TEXT NOT NULL)');
+ function adoptSetupCode(code:string){
+  const next=hash(code),previous=db.prepare('SELECT secret FROM setup_code WHERE slot=1').get()?.['secret'];
+  if(previous===next)return;
+  if(previous!==undefined){revokeRecovery('p1');revokeRecovery('p2');}
+  db.prepare('INSERT OR REPLACE INTO setup_code VALUES(1,?)').run(next);
+ }
  function setupAllowed(){
   const row=db.prepare('SELECT until,failures FROM setup_attempts WHERE slot=1').get();
   return !row||Number(row['until'])<=now()||Number(row['failures'])<6;
@@ -84,5 +93,5 @@ export function devices(path:string,now=()=>Date.now(),lifetime=sessionDays){
   db.prepare('INSERT OR REPLACE INTO setup_attempts VALUES(1,?,?)').run(active?Number(row['until']):time+5*60*1000,active?Number(row['failures'])+1:1);
  }
  function setupSucceeded(){db.exec('DELETE FROM setup_attempts WHERE slot=1');}
- return {authenticate,remember,pair,renew,issueInvite,recoveryActor,legacyAllowed,revokeRecovery,setupAllowed,setupFailed,setupSucceeded,revoke:(actor:ActorId)=>db.prepare('DELETE FROM devices WHERE actor=?').run(actor),close:()=>db.close()};
+ return {authenticate,remember,pair,renew,adoptSetupCode,issueInvite,recoveryActor,legacyAllowed,revokeRecovery,setupAllowed,setupFailed,setupSucceeded,revoke:(actor:ActorId)=>db.prepare('DELETE FROM devices WHERE actor=?').run(actor),close:()=>db.close()};
 }

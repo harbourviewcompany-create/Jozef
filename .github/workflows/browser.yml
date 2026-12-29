@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1 typescript@5.8.3
+      - run: npm ci
       - run: node tools/check-boundaries.mjs
       - run: npx tsc -p tsconfig.json
       - run: node tools/build-typed.mjs
