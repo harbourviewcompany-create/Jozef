@@ -120,3 +120,28 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #placement-review>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #placement-review button{min-height:44px;border:1px solid var(--hud-line);border-radius:8px;background:#305454;color:var(--hud-text);font:600 13px system-ui,sans-serif;touch-action:manipulation}
 #placement-review #placement-confirm{background:var(--hud-accent);color:#243636}
+
+#journal-road{display:grid;gap:6px}
+#journal-road p,#journal-finale p{margin:0;font-size:13px;line-height:1.4;color:#d4dfc3}
+#journal-road-steps{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px;color:#a8b8b3}
+#journal-road-steps li[data-state=complete]{color:#b8ddb2}
+#journal-road-steps li[data-state=current]{color:#f6e5b9;font-weight:600}
+#journal-finale{display:grid;gap:6px;border:1px solid #d4b978;border-radius:10px;background:#284a3e;padding:10px}
+#journal-finale strong{color:#f7dda4;font:600 18px/1.2 Georgia,serif}
+#hud-panel #journal-craft:not(:disabled){background:var(--hud-accent);color:#243636}
+
+/* Twelve bounded DOM edges project the exact target cell; no additional GPU framebuffer. */
+#placement-outline{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;color:#d5f5a8}
+#placement-outline[data-state=blocked]{color:#ffb49d}
+#placement-outline span{position:absolute;height:2px;background:currentColor;box-shadow:0 0 2px #142e32;transform-origin:0 0;opacity:.9}
+
+/* Reusable inventory-style crafting ingredients, with non-color readiness feedback. */
+#journal-materials{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+#journal-materials li{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:6px;border:1px solid var(--hud-line);border-radius:7px;background:#1b3738;font-size:12px;color:#f6e5b9}
+.ingredient-name{font-weight:650;min-width:0}.ingredient-name small{display:block;color:#b5c6bc;font-size:11px;font-weight:400}
+.ingredient-swatch{width:22px;height:22px;border-radius:4px;background:linear-gradient(135deg,#bb9063 0 24%,#886342 25% 65%,#a5794f 66%);border:1px solid #c6aa79}
+[data-ingredient="stone"] .ingredient-swatch{background:linear-gradient(135deg,#bcc3ba 0 25%,#828d86 26% 65%,#62716d 66%);border-color:#acb7ab}
+[data-ingredient="grain"] .ingredient-swatch{background:repeating-linear-gradient(55deg,#caa457 0 4px,#e7ca83 4px 7px);border-color:#dbc086}
+#journal-materials [data-count]{font-variant-numeric:tabular-nums;font-weight:650}
+#journal-materials [data-shortage]{font-size:11px;color:#f2c39a}
+#journal-materials li[data-state="ready"] [data-shortage]{color:#b5dfb2}

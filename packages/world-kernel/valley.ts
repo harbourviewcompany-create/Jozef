@@ -14,6 +14,14 @@ export function additions(seed:number,pitch:boolean){
  return [entity('mill','building',landmark(seed,'mill')),entity('ellis','citizen',landmark(seed,'ellis')),
   ...(pitch?[entity('pitch','building',landmark(seed,'pitch'))]:[])];
 }
+// Existing fixed-site footprint validation, exposed as read-only guidance.
+export function valleyProjectObstruction(w:PhysicalWorld,project:'mill'|'pitch'):Position|undefined{
+ for(const e of additions(w.seed,project==='pitch')){
+  const p=e.position;
+  if(!voxel(w,{...p,y:p.y-1})||voxel(w,p)||voxel(w,{...p,y:p.y+1}))return p;
+ }
+ return undefined;
+}
 const zero=resourceQuantity(0);
 const blank:Score={attempts:zero,goals:zero,streak:zero,best:zero};
 // Deterministic keeper shuttle. Shots cross the line after 12 simulation ticks.
@@ -48,13 +56,10 @@ export function volley(w:PhysicalWorld,c:Extract<Command,{type:'mill'|'pitch'|'k
  if(opening?(!s.mill||s.mill.pitch||s.mill.flour<works.pitch.flour):!!s.mill)throw Error('Project unavailable');
  const cost=works[c.type].stone;
  if(stock.stone<cost)throw Error('Gather stone first');
+ const blocked=valleyProjectObstruction(w,c.type);
+ if(blocked)throw Error('Restore ground at x '+blocked.x+', y '+(blocked.y-1)+' and clear the two spaces above');
  const entities={...w.entities};
- for(const e of additions(w.seed,opening)){
-  const p=e.position;
-  if(!voxel(w,{...p,y:p.y-1})||voxel(w,p)||voxel(w,{...p,y:p.y+1}))
-   throw Error('Restore ground at x '+p.x+', y '+(p.y-1)+' and clear the two spaces above');
-  entities[e.id]=e;
- }
+ for(const e of additions(w.seed,opening))entities[e.id]=e;
  const mill:NonNullable<Settlement['mill']>=s.mill?
   {...s.mill,flour:resourceQuantity(s.mill.flour-works.pitch.flour),
    pitch:{opened:w.clock,scores:{p1:blank,p2:blank}}}:
