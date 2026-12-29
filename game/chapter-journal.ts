@@ -2,6 +2,7 @@ import {plans} from '../packages/world-kernel/content.js';
 import {site,nearby,kilnObstruction} from '../packages/world-kernel/founding.js';
 import {constructionObstruction,plot} from '../packages/world-kernel/settlement.js';
 import type {ActorId,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
+import {createRecipeIngredients,recipeIngredients} from './recipe-ingredients.js';
 import {missingMaterials,valleyDirection} from './valley-guidance.js';
 
 const ids=['kiln','light','cottage','field','feast'] as const;
@@ -21,6 +22,7 @@ export function chapterJournal(w:PhysicalWorld,actor:ActorId){
  const blueprint=plans.get(id);
  const quantities={...stock,grain:village?.grain??0};
  const missing=missingMaterials(blueprint.cost,quantities);
+ const ingredients=recipeIngredients(blueprint.cost,quantities);
  const cost=(['dirt','stone','grain'] as const).filter(key=>blueprint.cost[key]>0)
   .map(key=>labels[key]+' '+quantities[key]+'/'+blueprint.cost[key]).join(' · ');
  const location:Position=id==='cottage'||id==='field'?plot(w.seed,id):beacon;
@@ -31,7 +33,7 @@ export function chapterJournal(w:PhysicalWorld,actor:ActorId){
   obstructed?'Clear two spaces above solid ground · '+valleyDirection(p,obstructed):
   missing?'Gather '+missing+'.':!close?'Reach the beacon · '+valleyDirection(p,beacon):'Ready at the beacon.';
  const intent:Intent=id==='kiln'?{type:'found'}:id==='light'?{type:'light'}:{type:'settle',plan:id};
- return {completed,milestones,inventory,recipe:{id,label:blueprint.label,cost,site:'Site · '+valleyDirection(p,location),
+ return {completed,milestones,inventory,recipe:{id,label:blueprint.label,cost,ingredients,site:'Site · '+valleyDirection(p,location),
   issue,ready:!missing&&close&&!obstructed,intent}};
 }
 export function createChapterJournal(panel:HTMLElement,onCraft:()=>void){
@@ -43,6 +45,7 @@ export function createChapterJournal(panel:HTMLElement,onCraft:()=>void){
  const stock=get('#hud-stock'),progress=get('#journal-progress'),next=get('#journal-recipe'),
   cost=get('#journal-cost'),siteLabel=get('#journal-site'),status=get('#journal-readiness'),
   craft=get<HTMLButtonElement>('#journal-craft');
+ const updateIngredients=createRecipeIngredients(get('#journal-materials'));
  const steps=Array.from(panel.querySelectorAll<HTMLElement>('#journal-steps li'));
  const set=(element:HTMLElement,value:string)=>{if(element.textContent!==value)element.textContent=value;};
  craft.onclick=onCraft;
@@ -53,6 +56,7 @@ export function createChapterJournal(panel:HTMLElement,onCraft:()=>void){
   model.milestones.forEach((step,index)=>{const li=steps[index];if(li){set(li,(step.done?'✓ ':index===model.completed?'→ ':'○ ')+step.name);const state=step.done?'complete':index===model.completed?'current':'locked';if(li.dataset['state']!==state)li.dataset['state']=state;}});
   set(next,recipe?.label??'Continue exploring the valley');
   set(cost,recipe?.cost??'');
+  updateIngredients(recipe?.ingredients??[]);
   set(siteLabel,recipe?.site??'');
   set(status,recipe?.issue??'Meet Mira, develop the windmill and open the football pitch.');
   if(craft.hidden!==!recipe)craft.hidden=!recipe;

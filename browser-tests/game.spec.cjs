@@ -111,6 +111,9 @@ test('First Light is playable through the canvas and survives a return visit',as
  await expect(page.locator('#journal-progress')).toContainText('0/5');
  await expect(page.locator('#journal-craft')).toBeDisabled();
  await expect(page.locator('#journal-cost')).toHaveText('Earth 0/2');
+ await expect(page.locator('#journal-materials li:visible')).toHaveCount(1);
+ await expect(page.locator('[data-ingredient=dirt]')).toHaveAttribute('data-state','missing');
+ await expect(page.locator('[data-ingredient=dirt] [data-shortage]')).toHaveText('Need 2');
  await page.locator('#hud-close').click();
  await page.screenshot({path:testInfo.outputPath('first-light-arrival.png')});
  const canvas=page.locator('#world');
@@ -119,6 +122,10 @@ test('First Light is playable through the canvas and survives a return visit',as
   await canvas.click({position:await classicPoint(canvas,13,row)});
  }
  await expect(page.locator('#inventory')).toHaveText('Earth 2 · Stone 1');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('[data-ingredient=dirt]')).toHaveAttribute('data-state','ready');
+ await expect(page.locator('[data-ingredient=dirt] [data-count]')).toHaveText('2/2');
+ await page.locator('#hud-close').click();
  for(let i=0;i<4;i++)await page.locator('[data-move="-1,0"]').click();
  await page.getByRole('button',{name:'Build kiln'}).click();
  await page.getByRole('button',{name:'Light beacon'}).click();
@@ -133,6 +140,8 @@ test('First Light is playable through the canvas and survives a return visit',as
  await page.locator('#hud-menu').click();
  await expect(page.locator('#journal-progress')).toContainText('2/5');
  await expect(page.locator('#journal-recipe')).toHaveText('Build cottage');
+ await expect(page.locator('#journal-materials li:visible')).toHaveCount(2);
+ await expect(page.locator('[data-ingredient=stone] [data-shortage]')).toHaveText('Need 1');
  await expect(page.locator('#journal-craft')).toBeDisabled();
  await page.locator('#hud-close').click();
 });
