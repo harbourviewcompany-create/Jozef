@@ -21,7 +21,7 @@ export function replay(base:string,events:readonly Event[]):string{
   if(step.clock<runtime.tick||step.clock-start>tickLimit)throw Error('Invalid journal chronology');
   while(runtime.tick<step.clock)runtime.advance(Math.min(5,step.clock-runtime.tick)*50);
   if(step.command!==null){
-   if(step.command.revision!==runtime.snapshot().revision)throw Error('Invalid journal revision');
+   if(step.command.revision!==runtime.revision)throw Error('Invalid journal revision');
    runtime.dispatch(step.command);
   }
  }

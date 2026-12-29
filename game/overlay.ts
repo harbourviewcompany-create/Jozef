@@ -1,5 +1,6 @@
 // Contextual pause overlay: perspective selection, objectives, accessible movement.
 // Owns focus containment and shell inert state. Does not own quest/inventory HUD.
+import type {LookAxis} from './camera.js';
 
 export type OverlayCallbacks = {
  onOpenChange: (open: boolean) => void;
@@ -7,6 +8,10 @@ export type OverlayCallbacks = {
  onObjectives: (visible: boolean) => void;
  onAccessibleMovement: (enabled: boolean) => void;
  inventoryText: () => string;
+ lookInverted:(axis:LookAxis)=>boolean;
+ onLookInversion:(axis:LookAxis,value:boolean)=>void;
+ detailedGraphics:()=>boolean;
+ onDetailedGraphics:(enabled:boolean)=>boolean;
 };
 
 export function createOverlay(shell: HTMLElement, callbacks: OverlayCallbacks) {
@@ -19,6 +24,15 @@ export function createOverlay(shell: HTMLElement, callbacks: OverlayCallbacks) {
  const classic = required('#hud-classic', HTMLButtonElement);
  const valley = required('#hud-valley', HTMLButtonElement);
  const first = required('#hud-first', HTMLButtonElement);
+ const invertX=required('#hud-invert-x',HTMLButtonElement),invertY=required('#hud-invert-y',HTMLButtonElement);
+ const graphics=required('#hud-graphics',HTMLButtonElement);
+ function refreshSettings(){
+  for(const [axis,button] of [['x',invertX],['y',invertY]] as const)button.setAttribute('aria-pressed',String(callbacks.lookInverted(axis)));
+  graphics.setAttribute('aria-pressed',String(callbacks.detailedGraphics()));
+ }
+ for(const [axis,button] of [['x',invertX],['y',invertY]] as const)button.onclick=()=>{callbacks.onLookInversion(axis,!callbacks.lookInverted(axis));refreshSettings();};
+ graphics.onclick=()=>{callbacks.onDetailedGraphics(!callbacks.detailedGraphics());refreshSettings();};
+ refreshSettings();
 
  let open = false;
 
@@ -36,6 +50,7 @@ export function createOverlay(shell: HTMLElement, callbacks: OverlayCallbacks) {
   menu.setAttribute('aria-expanded', String(next));
   if (next) {
    stock.textContent = callbacks.inventoryText();
+   refreshSettings();
    close.focus();
   } else {
    menu.focus();
