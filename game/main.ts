@@ -4,6 +4,7 @@ import {createFrontierGPU} from './frontier-gpu.js';
 import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
+import {chapterJournal,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
 import {committedMotion} from './motion-commit.js';
@@ -277,6 +278,7 @@ function draw(w=currentWorld()){
  if(lastConstructionWorld!==w||lastConstructionActor!==actor){
   updateConstruction(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
+ if(overlay.isOpen)updateJournal(w,actor);
  profile?.rendererStart();
  if(frontier&&walking){
   const {width,height}=logicalSize(),ratio=Math.min(1,720/Math.max(width,height));
@@ -348,8 +350,19 @@ stage=createStage(shell,canvas,{
 });
 canvas.dataset['presentationState']='active';
 
+const updateJournal=createChapterJournal(element('#hud-panel',HTMLElement),()=>{
+ if(!overlay.isOpen||document.hidden)return;
+ const w=currentWorld();if(!w)return;
+ const recipe=chapterJournal(w,actor).recipe;
+ if(!recipe?.ready){updateJournal(w,actor);return;}
+ // Resume through the same input gate and route through durable command admission.
+ overlay.close();command(recipe.intent);
+});
 const overlay=createOverlay(shell,{
- onOpenChange:open=>inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay'),
+ onOpenChange:open=>{
+  inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay');
+  if(open){const w=currentWorld();if(w)updateJournal(w,actor);}
+ },
  onPerspective:next=>{
   if(next==='first'){try{prepareExplorer(true);}catch{say('3D unavailable');return;}}
   walking=next==='first';if(next!=='first')view=next;

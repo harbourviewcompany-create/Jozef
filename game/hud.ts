@@ -72,7 +72,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
   projectHidden=feast||!close||!available;
   nextProject={type:'settle',plan:next};
   const need=missingMaterials(cost,{...stock,grain:village?.grain??0});
-  objective=!village?(available?'Your beacon shines. Build a home for Rowan.':'Gather '+need+' to build Rowan’s home.'):
+  objective=!village?(available?'Your beacon shines. Build a home for Rowan.':'Your beacon shines. Gather '+need+' to build Rowan’s home.'):
    village.plan==='cottage'?(available?'Rowan has arrived. Plant barley.':'Gather '+need+' to plant barley.'):
    available?'The first harvest is in. Bake bread at the beacon.':
    'Rowan is tending barley · '+village.grain+'/'+cost.grain+' harvested · '+Math.floor(progress*100)+'% grown';

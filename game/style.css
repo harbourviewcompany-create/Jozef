@@ -95,3 +95,10 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
  #hud-panel{top:var(--edge-top);max-height:calc(100% - var(--edge-top) - var(--edge-bottom))}
 }
 #profile{position:absolute;z-index:2;left:var(--edge-left);bottom:var(--edge-bottom);font-size:11px;width:min(40%,240px);max-height:144px;overflow:auto;contain:layout paint;background:#10282d;color:#f5e7cc;padding:5px;pointer-events:none}
+
+#journal-progress,#journal-project p{margin:0;font-size:13px;line-height:1.4;color:#d4dfc3}
+#journal-steps{list-style:none;padding:0;margin:0;display:grid;gap:3px;font-size:13px;color:#a8b8b3}
+#journal-steps li[data-state="complete"]{color:#b8ddb2}
+#journal-steps li[data-state="current"]{color:#f6e5b9;font-weight:600}
+#journal-project{border:1px solid var(--hud-line);border-radius:9px;padding:8px;display:grid;gap:5px}
+#journal-project strong{color:#f6e5b9;font-size:14px}

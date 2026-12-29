@@ -107,6 +107,11 @@ test('legacy migration, journal rotation and missing journal fail-safe',async({p
 test('First Light is playable through the canvas and survives a return visit',async({page},testInfo)=>{
  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('First Light');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-progress')).toContainText('0/5');
+ await expect(page.locator('#journal-craft')).toBeDisabled();
+ await expect(page.locator('#journal-cost')).toHaveText('Earth 0/2');
+ await page.locator('#hud-close').click();
  await page.screenshot({path:testInfo.outputPath('first-light-arrival.png')});
  const canvas=page.locator('#world');
  for(const row of [8,9,11]){
@@ -125,6 +130,11 @@ test('First Light is playable through the canvas and survives a return visit',as
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('Your beacon shines');
  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-progress')).toContainText('2/5');
+ await expect(page.locator('#journal-recipe')).toHaveText('Build cottage');
+ await expect(page.locator('#journal-craft')).toBeDisabled();
+ await page.locator('#hud-close').click();
 });
 
 test('a Valley surface edit changes Classic and can be rebuilt there',async({page})=>{
@@ -202,7 +212,11 @@ test('build a home and a working field from mined resources, then bake and reloa
  await expect(page.locator('#quest')).toContainText('Your beacon shines');
  for(const row of [9,10,11])await mine(13,row);
  await mine(12,12);
- await page.getByRole('button',{name:'Build cottage'}).click();
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-recipe')).toHaveText('Build cottage');
+ await expect(page.locator('#journal-craft')).toBeEnabled();
+ await page.locator('#journal-craft').click();
+ await expect(page.locator('#hud-panel')).toBeHidden();
  await page.getByRole('button',{name:'Plant barley'}).click();
  await expect(page.locator('#quest')).toContainText('Rowan');
  await page.getByRole('button',{name:'Bake bread'}).click({timeout:45000});
@@ -210,6 +224,12 @@ test('build a home and a working field from mined resources, then bake and reloa
  await expect(page.locator('#status')).toHaveText('World saved');
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('Bread for the valley');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-progress')).toContainText('5/5');
+ await expect(page.locator('#journal-steps li[data-state=complete]')).toHaveCount(5);
+ await expect(page.locator('#journal-craft')).toBeHidden();
+ await page.screenshot({path:testInfo.outputPath('chapter-journal.png')});
+ await page.locator('#hud-close').click();
  await page.screenshot({path:testInfo.outputPath('first-harvest.png')});
  await page.getByRole('button',{name:'Invite Mira'}).click();
  await expect(page.locator('#quest')).toContainText('striped cart');
