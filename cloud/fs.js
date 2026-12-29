@@ -19,3 +19,10 @@ export const rmSync=path=>{sql.exec('DELETE FROM files WHERE path=?',String(path
 export const openSync=()=>0;
 export const closeSync=()=>{};
 export const fsyncSync=()=>{};
+// Node-only exact SQLite file proof must never be simulated inside a DO.
+// The cloud authority keeps its full SQL integrity verification path.
+export const constants=Object.freeze({O_RDONLY:0,O_NOFOLLOW:0});
+function unsupportedImage(){throw Error('Physical SQLite file proofs unavailable in Durable Object storage');}
+export const lstatSync=unsupportedImage;
+export const fstatSync=unsupportedImage;
+export const readSync=unsupportedImage;

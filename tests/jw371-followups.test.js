@@ -23,3 +23,38 @@ test('the offline list contains real files and no live endpoints',()=>{
  for(const f of files)assert.ok(f==='./'||existsSync(join('.typed-build',f)),f);
  assert.ok(!files.some(f=>/sync|changes|setup|pair/.test(f.split('/')[1]??'')));
 });
+
+test('setup code rotation atomically revokes both sessions and invites, preserving progress on failure',async t=>{
+ const {devices}=await import('../.typed-build/server/devices.js');
+ const {DatabaseSync}=await import('node:sqlite');
+ const dir=mkdtempSync(join(tmpdir(),'jw371-rotation-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const path=join(dir,'d.sqlite'),auth=devices(path),external=new DatabaseSync(path);
+ try{
+  const p1=auth.pair('p1','one'),p2=auth.pair('p2','two');
+  const i1=auth.issueInvite('p1'),i2=auth.issueInvite('p2');
+  auth.adoptSetupCode('first');auth.remember('world',7,8);
+  external.exec("CREATE TRIGGER fail_p2 BEFORE DELETE ON devices WHEN OLD.actor='p2' BEGIN SELECT RAISE(ABORT,'interrupted rotation'); END");
+  assert.throws(()=>auth.adoptSetupCode('second'),/interrupted rotation/);
+  assert.equal(auth.authenticate(p1),'p1');assert.equal(auth.authenticate(p2),'p2');
+  assert.equal(auth.recoveryActor(i1),'p1');assert.equal(auth.recoveryActor(i2),'p2');
+  external.exec('DROP TRIGGER fail_p2');
+  auth.adoptSetupCode('second');
+  for(const [token,invite,actor] of [[p1,i1,'p1'],[p2,i2,'p2']]){
+   assert.equal(auth.authenticate(token),undefined);assert.equal(auth.recoveryActor(invite),undefined);assert.equal(auth.legacyAllowed(actor),false);
+  }
+  assert.deepEqual({...external.prepare('SELECT world,p1,p2 FROM progress').get()},{world:'world',p1:7,p2:8});
+ }finally{external.close();auth.close();}
+});
+
+test('offline worker serves a coherent cached version and never intercepts live endpoints',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const handlers={},requests=[],responses=[];
+ const cache={match:async path=>{requests.push(path);return path==='/game/main.js'?new Response('version A'):undefined;}};
+ runInNewContext(readFileSync('.typed-build/sw.js','utf8'),{URL,Response,Request,self:{location:new URL('https://valley.test/sw.js'),addEventListener:(name,fn)=>handlers[name]=fn},caches:{open:async()=>cache}});
+ const request=(path,method='GET')=>handlers.fetch({request:{url:new URL(path,'https://valley.test').href,method},respondWith:p=>responses.push(p)});
+ for(const path of ['/sync','/changes','/setup','/pair','/backup','https://evil.test/game/main.js'])request(path);
+ request('/game/main.js','POST');assert.equal(responses.length,0);
+ request('/game/main.js');assert.equal(await (await responses[0]).text(),'version A');
+ request('/shared');request('/index.html');assert.equal((await responses[1]).type,'error');assert.equal((await responses[2]).type,'error');
+ assert.deepEqual(requests,['/game/main.js','/','/']);
+});

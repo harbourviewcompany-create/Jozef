@@ -1,4 +1,7 @@
 import {execFile} from 'node:child_process';
+import {createPublicKey} from 'node:crypto';
+import {lstatSync} from 'node:fs';
+import type {StartupAdmission} from './startup-proof.js';
 import {fileURLToPath} from 'node:url';
 import {isIntent} from '../packages/runtime/cooperation.js';
 import {rotate,interval} from './rotation.js';
@@ -27,9 +30,18 @@ function session(res:ServerResponse,token:string){
 const directory=process.env['VALLEY_DIR']??'.valley';
 mkdirSync(directory,{recursive:true,mode:0o700});
 const access=devices(directory+'/devices.sqlite');
-const authority=openAuthority(directory+'/shared.sqlite',undefined,undefined,access.remember);
+// Explicit operator admission for an independently audited exact image only.
+// Absent settings retain full validation; partial or stale settings fail closed.
+const proofPath=process.env['VALLEY_STARTUP_PROOF'],publicPath=process.env['VALLEY_STARTUP_PUBLIC_KEY'],expectedPin=process.env['VALLEY_STARTUP_PIN'];
+let admission:StartupAdmission|undefined;
+if(proofPath!==undefined||publicPath!==undefined||expectedPin!==undefined){
+ if(!proofPath||!publicPath||!expectedPin)throw Error('Incomplete startup proof configuration');
+ for(const path of [proofPath,publicPath]){const info=lstatSync(path);if(!info.isFile()||info.size>8192)throw Error('Invalid startup proof file');}
+ admission={proof:JSON.parse(readFileSync(proofPath,'utf8')),publicKey:createPublicKey(readFileSync(publicPath)),expectedPin};
+}
+const authority=openAuthority(directory+'/shared.sqlite',undefined,undefined,access.remember,admission);
 // Advance gravity and crops without a connected player or a polling request.
-setInterval(()=>{
+const pulseTimer=setInterval(()=>{
  try{authority.pulse();}
  catch{console.error('World pulse failed. Verify the shared checkpoint.');}
 },500).unref();
@@ -38,10 +50,11 @@ const snapshot=()=>rotate(directory+'/shared.sqlite',archiveRoot);
 snapshot();
 // The startup backup above blocks on purpose. Later ones must not stall play.
 const archive=archiver(directory+'/shared.sqlite',archiveRoot);
-setInterval(archive,interval).unref();
+const archiveTimer=setInterval(archive,interval).unref();
 // Only an explicitly enrolled independent destination enables this worker.
 // Never send pairing credentials, device tokens or the TLS key to the child.
 const vault=process.env['VALLEY_VAULT'];
+let replicateTimer:ReturnType<typeof setInterval>|undefined;
 if(vault){
  const database=directory+'/shared.sqlite',id=readFileSync(database+'.id','utf8');
  let running=false;
@@ -56,7 +69,7 @@ if(vault){
    });
  };
  replicate();
- setInterval(replicate,3600000).unref();
+ replicateTimer=setInterval(replicate,3600000).unref();
 }
 const sendView=stream();
 const connections=new Map<ServerResponse,string>();
@@ -69,7 +82,8 @@ function notify(exclude?:string){
   }catch{console.error('Live update skipped. Verify the session database.');}
  }
 }
-setInterval(()=>notify(),15000).unref();
+const heartbeatTimer=setInterval(()=>notify(),15000).unref();
+let draining=false;
 
 const listener:RequestListener=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
@@ -77,6 +91,7 @@ const listener:RequestListener=async(req,res)=>{
  res.setHeader('Referrer-Policy','no-referrer');
  const fail=(status:number)=>{if(res.headersSent){res.end();return;}res.writeHead(status);res.end();};
  try{
+  if(draining){res.setHeader('Connection','close');return fail(503);}
   const host=req.headers.host;
   const origin=publicOrigin??'http://127.0.0.1:'+port;
   if(host!==new URL(origin).host)return fail(403);
@@ -96,6 +111,9 @@ const listener:RequestListener=async(req,res)=>{
    if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return fail(403);
    let body='';
    for await(const chunk of req){body+=String(chunk);if(body.length>2048)return fail(413);}
+   // A slow request body may resume after the shutdown signal; never admit
+   // a mutation after the drain barrier. Already committed receipts survive.
+   if(draining){res.setHeader('Connection','close');return fail(503);}
    let data:unknown;
    try{data=JSON.parse(body);}catch{return fail(400);}
    if(path==='/pair'){
@@ -133,3 +151,25 @@ const listener:RequestListener=async(req,res)=>{
 };
 const server=tls?secureServer({minVersion:'TLSv1.2',key:readFileSync(process.env['VALLEY_KEY']??''),cert:readFileSync(process.env['VALLEY_CERT']??'')},listener):createServer(listener);
 server.listen(port,bind,()=>{const address=server.address();if(address&&typeof address!=='string')port=address.port;process.send?.(port);console.log('Valley host ready');});
+
+// A normal operator stop should close SSE and finish admitted HTTP responses
+// rather than reset every connection. SIGKILL and machine loss still depend on
+// the durable journal; this path is deliberately bounded even for slow bodies.
+function shutdown(){
+ if(draining)return;draining=true;
+ clearInterval(pulseTimer);clearInterval(archiveTimer);clearInterval(heartbeatTimer);
+ if(replicateTimer)clearInterval(replicateTimer);
+ for(const stream of connections.keys())stream.end();
+ connections.clear();
+ const deadline=setTimeout(()=>server.closeAllConnections(),2000);
+ server.close(()=>{
+  clearTimeout(deadline);
+  let failed=false;
+  try{authority.close();}catch{failed=true;console.error('Authority close failed. Verify checkpoint before restart.');}
+  try{access.close();}catch{failed=true;console.error('Session close failed. Verify device database before restart.');}
+  if(process.connected)process.disconnect();
+  process.exitCode=failed?1:0;
+ });
+ server.closeIdleConnections();
+}
+process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);

@@ -78,10 +78,16 @@ export function devices(path:string,now=()=>Date.now(),lifetime=sessionDays){
  // recorded, so deploying this signs nobody out.
  db.exec('CREATE TABLE IF NOT EXISTS setup_code(slot INTEGER PRIMARY KEY CHECK(slot=1),secret TEXT NOT NULL)');
  function adoptSetupCode(code:string){
-  const next=hash(code),previous=db.prepare('SELECT secret FROM setup_code WHERE slot=1').get()?.['secret'];
-  if(previous===next)return;
-  if(previous!==undefined){revokeRecovery('p1');revokeRecovery('p2');}
-  db.prepare('INSERT OR REPLACE INTO setup_code VALUES(1,?)').run(next);
+  const next=hash(code);
+  db.exec('BEGIN IMMEDIATE');
+  try{
+   const previous=db.prepare('SELECT secret FROM setup_code WHERE slot=1').get()?.['secret'];
+   if(previous!==next){
+    if(previous!==undefined){revokeRecovery('p1');revokeRecovery('p2');}
+    db.prepare('INSERT OR REPLACE INTO setup_code VALUES(1,?)').run(next);
+   }
+   db.exec('COMMIT');
+  }catch(error){db.exec('ROLLBACK');throw error;}
  }
  function setupAllowed(){
   const row=db.prepare('SELECT until,failures FROM setup_attempts WHERE slot=1').get();

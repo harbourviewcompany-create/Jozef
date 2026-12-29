@@ -40,10 +40,12 @@ test('JW350 held durable admission never rolls back a settled actor or displays 
  await page.keyboard.press('ArrowDown');
  await expect(world).toHaveAttribute('data-committed-revision','1');
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await settle(2.62,1.5);
  await page.keyboard.press('ArrowUp');
  await expect(world).toHaveAttribute('data-committed-revision','2');
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await settle(1.62,.5);
  const before=await persisted(page);
  expect(before.entities.p1.position).toEqual({x:0,y:1,z:0});

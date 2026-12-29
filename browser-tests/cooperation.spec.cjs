@@ -17,8 +17,8 @@ test('two private sessions share edits across views, offline recovery and host r
   const [bound]=await Promise.race([once(child,'message'),once(child,'exit').then(()=>{throw Error('Host exited');})]);
   return bound;
  }
- async function stop(){
-  if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}
+ async function stop(signal='SIGTERM'){
+  if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill(signal);await exited;}
  }
  const one=await browser.newContext(),two=await browser.newContext();
  try{
@@ -58,7 +58,7 @@ test('two private sessions share edits across views, offline recovery and host r
   for(const page of [a,b])await expect(page.locator('#world')).toHaveAttribute('data-revision','2');
   // Repeat the original quick stop/start/reload boundary without waiting for
   // an acknowledgement from either document. Retain the page-error assertion.
-  await stop();
+  await stop('SIGKILL');
   await start(port);
   await Promise.all([a.reload(),b.reload()]);
   await expect(a.locator('#inventory')).toContainText('Earth 1');
