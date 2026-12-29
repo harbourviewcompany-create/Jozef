@@ -51,12 +51,15 @@ const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Can
 let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,tool:TerrainTool='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
 const syncStatus=element('#hud-sync',HTMLElement);
-function say(s:string){
+function say(s:string,quiet=false){
  // Stable autosave feedback must not replace text, restart CSS animation or
  // synchronously flush layout on every movement receipt.
  if(status.textContent!==s){status.textContent=s;
   if(s==='World saved')status.dataset['transient']='';else delete status.dataset['transient'];
  }
+ const quietSave=s==='World saved'&&quiet;
+ if(quietSave&&!status.hasAttribute('data-quiet'))status.dataset['quiet']='';
+ else if(!quietSave&&status.hasAttribute('data-quiet'))delete status.dataset['quiet'];
  const label=(shared?'Shared valley · ':'Solo valley · ')+s;
  if(syncStatus.textContent!==label)syncStatus.textContent=label;
 }
@@ -98,14 +101,14 @@ function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
  canvas.dataset['committedRevision']=String(receipt.revision);
  if(profile&&committedWorld)profile.movementCommitted(receipt.id,receipt.revision,committedWorld.entities[actor].position);
 }
-let saving=false,failed=false,runtimeFailed=false,lastSave=0;
+let saving=false,failed=false,runtimeFailed=false,lastSave=0,saveNoticeRequested=false;
 let retryTimer:ReturnType<typeof setTimeout>|undefined,retryCount=0;
 function cancelRetry(){if(retryTimer!==undefined){clearTimeout(retryTimer);retryTimer=undefined;}}
 function scheduleRetry(){if(retryCount>=3||retryTimer!==undefined||document.hidden||runtimeFailed)return;
  const delay=500*2**retryCount++;retryTimer=setTimeout(()=>{retryTimer=undefined;if(!document.hidden&&!runtimeFailed)void flush();},delay);
 }
 async function flush(announce=false){
- if(announce&&!runtimeFailed)say('Saving…');
+ if(announce&&!runtimeFailed){saveNoticeRequested=true;say('Saving…');}
  if(saving)return;
  cancelRetry();
  saving=true;
@@ -132,8 +135,10 @@ async function flush(announce=false){
   if(failed&&!runtimeFailed&&!document.hidden&&inputMode.allowsGameplay())runtime.start();
   failed=false;retryCount=0;
   canvas.dataset['saveState']='saved';
-  if(!runtimeFailed)say('World saved');
+  if(!runtimeFailed)say('World saved',!saveNoticeRequested);
+  saveNoticeRequested=false;
  }catch(e){
+  saveNoticeRequested=false;
   failed=true;
   canvas.dataset['saveState']='failed';
   pendingView.retire();

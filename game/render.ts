@@ -6,6 +6,7 @@ import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/cont
 import type {Pose} from './motion.js';
 import type {createHud} from './hud.js';
 import type {explorer} from './explore.js';
+import {vegetationAt,paintVegetation} from './vegetation.js';
 import {RenderingSurface} from './render-surface.js';
 export type Pick={x:number;y:number;position:Position};
 type Frame={w:PhysicalWorld;actor:ActorId;reduced:boolean;peerPosition:Position|undefined;localPose:Pose;otherPose:Pose;hud:ReturnType<ReturnType<typeof createHud>>;walking:boolean;eyes:ReturnType<typeof explorer>|undefined;view:'classic'|'valley';yaw:number;pitch:number};
@@ -64,6 +65,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
     brush.fillStyle='#bacc6c';brush.fillRect(x,y,32,3);brush.fillRect(x+6+variant*7,y-4,3,5);
    }
    brush.strokeStyle='#142d352c';brush.strokeRect(x,y,32,32);
+   if(m==='dirt'&&!projection.tiles[r-1]?.[c]&&r>0){const plant=vegetationAt(w.seed,projection.x+c,projection.z);if(plant)paintVegetation(brush,x+16,y,24,plant);}
   }
   });
   plans.paintInteraction(ctx,p.z===target.z,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,reduced?0:w.clock);
@@ -80,9 +82,11 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
    const [x,y]=iso(b);
    brush.fillStyle=b.material==='dirt'?'#784d39':'#344a5b';
    brush.beginPath();brush.moveTo(x-19,y);brush.lineTo(x-19,y+20);brush.lineTo(x,y+30);brush.lineTo(x+19,y+20);brush.lineTo(x+19,y);brush.fill();
-   brush.fillStyle=b.material==='dirt'?'#8eac60':'#7797ab';
+   const variation=Math.abs((Math.imul(b.x,73)^Math.imul(b.z,137))%5);
+   brush.fillStyle=b.material==='dirt'?['#839c55','#8da85e','#94aa67','#819b58','#8ba25a'][variation]!:'#7797ab';
    brush.beginPath();brush.moveTo(x,y-10);brush.lineTo(x+19,y);brush.lineTo(x,y+10);brush.lineTo(x-19,y);brush.closePath();brush.fill();
-   brush.strokeStyle='#34544355';brush.stroke();
+   brush.strokeStyle='#34544326';brush.stroke();
+   if(b.material==='dirt'){const plant=vegetationAt(w.seed,b.x,b.z);if(plant)paintVegetation(brush,x,y,17,plant);}
    nextPicks.push({x,y,position:{x:b.x,y:b.y,z:b.z}});
   }
   valleyPicks=nextPicks;

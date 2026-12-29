@@ -317,3 +317,38 @@ PR10 merge; local browser executable unavailable. Native iPhone movement and
 vegetation parity in compatibility view remain unverified. PR13 not included.
 Production HOLD; no deployment or recurring cost changes.
 
+
+## JW380 — direct iPhone visual feedback, 2026-12-29
+
+Owner screenshots show empty Canvas first-person foreground, plain isometric
+grid, walking save notice and a menu missing PR10's three camera/graphics
+controls. Cropped hostname does not identify the deployment. Current protected
+PR10 preview dpl_FxPoTaPnpiZ4Vt9ecypca9RhWzuJ (main
+4ba94f5a929e4892f17901b9aa78bae3e76c06fa) independently returns HTTP 200
+with journal, camera and detailed graphics controls; no claim about owner's
+browser cache or precise origin. Native physical movement remains OPEN.
+JW380 isolated candidate, separate from PR13 offline certification.
+
+- Source diagnosis: default Canvas renderer had no local foliage; only
+  distant scenic artwork and a separate optional GPU forest. Add deterministic
+  seeded per-column trees and grasses to Classic and Valley surface rendering,
+  plus bounded first-person terrain-depth-tested raster billboards. No
+  terrain/collision, save, multiplayer, picking, resource or authority changes.
+  These are decorative plants, not yet harvestable; GPU forest parity remains
+  separate. Valley tile color now varies by coordinate with subtler grid.
+- Background successful saves retain text and menu status for accessibility
+  and durable verification but are visually silent immediately; manual/nonmove
+  explicit saves and errors remain visible. No autosave or timing weakening.
+- Visible menu build identity and declared Vercel/GitHub commit metadata
+  distinguish development build from previous preview. No forced refresh or
+  deletion of existing browser storage.
+- Local strict/boundary/build and 271/271 tests pass; focused new 4/4 tests
+  pass. Seed 17 four initial directions 5–11 visible plants, 8,926–19,991
+  foreground pixels, 60,000 maximum raster pixel visits, depth-occluded work
+  paints zero pixels; original authoritative picks and serialized state equal.
+  Inspected generated first-person raster (foreground now populated).
+  Local Node CPU microbenchmark 40 warm samples: decorative pass p50 0.78ms,
+  p95 2.88ms, maximum 7.14ms; not browser/native frame certification.
+  Browser screenshot and HUD regression added; syntax verified, hosted
+  certification required. Physical frame pacing and native visual quality
+  remain open. No threshold reductions, new costs, merge or deployment.

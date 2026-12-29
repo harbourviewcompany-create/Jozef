@@ -48,6 +48,9 @@ main>#status:empty{display:none}
 /* Preserve existing status announcements and persist urgent notices in journal. */
 main>#status[data-transient]{animation:status-fade 0s linear 2s forwards}
 @keyframes status-fade{to{opacity:0}}
+/* A successful background commit belongs in sync status, not the playfield. */
+main>#status[data-quiet]{opacity:0;animation:none;pointer-events:none}
+#hud-build-id{font:11px/1.35 system-ui,sans-serif;color:#b7c9b7;margin:0;}
 
 /* Movement: keep optional directional controls, maintain full touch targets. */
 main>nav[aria-label="Movement"]{grid-area:4/1/5/3;justify-self:start;align-self:end;display:flex;gap:4px;align-items:center;flex-wrap:wrap;width:max-content;max-width:190px}
