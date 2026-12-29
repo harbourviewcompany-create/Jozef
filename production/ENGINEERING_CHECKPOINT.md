@@ -246,3 +246,16 @@ strict same-origin static allowlist, no session/API cache and atomic setup
 rotation. 4/4 focused tests pass, including rollback and worker route tests;
 browser offline reload test added. Final hosted native/browser verification
 required. Offline shared play remains authority-dependent; no deployment.
+
+## JW371 offline navigation successor
+Predecessor 1fd7a74 native push/PR 1026 receipts independent restore/restart
+pass; strict/kernel both pass. Push browser 52592401376 Chromium offline
+pass; WebKit internal error during reload after setOffline; activated SW,
+cache, revision 1 and committed save proved by trace. Absolute cache keys
+and synthetic cached navigation response preserve URL/body without network
+or cache-version mixing. New test stops actual isolated origin, verifies
+network unavailable and requires reload and durable continuation on both
+engines. 255/255 local tests, focused 4/4, prior generated worker fails new
+contract regression. Hosted browser confirmation pending. PR9 and PR10 each
+8/8 at 864b06a and 9cd99e8 respectively; unchanged preview gates passed,
+production/device gates OPEN. Main post-merge 4/4 pass. No merge/deploy.

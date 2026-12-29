@@ -1305,3 +1305,29 @@ Focused 4/4 tests pass (including VM worker request tests). Added actual
 browser offline reload + durable continuation regression. Pinned dependency
 install and successor native/browser workflows required. Production HOLD;
 no deployment or historical-save changes.
+
+## JW371 follow-up — offline navigation successor
+Predecessor 1fd7a745e721976d72e008de6672221373b4203a: push strict/kernel/
+native and PR strict/kernel/native passed; native 1026 events, both actor
+receipts, independent restore and restart. Push browser 52592401376 failed
+only WebKit offline reload (273 passed / 2 skipped). Verified artifact
+18175282651 SHA256 84540e56610a3e9f18aadfa1fd929377c3ec2ce2e20fc1230364daa0afb2d19c;
+trace confirms activated service worker, cached root and modules, durable
+revision 1, then navigation error on setOffline + reload (no evidence proving
+which engine/cache mechanism caused it). Chromium offline test passed.
+Corrected worker to use absolute cache keys and synthesize cached HTML for
+navigations (preserve requested URL, strip stale transport encoding/length).
+No network fallback to mixed versions, no session/API caching. Strengthened
+browser test with real isolated origin shutdown, independently proved
+transport failure, same URL/page reload and durable continuation on both
+engines. 255/255 local tests, 4/4 focused, generated SW/browser syntax passed.
+Prior generated worker fails new explicit cache-key/response contract test;
+actual WebKit correction awaits hosted evidence. No threshold changes or deploy.
+
+Cross-lane evidence without changing certified heads: PR9 864b06a and PR10
+9cd99e8 each 8/8 exact-head workflows pass. PR9 browser 278/2 skipped each,
+WebKit preview p95/p99 40/44 and 39/43 (151 frames each), verified artifacts
+18176078659 and 18175143671. PR10 browser 280/2 skipped each, WebKit 28/33
+and 33/51 (170/157 frames), artifacts 18175273207 and 18175217900.
+Main 0100e3e all four post-merge checks passed. Production frame/device/live
+backup gates remain OPEN; no other PR source changes or merge.

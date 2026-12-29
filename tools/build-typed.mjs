@@ -17,7 +17,7 @@ for(const root of ['game','packages'])
  for(const name of await readdir('.typed-build/'+root,{recursive:true}))
   if(name.endsWith('.js'))files.push('./'+root+'/'+name.replaceAll('\\','/'));
 files.sort();
-const version=createHash('sha256').update('jw371-coherent-shell-v2');
+const version=createHash('sha256').update('jw371-coherent-shell-v3');
 for(const file of files)version.update(file).update(await readFile('.typed-build/'+(file==='./'?'index.html':file.slice(2))));
 await writeFile('.typed-build/sw.js',`const name='valley-${version.digest('hex').slice(0,16)}';
 const files=${JSON.stringify(files)};
@@ -28,6 +28,17 @@ self.addEventListener('fetch',e=>{
  const url=new URL(e.request.url),path=['/shared','/index.html'].includes(url.pathname)?'/':url.pathname;
  if(e.request.method!=='GET'||url.origin!==self.location.origin||!known.has(path))return;
  // Never mix a newer online module with an older cached entry point.
- e.respondWith(caches.open(name).then(c=>c.match(path)).then(response=>response??Response.error()));
+ e.respondWith((async()=>{
+  // Absolute keys avoid engine-specific relative Cache.match resolution.
+  const cached=await (await caches.open(name)).match(new URL(path,self.location.origin).href);
+  if(!cached)return Response.error();
+  if(e.request.mode!=='navigate')return cached;
+  // A navigation to /shared or a query-bearing entry point must keep its
+  // requested URL, not inherit the cached root response URL. Synthesize
+  // only the already verified static HTML, preserving the body and headers.
+  const headers=new Headers(cached.headers);
+  headers.delete('Content-Encoding');headers.delete('Content-Length');headers.delete('Transfer-Encoding');
+  return new Response(await cached.arrayBuffer(),{status:cached.status,statusText:cached.statusText,headers});
+ })());
 });
 `);

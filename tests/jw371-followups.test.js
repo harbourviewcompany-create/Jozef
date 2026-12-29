@@ -49,12 +49,17 @@ test('setup code rotation atomically revokes both sessions and invites, preservi
 test('offline worker serves a coherent cached version and never intercepts live endpoints',async()=>{
  const {runInNewContext}=await import('node:vm');
  const handlers={},requests=[],responses=[];
- const cache={match:async path=>{requests.push(path);return path==='/game/main.js'?new Response('version A'):undefined;}};
- runInNewContext(readFileSync('.typed-build/sw.js','utf8'),{URL,Response,Request,self:{location:new URL('https://valley.test/sw.js'),addEventListener:(name,fn)=>handlers[name]=fn},caches:{open:async()=>cache}});
- const request=(path,method='GET')=>handlers.fetch({request:{url:new URL(path,'https://valley.test').href,method},respondWith:p=>responses.push(p)});
+ const cache={match:async path=>{requests.push(path);return path==='https://valley.test/game/main.js'?new Response('version A'):path==='https://valley.test/'?new Response('<html>version A</html>',{headers:{'Content-Type':'text/html','Content-Length':'999','Content-Encoding':'gzip'}}):undefined;}};
+ runInNewContext(readFileSync('.typed-build/sw.js','utf8'),{URL,Response,Request,Headers,self:{location:new URL('https://valley.test/sw.js'),addEventListener:(name,fn)=>handlers[name]=fn},caches:{open:async()=>cache}});
+ const request=(path,method='GET',mode='same-origin')=>handlers.fetch({request:{url:new URL(path,'https://valley.test').href,method,mode},respondWith:p=>responses.push(p)});
  for(const path of ['/sync','/changes','/setup','/pair','/backup','https://evil.test/game/main.js'])request(path);
  request('/game/main.js','POST');assert.equal(responses.length,0);
  request('/game/main.js');assert.equal(await (await responses[0]).text(),'version A');
- request('/shared');request('/index.html');assert.equal((await responses[1]).type,'error');assert.equal((await responses[2]).type,'error');
- assert.deepEqual(requests,['/game/main.js','/','/']);
+ request('/shared','GET','navigate');request('/index.html?offline=1','GET','navigate');
+ for(const response of await Promise.all(responses.slice(1))){
+  assert.equal(response.url,'');assert.equal(await response.text(),'<html>version A</html>');
+  assert.equal(response.headers.get('content-type'),'text/html');
+  assert.equal(response.headers.get('content-length'),null);assert.equal(response.headers.get('content-encoding'),null);
+ }
+ assert.deepEqual(requests,['https://valley.test/game/main.js','https://valley.test/','https://valley.test/']);
 });
