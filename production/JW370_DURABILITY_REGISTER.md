@@ -224,3 +224,29 @@ favor of development; keep open gates (no actual live restore, backup schedule,
 independent physical custody, native devices or production certification).
 See docs/JW376_AUTHENTICATED_STARTUP.md. No merge/deployment/spending.
 Final local candidate: 249/249 npm test (19.450s), strict build/boundaries; 500k synthetic full 4889ms vs exact proof 224ms, RSS 159MiB. Actual host CLI test passed. Hosted successor certification remains required.
+
+## JW377 — walking presentation and save-feedback pacing
+Base 1f0ab4a09cfc02b46047059a6a563848960ef25b: all eight workflows passed
+(push native 52580277439, kernel 52580277222, strict 52580277250, browser
+52580277210; PR native 52580286346, kernel 52580286258, strict 52580286291,
+browser 52580286409). Browser evidence archives 18171476713 and 18171450535
+verified SHA256 against GitHub. WebKit frontier push p95/p99 34/37ms (156
+samples), PR 26/31ms (175); both preview pass. Chromium PR p99 83.3ms
+(preview pass, production fail); WebKit push production p95 fails 33.4ms.
+The older 44ms miss was not reproduced by these runs; variability remains OPEN.
+JW377-001 reproduced both new timing regressions against exact base motion:
+cubic per-step ground displacement front-loads movement, and stale sampled
+origins cause cadence-dependent lag. Linear flat travel uses canonical interval
+and receipt-time continuation; climbs/vertical easing, heading, reduced motion,
+block/collision authority and receipt-only visibility retained.
+JW377-002 routine movement no longer repeatedly displays Saving or forces
+offsetWidth layout; identical status/HUD text is not rewritten. Manual and
+nonmovement feedback, storage failures and durable save/retry logic retained.
+Pending admission only redraws if the selected snapshot differs; committed
+publication still invalidates. Explicit batch state (pending/saved/failed)
+strengthens browser durability assertions; added real browser five-receipt
+status MutationObserver and reload test. No persistence schema/authority change.
+Local 251/251 npm test (18.731s), strict build/boundaries; exact base fails
+both new regression tests, candidate passes; browser syntax checks pass.
+Hosted successor results and real iPhone performance are OPEN; no physical
+device/file logistics requested. No unrelated PR changes, merge, deploy or cost.

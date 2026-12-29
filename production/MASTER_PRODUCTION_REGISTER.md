@@ -1282,3 +1282,14 @@ shader had a proven consistent gain, no threshold or renderer change. Owner
 prioritized building game and deferred physical test logistics. Live backup,
 physical custody/restore and two iPhone gates remain open. Production HOLD.
 Final local candidate: 249/249 npm test (19.450s), strict build/boundaries; 500k synthetic full 4889ms vs exact proof 224ms, RSS 159MiB. Actual host CLI test passed. Hosted successor certification remains required.
+
+## JW377 — walking smoothness and notification churn (2026-12-29 EST)
+Base 1f0ab4a all eight exact-head workflows passed; checksum-verified browser
+WebKit push 34/37ms p95/p99 and PR 26/31ms, preview pass; production variance
+remains (Chromium PR p99 83.3ms). Corrected proved flat-step cubic pacing and
+stale origin lag, removed routine save status rewrites/forced layout and
+unchanged pending-picture invalidation; no command loss or speculative travel.
+251/251 local tests; exact base fails both new motion regressions. Added browser
+receipt/status/reload regression and explicit batch-state waits without weakening
+prior assertions. New exact-head CI and native device performance remain OPEN.
+See JW370 register. Production HOLD; PR9, JW360 and JW361 unchanged.

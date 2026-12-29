@@ -230,3 +230,12 @@ and 59ms p99, CPU simulation 0ms/draw 4ms; no native GPU attribution, no
 renderer budget change. Owner deferred family-file and physical device
 logistics; continue development, keep acceptance gates OPEN. No merge/deploy.
 Final local candidate: 249/249 npm test (19.450s), strict build/boundaries; 500k synthetic full 4889ms vs exact proof 224ms, RSS 159MiB. Actual host CLI test passed. Hosted successor certification remains required.
+
+## JW377 — movement quality candidate
+Base 1f0ab4a all eight workflows passed; WebKit preview p95/p99 34/37ms push,
+26/31ms PR (verified artifacts). Production frame variance OPEN. Corrected
+flat-step velocity and receipt-aligned continuity; stable movement save notices,
+no forced layout, avoid redraw of identical borrowed snapshot. 251/251 local
+tests and exact-base regression reproduction. Browser successor certification
+required; next measure unchanged preview/production gates, investigate remaining
+GPU frame variance using actual evidence. No merge/deploy or other-PR changes.
