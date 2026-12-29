@@ -472,3 +472,28 @@ test('hold to walk repeats and stops on release',async({page})=>{
  await page.waitForTimeout(450);
  expect(await revision()).toBe(stopped);
 });
+
+
+test('walking commits without visible save churn or forced status layout',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.locator('#explore').click();
+ await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');
+ const status=page.locator('#status'),world=page.locator('#world');
+ await page.evaluate(()=>{
+  const status=document.querySelector('#status');
+  Object.defineProperty(status,'offsetWidth',{get(){throw Error('Forced save layout');}});
+  window.walkNotices=[];
+  new MutationObserver(()=>{if(!status.hidden&&/Saving|World saved/.test(status.textContent))window.walkNotices.push(status.textContent);}).observe(status,{attributes:true,childList:true,subtree:true,characterData:true});
+ });
+ for(let i=0;i<4;i++){
+  await page.locator(i%2?'[data-move="1,0"]':'[data-move="-1,0"]').click();
+  await expect(world).toHaveAttribute('data-committed-revision',String(i+1));
+  await expect(status).toHaveText('World saved');await expect(status).toBeHidden();
+ }
+ const saved=await page.evaluate(async()=>{
+  const {openWorldDB,readCheckpoint}=await import('/packages/persistence/indexed.js');
+  const db=await openWorldDB();try{const w=await readCheckpoint(db,'jozef-reborn-world-v2');return {revision:w.revision,notices:window.walkNotices,navigation:performance.getEntriesByType('navigation').length};}finally{db.close();}
+ });
+ expect(saved).toEqual({revision:4,notices:[],navigation:1});
+ await page.locator('#save').click();await expect(status).toHaveText('World saved');await expect(status).toBeVisible();
+});

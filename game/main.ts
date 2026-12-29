@@ -12,7 +12,7 @@ import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
 import {committedMotion} from './motion-commit.js';
-import {pendingPresentation} from './pending-presentation.js';
+import {capturePendingPresentation,pendingPresentation} from './pending-presentation.js';
 import {needsPresentation} from './presentation-demand.js';
 import {frontierViewYaw,screenToGround,valleyToGround,movementSteps,MOVE_INTERVAL} from './steering.js';
 import {diagnostics} from './diagnostics.js';
@@ -50,10 +50,17 @@ let reviewPlacement=false;
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,tool:TerrainTool='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
-function say(s:string){status.textContent=s;
- // Restart the fade for each routine notice; other messages stay on screen.
- delete status.dataset['transient'];if(s==='World saved'){void status.offsetWidth;status.dataset['transient']='';}
- element('#hud-sync',HTMLElement).textContent=(shared?'Shared valley · ':'Solo valley · ')+s;}
+const syncStatus=element('#hud-sync',HTMLElement);let transientVariant=false;
+function say(s:string,quiet=false){
+ // Silent locomotion receipts retain status text for diagnostics, but never
+ // lay out, announce or animate the gameplay banner. Errors always use normal say.
+ if(status.hidden!==quiet)status.hidden=quiet;
+ if(status.textContent!==s)status.textContent=s;
+ if(s==='World saved'&&!quiet){transientVariant=!transientVariant;status.dataset['transient']=transientVariant?'a':'b';}
+ else if(status.dataset['transient']!==undefined)delete status.dataset['transient'];
+ const sync=(shared?'Shared valley · ':'Solo valley · ')+s;
+ if(syncStatus.textContent!==sync)syncStatus.textContent=sync;
+}
 if(shared){
  element('#save',HTMLElement).hidden=true;
  element('main p',HTMLElement).textContent='Shared valley · Progress saves automatically';
@@ -82,7 +89,7 @@ if(!shared)try{
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
-type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position}|undefined};
+type PendingSave={raw:string;input:unknown;quiet:boolean;presentation?:PhysicalWorld|undefined;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position}|undefined};
 const motion=committedMotion();
 const pendingView=pendingPresentation();
 const pending:PendingSave[]=[];
@@ -92,7 +99,7 @@ function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
  canvas.dataset['committedRevision']=String(receipt.revision);
  if(profile&&committedWorld)profile.movementCommitted(receipt.id,receipt.revision,committedWorld.entities[actor].position);
 }
-let saving=false,failed=false,runtimeFailed=false,lastSave=0;
+let saving=false,failed=false,runtimeFailed=false,lastSave=0,manualSaveRequested=false;
 let retryTimer:ReturnType<typeof setTimeout>|undefined,retryCount=0;
 function cancelRetry(){if(retryTimer!==undefined){clearTimeout(retryTimer);retryTimer=undefined;}}
 function scheduleRetry(){if(retryCount>=3||retryTimer!==undefined||document.hidden||runtimeFailed)return;
@@ -102,16 +109,18 @@ async function flush(){
  if(saving)return;
  cancelRetry();
  saving=true;
- if(!runtimeFailed)say('Saving…');
+ let visible=manualSaveRequested||pending.some(item=>!item.quiet);
+ if(!runtimeFailed)say('Saving…',!visible);
  try{
   while(pending.length){
    const batch=activeBatch??=pending.slice();
+   if(!visible&&(manualSaveRequested||batch.some(item=>!item.quiet))){visible=true;if(!runtimeFailed)say('Saving…');}
    await session.commitBatch(batch.slice(),()=>{
     for(const next of batch)if(next.receipt){canvas.dataset['acceptedCommand']=next.receipt.id;canvas.dataset['acceptedRevision']=String(next.receipt.revision);}
    },raw=>{
     const next=pending[0];
     if(!next||next.raw!==raw)throw Error('Committed queue order mismatch');
-    const committed=restore(raw);
+    const committed=next.presentation??restore(raw);
     pendingView.retire();
     if('entities' in committed)committedWorld=committed;
     const revision=next.receipt?.revision;
@@ -124,7 +133,7 @@ async function flush(){
   }
   if(failed&&!runtimeFailed&&!document.hidden&&inputMode.allowsGameplay())runtime.start();
   failed=false;retryCount=0;
-  if(!runtimeFailed)say('World saved');
+  if(!runtimeFailed)say('World saved',!(visible||manualSaveRequested));
  }catch(e){
   failed=true;
   pendingView.retire();
@@ -133,13 +142,14 @@ async function flush(){
   const kind=classifyStorageFailure(e);
   say('Save failed: '+message(e)+' — play paused');
   if(kind==='transient')scheduleRetry();
- }finally{saving=false;}
+ }finally{saving=false;manualSaveRequested=false;}
 }
-function save(input:unknown=null){
+function save(input:unknown=null,announce=false){
+ if(announce)manualSaveRequested=true;
  if(!failed&&!runtimeFailed&&pending.length<32&&(input!==null||pending.length===0)){
   const raw=runtime.save();
   pendingView.begin(pending.length,runtime.revision,presented);
-  pending.push({raw,input});
+  pending.push({raw,input,quiet:!announce,presentation:capturePendingPresentation(runtime)});
   lastSave=runtime.tick;
  }
  return flush();
@@ -161,7 +171,7 @@ function command(c:Record<string,unknown>):CommandOutcome{
   const motionAdmission=from?{epoch:motion.admission(),from}:undefined;
   const prepared=runtime.dispatchPrepared(input);
   pendingView.begin(pending.length,input.revision,presented);
-  pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision},motionAdmission});
+  pending.push({raw:prepared.raw,input,quiet:c['type']==='move',presentation:capturePendingPresentation(runtime),receipt:{id:input.id,revision:prepared.revision},motionAdmission});
   lastSave=runtime.tick;
   dirty=true;
   void flush();
@@ -435,7 +445,7 @@ function terrainInteraction(w:PhysicalWorld,position:Position,point:{x:number;y:
 }
 window.addEventListener('blur',placement.clear);
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
-element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
+element('#save',HTMLElement).onclick=()=>{retryCount=0;return save(null,true);};
 canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay()){placement.clear();camera.begin(e,walking);}});
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);

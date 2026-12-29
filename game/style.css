@@ -46,8 +46,10 @@ button:focus-visible{outline:3px solid #ffd889;outline-offset:1px}
 main>#status{grid-area:3/1/4/3;align-self:start;justify-self:start;max-width:min(100%,320px);max-height:100%;overflow:hidden;background:var(--hud-bg);border-radius:7px;padding:4px 8px;color:#d4e1cc;font-size:12px;line-height:1.3;overflow-wrap:anywhere}
 main>#status:empty{display:none}
 /* Preserve existing status announcements and persist urgent notices in journal. */
-main>#status[data-transient]{animation:status-fade 0s linear 2s forwards}
-@keyframes status-fade{to{opacity:0}}
+main>#status[data-transient=a]{animation:status-fade-a 0s linear 2s forwards}
+main>#status[data-transient=b]{animation:status-fade-b 0s linear 2s forwards}
+@keyframes status-fade-a{to{opacity:0}}
+@keyframes status-fade-b{to{opacity:0}}
 
 /* Movement: keep optional directional controls, maintain full touch targets. */
 main>nav[aria-label="Movement"]{grid-area:4/1/5/3;justify-self:start;align-self:end;display:flex;gap:4px;align-items:center;flex-wrap:wrap;width:max-content;max-width:190px}
