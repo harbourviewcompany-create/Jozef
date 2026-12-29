@@ -17,6 +17,7 @@ export function classifyStorageFailure(error:unknown):StorageFailureKind{
 type Pair={head:unknown; journal:unknown; format:unknown; pending?:unknown; sequence?:unknown};
 type Segment={version:1|2;base:string;events:Event[];hash:string;sequence?:number};
 type Mutation={expected:Pair;next:Pair;repair:boolean;stage?:boolean};
+type PreparedEntry=Readonly<{journal:string;step:Event;raw:string}>;
 
 // Read and compare both records in the same serialized transaction. No
 // asynchronous hashing or application callbacks while IndexedDB owns the lock.
@@ -130,17 +131,26 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   if(data.version===3&&data.first!==committedSequence()+1)throw Error('Pending journal sequence mismatch');
   return data.entries;
  }
- async function drain(onCommitted?:(raw:string)=>void){
+ async function drain(onCommitted?:(raw:string)=>void,prepared?:readonly PreparedEntry[]){
   const entries=await decodeQueue(pair.pending);
-  // Validate the entire chain before modifying any authoritative record.
-  let cursor=head;
-  const verified:{step:Event;raw:string}[]=[];
-  for(const entry of entries){
-   const staged=await unpack(entry);
-   const candidate=replay(staged.base,staged.events);
-   const step=staged.events[0];
-   if(!step||staged.events.length!==1||staged.base!==cursor||await digest(candidate)!==staged.hash)throw Error('Pending journal replay mismatch');
-   verified.push({step,raw:candidate});cursor=candidate;
+  // A newly staged batch was independently replayed and packed in this
+  // session before staging. Require exact equality with the checksummed
+  // journal envelope before reusing that proof. Recovery and retries of
+  // previously staged data always take the full verification.
+  let verified:readonly {step:Event;raw:string}[];
+  if(prepared&&prepared.length===entries.length&&prepared.every((item,i)=>item.journal===entries[i])){
+   verified=prepared;
+  }else{
+   let cursor=head;
+   const replayed:{step:Event;raw:string}[]=[];
+   for(const entry of entries){
+    const staged=await unpack(entry);
+    const candidate=replay(staged.base,staged.events);
+    const step=staged.events[0];
+    if(!step||staged.events.length!==1||staged.base!==cursor||await digest(candidate)!==staged.hash)throw Error('Pending journal replay mismatch');
+    replayed.push({step,raw:candidate});cursor=candidate;
+   }
+   verified=replayed;
   }
   for(const [i,item] of verified.entries()){
    const rotate=events.length>=segmentLimit||item.step.clock-clock(base)>tickLimit;
@@ -202,7 +212,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
   busy=true;
   try{
    const existing=await decodeQueue(pair.pending);
-   const entries:string[]=[];
+   const entries:string[]=[],prepared:PreparedEntry[]=[];
    let cursor=head;
    for(const item of batch){
     if(item.raw===cursor&&item.input===null){if(entries.length)throw Error('Unexpected redundant checkpoint');onCommitted?.(cursor);continue;}
@@ -210,7 +220,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
     if(replay(cursor,[step])!==item.raw)throw Error('Save does not match command replay');
     const staged=await pack(cursor,[step],item.raw);
     if(typeof staged.journal!=='string')throw Error('Invalid pending journal encoding');
-    entries.push(staged.journal);cursor=item.raw;
+    entries.push(staged.journal);prepared.push({journal:staged.journal,step,raw:item.raw});cursor=item.raw;
    }
    if(!entries.length)return;
    if(existing.length&&JSON.stringify(existing)!==JSON.stringify(entries))throw Error('Conflicting pending journal');
@@ -224,7 +234,7 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
     }
    }
    onStaged?.();
-   await drain(onCommitted);
+   await drain(onCommitted,existing.length?undefined:prepared);
   }finally{busy=false;}
  }
  async function commit(raw:string,input:unknown=null,onStaged?:()=>void):Promise<void>{

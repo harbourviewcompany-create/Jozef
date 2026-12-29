@@ -1337,3 +1337,42 @@ by actor, terrain, peer occupancy or seed/version change; command remains
 authoritative. 266/266 local tests including 120 clock ticks and obstruction
 invalidation. Browser/device performance remains OPEN; budget unchanged.
 No merge, deployment or interference with independent PR10/13.
+
+## JW361 — post-merge physical iPhone gameplay regressions (2026-12-28 EST)
+
+User-reported on protected preview of certified PR8 merge `1e03e568645c19c90bc4506667a71cf30d043edd`: choppy walking, repeated save notice and perceived stalls, inverted look, missing local trees/plants (screenshots show compatibility Canvas first-person and possible terrain-edge artifact). Treat as material preview defects even though prior CI passed. Isolated corrective branch only; PR9 Founding Valley work remains separate.
+
+- Movement/save: source diagnosis confirms per-command durable staging/finalization, duplicate deterministic replay in fresh-path drain, snapshot clone for revision check, and forced HUD layout on every saved notice. Candidate reuses independently replayed immutable fresh-batch proof only after an exact checksummed staged-envelope match; existing pending/recovery path still fully verifies, CAS/rollback/receipts/format unchanged. Removes unnecessary snapshot clone and repeated movement HUD mutation; no disabling autosave, no speculative movement. Actual physical input/visible pacing improvement remains unmeasured.
+- Camera: conventional direct swipe default, independent persistent X/Y inversion, gesture cancellation when switching; existing directional tests updated to use physically correct swipe direction without changing expected world movement. Unit test checks all axis combinations/clamp.
+- Vegetation: existing detailed WebGL2 renderer contains canonical-grounded tree/grass assets; Canvas fallback has only scenery and entity sprites. Expose detailed mode in settings, persist preference independently, release inactive raster resources and retain compatibility fallback. Native forest screenshots and Canvas vegetation parity remain open; do not claim Canvas foliage restored.
+- Existing old 25 ms wording is not a merge requirement or current target; owner prioritizes playable responsive movement and gradual improvement under JW354. Physical evidence overrides perceived readiness; do not change preview thresholds or historical save/security gates.
+- Focused local Node type-stripped look/journal tests 3/3 passed, source/browser syntax checked (not full strict TypeScript build). New browser coverage: look axis settings + reload, detailed GPU selection/fallback, stable walking HUD and durable reload, fresh batch vs independently recovered faulted stage. Hosted strict/kernel/browser, independent review, native iPhone walk/video and save-pacing investigation required; no merge/deploy authorization for this new PR. Production HOLD.
+
+## JW361 reconciliation — 2026-12-29
+Source cd77eabd, main 0100e3e77fa7706a731bd965dcdc9cc549ca1f1b; preserve
+JW377 stable autosave and batch state, continuous committed movement, durable
+authority, independent camera inversion, detailed vegetation option and exact
+fresh journal proof reuse. GPU creation throws now fall back to compatibility
+view and clear the unavailable preference; regression added. Local strict
+build and 252/252 tests pass. Local browser launch unavailable (missing
+Chromium binary); successor hosted browser/native CI required. Actual iPhone
+and Canvas vegetation parity remain OPEN. No merge/deployment.
+
+## JW361 / Founding Valley authorized integration — 2026-12-29
+
+PR9 source 864b06a1109a1abb0bcdf90ce78f0b16cde16b48 passed all eight hosted
+workflows (52592407858, 52592407727, 52592407598, 52592407600, 52592414054, 52592413934, 52592414079, 52592413926); 266 local tests and 278 browser passes / 2 skips per event.
+Owner-authorized merge 9ef10542b94b537c08decad8328b861646f6e699 is main.
+PR10 source 9cd99e8ec47e39634a8a6923592617c790007b62 passed eight workflows
+(52592398624, 52592398771, 52592398706, 52592398732, 52592413136, 52592413168, 52592413146, 52592413186); 252 local and 280 browser passes per event.
+Combined PR10 candidate reconciles overlay and index conflicts: retains chapter
+journal, inventory focus/selection/scroll and placement controls, adds independent
+camera settings and detailed graphics preference, and refreshes settings when
+opening either menu. Preserves staged-envelope proof and authoritative save
+recovery. npm test: strict build/boundaries and 267/267 local tests passed;
+new combined journal/inventory/settings browser regression syntax verified.
+Successor exact-head hosted browser and native-runtime tests required before
+PR10 merge; local browser executable unavailable. Native iPhone movement and
+vegetation parity in compatibility view remain unverified. PR13 not included.
+Production HOLD; no deployment or recurring cost changes.
+

@@ -197,7 +197,11 @@ const updateHud=createHud({quest,action,climbButton,sell,project,inventory:eleme
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);
-const frontierRequested=new URLSearchParams(location.search).get('frontier')==='1';
+const frontierQuery=new URLSearchParams(location.search).get('frontier');
+const graphicsKey='jozef-detailed-graphics-v1';
+function preferredGraphics(){try{return localStorage.getItem(graphicsKey)==='true';}catch{return false;}}
+let frontierRequested=frontierQuery==='1'||(frontierQuery===null&&preferredGraphics());
+function rememberGraphics(enabled:boolean){try{localStorage.setItem(graphicsKey,String(enabled));}catch{/* Session preference remains available. */}}
 let rasterWorker:RasterWorkerClient|undefined;
 function prepareRasterWorker(){if(!frontierRequested){rasterWorker??=new RasterWorkerClient(renderingResources,()=>{dirty=true;});rasterWorker.warm();}return rasterWorker;}
 prepareRasterWorker();
@@ -210,7 +214,7 @@ let closed=false,presentationSuspended=false,canvasContextLost=false;
 const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
 frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('main',HTMLElement).append(frontierView);
-if(frontierRequested){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
  delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
@@ -260,9 +264,14 @@ function cameraControls(){
 }
 function prepareExplorer(first=false){
  if(first)frontierThird=false;
- if(frontierRequested&&!frontier)frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});
+ if(frontierRequested&&!frontier){
+  eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
+  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});}
+  catch{frontier=undefined;}
+  if(!frontier){frontierRequested=false;rememberGraphics(false);say('Detailed 3D unavailable — compatibility view retained.');}
+ }
  frontier?.setThirdPerson(frontierThird);
- if(frontier){renderer.dispose();renderer=createWorldRenderer(renderingResources);}
+ if(frontier){eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;renderer.dispose();renderer=createWorldRenderer(renderingResources);}
  frontierView.textContent=frontierThird?'First person':'Third person';
  if(!frontier){const worker=prepareRasterWorker();eyes??=explorer(renderingResources,worker?{worker}:{});}
 }
@@ -391,6 +400,27 @@ const overlay=createOverlay(shell,{
  onObjectives:()=>{dirty=true;},
  onAccessibleMovement:()=>{cancelMovement();dirty=true;},
  inventoryText:()=>element('#inventory',HTMLElement).textContent??'',
+ lookInverted:axis=>camera.inverted(axis),
+ onLookInversion:(axis,value)=>camera.setInversion(axis,value),
+ detailedGraphics:()=>frontierRequested,
+ onDetailedGraphics:enabled=>{
+  frontierRequested=enabled;
+  if(!enabled){frontier?.dispose();frontier=undefined;}
+  if(walking){
+   try{
+    if(enabled){eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;}
+    prepareExplorer(true);
+    if(enabled&&!frontier)throw Error('WebGL2 unavailable');
+   }catch{
+    frontier?.dispose();frontier=undefined;frontierRequested=false;rememberGraphics(false);
+    try{prepareExplorer();}catch{walking=false;}
+    cameraControls();say('Detailed 3D unavailable — compatibility view retained.');return false;
+   }
+   cameraControls();
+  }
+  rememberGraphics(frontierRequested);
+  return frontierRequested;
+ },
 });
 
 const toolButtons={mine:element('#hud-mine',HTMLButtonElement),dirt:element('#hud-earth',HTMLButtonElement),stone:element('#hud-stone',HTMLButtonElement)};
@@ -546,5 +576,5 @@ document.addEventListener('visibilitychange',()=>{
 if(shared)void connectShared();
 requestAnimationFrame(frame);
 
-if(frontierRequested&&frontier){walking=true;cameraControls();}
+if(frontierQuery==='1'&&frontierRequested&&frontier){walking=true;cameraControls();}
 if(document.hidden){inputMode.setMode('hidden');suspendPresentation();}

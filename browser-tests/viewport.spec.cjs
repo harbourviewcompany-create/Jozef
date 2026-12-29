@@ -850,7 +850,7 @@ test('JW150 native Chromium two-contact movement and camera interruption',async(
   await send('touchStart',[movement,camera]);
   // A quarter turn makes screen-left world west; keep the first contact held.
   const xBeforeTurn=(await persistedPosition(page)).x;
-  await send('touchMove',[movement,{...camera,x:camera.x-c.width*Math.PI/8}]);
+  await send('touchMove',[movement,{...camera,x:camera.x+c.width*Math.PI/8}]);
   await expect.poll(async()=>(await persistedPosition(page)).x).toBeLessThan(xBeforeTurn);
   const evidence=await page.evaluate(()=>window.__touchEvidence);
   expect(evidence).toEqual(expect.arrayContaining([{trusted:true,type:'touch',target:'joystick'},{trusted:true,type:'touch',target:'world'}]));
