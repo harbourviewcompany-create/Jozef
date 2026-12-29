@@ -48,3 +48,18 @@ test('a roof or another player in the shaft prevents climbing without mutation',
   assert.equal(r.save(),before);
  }
 });
+
+test('Founding Valley HUD reuses climb geometry only across clock-only snapshots',async()=>{
+ const {createClimbHint}=await import('../.typed-build/game/hud.js');
+ let calls=0;const hint=createClimbHint((w,actor)=>{calls++;return climbTarget(w,actor);});
+ const w=shaft().runtime.snapshot(),original=hint(w,'p1');
+ assert.ok(original);
+ for(let i=1;i<=120;i++)assert.deepEqual(hint({...w,clock:w.clock+i},'p1'),original);
+ assert.equal(calls,1);
+ const q={x:0,y:-2,z:0};
+ const peer={...w,entities:{...w.entities,p2:{...w.entities.p2,position:q}}};
+ assert.equal(hint(peer,'p1'),undefined);
+ const roof={...w,chunks:writeEdit(w.chunks,q,'stone')};
+ assert.equal(hint(roof,'p1'),undefined);
+ hint(roof,'p2');assert.equal(calls,4);
+});

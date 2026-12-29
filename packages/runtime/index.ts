@@ -1,7 +1,8 @@
 import {volley} from '../world-kernel/valley.js';
 import {trade} from '../world-kernel/trade.js';
-import {protectedSite,settle} from '../world-kernel/settlement.js';
-import {founding,site} from '../world-kernel/founding.js';
+import {settle} from '../world-kernel/settlement.js';
+import {founding} from '../world-kernel/founding.js';
+import {assertTerrainProtection} from './terrain-preflight.js';
 import {tick,nextTick,milliseconds,revision} from '../world-kernel/domain.js';
 import type {Tick,Revision} from '../world-kernel/domain.js';
 import {climb,move,stepPhysical} from '../world-kernel/physical.js';
@@ -67,11 +68,7 @@ export class Runtime{
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=settle(this.#world,command);
   }else if(command.type==='mine'||command.type==='build'){
-   if('entities' in this.#world&&this.#world.beacon&&!Object.hasOwn(this.#world.receipts,command.id)){
-    const q=site(this.#world.seed),p=command.position;
-    if(protectedSite(this.#world,p))throw Error('This ground supports the settlement');
-    if(p.x===q.x&&p.z===q.z&&Math.abs(p.y-q.y)<=1)throw Error('The beacon stands here');
-   }
+   if(!Object.hasOwn(this.#world.receipts,command.id))assertTerrainProtection(this.#world,command.position);
    next=apply(this.#world,command);
   }else{
    if(!('entities' in this.#world))throw Error('Physical world required');
