@@ -12,3 +12,6 @@
 .env.*
 *.key
 *.pem
+cloud/public
+.wrangler
+.dev.vars
