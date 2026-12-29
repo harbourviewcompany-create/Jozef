@@ -6,7 +6,7 @@ import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
-import {chapterJournal,createChapterJournal} from './chapter-journal.js';
+import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
 import {committedMotion} from './motion-commit.js';
@@ -352,13 +352,13 @@ stage=createStage(shell,canvas,{
 });
 canvas.dataset['presentationState']='active';
 
-const updateJournal=createChapterJournal(element('#hud-panel',HTMLElement),()=>{
+const updateJournal=createChapterJournal(element('#hud-panel',HTMLElement),selection=>{
  if(!overlay.isOpen||document.hidden)return;
  const w=currentWorld();if(!w)return;
- const recipe=chapterJournal(w,actor).recipe;
- if(!recipe?.ready){updateJournal(w,actor);return;}
+ const intent=resolveJournalSelection(w,actor,selection);
+ if(!intent){updateJournal(w,actor);say('The project changed — review the journal and choose again.');return;}
  // Resume through the same input gate and route through durable command admission.
- overlay.close();command(recipe.intent);
+ overlay.close();command(intent);
 });
 const overlay=createOverlay(shell,{
  onOpenChange:open=>{

@@ -3,6 +3,7 @@ import {site,nearby,kilnObstruction} from '../packages/world-kernel/founding.js'
 import {constructionObstruction,plot} from '../packages/world-kernel/settlement.js';
 import type {ActorId,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import {missingMaterials,valleyDirection} from './valley-guidance.js';
+import {westRoadJournal} from './west-road-journal.js';
 
 const ids=['kiln','light','cottage','field','feast'] as const;
 export type RecipeId=typeof ids[number];
@@ -34,7 +35,15 @@ export function chapterJournal(w:PhysicalWorld,actor:ActorId){
  return {completed,milestones,inventory,recipe:{id,label:blueprint.label,cost,site:'Site · '+valleyDirection(p,location),
   issue,ready:!missing&&close&&!obstructed,intent}};
 }
-export function createChapterJournal(panel:HTMLElement,onCraft:()=>void){
+// A displayed action is an explicit identity, not permission to execute
+// whatever happens to be the next recipe at the moment of activation.
+export type JournalSelection=Readonly<{actor:ActorId;id:RecipeId}>;
+export function resolveJournalSelection(w:PhysicalWorld,actor:ActorId,selection:JournalSelection):Intent|undefined{
+ if(actor!==selection.actor)return;
+ const recipe=chapterJournal(w,actor).recipe;
+ if(recipe?.ready&&recipe.id===selection.id)return recipe.intent;
+}
+export function createChapterJournal(panel:HTMLElement,onCraft:(selection:JournalSelection)=>void){
  function get<T extends HTMLElement>(selector:string):T{
   const element=panel.querySelector<T>(selector);
   if(!element)throw Error('Missing journal element '+selector);
@@ -44,17 +53,38 @@ export function createChapterJournal(panel:HTMLElement,onCraft:()=>void){
   cost=get('#journal-cost'),siteLabel=get('#journal-site'),status=get('#journal-readiness'),
   craft=get<HTMLButtonElement>('#journal-craft');
  const steps=Array.from(panel.querySelectorAll<HTMLElement>('#journal-steps li'));
+ const road=get('#journal-road'),roadProgress=get('#journal-road-progress'),
+  roadNext=get('#journal-road-next'),roadSteps=Array.from(panel.querySelectorAll<HTMLElement>('#journal-road-steps li')),
+  roadFinale=get('#journal-finale'),roadStats=get('#journal-finale-stats');
+ let displayed:JournalSelection|undefined,pressed:JournalSelection|undefined;
+ craft.onpointerdown=e=>{if(e.isPrimary)pressed=displayed;};
+ craft.onpointercancel=()=>{pressed=undefined;};
+ craft.onblur=()=>{pressed=undefined;};
  const set=(element:HTMLElement,value:string)=>{if(element.textContent!==value)element.textContent=value;};
- craft.onclick=onCraft;
+ craft.onclick=e=>{
+  const selection=e.detail>0?(pressed??displayed):displayed;pressed=undefined;
+  if(selection&&!craft.hidden&&!craft.disabled)onCraft(selection);
+ };
  return function update(w:PhysicalWorld,actor:ActorId){
   const model=chapterJournal(w,actor),recipe=model.recipe;
   set(stock,model.inventory);
   set(progress,model.completed+'/5 · '+(recipe?'First Light and settlement':'First bread shared — valley established'));
   model.milestones.forEach((step,index)=>{const li=steps[index];if(li){set(li,(step.done?'✓ ':index===model.completed?'→ ':'○ ')+step.name);const state=step.done?'complete':index===model.completed?'current':'locked';if(li.dataset['state']!==state)li.dataset['state']=state;}});
+  displayed=recipe?.ready?{actor,id:recipe.id}:undefined;
   set(next,recipe?.label??'Continue exploring the valley');
   set(cost,recipe?.cost??'');
   set(siteLabel,recipe?.site??'');
-  set(status,recipe?.issue??'Meet Mira, develop the windmill and open the football pitch.');
+  set(status,recipe?.issue??'First Light complete. Follow the West Road to finish the valley.');
+  set(craft,recipe?'Make: '+recipe.label:'Make recipe');
+  const western=westRoadJournal(w,actor);
+  if(road.hidden!==!western)road.hidden=!western;
+  if(western){
+   set(roadProgress,western.completed+'/4 · '+(western.complete?'Founding Valley complete':'The West Road'));
+   set(roadNext,western.guide);
+   western.milestones.forEach((step,index)=>{const li=roadSteps[index];if(li){set(li,(step.done?'✓ ':index===western.completed?'→ ':'○ ')+step.name);const state=step.done?'complete':index===western.completed?'current':'locked';if(li.dataset['state']!==state)li.dataset['state']=state;}});
+   if(roadFinale.hidden!==!western.complete)roadFinale.hidden=!western.complete;
+   set(roadStats,western.complete?'Your shots '+western.personalShots+' · Valley shots '+western.totalShots:'');
+  }
   if(craft.hidden!==!recipe)craft.hidden=!recipe;
   if(craft.disabled!==!recipe?.ready)craft.disabled=!recipe?.ready;
  };

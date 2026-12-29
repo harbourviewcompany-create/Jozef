@@ -1,7 +1,7 @@
 import {missingMaterials,valleyDirection} from './valley-guidance.js';
-import {landmark,shotScores} from '../packages/world-kernel/valley.js';
+import {landmark,shotScores,valleyProjectObstruction} from '../packages/world-kernel/valley.js';
 import {works,plans,barley,caravan} from '../packages/world-kernel/content.js';
-import {marketSite} from '../packages/world-kernel/trade.js';
+import {marketSite,marketObstruction} from '../packages/world-kernel/trade.js';
 import {climbTarget} from '../packages/world-kernel/physical.js';
 import {constructionObstruction} from '../packages/world-kernel/settlement.js';
 import {site,nearby,kilnObstruction} from '../packages/world-kernel/founding.js';
@@ -55,7 +55,10 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
    projectHidden=market?market.stone===0||village.grain<rate:!close;
   }
   nextProject={type:'trade',offer:market?'buy':'invite'};
-  if(!market)objective='Bread for the valley! '+(close?'Invite a stone trader.':'Return home to invite Mira.');
+  if(!market){
+   objective='Bread for the valley! '+(close?'Invite a stone trader.':'Return home to invite Mira.');
+   if(close){const blocked=marketObstruction(w);if(blocked){projectDisabled=true;objective='Bread for the valley! Restore Mira’s trading site · '+valleyDirection(p,blocked);}}
+  }
   else if(!atStall){
    const offset=stall.x-p.x;
    const way=stall.z!==p.z?Math.abs(p.z-stall.z)+(p.z>stall.z?' north':' south'):
@@ -100,6 +103,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
      objective='Build a windmill with one stone. Ellis will grind the barley.';
      projectHidden=false;nextProject={type:'mill'};
      projectLabel='Build mill';
+     const blocked=valleyProjectObstruction(w,'mill');if(blocked){projectDisabled=true;objective='Clear the mill site · '+valleyDirection(p,blocked);}
     }
    }else if(!field){
     objective=mill.flour<works.pitch.flour?'Ellis is milling the next harvest · '+mill.flour+'/2 flour for the opening picnic.':
@@ -108,6 +112,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
      objective='Share two sacks of flour at the opening picnic.';
      projectHidden=false;nextProject={type:'pitch'};
      projectLabel='Open pitch';
+     const blocked=valleyProjectObstruction(w,'pitch');if(blocked){projectDisabled=true;objective='Clear the football site · '+valleyDirection(p,blocked);}
     }
    }else if(nearby(p,goal)){
     const score=field.scores[actor];

@@ -262,6 +262,8 @@ test('build a home and a working field from mined resources, then bake and reloa
  await expect(page.locator('#journal-progress')).toContainText('5/5');
  await expect(page.locator('#journal-steps li[data-state=complete]')).toHaveCount(5);
  await expect(page.locator('#journal-craft')).toBeHidden();
+ await expect(page.locator('#journal-road-progress')).toContainText('0/4');
+ await expect(page.locator('#journal-finale')).toBeHidden();
  await page.screenshot({path:testInfo.outputPath('chapter-journal.png')});
  await page.locator('#hud-close').click();
  await page.screenshot({path:testInfo.outputPath('first-harvest.png')});
@@ -294,6 +296,13 @@ test('build a home and a working field from mined resources, then bake and reloa
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('/1 · Best streak');
  await page.screenshot({path:testInfo.outputPath('west-road-football.png')});
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-road-progress')).toContainText('4/4');
+ await expect(page.locator('#journal-road-steps li[data-state=complete]')).toHaveCount(4);
+ await expect(page.locator('#journal-finale')).toBeVisible();
+ await expect(page.locator('#journal-finale-stats')).toContainText('Valley shots 1');
+ await page.screenshot({path:testInfo.outputPath('founding-valley-finale.png')});
+ await page.locator('#hud-close').click();
 });
 
 test('first person mines and replaces a Classic tile, drag only rotates',async({page},testInfo)=>{

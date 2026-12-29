@@ -111,3 +111,12 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #hud-tools #hud-mine{grid-column:1/-1}
 #hud-tools button{min-height:48px;text-align:left}
 #hud-tools button[aria-pressed=true]{box-shadow:inset 3px 0 var(--hud-accent)}
+
+#journal-road{display:grid;gap:6px}
+#journal-road p,#journal-finale p{margin:0;font-size:13px;line-height:1.4;color:#d4dfc3}
+#journal-road-steps{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px;color:#a8b8b3}
+#journal-road-steps li[data-state=complete]{color:#b8ddb2}
+#journal-road-steps li[data-state=current]{color:#f6e5b9;font-weight:600}
+#journal-finale{display:grid;gap:6px;border:1px solid #d4b978;border-radius:10px;background:#284a3e;padding:10px}
+#journal-finale strong{color:#f7dda4;font:600 18px/1.2 Georgia,serif}
+#hud-panel #journal-craft:not(:disabled){background:var(--hud-accent);color:#243636}
