@@ -1151,3 +1151,8 @@ long endurance, two-device recovery, historical restore open. Next after
 private preview: enjoyable controls/camera/mining/building on iPhone,
 Founding Valley progression, progressive performance improvement.
 See production/evidence/jw354-gameplay-first-contract.md.
+
+## JW355 — opening chapter and interactive inventory (2026-12-28 EST)
+
+- PR9 remains draft at 45e4a3b37c3d1da69b4b8134ca39e712420663fc. Earlier preflight 846a971024ff8e7b04a124088517a212da54e024 strict/kernel passed, browser 52433961758 266 passed/4 failed/2 skipped; beacon message regression reproduced and corrected in chapter journal candidate. Journal successor 2cc01f7af6c8d13b8085eb62d95c24634da53068 strict 52443305152 and kernel 52443305176 passed; browser 52443305118 pending at isolation. Five existing chapter milestones are derived from canonical durable state; no parallel quest persistence.
+- Quick inventory bddec027039fe2d797ca9d15065030a835cab907 and focus/cache successor: direct core terrain equipment, stock-aware cycle, depletion guidance, original canonical picking and durable commands, no frame budget or save changes. Unit and actual browser interaction regressions added. Exact successor certification pending. Evidence production/evidence/jw355-quick-inventory.md. Gates still open: browser artifacts, integration, six final exact-head workflows, native iPhone and historical restore. Production HOLD.

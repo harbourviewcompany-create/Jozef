@@ -163,6 +163,9 @@ test('quick inventory equips a mined material, resumes and conserves the stock',
  await expect(page.locator('#hud-build-note')).toContainText('depleted');
  await page.locator('#hud-mine').click();
  await expect(page.locator('#mode')).toHaveText('Mine');
+ await expect(pack).toBeFocused();
+ await page.keyboard.press('ArrowLeft');
+ await expect(canvas).toHaveAttribute('data-committed-revision','3');
  await expect(page.locator('#status')).toHaveText('World saved');
  await page.reload();
  await expect(pack).toHaveText('Earth 0 · Stone 0');

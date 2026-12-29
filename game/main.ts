@@ -377,8 +377,12 @@ const overlay=createOverlay(shell,{
 
 const toolButtons={mine:element('#hud-mine',HTMLButtonElement),dirt:element('#hud-earth',HTMLButtonElement),stone:element('#hud-stone',HTMLButtonElement)};
 const modeButton=element('#mode',HTMLButtonElement),toolNote=element('#hud-build-note',HTMLElement);
+let shownTool:TerrainTool|undefined,shownEarth=-1,shownStone=-1;
 function updateConstruction(w:PhysicalWorld){
- const model=terrainToolView(tool,w.players[actor]);
+ const stock=w.players[actor];
+ if(shownTool===tool&&shownEarth===stock.dirt&&shownStone===stock.stone)return;
+ shownTool=tool;shownEarth=stock.dirt;shownStone=stock.stone;
+ const model=terrainToolView(tool,stock);
  for(const slot of model.slots){
   const button=toolButtons[slot.id],pressed=String(slot.selected);
   if(button.disabled===slot.available)button.disabled=!slot.available;
