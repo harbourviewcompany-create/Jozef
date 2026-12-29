@@ -184,6 +184,8 @@ test('optional placement review confirms or cancels without consuming an extra b
  await canvas.click({position:await classicPoint(canvas,13,8)});
  await expect(review).toHaveAttribute('data-state','ready');
  await expect(page.locator('#placement-marker')).toBeVisible();
+ await expect(review).toHaveAttribute('data-shape','wireframe');
+ await expect(page.locator('#placement-outline span:not([hidden])')).toHaveCount(4);
  await expect(pack).toHaveText('Earth 1 · Stone 0');
  await page.screenshot({path:testInfo.outputPath('placement-ready.png')});
  await page.locator('#placement-cancel').click();

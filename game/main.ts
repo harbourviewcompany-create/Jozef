@@ -5,6 +5,7 @@ import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {createPlacementReview} from './placement-review.js';
+import {classicOutline,valleyOutline,perspectiveOutline} from './placement-outline.js';
 import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
 import {chapterJournal,createChapterJournal} from './chapter-journal.js';
@@ -428,7 +429,9 @@ function terrainInteraction(w:PhysicalWorld,position:Position,point:{x:number;y:
  // deliberately does not pretend to be a world-space block mesh.
  if(!shared&&(pending.length||failed||runtimeFailed))return;
  const {width,height}=logicalSize();
- placement.select(w,actor,position,tool,point.x/width,point.y/height);
+ const outline=walking?(frontier?perspectiveOutline(position,q=>frontier?.project(q),frontierCanvas.width,frontierCanvas.height):perspectiveOutline(position,q=>eyes?.project(q),width,height)):
+  view==='classic'&&projection?classicOutline(position,projection,width,height):view==='valley'?valleyOutline(position,w.entities[actor].position,width,height):undefined;
+ placement.select(w,actor,position,tool,point.x/width,point.y/height,outline);
 }
 window.addEventListener('blur',placement.clear);
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};

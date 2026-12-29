@@ -120,3 +120,8 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #placement-review>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #placement-review button{min-height:44px;border:1px solid var(--hud-line);border-radius:8px;background:#305454;color:var(--hud-text);font:600 13px system-ui,sans-serif;touch-action:manipulation}
 #placement-review #placement-confirm{background:var(--hud-accent);color:#243636}
+
+/* Twelve bounded DOM edges project the exact target cell; no additional GPU framebuffer. */
+#placement-outline{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;color:#d5f5a8}
+#placement-outline[data-state=blocked]{color:#ffb49d}
+#placement-outline span{position:absolute;height:2px;background:currentColor;box-shadow:0 0 2px #142e32;transform-origin:0 0;opacity:.9}

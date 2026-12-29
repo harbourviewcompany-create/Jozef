@@ -151,5 +151,5 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   frame=undefined;depths=undefined;allocation?.release();allocation=undefined;
  }
  function resourceUsage(){const pixelBytes=frame?.data.byteLength??0,depthBytes=depths?.byteLength??0,canvasPixels=layer.width*layer.height;const rayPool=rays.report();return {disposed,pixelBytes,depthBytes,canvasPixels,bytes:pixelBytes+depthBytes+canvasPixels*4+rayPool.bytes,peakBytes,rebuilds,regionScans,underlayRows:lens?opaqueUnderlayRows(firstOpaqueRow,height,logicalHeight):logicalHeight,rayPool,sprites:sprites.report()};}
- return {render,dispose,resourceUsage,pick:(x:number,y:number)=>lens?.cast(x,y)};
+ return {render,dispose,resourceUsage,pick:(x:number,y:number)=>lens?.cast(x,y),project:(q:Position)=>lens?.project(q)};
 }
