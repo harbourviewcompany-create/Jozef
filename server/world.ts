@@ -1,11 +1,12 @@
-import {anchor,append,digest,ownership,validateHistory,type Anchor} from './history.js';
+import {anchor,append,digest,ownership,validateHistory,validateHistoryStream,historyRows,type Anchor} from './history.js';
 import {grow} from '../packages/world-kernel/settlement.js';
 import {terrain,decodeTerrainRows} from './terrain.js';
 import {readFileSync,writeFileSync,statSync,existsSync,mkdirSync,linkSync,rmSync,openSync,closeSync,fsyncSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {isIntent,protocol} from '../packages/runtime/cooperation.js';
 import {DatabaseSync} from 'node:sqlite';
-import {createHash,randomUUID} from 'node:crypto';
+import {createHash,randomUUID,type KeyObject} from 'node:crypto';
+import {fingerprintFrozenImage,sealStartupProof,verifyStartupProof,type StartupAdmission} from './startup-proof.js';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
@@ -95,35 +96,49 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
 function storeFor(db:DatabaseSync){
  return db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='terrain'").get()?terrain(db):undefined;
 }
-function checked(path:string,expected?:string,readOnly=true){
+function checked(path:string,expected?:string,readOnly=true,retainHistory=true,exactImage=false){
  const db=new DatabaseSync(path,{readOnly});
  let inTx=false;
  try{
   db.exec('PRAGMA busy_timeout=3000');
   // Autocommit statement: its read lock ends when the scan finishes instead
   // of spanning the explicit snapshot transaction and replay.
-  if(db.prepare('PRAGMA integrity_check').get()?.['integrity_check']!=='ok')throw Error('SQLite integrity failure');
+  if(!exactImage&&db.prepare('PRAGMA integrity_check').get()?.['integrity_check']!=='ok')throw Error('SQLite integrity failure');
   db.exec('BEGIN');inTx=true;
   const row=db.prepare('SELECT body,checksum FROM world WHERE slot=1').get();
   const hasTable=(name:string)=>!!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name);
-  // Only raw SQL reads inside the lock; no JSON parse, restore or replay.
+  // Read a consistent snapshot. Startup verifies in bounded pages; exports retain their portable records.
   const terrainRows=hasTable('terrain')?db.prepare('SELECT coord,body,digest FROM terrain ORDER BY coord').all():undefined;
-  const logRows=hasTable('chronicle')?db.prepare('SELECT revision,event FROM chronicle ORDER BY revision').all():[];
-  db.exec('COMMIT');inTx=false;
+  const hasLog=hasTable('chronicle');
+  // Preserve the original short read lock for Node exports: capture raw rows
+  // then verify outside the transaction. Authority startup never retains them.
+  const logRows=retainHistory&&hasLog?db.prepare('SELECT revision,event FROM chronicle ORDER BY revision').all():undefined;
+  if(retainHistory){db.exec('COMMIT');inTx=false;}
   const storage=terrainRows===undefined?undefined:{load:(id:string,raw:string,size:number,_full=false)=>{
    if(terrainRows.length!==size)throw Error('Missing terrain records');
    return decodeTerrainRows(id,raw,terrainRows);
   }};
   const {state}=read(row,storage,true);
   if(!state.id||(expected!==undefined&&state.id!==expected))throw Error('Wrong world identity');
-  const log:string[]=[];
-  for(const entry of logRows){
-   if(!entry||typeof entry['event']!=='string')throw Error('Damaged history');
-   const rawEntry=entry['event'],parsed:unknown=JSON.parse(rawEntry);
-   if(!Array.isArray(parsed)||parsed[1]!==entry['revision'])throw Error('History revision key mismatch');
-   log.push(rawEntry);
+  if(retainHistory){
+   const log:string[]=[];
+   for(const entry of logRows??[]){
+    const event=entry['event'];
+    if(typeof event!=='string')throw Error('Damaged history');
+    const parsed:unknown=JSON.parse(event);
+    if(!Array.isArray(parsed)||parsed[1]!==entry['revision'])throw Error('History revision key mismatch');
+    log.push(event);
+   }
+   if(state.head||log.length)state.events=validateHistory(state,log,JSON.parse(state.raw).clock);
+  }else{
+   const count=hasLog?db.prepare('SELECT COUNT(*) AS n FROM chronicle').get()?.['n']:0;
+   if(typeof count!=='number')throw Error('Invalid history count');
+   if(state.head||count){
+    if(!hasLog||count===0)throw Error('Missing history');
+    if(!exactImage)validateHistoryStream(state,historyRows(db),count,JSON.parse(state.raw).clock);
+   }
+   db.exec('COMMIT');inTx=false;
   }
-  if(state.head||log.length)state.events=validateHistory(state,log,JSON.parse(state.raw).clock);
   const body=JSON.stringify(state);
   return {state,row:{body,checksum:hash(body)}};
  }catch(error){if(inTx){try{db.exec('ROLLBACK');}catch{}}throw error;}
@@ -160,9 +175,9 @@ export function initialize(path:string){
  return install(path,JSON.stringify({version:1,id,raw:new Runtime(createPhysicalWorld(17)).save(),
   p1:{sequence:0,last:''},p2:{sequence:0,last:''}}),id);
 }
-export function identify(path:string){return checked(path).state.id;}
+export function identify(path:string){return checked(path,undefined,true,false).state.id;}
 export function pinLegacy(path:string,id:string){
- checked(path,id);
+ checked(path,id,true,false);
  writeFileSync(path+'.id',id,{flag:'wx',mode:0o600,flush:true});
 }
 function archive(path:string,id:string){
@@ -179,6 +194,29 @@ export function verifiedRecord(path:string,id:string){
  const raw=restore(state.raw);
  if(!('entities' in raw))throw Error('Physical world required');
  return {...state,raw};
+}
+// Reconstitute the existing portable archive format from pinned Cloudflare pages.
+// Nothing is written or restored until the complete snapshot and chronicle verify.
+export function portableExport(row:unknown,terrainRows:readonly Record<string,unknown>[],logRows:readonly Record<string,unknown>[],terrainCount:number,historyCount:number){
+ if(terrainRows.length!==terrainCount||logRows.length!==historyCount)throw Error('Incomplete export');
+ if(!object(row)||typeof row['body']!=='string')throw Error('Invalid export');
+ const header:unknown=JSON.parse(row['body']);
+ if(!object(header))throw Error('Invalid export header');
+ const storage=header['version']===2?{load:(id:string,raw:string,size:number)=>{
+  if(size!==terrainRows.length||new Set(terrainRows.map(r=>r['coord'])).size!==size)throw Error('Missing or duplicate terrain');
+  return decodeTerrainRows(id,raw,terrainRows);
+ }}:undefined;
+ if(!storage&&terrainRows.length)throw Error('Unexpected terrain');
+ const {state}=read(row,storage,true);
+ const events=logRows.map(r=>{
+  if(typeof r['event']!=='string')throw Error('Damaged history');
+  const parsed:unknown=JSON.parse(r['event']);
+  if(!Array.isArray(parsed)||parsed[1]!==r['revision'])throw Error('History revision key mismatch');
+  return r['event'];
+ });
+ if(state.head||events.length)state.events=validateHistory(state,events,JSON.parse(state.raw).clock);
+ const body=JSON.stringify(state);
+ return {id:state.id,body,checksum:hash(body)};
 }
 export function backup(path:string,destination:string){
  const id=readFileSync(path+'.id','utf8');
@@ -238,7 +276,21 @@ export function recover(source:string,destination:string,id:string){
   return id;
  }finally{lock.close();}
 }
-export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number,point:Anchor)=>void){
+// Offline only: a full validation of exact, independently identified bytes
+// before signing. The signer operates on a frozen copy, never the live host.
+export function attestFrozenAuthority(path:string,id:string,expectedSource:string,key:KeyObject){
+ if(readFileSync(path+'.id','utf8')!==id)throw Error('Wrong world identity');
+ const lease=ownership(path);
+ try{
+  const before=fingerprintFrozenImage(path);
+  if(before.sha!==expectedSource)throw Error('Independent source checksum mismatch');
+  checked(path,id,true,false);
+  const after=fingerprintFrozenImage(path);
+  if(after.sha!==before.sha||after.stamp!==before.stamp)throw Error('Frozen source changed during audit');
+  return sealStartupProof(id,before.sha,key);
+ }finally{lease.close();}
+}
+export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=>Date.now(),remember?:(id:string,p1:number,p2:number,point:Anchor)=>void,admission?:StartupAdmission){
  const id=readFileSync(path+'.id','utf8');
  const file=statSync(path);
  const lease=ownership(path);
@@ -246,7 +298,9 @@ export function openAuthority(path:string,nowMs=()=>performance.now(),wallMs=()=
  try{
  // SQLite must roll back a hot journal before the first integrity read.
  // Only the host holding the world ownership lock opens this check writable.
- const current=checked(path,id,false).state;
+ const confirm=admission?verifyStartupProof(path,id,admission):undefined;
+ const current=checked(path,id,!!confirm,false,!!confirm).state;
+ confirm?.();
  const db=opened=new DatabaseSync(path);
  remember?.(id,current.p1.sequence,current.p2.sequence,anchor(db,current,JSON.parse(current.raw).clock));
  db.exec('PRAGMA busy_timeout=3000; PRAGMA synchronous=FULL');

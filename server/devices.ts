@@ -6,13 +6,16 @@ import type {ActorId} from '../packages/world-kernel/contracts.js';
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 export const sessionDays=30;
 const day=86400000;
-export function devices(path:string,now=()=>Date.now()){
+export const cloudSessionDays=180;
+const cloudInviteLifetime=15*60*1000;
+export function devices(path:string,now=()=>Date.now(),lifetime=sessionDays){
  const db=new DatabaseSync(path);
  // Wait briefly for a revoke or backup tool instead of failing at once.
  db.exec('PRAGMA busy_timeout=1000');
  db.exec('CREATE TABLE IF NOT EXISTS devices(actor TEXT PRIMARY KEY,secret TEXT UNIQUE,expires INTEGER); CREATE TABLE IF NOT EXISTS used(invite TEXT PRIMARY KEY)');
  db.exec('PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS progress(slot INTEGER PRIMARY KEY CHECK(slot=1),world TEXT NOT NULL,p1 INTEGER NOT NULL,p2 INTEGER NOT NULL)');
  db.exec('CREATE TABLE IF NOT EXISTS lineage(slot INTEGER PRIMARY KEY CHECK(slot=1),head TEXT NOT NULL,clock INTEGER NOT NULL)');
+ db.exec('CREATE TABLE IF NOT EXISTS recovery_invites(actor TEXT PRIMARY KEY,secret TEXT NOT NULL UNIQUE,expires INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS setup_attempts(slot INTEGER PRIMARY KEY CHECK(slot=1),until INTEGER NOT NULL,failures INTEGER NOT NULL)');
  // Acknowledged player sequences survive replacement of shared.sqlite.
  // A committed world may be ahead if the process stopped before replying.
  function remember(world:string,p1:number,p2:number,point?:Anchor){
@@ -39,7 +42,7 @@ export function devices(path:string,now=()=>Date.now()){
   db.exec('BEGIN IMMEDIATE');
   try{
    if(!db.prepare('INSERT OR IGNORE INTO used VALUES(?)').run(hash(invite)).changes){db.exec('ROLLBACK');return null;}
-   db.prepare('INSERT OR REPLACE INTO devices VALUES(?,?,?)').run(actor,hash(token),now()+sessionDays*day);
+   db.prepare('INSERT OR REPLACE INTO devices VALUES(?,?,?)').run(actor,hash(token),now()+lifetime*day);
    db.exec('COMMIT');
    return token;
   }catch(error){db.exec('ROLLBACK');throw error;}
@@ -51,7 +54,35 @@ export function devices(path:string,now=()=>Date.now()){
  function renew(token:string){
   const time=now();
   return db.prepare('UPDATE devices SET expires=? WHERE secret=? AND expires>? AND expires<=?')
-   .run(time+sessionDays*day,hash(token),time,time+7*day).changes===1;
+   .run(time+lifetime*day,hash(token),time,time+(lifetime===sessionDays?7:lifetime-1)*day).changes===1;
  }
- return {authenticate,remember,pair,renew,revoke:(actor:ActorId)=>db.prepare('DELETE FROM devices WHERE actor=?').run(actor),close:()=>db.close()};
+ // Setup is owner-authenticated by the host. Only hashes are persisted.
+ function issueInvite(actor:ActorId){
+  const token=randomBytes(32).toString('hex');
+  db.prepare('INSERT OR REPLACE INTO recovery_invites VALUES(?,?,?)').run(actor,hash(token),now()+cloudInviteLifetime);
+  return token;
+ }
+ function recoveryActor(invite:string){
+  const actor=db.prepare('SELECT actor FROM recovery_invites WHERE secret=? AND expires>?').get(hash(invite),now())?.['actor'];
+  return actor==='p1'||actor==='p2'?actor:undefined;
+ }
+ function legacyAllowed(actor:ActorId){
+  return !db.prepare('SELECT actor FROM recovery_invites WHERE actor=?').get(actor);
+ }
+ function revokeRecovery(actor:ActorId){
+  // A tombstone also disables the legacy deterministic link.
+  db.prepare('INSERT OR REPLACE INTO recovery_invites VALUES(?,?,0)').run(actor,'revoked:'+actor);
+  db.prepare('DELETE FROM devices WHERE actor=?').run(actor);
+ }
+ function setupAllowed(){
+  const row=db.prepare('SELECT until,failures FROM setup_attempts WHERE slot=1').get();
+  return !row||Number(row['until'])<=now()||Number(row['failures'])<6;
+ }
+ function setupFailed(){
+  const row=db.prepare('SELECT until,failures FROM setup_attempts WHERE slot=1').get();
+  const time=now(),active=!!row&&Number(row['until'])>time;
+  db.prepare('INSERT OR REPLACE INTO setup_attempts VALUES(1,?,?)').run(active?Number(row['until']):time+5*60*1000,active?Number(row['failures'])+1:1);
+ }
+ function setupSucceeded(){db.exec('DELETE FROM setup_attempts WHERE slot=1');}
+ return {authenticate,remember,pair,renew,issueInvite,recoveryActor,legacyAllowed,revokeRecovery,setupAllowed,setupFailed,setupSucceeded,revoke:(actor:ActorId)=>db.prepare('DELETE FROM devices WHERE actor=?').run(actor),close:()=>db.close()};
 }

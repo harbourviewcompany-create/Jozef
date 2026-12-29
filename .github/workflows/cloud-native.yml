@@ -1,0 +1,21 @@
+name: Cloudflare local runtime certification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  workerd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - name: Install isolated pinned Wrangler
+        run: npm install --prefix "$RUNNER_TEMP/jw371-native" --no-save --no-audit --no-fund wrangler@4.177.0
+      - name: Local Durable Object restart and recovery
+        env:
+          JW371_WRANGLER: ${{ runner.temp }}/jw371-native/node_modules/.bin/wrangler
+        run: bash tools/cloud-native-cert.sh

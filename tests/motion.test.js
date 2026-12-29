@@ -84,3 +84,31 @@ test('a vertical-only physics update does not restart a horizontal receipt-ancho
  assert.deepEqual(a.sample(settled,350,false).visual,settled);
  assert.equal(a.sample(settled,350,false).moving,false);
 });
+
+test('flat walking has uniform velocity over variable frame intervals, without speculative extrapolation',()=>{
+ const g=gait(),p=x=>({x,y:0,z:0}),origin=p(0),target=p(1);
+ g.sample(origin,100,false);
+ let prior={at:120,x:0};
+ for(const at of [127,143,176,195,229,267,309,310]){
+  const pose=g.sample(target,at,false,{from:origin,to:target,at:120});
+  assert.ok(Math.abs((pose.visual.x-prior.x)/(at-prior.at)-1/190)<1e-12);
+  prior={at,x:pose.visual.x};
+ }
+ assert.deepEqual(g.sample(target,400,false).visual,target);
+ assert.equal(g.sample(target,410,false).moving,false);
+});
+
+test('receipt-aligned straight walking does not accumulate stale frame lag across steps',()=>{
+ const g=gait(),p=x=>({x,y:0,z:0});
+ g.sample(p(0),100,false);
+ for(let step=1;step<=40;step++){
+  const receipt=120+(step-1)*190;
+  const anchor={from:p(step-1),to:p(step),at:receipt};
+  for(const offset of [11,37,81,151,173]){
+   const pose=g.sample(p(step),receipt+offset,false,anchor);
+   assert.ok(Math.abs(pose.visual.x-(step-1+offset/190))<1e-12);
+   assert.ok(pose.visual.x<=step);
+  }
+ }
+ assert.deepEqual(g.sample(p(40),120+40*190,false).visual,p(40));
+});

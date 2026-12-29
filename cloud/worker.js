@@ -4,8 +4,9 @@ import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {useStorage as useSql} from './sql.js';
 import {useStorage as useFiles,existsSync} from './fs.js';
 import {initialize,openAuthority} from '../.typed-build/server/world.js';
-import {devices,sessionDays} from '../.typed-build/server/devices.js';
+import {devices,cloudSessionDays} from '../.typed-build/server/devices.js';
 import {stream} from '../.typed-build/server/stream.js';
+import {exportWorld} from './export.js';
 import {isIntent} from '../.typed-build/packages/runtime/cooperation.js';
 
 const world='/world/shared.sqlite',cookieName='__Host-valley',actors=['p1','p2'];
@@ -17,7 +18,7 @@ export class Valley extends DurableObject{
  constructor(ctx,env){
   super(ctx,env);
   this.streams=new Map();this.view=stream();
-  this.run(()=>{this.access=devices('/world/devices.sqlite');if(!existsSync(world+'.id'))initialize(world);});
+  this.run(()=>{this.access=devices('/world/devices.sqlite',()=>Date.now(),cloudSessionDays);if(!existsSync(world+'.id'))initialize(world);});
  }
  // All storage work goes through here: one synchronous transaction.
  run(work){
@@ -41,7 +42,7 @@ export class Valley extends DurableObject{
  sleep(){
   clearInterval(this.timer);clearInterval(this.beat);this.timer=this.beat=undefined;
   // A fresh authority catches crops up on the time nobody was connected.
-  this.authority=undefined;
+  this.authority?.close();this.authority=undefined;
  }
  send(exclude){
   for(const [writer,token] of this.streams){
@@ -62,7 +63,7 @@ export class Valley extends DurableObject{
   const url=new URL(request.url),path=url.pathname,origin=request.headers.get('origin');
   if(!this.env.SETUP_CODE||this.env.SETUP_CODE.length<16)return reply(503,'Set a SETUP_CODE secret of at least 16 characters.');
   const cookie=request.headers.get('cookie')?.split(/;\s*/).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
-  const session=token=>({'Set-Cookie':cookieName+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+sessionDays*86400+'; Secure'});
+  const session=token=>({'Set-Cookie':cookieName+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+cloudSessionDays*86400+'; Secure'});
   if(path==='/changes'){
    if(request.method!=='GET'||(origin&&origin!==url.origin))return reply(403);
    if(!cookie||!this.run(()=>this.access.authenticate(cookie)))return reply(401);
@@ -80,15 +81,31 @@ export class Valley extends DurableObject{
   if(body.length>2048)return reply(413);
   let data;try{data=JSON.parse(body);}catch{return reply(400);}
   if(path==='/setup'){
-   const given=createHash('sha256').update(String(data)).digest(),wanted=createHash('sha256').update(this.env.SETUP_CODE).digest();
-   if(!timingSafeEqual(given,wanted))return reply(401);
-   return reply(200,JSON.stringify(actors.map(a=>url.origin+'/shared#'+this.invite(a))),{'Content-Type':'application/json'});
+   const exporting=data?.action==='export-start'||data?.action==='export-page';
+   if(!data||typeof data!=='object'||typeof data.code!=='string'||
+      (!exporting&&(!actors.includes(data.actor)||!['invite','revoke'].includes(data.action))))return reply(400);
+   const result=this.run(()=>{
+    if(!this.access.setupAllowed())return {status:429};
+    const given=createHash('sha256').update(data.code).digest(),wanted=createHash('sha256').update(this.env.SETUP_CODE).digest();
+    if(!timingSafeEqual(given,wanted)){this.access.setupFailed();return {status:401};}
+    this.access.setupSucceeded();
+    if(exporting)return exportWorld(this.ctx.storage.sql,data);
+    if(data.action==='revoke'){this.access.revokeRecovery(data.actor);return {status:204};}
+    return {status:200,invite:url.origin+'/shared#'+this.access.issueInvite(data.actor)};
+   });
+   if(result.status===204){this.send();return reply(204);}
+   return reply(result.status,result.invite?JSON.stringify(result.invite):result.value!==undefined?JSON.stringify(result.value):null,{'Content-Type':'application/json',...(result.status===429?{'Retry-After':'300'}:{})});
   }
   if(path==='/pair'){
-   const actor=actors.find(a=>this.invite(a)===data);
-   const token=actor&&this.run(()=>this.access.pair(actor,data));
+   if(typeof data!=='string'||!/^[a-f0-9]{64}$/.test(data))return reply(401);
+   const token=this.run(()=>{
+    const actor=this.access.recoveryActor(data)??actors.find(a=>this.access.legacyAllowed(a)&&this.invite(a)===data);
+    return actor&&this.access.pair(actor,data);
+   });
+   if(token)this.send();
    return token?reply(204,null,session(token)):reply(401);
   }
+  if(path!=='/sync')return reply(404);
   const actor=this.run(()=>this.access.authenticate(cookie??''));
   if(!actor)return reply(401);
   const headers={'Content-Type':'application/json'};
@@ -103,10 +120,21 @@ export class Valley extends DurableObject{
 
 const setupPage=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Valley setup</title>
 <style>body{font:17px system-ui;max-width:32rem;margin:2rem auto;padding:0 1rem}input,button{font:inherit;width:100%;box-sizing:border-box;padding:.7rem;margin:.4rem 0}a{display:block;margin:1rem 0;word-break:break-all}</style>
-<h1>Valley setup</h1><input id="code" type="password" placeholder="Setup code"><button id="go">Show invite links</button><div id="out"></div>
-<script>go.onclick=async()=>{const r=await fetch('/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(code.value)});
-out.textContent='';if(!r.ok){out.textContent='That code was not accepted.';return;}
-(await r.json()).forEach((u,i)=>{const a=document.createElement('a');a.href=u;a.textContent='Player '+(i+1)+' invite: '+u;out.append(a);});};</script>`;
+<h1>Valley setup</h1><input id="code" type="password" placeholder="Setup code" autocomplete="off">
+<label for="actor">Player</label><select id="actor"><option value="p1">Player 1</option><option value="p2">Player 2</option></select>
+<button id="go">Create fresh one-time invite</button><button id="revoke">Revoke selected player session</button><div id="out" role="status"></div>
+<script>
+const send=async action=>{
+ out.textContent='';
+ const r=await fetch('/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code.value,actor:actor.value,action})});
+ if(r.status===429){out.textContent='Too many attempts. Try again in five minutes.';return;}
+ if(!r.ok){out.textContent='That request was not accepted.';return;}
+ if(action==='revoke'){out.textContent='Player session and outstanding invite revoked.';return;}
+ const u=await r.json(),a=document.createElement('a');a.href=u;a.textContent=u;out.append('Invite expires in 15 minutes. Pairing replaces the previous session. ',a);
+};
+go.onclick=()=>send('invite').catch(()=>{out.textContent='Connection failed. Try again.';});
+revoke.onclick=()=>{if(confirm('Sign out this player and cancel their outstanding invite?'))send('revoke').catch(()=>{out.textContent='Connection failed. Try again.';});};
+</script>`;
 
 export default {
  async fetch(request,env){

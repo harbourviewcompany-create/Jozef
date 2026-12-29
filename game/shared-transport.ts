@@ -20,13 +20,16 @@ export function post(path:Endpoint,data:unknown,cursor='',controller=new AbortCo
   const interrupted=()=>finish(Error('Connection interrupted'));
   const abort=()=>{
    // Settle before abort: some engines dispatch the abort event synchronously.
-   interrupted();request.abort();
+   interrupted();
+   try{request.abort();}catch{/* already settled; native cancellation may throw */}
   };
   request.onload=()=>{
-   if(request.responseURL!==new URL(path,location.origin).href){interrupted();return;}
-   if(request.status===401){finish(Error('Pair this device with a private link'));return;}
-   if(request.status<200||request.status>=300){interrupted();return;}
-   finish(undefined,request.responseText);
+   try{
+    if(request.responseURL!==new URL(path,location.origin).href){interrupted();return;}
+    if(request.status===401){finish(Error('Pair this device with a private link'));return;}
+    if(request.status<200||request.status>=300){interrupted();return;}
+    finish(undefined,request.responseText);
+   }catch{interrupted();}
   };
   request.onerror=request.ontimeout=request.onabort=interrupted;
   signal.addEventListener('abort',abort,{once:true});
