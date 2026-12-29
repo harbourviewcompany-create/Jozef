@@ -153,3 +153,16 @@ pin before authority acceleration. No merge or deployment.
 Final local: 231/231 npm test; clean npm ci; 500k retained history and
 1m synthetic semantic checkpoint stress passed. Native resource acceptance
 remains open; 6 prior + 2 new hosted workflows must be obtained on successor.
+
+## JW372 — signed archive and independent pin custody
+Predecessor 830bc0b native push/PR certification passed; strict/kernel also
+passed, browsers pending at inspection. Main db16d20. Implemented signed
+content-addressed offline archive, separately retained numbered pin journal,
+all-generation audit, new-destination recovery, adversarial SIGKILL tests
+and no retained-prefix truncation. Expanded hosted workerd smoke to actual
+export/independent signed restoration and restart. Next inspect successor
+eight workflows; address defects, engineer automated independent backup and
+actual isolated Cloud restoration. Native resource budget and physical
+custody remain open; no authority startup shortcut, merge or deployment.
+Final local candidate: 236/236, strict build/boundaries, 5 signed archive
+regressions and native smoke syntax pass. Exact successor CI pending.

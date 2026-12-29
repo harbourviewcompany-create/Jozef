@@ -79,3 +79,34 @@ reopen every page: 8140ms, sampled heap 91 MiB, final RSS 210 MiB
 node --max-old-space-size=64 tools/jw371-history-stress.mjs.
 Not Cloudflare resource certification and not 1m persisted world recovery.
 Final successor hosted 6+2 workflows pending.
+
+## JW372 — independent signed archival successor
+JW371 exact predecessor 830bc0b0bc1a061d2b7655edf080c93a6f459bf4:
+push native 52527794508/job 162513191538 and PR native 52527808585/job
+162513240018 succeeded. Logs show local workerd initial/restart same world
+identity, one accepted event, verified export and duplicate retry. PR checkout
+synthetic merge a0fc91f with main db16d20. Push types 52527794403/kernel
+52527794525 and PR types 52527808482/kernel 52527808433 successful; browser
+52527794485 and 52527808425 still running at inspection. No failure observed.
+JW372-001: independent Ed25519 manifest authenticates archive bytes, world,
+generation, parent, both actor counters, head and chronology. Separate private
+archive + numbered pin filesystems, explicitly supplied external expected pin;
+exclusive link/fsync publication and all-generation verification. No history
+deletion; legacy-style truncation of an already pinned prefix rejected.
+JW372-002: independent offline operator audit/restore CLI; isolated source
+loss and restore preserving command receipt; wrong key/world, tampered bytes,
+missing pins, rollback, forks, SIGKILL before/after pin publication tested.
+JW372-003: native hosted smoke expanded to 130 accepted commands, two-page
+portable export, signed independent archive/restore after source removal,
+duplicate receipt and full runtime restart. New exact-head results pending.
+See docs/JW372_TRUSTED_ARCHIVES.md. Temporary separate filesystem demonstrates
+admission not durable physical custody. External expected pin/key retention,
+automated independent backup schedule, actual family-save/live Cloud restore,
+bounded native resource evidence and startup acceleration remain OPEN.
+No paid infrastructure, merge, deployment, historical deletion or PR9/JW360/JW361 changes.
+Final JW372 local candidate: 236/236 npm test (18.695s); strict build and
+boundaries pass; five trusted-archive regression cases pass including actual
+SIGKILL at pin link boundaries and shortened valid chronicle rejection.
+Existing 500k SQLite reopen remains passing (3286ms / 159 MiB process RSS),
+not a native resource certificate. Native smoke and operator CLI syntax pass;
+expanded hosted runtime and browser evidence required on final successor.

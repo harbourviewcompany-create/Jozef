@@ -1195,3 +1195,22 @@ scratch; 500k retained SQLite history reopen+sync 3546ms / 158 MiB process
 RSS. Synthetic 1m semantic verifier, re-authenticated every 256 events,
 8140ms / 91 MiB sampled heap / 210 MiB final RSS; not a native resource
 pass or persisted 1m recovery certificate. Hosted 6+2 checks pending.
+
+## JW372 — independently authenticated historical archive (2026-12-29 EST)
+JW371 830bc0b0bc1a061d2b7655edf080c93a6f459bf4 native push 52527794508
+and PR 52527808585 pass actual local workerd restart, identity, duplicate
+receipt and export; PR synthetic merge a0fc91f. Types/kernel both events pass;
+both browsers still running at inspection. Implemented offline Ed25519 signed
+portable archive manifest with parent ancestry, explicit independent expected
+pin, separate filesystem pin journal and non-overwrite publication. Restore
+after source loss, corruption, rollback, fork, missing pin and abrupt process
+interruption tests; reject dropping an already retained history prefix.
+Native successor smoke expands to 130-command two-page export, independent
+signed archive and restore, restart identity and receipt retry. No live world
+data touched or pruned. See JW370 register and docs/JW372_TRUSTED_ARCHIVES.md.
+External durable pin/key custody, actual family recovery, automated backups
+and resource budgets remain OPEN. Production HOLD, no merge/deployment.
+Final JW372 local 236/236 (18.695s), strict/boundaries/build pass; 500k
+retained-history reopen+sync 3286ms / 159 MiB RSS. Five new archive adversarial
+tests passed, expanded native script syntax verified. Eight successor hosted
+checks pending; no change to existing release gates.
