@@ -3,6 +3,7 @@ import {landmark,shotScores} from '../packages/world-kernel/valley.js';
 import {works,plans,barley,caravan} from '../packages/world-kernel/content.js';
 import {marketSite} from '../packages/world-kernel/trade.js';
 import {climbTarget} from '../packages/world-kernel/physical.js';
+import {constructionObstruction} from '../packages/world-kernel/settlement.js';
 import {site,nearby} from '../packages/world-kernel/founding.js';
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
 type Controls={quest:HTMLElement;inventory:HTMLElement;action:HTMLButtonElement;climbButton:HTMLButtonElement;sell:HTMLButtonElement;project:HTMLButtonElement};
@@ -73,6 +74,13 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
    available?'The first harvest is in. Bake bread at the beacon.':
    'Rowan is tending barley · '+village.grain+'/'+cost.grain+' harvested · '+Math.floor(progress*100)+'% grown';
   if(!close&&available&&!feast)objective+=' Return home to continue.';
+  if(close&&available){
+   const blocked=constructionObstruction(w,next);
+   if(blocked){
+    projectDisabled=true;
+    objective='Clear two spaces above solid ground at the building site · '+valleyDirection(p,blocked);
+   }
+  }
  }
  const mill=village?.mill,field=mill?.pitch;
  if(market){
@@ -110,7 +118,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
    }else objective='Valley football · '+guideWest;
   }else if(stock.stone&&!mill)objective+=' · Walk west to build a mill.';
  }
- if(!field||!nearby(p,landmark(w.seed,'pitch')))projectDisabled=false;
+ 
  projectIntent=projectHidden?undefined:nextProject;
  if(project.hidden!==projectHidden)project.hidden=projectHidden;
  if(project.disabled!==projectDisabled)project.disabled=projectDisabled;
