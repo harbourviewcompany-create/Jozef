@@ -90,7 +90,7 @@ async function step(page,x,y,dx,dz){
  expect(addedMoves(before,await world(page))).toEqual(moves);
 }
 async function turn(page,angle){
- const b=await page.locator('#world').boundingBox(),dx=-angle*b.width/4;
+ const b=await page.locator('#world').boundingBox(),dx=angle*b.width/4;
  const x=b.x+b.width*.5,y=b.y+b.height*.45;
  await page.mouse.move(x,y);await page.mouse.down();
  await page.mouse.move(x+dx,y,{steps:4});await page.mouse.up();

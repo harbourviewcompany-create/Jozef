@@ -108,6 +108,14 @@ test('legacy migration, journal rotation and missing journal fail-safe',async({p
 test('First Light is playable through the canvas and survives a return visit',async({page},testInfo)=>{
  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('First Light');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-progress')).toContainText('0/5');
+ await expect(page.locator('#journal-craft')).toBeDisabled();
+ await expect(page.locator('#journal-cost')).toHaveText('Earth 0/2');
+ await expect(page.locator('#journal-materials li:visible')).toHaveCount(1);
+ await expect(page.locator('[data-ingredient=dirt]')).toHaveAttribute('data-state','missing');
+ await expect(page.locator('[data-ingredient=dirt] [data-shortage]')).toHaveText('Need 2');
+ await page.locator('#hud-close').click();
  await page.screenshot({path:testInfo.outputPath('first-light-arrival.png')});
  const canvas=page.locator('#world');
  for(const row of [8,9,11]){
@@ -115,6 +123,10 @@ test('First Light is playable through the canvas and survives a return visit',as
   await canvas.click({position:await classicPoint(canvas,13,row)});
  }
  await expect(page.locator('#inventory')).toHaveText('Earth 2 · Stone 1');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('[data-ingredient=dirt]')).toHaveAttribute('data-state','ready');
+ await expect(page.locator('[data-ingredient=dirt] [data-count]')).toHaveText('2/2');
+ await page.locator('#hud-close').click();
  for(let i=0;i<4;i++)await page.locator('[data-move="-1,0"]').click();
  await page.getByRole('button',{name:'Build kiln'}).click();
  await page.getByRole('button',{name:'Light beacon'}).click();
@@ -127,6 +139,111 @@ test('First Light is playable through the canvas and survives a return visit',as
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('Your beacon shines');
  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-progress')).toContainText('2/5');
+ await expect(page.locator('#journal-recipe')).toHaveText('Build cottage');
+ await expect(page.locator('#journal-materials li:visible')).toHaveCount(2);
+ await expect(page.locator('[data-ingredient=stone] [data-shortage]')).toHaveText('Need 1');
+ await expect(page.locator('#journal-craft')).toBeDisabled();
+ await page.locator('#hud-close').click();
+});
+
+test('quick inventory equips a mined material, resumes and conserves the stock',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const pack=page.locator('#inventory'),canvas=page.locator('#world');
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await pack.click();
+ await expect(page.locator('#hud-panel-title')).toHaveText('Inventory');
+ await expect(page.locator('#hud-earth')).toBeDisabled();
+ await expect(page.locator('#hud-stone')).toBeDisabled();
+ await page.locator('#hud-mine').click();
+ await expect(page.locator('#hud-panel')).toBeHidden();
+ await expect(pack).toBeFocused();
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(pack).toHaveText('Earth 1 · Stone 0');
+ await pack.click();
+ await expect(page.locator('#hud-earth')).toHaveText('Build earth · 1');
+ await page.locator('#hud-earth').click();
+ await expect(page.locator('#hud-panel')).toBeHidden();
+ await expect(page.locator('#mode')).toHaveText('Build earth');
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await pack.click();
+ await expect(page.locator('#hud-earth')).toBeDisabled();
+ await expect(page.locator('#hud-earth')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#hud-build-note')).toContainText('depleted');
+ await page.locator('#hud-mine').click();
+ await expect(page.locator('#mode')).toHaveText('Mine');
+ await expect(pack).toBeFocused();
+ await page.keyboard.press('ArrowLeft');
+ await expect(canvas).toHaveAttribute('data-committed-revision','3');
+ await expect(page.locator('#status')).toHaveText('World saved');
+ await page.reload();
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+});
+ 
+test('optional placement review confirms or cancels without consuming an extra block',async({page},testInfo)=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const pack=page.locator('#inventory'),canvas=page.locator('#world'),review=page.locator('#placement-review');
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(pack).toHaveText('Earth 1 · Stone 0');
+ await page.locator('#hud-menu').click();
+ await page.locator('#hud-review-placement').click();
+ await page.locator('#hud-close').click();
+ await page.locator('#mode').click();
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(review).toHaveAttribute('data-state','ready');
+ await expect(page.locator('#placement-marker')).toBeVisible();
+ await expect(review).toHaveAttribute('data-shape','wireframe');
+ await expect(page.locator('#placement-outline span:not([hidden])')).toHaveCount(4);
+ await expect(pack).toHaveText('Earth 1 · Stone 0');
+ await page.screenshot({path:testInfo.outputPath('placement-ready.png')});
+ await page.locator('#placement-cancel').click();
+ await expect(review).toBeHidden();
+ await expect(pack).toHaveText('Earth 1 · Stone 0');
+ await canvas.click({position:await classicPoint(canvas,13,9)});
+ await expect(review).toHaveAttribute('data-state','blocked');
+ await expect(page.locator('#placement-confirm')).toBeDisabled();
+ await page.screenshot({path:testInfo.outputPath('placement-blocked.png')});
+ await page.locator('#placement-cancel').click();
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(review).toBeVisible();
+ await page.locator('#hud-menu').click();
+ await expect(review).toBeHidden();
+ await page.locator('#hud-close').click();
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(review).toHaveAttribute('data-state','ready');
+ await page.locator('#placement-confirm').click();
+ await expect(review).toBeHidden();
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await expect(canvas).toHaveAttribute('data-committed-revision','2');
+ await page.reload();await expect(pack).toHaveText('Earth 0 · Stone 0');
+});
+
+test('chapter selection stays bound across a partner advancing the displayed recipe',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const result=await page.evaluate(async()=>{
+  const {createChapterJournal,resolveJournalSelection}=await import('/game/chapter-journal.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const {founding,site}=await import('/packages/world-kernel/founding.js');
+  let w=createPhysicalWorld(17),actor='p1';
+  w={...w,players:{p1:{dirt:4,stone:2},p2:{dirt:4,stone:2}},entities:{...w.entities,p1:{...w.entities.p1,position:site(w.seed)},p2:{...w.entities.p2,position:site(w.seed)}}};
+  const panel=document.querySelector('#hud-panel').cloneNode(true);
+  const seen=[];
+  const update=createChapterJournal(panel,selection=>seen.push({selection,intent:resolveJournalSelection(w,actor,selection)??null}));
+  const craft=panel.querySelector('#journal-craft');
+  update(w,actor);
+  craft.dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true,pointerId:1,button:0}));
+  w=founding(w,{type:'found',actor:'p2',id:'partner-kiln',revision:w.revision});
+  update(w,actor);
+  craft.dispatchEvent(new MouseEvent('click',{detail:1}));
+  craft.dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true,pointerId:2,button:0}));
+  craft.dispatchEvent(new MouseEvent('click',{detail:1}));
+  return seen;
+ });
+ expect(result).toEqual([{selection:{actor:'p1',id:'kiln'},intent:null},{selection:{actor:'p1',id:'light'},intent:{type:'light'}}]);
 });
 
 test('a Valley surface edit changes Classic and can be rebuilt there',async({page})=>{
@@ -206,7 +323,11 @@ test('build a home and a working field from mined resources, then bake and reloa
  await expect(page.locator('#quest')).toContainText('Your beacon shines');
  for(const row of [9,10,11])await mine(13,row);
  await mine(12,12);
- await page.getByRole('button',{name:'Build cottage'}).click();
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-recipe')).toHaveText('Build cottage');
+ await expect(page.locator('#journal-craft')).toBeEnabled();
+ await page.locator('#journal-craft').click();
+ await expect(page.locator('#hud-panel')).toBeHidden();
  await page.getByRole('button',{name:'Plant barley'}).click();
  await expect(page.locator('#quest')).toContainText('Rowan');
  await page.getByRole('button',{name:'Bake bread'}).click({timeout:45000});
@@ -215,6 +336,14 @@ test('build a home and a working field from mined resources, then bake and reloa
  await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('Bread for the valley');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-progress')).toContainText('5/5');
+ await expect(page.locator('#journal-steps li[data-state=complete]')).toHaveCount(5);
+ await expect(page.locator('#journal-craft')).toBeHidden();
+ await expect(page.locator('#journal-road-progress')).toContainText('0/4');
+ await expect(page.locator('#journal-finale')).toBeHidden();
+ await page.screenshot({path:testInfo.outputPath('chapter-journal.png')});
+ await page.locator('#hud-close').click();
  await page.screenshot({path:testInfo.outputPath('first-harvest.png')});
  await page.getByRole('button',{name:'Invite Mira'}).click();
  await expect(page.locator('#quest')).toContainText('striped cart');
@@ -247,6 +376,15 @@ test('build a home and a working field from mined resources, then bake and reloa
  await page.reload();await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('/1 · Best streak');
  await page.screenshot({path:testInfo.outputPath('west-road-football.png')});
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#journal-road-progress')).toContainText('4/4');
+ await expect(page.locator('#journal-road-steps li[data-state=complete]')).toHaveCount(4);
+ await expect(page.locator('#journal-finale')).toBeVisible();
+ await expect(page.locator('#journal-finale')).toBeInViewport({ratio:0.9});
+ await expect(page.locator('#journal-project')).toBeHidden();
+ await expect(page.locator('#journal-finale-stats')).toContainText('Valley shots 1');
+ await page.screenshot({path:testInfo.outputPath('founding-valley-finale.png')});
+ await page.locator('#hud-close').click();
 });
 
 test('first person mines and replaces a Classic tile, drag only rotates',async({page},testInfo)=>{

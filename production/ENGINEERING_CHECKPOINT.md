@@ -240,6 +240,84 @@ tests and exact-base regression reproduction. Browser successor certification
 required; next measure unchanged preview/production gates, investigate remaining
 GPU frame variance using actual evidence. No merge/deploy or other-PR changes.
 
+## JW355 — opening chapter journal candidate (2026-12-28 EST)
+
+PR9 remains draft at 45e4a3b37c3d1da69b4b8134ca39e712420663fc. Its push/PR strict and kernel passed; browser 52433450138 and 52433457539 failed. Isolated preflight 846a971024ff8e7b04a124088517a212da54e024 strict/kernel passed, browser 52433961758 266 passed/4 failed/2 skipped; missing beacon milestone feedback reproduced on both browsers. Candidate 410ab2c52d2e2579c08830e51d0098f89cef57bf restores feedback and adds read-only journal, recipe action and durable-world progression tests. Hosted strict/kernel failed TS2493; explicit completion branch correction submitted. Exact successor certification pending. See production/evidence/jw355-chapter-journal.md. Next: strict/kernel/browser passes and artifact review, integrate only verified source; extend interactive inventory and spatial placement visuals. No merge/deploy, production HOLD; physical iPhone and historical recovery open.
+
+## JW355 — quick inventory isolated candidate
+
+Opening chapter journal successor 2cc01f7af6c8d13b8085eb62d95c24634da53068: hosted strict 52443305152 and kernel 52443305176 passed, browser 52443305118 in progress when inventory lane began. PR9 still draft at 45e4a3b37c3d1da69b4b8134ca39e712420663fc. Candidate bddec027039fe2d797ca9d15065030a835cab907 implements direct inventory access, typed terrain equipment, available-material cycle, and depletion feedback. Independent review corrected trigger keyboard focus exclusion and caches slot updates by unchanged stock/tool. Browser journey added for mine/equip/place/deplete/reload plus committed keyboard movement. See production/evidence/jw355-quick-inventory.md. Hosted successor results pending. Next: review predecessor and successor exact browser artifacts, then verified integration; actual spatial construction preview next. No save/protocol/renderer migration, no merge/deploy, production HOLD.
+
+## JW355 — verified opening chapter and quick inventory integration (2026-12-29 EST)
+
+Exact candidate e5aafc93f213b9b0ec6ef184b2310ea7e82f3e40: hosted strict 52444162604, kernel 52444162562 and browser 52444162584 all pass; browser 272 passed, 2 skipped (13.2m). Artifact 18113217670 downloaded and SHA256 verified 30468201cea1c58379c0bbae22c05aad259e4c2b3ed697f85a7b3911ea83526a. Reviewed actual WebKit chapter-journal screenshot; shows all five milestones, personal/shared resources and available tool slots. Idle Canvas Chromium p95/p99 16.700000000000273/16.800000000000182ms (179 samples); mobile WebKit 23/49ms (168), simulation p95 0ms, peak owned 3279232 bytes. Prior journal 2cc01f7af6c8d13b8085eb62d95c24634da53068 browser 52443305118 269/1/2: WebKit p99 84ms exceeded 83.3ms preview threshold; preserve that miss, no budget waiver. Independent placement readiness c5cc96c8f17fae3cd9474ed55419d9204527d7e5 strict 52444294335 and kernel 52444294364 pass; browser 52444294333 266/4/2, all four failures reproduce the beacon-message regression on its older base. Do not promote that branch directly; reconcile against the verified inventory source in isolation and recertify. PR9 expected previous head 45e4a3b37c3d1da69b4b8134ca39e712420663fc, main 1e03e568645c19c90bc4506667a71cf30d043edd. This metadata-only successor changes no source, tests, performance or save contract; six exact-head push/PR checks required. Native device, endurance and historical restore remain open. Draft PR9, no merge or deployment; preserve production HOLD and separate JW360/JW370 scope.
+
+## JW355 — placement review certification and independent finale/outline candidates (2026-12-29 EST)
+
+- Optional placement review exact source d573d3a3cce3f6a3134d51ec177ecbb0ed2593a8: strict 52522903662, kernel 52522903653 and browser 52522903714 passed; 274 browser tests passed, 2 skipped. Browser artifact 18145009229 downloaded, ZIP SHA256 b81aeb9a1775df0a4abf3689217181351b85e7ee127e1ccf6753435771b2a699 verified. Both added review confirm/cancel scenarios passed. Idle Canvas WebKit p95/p99 24/59ms (170 samples), simulation p95 0ms, peak owned 3279232 bytes; Chromium 16.8/16.8ms (178 samples), simulation p95 0.1ms, peak owned 5312752 bytes. Preview budget passed; production p99 50ms target not met. Do not treat idle measurements as native walking certification.
+- Chapter finale candidate c349ff2dccf308697c4cb01547a5007c63546e0a (experiment/jw355-chapter-finale): strict 52524861115 and kernel 52524861180 passed; browser 52524861153 in progress. Earlier a0b97bf6adccd6884ca80932ff6338da9a27b3c0 failed TypeScript TS7030, corrected in successor. Canonical West Road chapter completion and stable displayed recipe identity, shared authoritative obstruction checks, actual chapter reload and stale-press regressions. No parallel saved quest state.
+- Projected placement outline candidate e245faab98d22d0e7e1085ac20c890aec8cdf5ad (experiment/jw355-placement-outline): strict 52525276610 and kernel 52525276632 passed; browser 52525276671 in progress. Bounded DOM wireframe projected from canonical cell and active perspective, fallback marker when clipped. Not a depth-occluded mesh; visual review across perspectives and real devices still required.
+- PR9 remains draft at e3c95d52adf1585ec2100b99fe24be0164e0528b, 5/6 exact-head workflows passed; push browser 52522534297 remains in progress. Main 1e03e568645c19c90bc4506667a71cf30d043edd. Do not move active PR head before certification settles. Reconcile independently certified candidates, smoke test combined gameplay, obtain six final exact-head workflows and review artifacts. Native iPhone, endurance and historical restore remain open; preserve zero recurring cost, historical saves and separate JW360/JW370 scope. No merge/deploy; production HOLD.
+
+## JW355 — verified construction promotion and prior exact-head failure (2026-12-29 EST)
+
+PR9 previous exact head e3c95d52adf1585ec2100b99fe24be0164e0528b finished 5/6: push browser 52522534297 failed (270 passed, 2 failed, 2 skipped); PR browser 52522537257 passed. Failed assertions are mobile WebKit JW310 GPU idle p95 53ms/123 samples and JW150 sustained frame p95 41ms/149 samples, both above the unchanged 40ms preview limit. Production 33.4ms limit also missed. Do not retry-to-green or claim these were fixed by placement UI. Candidate d573d3a3cce3f6a3134d51ec177ecbb0ed2593a8 is a three-commit descendant of prior head and passed all three push workflows (274 browser passed, 2 skipped; evidence above). Its metadata-only successor e8e9c27edc28fac33793c73f41647ec07d73d510 changes only three evidence/register files. Promote verified construction source and evidence by expected-head, non-force fast-forward to this new metadata-only successor; main unchanged 1e03e568645c19c90bc4506667a71cf30d043edd. Six fresh exact-head workflows required; no merge/deploy. Keep chapter finale and projected outline isolated pending browser results. Investigate frame pacing separately with measured evidence; no budget/fidelity change. Production HOLD and historic/native gates remain open.
+
+## JW355 — three certified gameplay lanes reconciled (2026-12-29 EST)
+
+- Finale c349ff2dccf308697c4cb01547a5007c63546e0a: strict 52524861115, kernel 52524861180, browser 52524861153 passed; 274 passed/2 skipped. Downloaded artifact 18147960198, SHA256 6188e8ee5f7477d5b53b6a6de684dc6428b53cff6ed06c41a812280c83d04284 verified. WebKit GPU idle p95/p99 28/34ms (169 samples), Canvas 25/47ms (171). Inspected actual finale screenshot: completion card below fold and sticky Resume obscures progress at bottom. Reconciled candidate moves completion above inventory; hides obsolete crafting panel after first bread; West Road guidance remains visible in its own section. New browser assertions require finale card >=90% in viewport and obsolete card hidden after reload.
+- Outline e245faab98d22d0e7e1085ac20c890aec8cdf5ad: strict 52525276610, kernel 52525276632, browser 52525276671 passed; 274 passed/2 skipped. Artifact 18146528686 SHA256 06ca64e5e066ffbfe64f0aefcf6ef120e02ae17e711b6fe641c9460f62b216d7 verified. WebKit GPU 34/39ms (155), Canvas 28/49ms (169). Reviewed Classic placement screenshot showing aligned selected cell and confirmation controls; 3D visual and native device acceptance still open. GPU p95 misses production 33.4ms, preview passes.
+- Ingredients c2ccd5a68cc22c5ac91f0069ade9d9e7d486318f: strict 52526622999, kernel 52526623039, browser 52526623084 passed; 274 passed/2 skipped. Artifact 18149050076 SHA256 6a4e2efd60d7757c88d0a9029cc07de9c4311d46b9572306033806596eebbc2f verified. WebKit GPU 34/38ms (157), Canvas 24/46ms (172); production GPU p95 miss preserved. All three sets of measured simulation p95 0ms; GPU peak owned 4823832, Canvas 3279232 bytes. Do not confuse idle measurements with native walking.
+- Reconciled against PR9 exact 0ec7d744129535359928fe401d91d0deb061cbb8, main 1e03e568645c19c90bc4506667a71cf30d043edd; deterministic three-way source reconciliation, manual non-overlapping conflict resolution for HTML/CSS/tests, both placement and stale recipe tests retained, ingredient checks retained. Local node --check browser source passed, HTML parser found 53 unique IDs, no duplicates. No local full checkout/build; exact combined hosted workflows required. New independent branch experiment/jw355-complete-chapter-integration. Do not promote until combined workflow evidence and active PR certification settle; no merge/deploy. Native iPhone, endurance, historical recovery remain OPEN. Production HOLD; JW360/JW370 separate.
+
+## JW355 — certified complete-chapter source promotion (2026-12-29 EST)
+
+Combined exact source 3eaebd9645ef9dcd2b0227a933c9e9b7f9a45edb: strict 52529320547, kernel 52529320709 and browser 52529320490 passed; browser 276 passed, 2 skipped (13.3m). Downloaded actual artifact 18147688668, verified ZIP SHA256 1b168f69a212b51bbeaaae1275e9eb989e20e0bd59d92fd57c2855665586af39. Inspected mobile WebKit finale screenshot: top completion card and personal/valley shot counts fully visible; viewport assertion passed. Both optional placement and stale selection regressions passed on Chromium and WebKit. WebKit GPU idle p95/p99 28/32ms (172 samples, simulation p95 0ms, peak owned 4823832); Canvas 25/43ms (168 samples, simulation p95 0ms, peak owned 3279232). Both tiers pass in this candidate; previous failures are not erased. Previous PR exact head 0ec7d744129535359928fe401d91d0deb061cbb8 completed 4/6: push browser 52526176021 273/1/2, GPU WebKit p95 41ms/146 samples, p99 44; PR browser 52526183782 273/1/2, Canvas p95 46ms/120, p99 72. Artifact checksums previously recorded in PR discussion. Both misses exceed preview p95 40ms; no thresholds changed. This successor is metadata-only, source is identical to certified parent. Non-force promotion to PR9 authorized; six fresh exact-head workflows required before protected preview. Main 1e03e568645c19c90bc4506667a71cf30d043edd; no production merge/deployment. Isolated canvas foliage diagnostic candidate 77f3f02a5594ba7c34269340cbf702b6b1326238 is undergoing independent tests; do not promote before certification. Native iPhone walking, endurance, historical save restore remain OPEN. JW360/JW370 separate; production HOLD.
+
+## JW355 current-main reconciliation
+Source da2e9c4 + main 0100e3e. Preserve chapter, placement and inventory with
+JW377 stable autosave, batch state, receipt-anchored gait. Local 266/266 tests;
+climb hint exact-key cache skips clock-only geometry rechecks and invalidates
+on peer/terrain/actor changes. Prior WebKit PR run 52532016765: 41ms p95 vs
+40ms preview. Successor performance and full browser CI required. Production
+HOLD and no merge/deployment.
+
+## JW361 — post-merge physical iPhone gameplay regressions (2026-12-28 EST)
+
+User-reported on protected preview of certified PR8 merge `1e03e568645c19c90bc4506667a71cf30d043edd`: choppy walking, repeated save notice and perceived stalls, inverted look, missing local trees/plants (screenshots show compatibility Canvas first-person and possible terrain-edge artifact). Treat as material preview defects even though prior CI passed. Isolated corrective branch only; PR9 Founding Valley work remains separate.
+
+- Movement/save: source diagnosis confirms per-command durable staging/finalization, duplicate deterministic replay in fresh-path drain, snapshot clone for revision check, and forced HUD layout on every saved notice. Candidate reuses independently replayed immutable fresh-batch proof only after an exact checksummed staged-envelope match; existing pending/recovery path still fully verifies, CAS/rollback/receipts/format unchanged. Removes unnecessary snapshot clone and repeated movement HUD mutation; no disabling autosave, no speculative movement. Actual physical input/visible pacing improvement remains unmeasured.
+- Camera: conventional direct swipe default, independent persistent X/Y inversion, gesture cancellation when switching; existing directional tests updated to use physically correct swipe direction without changing expected world movement. Unit test checks all axis combinations/clamp.
+- Vegetation: existing detailed WebGL2 renderer contains canonical-grounded tree/grass assets; Canvas fallback has only scenery and entity sprites. Expose detailed mode in settings, persist preference independently, release inactive raster resources and retain compatibility fallback. Native forest screenshots and Canvas vegetation parity remain open; do not claim Canvas foliage restored.
+- Existing old 25 ms wording is not a merge requirement or current target; owner prioritizes playable responsive movement and gradual improvement under JW354. Physical evidence overrides perceived readiness; do not change preview thresholds or historical save/security gates.
+- Focused local Node type-stripped look/journal tests 3/3 passed, source/browser syntax checked (not full strict TypeScript build). New browser coverage: look axis settings + reload, detailed GPU selection/fallback, stable walking HUD and durable reload, fresh batch vs independently recovered faulted stage. Hosted strict/kernel/browser, independent review, native iPhone walk/video and save-pacing investigation required; no merge/deploy authorization for this new PR. Production HOLD.
+
+## JW361 main reconciliation
+Source cd77eabd + main 0100e3e; merged conflicting save notices in favor of
+JW377, retained camera/detailed graphics settings and fresh validated journal
+reuse. GPU constructor failure now falls back; regression plus durable batch
+status waits. 252/252 local tests; Chromium executable missing locally;
+successor hosted workflows required, native iPhone OPEN. No deployment.
+
+## JW361 / Founding Valley authorized integration — 2026-12-29
+
+PR9 source 864b06a1109a1abb0bcdf90ce78f0b16cde16b48 passed all eight hosted
+workflows (52592407858, 52592407727, 52592407598, 52592407600, 52592414054, 52592413934, 52592414079, 52592413926); 266 local tests and 278 browser passes / 2 skips per event.
+Owner-authorized merge 9ef10542b94b537c08decad8328b861646f6e699 is main.
+PR10 source 9cd99e8ec47e39634a8a6923592617c790007b62 passed eight workflows
+(52592398624, 52592398771, 52592398706, 52592398732, 52592413136, 52592413168, 52592413146, 52592413186); 252 local and 280 browser passes per event.
+Combined PR10 candidate reconciles overlay and index conflicts: retains chapter
+journal, inventory focus/selection/scroll and placement controls, adds independent
+camera settings and detailed graphics preference, and refreshes settings when
+opening either menu. Preserves staged-envelope proof and authoritative save
+recovery. npm test: strict build/boundaries and 267/267 local tests passed;
+new combined journal/inventory/settings browser regression syntax verified.
+Successor exact-head hosted browser and native-runtime tests required before
+PR10 merge; local browser executable unavailable. Native iPhone movement and
+vegetation parity in compatibility view remain unverified. PR13 not included.
+Production HOLD; no deployment or recurring cost changes.
+
+
 ## JW371 offline follow-up (PR13)
 Source 2816a20 + merged main 0100e3e. Coherent versioned offline shell,
 strict same-origin static allowlist, no session/API cache and atomic setup
@@ -259,3 +337,74 @@ engines. 255/255 local tests, focused 4/4, prior generated worker fails new
 contract regression. Hosted browser confirmation pending. PR9 and PR10 each
 8/8 at 864b06a and 9cd99e8 respectively; unchanged preview gates passed,
 production/device gates OPEN. Main post-merge 4/4 pass. No merge/deploy.
+
+## JW371 / JW361 offline integration staging — 2026-12-29
+
+Current main 9ef10542b94b537c08decad8328b861646f6e699; combined PR10
+11fca62bd7548b8ba3aaca3c4f45975b42d5e8cf; PR13
+fe0fde8bcf38020c774b99c07ecc66d603a3417e; common ancestor
+0100e3e77fa7706a731bd965dcdc9cc549ca1f1b. Both source heads are 6/8
+hosted green (strict, kernel and Cloudflare local runtime on push/PR),
+with browser workflows pending: PR10 52597600930 / 52597610241;
+PR13 52596810669 / 52596819864. Staged a three-way integration locally
+without changing either candidate head; retained Founding Valley controls,
+chapter and inventory UI and PR10 graphics settings, registered the offline
+worker, retained PR13 pinned dependency/CI and atomic session rotation.
+Added cross-feature offline reload coverage checking chapter/inventory and
+persisted camera setting after actual origin shutdown; added adversarial
+worker installation/activation regression (failed precache leaves prior
+build and unrelated cache intact; cleanup only after activation).
+Strict build and boundaries pass, 272/272 local tests (5/5 offline focused),
+browser syntax verified. Combined exact-head browser/native certification
+still pending; no claim of native iPhone, live historical recovery or offline
+shared-world correctness. Do not advance PR13 until PR10 merge and PR13
+current browser evidence are available; revalidate remote main/head then
+stage successor CI. Production HOLD, no save changes or deployment.
+
+
+## Founding Valley private preview and offline source certification — 2026-12-29
+
+Main 9ef10542b94b537c08decad8328b861646f6e699 completed all four
+post-merge workflows (52597132108 strict, 52597132127 kernel, 52597132153
+Cloudflare local runtime, 52597132400 browser: 278 passed, 2 skipped).
+Owner requested a playable iPhone test link. Existing Harbourview Hobby
+Vercel protected preview project deployed this exact Git source as preview
+only (dpl_8CBwQPaVEZuQsG8eHePpvSZYRAhx), READY with target null;
+https://jozef-reborn-private-preview-5pozln1w2-harbourview.vercel.app/.
+Deployment metadata confirms Git SHA; served index (Founding Valley journal)
+and compiled main module HTTP 200. Build diagnostic reports no embedded
+commit; provenance from provider metadata, not embedded proof. No physical
+browser run on deployment; unique origin may have separate local save.
+Previous immutable preview retained; no production promotion.
+
+PR13 fe0fde8bcf38020c774b99c07ecc66d603a3417e passed all eight source-head
+workflows. Browser 52596810669 / 52596819864: 274 passed, 2 skipped each;
+actual-origin-shutdown offline reload and durable continuation passed in
+both Chromium and mobile WebKit (0.76–1.1s). This certifies source only,
+not staged combined candidate or native iPhone. PR10 11fca62bd7548b8ba3aaca3c4f45975b42d5e8cf
+PR browser 52597610241: 288 passed, 2 skipped, including cross-menu,
+movement save notices, journal proof and GPU fallback in both engines.
+Synthetic merge 154a59b5add782f793f3cb7e7b0b709f8ba0593c tree
+f4f0d3f8305d7865c71838134db59ee4ad9304fd matches PR10 exact head.
+Push browser 52597600930 still in progress at this checkpoint.
+Await last PR10 check before authorized merge; then submit staged PR13
+against actual merged main. Production HOLD.
+Serving cross-check: served main.js, chapter-journal.js and style.css are
+byte-identical to local compiled certified PR9 assets; served index prefix
+is byte-identical to local index, with only Vercel's opt-in feedback script
+appended. Project SSO protection remains enabled for all deployments.
+
+## JW361 authorized source merge and JW371 combined successor
+PR10 11fca62bd7548b8ba3aaca3c4f45975b42d5e8cf all eight checks passed:
+52597600913/52597610259 native runtime, 52597600917/52597610240 kernel,
+52597600925/52597610245 strict, 52597600930/52597610241 browser.
+Both browser runs 288 passed, 2 skipped; combined chapter/settings and stable
+save notices verified in Chromium and mobile WebKit. Owner-authorized merge
+4ba94f5a929e4892f17901b9aa78bae3e76c06fa equals exact certified source tree
+f4f0d3f8305d7865c71838134db59ee4ad9304fd. Physical device acceptance and
+Canvas vegetation parity are still open. PR13 combined successor based on
+this exact merged main, source fe0fde8bcf38020c774b99c07ecc66d603a3417e;
+272/272 local tests and new adversarial install and cross-feature offline
+regressions, successor eight hosted workflows required. No PR13 merge,
+production deployment, or new costs authorized.
+

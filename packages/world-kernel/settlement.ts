@@ -28,6 +28,15 @@ export function protectedSite(w:PhysicalWorld,p:Position){
  const end=w.settlement.plan==='cottage'?home:plot(w.seed,'field');
  return p.x>=end.x&&p.x<=home.x&&Math.abs(p.y-villagePosition(w.seed,p.x).y)<=1;
 }
+// Shared read-only terrain preflight; command execution still validates independently.
+export function constructionObstruction(w:PhysicalWorld,plan:'cottage'|'field'|'feast'):Position|undefined{
+ const home=plot(w.seed,'cottage'),field=plot(w.seed,'field');
+ for(let x=plan==='cottage'?home.x:field.x;x<=home.x;x++){
+  const p=villagePosition(w.seed,x);
+  if(!voxel(w,{...p,y:p.y-1})||voxel(w,p)||voxel(w,{...p,y:p.y+1}))return p;
+ }
+ return undefined;
+}
 export function settle(w:PhysicalWorld,c:Extract<Command,{type:'settle'}>):PhysicalWorld{
  const fp=JSON.stringify([c.type,c.actor,c.plan,c.revision]);
  if(Object.hasOwn(w.receipts,c.id)){
@@ -41,11 +50,8 @@ export function settle(w:PhysicalWorld,c:Extract<Command,{type:'settle'}>):Physi
  const stock=w.players[c.actor],{dirt,stone,grain}=recipe.cost;
  if(stock.dirt<dirt||stock.stone<stone||(old?.grain??0)<grain)throw Error('Gather the required supplies');
  const home=plot(w.seed,'cottage'),field=plot(w.seed,'field');
- for(let x=c.plan==='cottage'?home.x:field.x;x<=home.x;x++){
-  const p=villagePosition(w.seed,x);
-  if(!voxel(w,{...p,y:p.y-1})||voxel(w,p)||voxel(w,{...p,y:p.y+1}))
-   throw Error('Restore the ground at x '+x+', y '+(p.y-1)+' and clear two spaces above it');
- }
+ const blocked=constructionObstruction(w,c.plan);
+ if(blocked)throw Error('Restore the ground at x '+blocked.x+', y '+(blocked.y-1)+' and clear two spaces above it');
  const settlement:Settlement={
   version:1,plan:c.plan,builder:old?.builder??c.actor,founded:old?.founded??w.clock,
   grain:resourceQuantity((old?.grain??0)-grain),progress:old?.progress??tick(0),harvests:old?.harvests??resourceQuantity(0)

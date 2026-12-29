@@ -1,0 +1,9 @@
+# JW355 — quick inventory / terrain equipment candidate
+
+Parent 2cc01f7af6c8d13b8085eb62d95c24634da53068 has passing strict 52443305152 and kernel 52443305176; browser 52443305118 still running at time of isolation. Do not integrate or classify predecessor fully certified before reviewing that run. PR9 remains draft at 45e4a3b37c3d1da69b4b8134ca39e712420663fc.
+
+Inventory HUD itself opens the existing pause overlay at the grouped tool slots. The normal Menu continues to support settings and deliberate material selection; quick inventory selection returns immediately to gameplay and restores trigger focus. One typed presentation-only tool value replaces independent mode/material variables. Slots show exact durable personal counts and disable unavailable materials; quick cycle skips unavailable choices. Keep a depleted selection explicit rather than silently switching to mining. All terrain commands still use canonical picking and durable ingress; no inventory, save or command schema change.
+
+Unit regression checks available/empty/depleted slot states and cycle. Browser regression exercises mining, quick selection, placing the exact tile, depletion, focus, and reload; existing browser journeys retained. Hosted verification pending. Next: browser evidence and physical play; actual block placement target preview as separate isolated change after inventory certification. Production HOLD.
+
+Independent review of bddec027039fe2d797ca9d15065030a835cab907: inventory trigger receives focus after closing. Existing keyboard exclusion matched every button except Menu; explicitly extend existing gameplay-focus exception to this trigger and test a committed arrow-key move after quick equip. Cache previous tool and both resource counts before computing the view to avoid slot allocations on unchanged simulation snapshots. No per-frame layout reads added. Exact successor workflows required.

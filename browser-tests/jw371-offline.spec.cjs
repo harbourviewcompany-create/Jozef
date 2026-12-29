@@ -36,6 +36,13 @@ test('JW371 offline solo reload retains canonical progress with no cached sessio
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#world')).toHaveAttribute('data-committed-revision','1');
   await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
+  // The combined build must retain the chapter and controls across offline restart.
+  await page.locator('#hud-menu').click();
+  await expect(page.locator('#hud-panel-title')).toHaveText('Valley journal');
+  await expect(page.locator('#journal-progress')).toContainText('0/5');
+  await page.locator('#hud-invert-x').click();
+  await expect(page.locator('#hud-invert-x')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#hud-close').click();
   const keys=await page.evaluate(async()=>{const names=await caches.keys();return (await (await caches.open(names.find(n=>n.startsWith('valley-')))).keys()).map(r=>new URL(r.url).pathname);});
   expect(keys).toContain('/game/main.js');
   expect(keys.filter(p=>['/pair','/setup','/sync','/changes'].includes(p))).toEqual([]);
@@ -48,6 +55,14 @@ test('JW371 offline solo reload retains canonical progress with no cached sessio
   expect(page.url()).toBe(origin+'/?offline=1');
   const pos=await page.evaluate(async()=>{const {openWorldDB,readCheckpoint}=await import('/packages/persistence/indexed.js');const db=await openWorldDB();try{return (await readCheckpoint(db,'jozef-reborn-world-v2')).entities.p1.position.x;}finally{db.close();}});
   expect(pos).toBe(-1);
+  await page.locator('#inventory').click();
+  await expect(page.locator('#hud-panel-title')).toHaveText('Inventory');
+  await expect(page.locator('#hud-mine')).toBeFocused();
+  await page.locator('#hud-mine').click();
+  await page.locator('#hud-menu').click();
+  await expect(page.locator('#journal-progress')).toContainText('0/5');
+  await expect(page.locator('#hud-invert-x')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#hud-close').click();
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#world')).toHaveAttribute('data-committed-revision','2');
   await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');

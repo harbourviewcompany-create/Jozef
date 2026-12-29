@@ -95,3 +95,53 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
  #hud-panel{top:var(--edge-top);max-height:calc(100% - var(--edge-top) - var(--edge-bottom))}
 }
 #profile{position:absolute;z-index:2;left:var(--edge-left);bottom:var(--edge-bottom);font-size:11px;width:min(40%,240px);max-height:144px;overflow:auto;contain:layout paint;background:#10282d;color:#f5e7cc;padding:5px;pointer-events:none}
+
+#journal-progress,#journal-project p{margin:0;font-size:13px;line-height:1.4;color:#d4dfc3}
+#journal-steps{list-style:none;padding:0;margin:0;display:grid;gap:3px;font-size:13px;color:#a8b8b3}
+#journal-steps li[data-state="complete"]{color:#b8ddb2}
+#journal-steps li[data-state="current"]{color:#f6e5b9;font-weight:600}
+#journal-project{border:1px solid var(--hud-line);border-radius:9px;padding:8px;display:grid;gap:5px}
+#journal-project strong{color:#f6e5b9;font-size:14px}
+
+/* Direct inventory access without an extra permanent gameplay toolbar row. */
+#inventory{pointer-events:auto;touch-action:manipulation;text-align:left;background:transparent;border:0;padding:4px 0;min-height:28px;cursor:pointer;font-family:inherit}
+#inventory::after{content:' ›';color:var(--hud-accent);font-weight:700}
+#inventory:focus-visible,#hud-tools button:focus-visible{outline:2px solid var(--hud-accent);outline-offset:2px}
+#hud-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#hud-tools #hud-mine{grid-column:1/-1}
+#hud-tools button{min-height:48px;text-align:left}
+#hud-tools button[aria-pressed=true]{box-shadow:inset 3px 0 var(--hud-accent)}
+
+/* Optional target review; no geometry scans or continuous overlays in direct mode. */
+#placement-marker{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);border:3px solid #bfe2a0;border-radius:6px;box-shadow:0 0 0 2px #142e32;background:#a7dc8b40;z-index:1;pointer-events:none}
+#placement-marker[data-state=blocked]{border-color:#ffad91;background:#d2745545}
+#placement-review{position:absolute;z-index:3;bottom:calc(var(--edge-bottom) + 118px);left:50%;transform:translateX(-50%);width:min(300px,calc(100% - var(--edge-left) - var(--edge-right)));padding:9px;border:1px solid var(--hud-line);border-radius:10px;background:#132d30fa;color:#e0ebce;display:grid;gap:7px;font-size:13px}
+#placement-review[data-state=blocked]{color:#ffc5b3}
+#placement-review>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#placement-review button{min-height:44px;border:1px solid var(--hud-line);border-radius:8px;background:#305454;color:var(--hud-text);font:600 13px system-ui,sans-serif;touch-action:manipulation}
+#placement-review #placement-confirm{background:var(--hud-accent);color:#243636}
+
+#journal-road{display:grid;gap:6px}
+#journal-road p,#journal-finale p{margin:0;font-size:13px;line-height:1.4;color:#d4dfc3}
+#journal-road-steps{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px;color:#a8b8b3}
+#journal-road-steps li[data-state=complete]{color:#b8ddb2}
+#journal-road-steps li[data-state=current]{color:#f6e5b9;font-weight:600}
+#journal-finale{display:grid;gap:6px;border:1px solid #d4b978;border-radius:10px;background:#284a3e;padding:10px}
+#journal-finale strong{color:#f7dda4;font:600 18px/1.2 Georgia,serif}
+#hud-panel #journal-craft:not(:disabled){background:var(--hud-accent);color:#243636}
+
+/* Twelve bounded DOM edges project the exact target cell; no additional GPU framebuffer. */
+#placement-outline{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;color:#d5f5a8}
+#placement-outline[data-state=blocked]{color:#ffb49d}
+#placement-outline span{position:absolute;height:2px;background:currentColor;box-shadow:0 0 2px #142e32;transform-origin:0 0;opacity:.9}
+
+/* Reusable inventory-style crafting ingredients, with non-color readiness feedback. */
+#journal-materials{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+#journal-materials li{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:6px;border:1px solid var(--hud-line);border-radius:7px;background:#1b3738;font-size:12px;color:#f6e5b9}
+.ingredient-name{font-weight:650;min-width:0}.ingredient-name small{display:block;color:#b5c6bc;font-size:11px;font-weight:400}
+.ingredient-swatch{width:22px;height:22px;border-radius:4px;background:linear-gradient(135deg,#bb9063 0 24%,#886342 25% 65%,#a5794f 66%);border:1px solid #c6aa79}
+[data-ingredient="stone"] .ingredient-swatch{background:linear-gradient(135deg,#bcc3ba 0 25%,#828d86 26% 65%,#62716d 66%);border-color:#acb7ab}
+[data-ingredient="grain"] .ingredient-swatch{background:repeating-linear-gradient(55deg,#caa457 0 4px,#e7ca83 4px 7px);border-color:#dbc086}
+#journal-materials [data-count]{font-variant-numeric:tabular-nums;font-weight:650}
+#journal-materials [data-shortage]{font-size:11px;color:#f2c39a}
+#journal-materials li[data-state="ready"] [data-shortage]{color:#b5dfb2}

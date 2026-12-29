@@ -4,10 +4,14 @@ import {entity} from './entities.js';
 import {nearby,site} from './founding.js';
 import {voxel} from './index.js';
 import {villagePosition,farmerPosition} from './settlement.js';
-import type {PhysicalWorld,Command,Settlement} from './contracts.js';
+import type {PhysicalWorld,Command,Settlement,Position} from './contracts.js';
 
 export function marketSite(seed:number){
  return villagePosition(seed,site(seed).x-7);
+}
+export function marketObstruction(w:PhysicalWorld):Position|undefined{
+ const stall=marketSite(w.seed);
+ return !voxel(w,{...stall,y:stall.y-1})||voxel(w,stall)||voxel(w,{...stall,y:stall.y+1})?stall:undefined;
 }
 export function trade(w:PhysicalWorld,c:Extract<Command,{type:'trade'}>):PhysicalWorld{
  const fp=JSON.stringify(['trade',c.actor,c.offer,c.revision]);
@@ -22,7 +26,7 @@ export function trade(w:PhysicalWorld,c:Extract<Command,{type:'trade'}>):Physica
  const next={...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp}};
  if(c.offer==='invite'){
   if(village.market||!nearby(position,site(w.seed)))throw Error('Invitation unavailable');
-  if(!voxel(w,{...stall,y:stall.y-1})||voxel(w,stall)||voxel(w,{...stall,y:stall.y+1}))
+  if(marketObstruction(w))
    throw Error('Restore the trading site at x '+stall.x+', ground y '+(stall.y-1));
   return {...next,entities:{...w.entities,mira:entity('mira','citizen',stall)},
    settlement:{...village,market:{version:1,arrived:w.clock,stone:resourceQuantity(caravan.stone),grain:resourceQuantity(0)}}};

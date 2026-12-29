@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createPhysicalWorld} from '../.typed-build/packages/world-kernel/physical.js';
+import {founding,site} from '../.typed-build/packages/world-kernel/founding.js';
+import {settle,grow,plot} from '../.typed-build/packages/world-kernel/settlement.js';
+import {writeEdit} from '../.typed-build/packages/world-kernel/spatial.js';
+import {chapterJournal} from '../.typed-build/game/chapter-journal.js';
+test('journal follows authoritative recipes and chapter state across actors and serialized snapshots',()=>{
+ let w=createPhysicalWorld(17);
+ const j=(actor='p1')=>chapterJournal(w,actor);
+ assert.equal(j().completed,0);assert.equal(j().recipe.ready,false);
+ w={...w,players:{...w.players,p1:{dirt:5,stone:2}},entities:{...w.entities,p1:{...w.entities.p1,position:site(w.seed)}}};
+ assert.equal(j().recipe.ready,true);assert.equal(j('p2').recipe.ready,false);
+ const original=w,blocked={...w,chunks:writeEdit(w.chunks,{...site(w.seed),y:site(w.seed).y-1},null)};
+ assert.equal(chapterJournal(blocked,'p1').recipe.ready,false);
+ const apply=(id,reduce)=>{const intent=j().recipe.intent;w=reduce(w,{...intent,id,actor:'p1',revision:w.revision});};
+ apply('kiln',founding);assert.equal(j().completed,1);
+ apply('light',founding);assert.equal(j().completed,2);
+ const home=plot(w.seed,'cottage'),obstructed={...w,chunks:writeEdit(w.chunks,home,'stone')};
+ assert.equal(chapterJournal(obstructed,'p1').recipe.ready,false);
+ apply('home',settle);assert.equal(j().completed,3);
+ apply('field',settle);assert.equal(j().completed,4);assert.equal(j().recipe.ready,false);
+ w=grow(w,480);assert.equal(j().recipe.ready,true);
+ apply('bread',settle);assert.equal(j().completed,5);assert.equal(j().recipe,undefined);
+ assert.equal(j('p2').completed,5);assert.equal(j().milestones.every(x=>x.done),true);
+ assert.deepEqual(chapterJournal(JSON.parse(JSON.stringify(w)),'p1'),j());
+ assert.equal(original.players.p1.dirt,5);assert.equal(w.players.p1.dirt,0);assert.equal(w.players.p1.stone,0);
+});
