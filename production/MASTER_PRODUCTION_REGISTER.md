@@ -1174,3 +1174,24 @@ Final local candidate: 227/227 tests passed (18.136s), 500,000-event
 synthetic open+sync 2.633s (157 MiB process RSS including fixture, not
 native Cloudflare evidence). Cloud route export tests and all existing
 Node recovery/backup regressions pass. Hosted certification pending.
+
+## JW371 — authenticated incremental history audit (2026-12-29 EST)
+PR12 predecessor 81fe097cb65c60532dfc188bcde0989c431de86d six hosted workflows
+successful: push types 52445720744, kernel 52445720772, browser 52445720730;
+PR types 52445724298, kernel 52445724252, browser 52445724216.
+Shared validator now supports atomic bounded page processing and independent
+HMAC-authenticated checkpoint cursors bound to immutable source hash and target
+world state; offline audit CLI never overwrites prior checkpoints. Full live
+startup and export validation remain in force. Native Wrangler 4.177.0 installed
+and built locally but environment uv_interface_addresses error 1 blocked
+server startup. Additional native local-only smoke CI added; results pending.
+No historical record deletion or save schema modification. Production HOLD,
+no merge/deployment, PR9/JW360/JW361 unchanged. See JW370 register and
+docs/JW371_INCREMENTAL_CHECKPOINTS.md. Next independent archival/pin custody,
+native CI and actual isolated Cloud restoration; authority startup optimization
+requires these proofs.
+Final local JW371 successor: 231/231 npm test, clean npm ci in isolated
+scratch; 500k retained SQLite history reopen+sync 3546ms / 158 MiB process
+RSS. Synthetic 1m semantic verifier, re-authenticated every 256 events,
+8140ms / 91 MiB sampled heap / 210 MiB final RSS; not a native resource
+pass or persisted 1m recovery certificate. Hosted 6+2 checks pending.

@@ -141,3 +141,15 @@ prune history or overwrite family data. No merge/deployment, no PR9/JW360
 changes. Existing unrelated rendering/release gates remain open.
 Final local candidate: 227/227 npm test, strict/boundaries/build; static
 asset headers staged and syntax verified. Hosted exact-head gates pending.
+
+## JW371 — incremental audit successor
+PR12 previous exact head 81fe097, six hosted workflows passed (IDs in register).
+Main db16d20 unchanged. Authenticated offline verification cursor and atomic
+publication implemented, no live startup shortcut. Native local workerd smoke
+blocked by execution sandbox network-interface enumeration; additional hosted
+native certification workflow pending. Next verify final exact head and native
+workflow; engineer independently retained archive manifest and external trusted
+pin before authority acceleration. No merge or deployment.
+Final local: 231/231 npm test; clean npm ci; 500k retained history and
+1m synthetic semantic checkpoint stress passed. Native resource acceptance
+remains open; 6 prior + 2 new hosted workflows must be obtained on successor.

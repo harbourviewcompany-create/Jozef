@@ -49,3 +49,33 @@ Cloud prepare and exact static headers copy verified; node --check Worker,
 export endpoint and CLI pass. Fresh offline npm ci failed ENOTCACHED
 (undici-types), so CI install migration deferred. No local Playwright
 executables or native runtime; hosted push/PR workflows required.
+
+## JW371 successor
+Prior PR12 exact head 81fe097cb65c60532dfc188bcde0989c431de86d:
+push types 52445720744, kernel 52445720772, browser 52445720730;
+PR types 52445724298, kernel 52445724252, browser 52445724216: all success.
+Main remains db16d2014a51b8c8c55adedec348e8f2eef9d3df.
+JW371-001: shared incremental history cursor and independent HMAC-sealed
+offline checkpoint audit, bounded 256-event atomic pages, same-target binding,
+trusted minimum revision, immutable publication and source hash verification.
+Focused tests reject wrong keys, tampering, target changes, rollback, malformed
+pages and source mutation; interruption resumes an earlier checkpoint.
+No authority startup shortcut, no archive pruning, no save format change.
+JW371-002: Wrangler 4.177.0 installed in isolated scratch; custom build passes,
+local bindings selected, then sandbox uv_interface_addresses error 1 blocks
+runtime listening. Added independent local-only hosted native smoke workflow
+with isolated pinned Wrangler, synthetic setup secret, disposable persistent
+state and restart/receipt/export checks. Native execution is OPEN until evidence
+passes. It is additional to the six existing workflows.
+See docs/JW371_INCREMENTAL_CHECKPOINTS.md. No deployment, live data, paid
+services or edits to unrelated PRs.
+
+Final local successor: npm test 231/231 (19.002s), strict TypeScript,
+build and boundary checks; 500k retained persisted reopen+sync 3546ms,
+158 MiB process RSS. Independent clean npm ci passed in scratch (6 packages).
+Synthetic million-event semantic verification, 256/page, HMAC seal and
+reopen every page: 8140ms, sampled heap 91 MiB, final RSS 210 MiB
+(Node --max-old-space-size=64; not a hard total-memory cap). Repro:
+node --max-old-space-size=64 tools/jw371-history-stress.mjs.
+Not Cloudflare resource certification and not 1m persisted world recovery.
+Final successor hosted 6+2 workflows pending.
