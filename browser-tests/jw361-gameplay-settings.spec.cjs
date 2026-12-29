@@ -79,3 +79,26 @@ test('JW361 persisted detailed graphics preference falls back on WebGL creation 
  await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');
  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('jozef-detailed-graphics-v1'))).toBe('false');
 });
+
+test('JW361 settings coexist with Founding Valley inventory and chapter journal',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const pack=page.locator('#inventory'),menu=page.locator('#hud-menu'),title=page.locator('#hud-panel-title'),x=page.locator('#hud-invert-x');
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await menu.click();
+ await expect(title).toHaveText('Valley journal');
+ await expect(page.locator('#journal-progress')).toContainText('0/5');
+ await x.click();await expect(x).toHaveAttribute('aria-pressed','true');
+ await page.locator('#hud-close').click();
+ await pack.click();
+ await expect(title).toHaveText('Inventory');
+ await expect(page.locator('#hud-mine')).toBeFocused();
+ await expect(page.locator('#hud-earth')).toBeDisabled();
+ await page.locator('#hud-mine').click();
+ await expect(pack).toBeFocused();
+ await menu.click();
+ await expect(title).toHaveText('Valley journal');
+ await expect(x).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#journal-progress')).toContainText('0/5');
+ await page.locator('#hud-close').click();
+ await expect(menu).toBeFocused();
+});
