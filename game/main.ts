@@ -120,9 +120,9 @@ async function flush(){
    },raw=>{
     const next=pending[0];
     if(!next||next.raw!==raw)throw Error('Committed queue order mismatch');
-    const committed=next.presentation??restore(raw);
     pendingView.retire();
-    if('entities' in committed)committedWorld=committed;
+    if(next.presentation)committedWorld=next.presentation;
+    else{const committed=restore(raw);if('entities' in committed)committedWorld=committed;}
     const revision=next.receipt?.revision;
     motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock);
     pending.shift();batch.shift();dirty=true;
