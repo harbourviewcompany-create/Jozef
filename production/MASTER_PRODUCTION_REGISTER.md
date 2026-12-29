@@ -1226,3 +1226,20 @@ strict build/boundaries pass. See JW370 durability register and
 docs/JW373_NATIVE_AND_BACKUP_ACQUISITION.md. Successor hosted checks, native
 resource budgets, live family-save restoration and external durable custody
 OPEN. Production HOLD, no deployment or merge.
+
+## JW374 — authenticated lost-ack recovery and dual-actor certification (2026-12-29 EST)
+Predecessor fadbecb9 native push/PR passed 1,025 retained commands, nine export
+pages, independent signed restore and restart. Seven of eight hosted checks;
+PR browser failed WebKit page error at cooperation host restart and GPU preview
+p95 41ms against 40ms. Preserve both OPEN with unchanged acceptance thresholds.
+Added prior-anchor single-successor pin reconciliation with full offline audit,
+fsync, no automatic trust update; validate all retained archives before publish
+and spool hashes before network access. Route-model lost acknowledgement with
+peer progress and restart passed, both receipts duplicate and 1026 retained
+rows. Native successor expands to same dual-actor case; hosted results pending.
+See JW370 register and JW372/JW373 guides. Production HOLD; no live schedule,
+physical custody certification, merge, deployment or unrelated branch changes.
+
+Final local successor: 243/243 npm test (17.935s), strict TypeScript,
+build/boundaries and operator/native syntax checks passed; 500k retained
+SQLite history reopen+sync 2308ms / 156 MiB RSS (not native).

@@ -55,3 +55,21 @@ No bounded native runtime resource or fast startup certification is claimed.
 Native workerd successor test expands to a 130-command two-page export,
 independent signed archive/restoration and duplicate receipt after source loss,
 followed by complete runtime restart with the same world identity.
+
+## JW374 — lost pin acknowledgement
+`node tools/trusted-world-archive.mjs reconcile VAULT PINS WORLD PUBLIC_KEY PREVIOUS_PIN`
+
+Use only the separately retained previous pin (or explicit `genesis` for an
+empty custody chain). This read-only reconciliation verifies every numbered
+pin, signature, archive checksum, semantic history, ancestry and restore drill.
+It accepts an identical latest pin or exactly one authenticated successor whose
+parent equals the supplied anchor. It refuses skipped generations, unrelated
+anchors, corrupt or missing histories, and wrong keys; it fsyncs archive and pin
+directories before returning the candidate. The operator must independently
+retain the returned pin; this command cannot change external trust state. Do not
+run concurrently with publication. An unknown multi-generation gap requires
+independent investigation rather than selecting the highest on-disk pin.
+Publication also now audits all previously committed generations before extending
+an already trusted chain; an accepted old archive must never disappear silently.
+These are offline operator workflows; full-chain verification cost grows with
+retention and is not a live authority startup optimization.

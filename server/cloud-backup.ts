@@ -95,8 +95,9 @@ export async function acquireCloudBackup(folder:string,world:string,transport:Ex
   for(const name of readdirSync(folder)){
    if(name==='.acquiring')continue;
    if(!archiveName.test(name))throw Error('Spool contains unreviewed files');
-   const stat=lstatSync(join(folder,name));if(!stat.isFile())throw Error('Invalid spool entry');
+   const entry=join(folder,name),stat=lstatSync(entry);if(!stat.isFile())throw Error('Invalid spool entry');
    used+=stat.size;if(!Number.isSafeInteger(used)||used>capacity)throw Error('Spool capacity exceeded');
+   if(hashFile(entry)!==name.slice(0,-7))throw Error('Existing spool archive changed');
   }
   const {archive,metrics}=await collectCloudExport(transport,world,byteBudget);
   const content=JSON.stringify({body:archive.body,checksum:archive.checksum}),id=hash(content),filename=id+'.valley',dest=join(folder,filename);

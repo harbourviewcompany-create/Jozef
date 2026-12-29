@@ -133,3 +133,31 @@ independent physical key/pin custody, actual family save recovery, successor
 hosted CI, native scaling and safe authority startup acceleration remain OPEN.
 No live credentials, recurring expenditure, historical pruning, deployment,
 merge or unrelated branch changes.
+
+## JW374 — independently anchored acknowledgement recovery / multiplayer
+Predecessor fadbecb9ce4c52f3707f54492aa4880c4c8e85d7: 7/8 hosted workflows.
+Native push 52533969259/job 162534326036 and PR 52533975792/job 162534348107
+passed 1025 retained commands, nine pages, verified signed restore and same
+world on restart. PR synthetic merge 656680b4d25b8ea0abe9cbe5e08365aaea913af8.
+Push strict 52533969272/kernel 52533969190/browser 52533969198 pass, PR strict
+52533975952/kernel 52533975775 pass. PR browser 52533975769/job 162534347757
+failed 2 (268 passed, 2 skipped): WebKit cooperation page error `/sync due to
+access control checks` at final no-page-error assertion, revisions converged;
+GPU preview p95 41 ms vs 40 ms (146 frames). Both defects OPEN, no retry to
+green, no thresholds or unrelated renderer changes. See JW373 guide.
+JW374-003: signed publication may commit before external pin acknowledgement;
+implemented offline one-step reconciliation using the independently retained
+prior pin, full lineage/archive/restore audit, directory fsync and no automatic
+trust-state update. Tests include actual SIGKILL after pin link, wrong anchor,
+wrong key, skipped generation, missing pin and historical bytes corruption.
+JW374-004: verify every previously committed archive before extending chain;
+validate all content-addressed spool entries before contacting remote. Retain
+corrupt files for operator investigation. No pruning/auto-signing.
+JW374-005: route model proves 1025 P1 commands then lost P1 receipt, P2 advances,
+restart, both exact duplicates and 1026 unchanged chronicle rows. Hosted native
+smoke expanded to same sequence, detached signed restore/dual receipt; results
+pending. No live access, schedule activation, spending, merge or deployment.
+
+Final local successor: 243/243 npm test (17.935s), strict TypeScript,
+build/boundaries and operator/native syntax checks passed; 500k retained
+SQLite history reopen+sync 2308ms / 156 MiB RSS (not native).

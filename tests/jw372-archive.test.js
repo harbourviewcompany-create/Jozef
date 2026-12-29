@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {initialize,openAuthority,backup,recover} from '../.typed-build/server/world.js';
-import {publishTrustedArchive,auditTrustedArchive,restoreTrustedArchive} from '../.typed-build/server/trusted-archive.js';
+import {publishTrustedArchive,auditTrustedArchive,reconcileTrustedPin,restoreTrustedArchive} from '../.typed-build/server/trusted-archive.js';
 function fixture(t){
  const dir=mkdtempSync(join(tmpdir(),'jw372-')),vault=mkdtempSync('/dev/shm/jw372-'),pins=join(dir,'pins');
  mkdirSync(pins,{mode:0o700});
@@ -68,7 +68,11 @@ test('publication interruption before and after pin link is recoverable without 
  assert.equal(readdirSync(f.vault).filter(x=>x.endsWith('.manifest')).length,1);
  const first=f.publish(f.genesis);assert.equal(first.generation,1);
  run=interrupted(f.newer,first.pin,true);assert.equal(run.signal,'SIGKILL');
- const next=readFileSync(join(f.pins,'0000000000000002.pin'),'utf8');
+ const recovered=reconcileTrustedPin(f.vault,f.pins,f.world,f.publicKey,first.pin);
+ assert.equal(recovered.advanced,true);assert.equal(recovered.generation,2);
+ const next=recovered.pin;assert.equal(next,readFileSync(join(f.pins,'0000000000000002.pin'),'utf8'));
+ assert.deepEqual(reconcileTrustedPin(f.vault,f.pins,f.world,f.publicKey,next),{pin:next,generation:2,advanced:false});
+ assert.throws(()=>reconcileTrustedPin(f.vault,f.pins,f.world,f.publicKey,null),/single successor/);
  assert.equal(f.audit(next).revision,1);
  assert.throws(()=>f.publish(f.newer,first.pin),/pin mismatch/i);
  assert.equal(f.publish(f.newer,next).created,false);
@@ -91,4 +95,22 @@ test('a valid shortened legacy-style chronicle cannot discard independently pinn
  writeFileSync(short,JSON.stringify({body,checksum:hash(body)}),{mode:0o600});
  assert.throws(()=>f.publish(short,first.pin),/prefix removed/);
  assert.equal(f.publish(full,first.pin).generation,2);
+});
+
+test('lost pin acknowledgement recovery refuses wrong anchors, missing pins and corrupt historical bytes',{skip:process.platform!=='linux'},t=>{
+ const f=fixture(t),reconcile=expected=>reconcileTrustedPin(f.vault,f.pins,f.world,f.publicKey,expected);
+ assert.deepEqual(reconcile(null),{pin:null,generation:0,advanced:false});
+ assert.throws(()=>reconcile('a'.repeat(64)),/missing/);
+ const first=f.publish(f.genesis);assert.equal(reconcile(null).pin,first.pin);
+ const old=f.audit(first.pin).archive,bytes=readFileSync(old);
+ const next=f.publish(f.newer,first.pin);
+ assert.throws(()=>reconcile('a'.repeat(64)),/single successor/);
+ const wrong=generateKeyPairSync('ed25519');
+ assert.throws(()=>reconcileTrustedPin(f.vault,f.pins,f.world,wrong.publicKey,first.pin),/signature/);
+ writeFileSync(old,'corruption');
+ assert.throws(()=>reconcile(first.pin),/Archive bytes changed/);
+ assert.throws(()=>f.publish(f.newer,next.pin),/Archive bytes changed/);
+ writeFileSync(old,bytes);
+ rmSync(join(f.pins,'0000000000000002.pin'));
+ assert.throws(()=>reconcile(next.pin),/single successor/);
 });

@@ -177,3 +177,19 @@ Local 240/240, strict build and boundaries pass. Next inspect exact successor
 hosted results, characterize native resource scaling, complete independent
 backup operations and isolated restoration with authorization. No live access,
 paid services, deployment, merge or PR9/JW360/JW361 changes.
+
+## JW374 — pin acknowledgement and peer progression successor
+Predecessor fadbecb9: seven of eight hosted checks; native push/PR passed
+1025 commands + independent signed restore/restart. PR WebKit cooperation
+page-error and GPU preview p95 41ms/40ms failures OPEN. No scope expansion
+into renderer or weakened gates. Added offline independent-anchor reconcile,
+full historical audit before chain extension, all spool hash verification
+before network collection. Route-model 1026 events/dual receipts pass;
+successor native workflow tests same. Next exact-head CI, investigate WebKit
+transport with device evidence, bounded native resources, owner-authorized
+external custody and isolated live recovery. Do not bypass full startup audit
+or activate a schedule without operational custody; production HOLD.
+
+Final local successor: 243/243 npm test (17.935s), strict TypeScript,
+build/boundaries and operator/native syntax checks passed; 500k retained
+SQLite history reopen+sync 2308ms / 156 MiB RSS (not native).

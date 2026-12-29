@@ -64,3 +64,10 @@ test('stream budget aborts an oversized chunk without publishing',async t=>{
  await assert.rejects(collectCloudExport(huge,f.world,1024),/byte budget/);
  assert.equal(cancelled,true);
 });
+
+test('acquisition refuses unrelated corrupt retained exports before contacting remote',async t=>{
+ const f=fixture(t),name='a'.repeat(64)+'.valley';writeFileSync(join(f.spool,name),'corrupt');
+ let called=false;
+ await assert.rejects(acquireCloudBackup(f.spool,f.world,async(...args)=>{called=true;return f.transport(...args);},1024*1024),/changed/);
+ assert.equal(called,false);assert.deepEqual(readdirSync(f.spool),[name]);
+});

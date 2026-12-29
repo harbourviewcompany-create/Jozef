@@ -61,3 +61,27 @@ recovery with owner authorization, actual independently retained pins/keys,
 automated backup operation and recovery drill, and bounded startup
 acceleration. Never shorten historical saves or replace trusted state with an
 unverified snapshot. No merge/deploy, no changes to PR9/JW360/JW361.
+
+## JW374 successor evidence and integrity hardening
+
+Exact predecessor fadbecb9ce4c52f3707f54492aa4880c4c8e85d7: both hosted
+native workerd jobs passed 1,025 commands, nine history pages, independently
+signed restoration and identical world identity after restart. Push run
+52533969259/job 162534326036 reported initial/restart cold sync 16/27 ms,
+export 132/104 ms, 221,765 bytes total and 25,228 bytes max response.
+PR run 52533975792/job 162534348107 (synthetic merge 656680b) reported
+10/27 ms, 80/82 ms, 221,625 bytes and same maximum. Push types/kernel/browser
+and PR types/kernel passed; PR browser run 52533975769 failed (268 passed,
+2 skipped, 2 failed): WebKit cooperation page error on /sync during host
+restart and GPU preview p95 41 ms against 40 ms. This remains an OPEN gate;
+no assertion filtering, threshold adjustment or renderer modification.
+
+The acquisition spool validates hashes of every retained file before any
+remote request, including old files not matching the next export; a corrupt
+entry fails closed and is preserved for review. Offline publication validates
+all committed history before extending it. `reconcile` recovers a lost signed
+pin acknowledgement using the external prior anchor (see JW372 guide).
+Native successor tests 1,026 events including a discarded P1 receipt followed
+by P2 progression and both players' exact receipt retries after restore and
+restart. Local Cloud route-model integration exercises the same sequence;
+actual successor hosted native evidence remains pending.

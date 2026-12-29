@@ -107,6 +107,8 @@ export function publishTrustedArchive(source:string,vault:string,pins:string,wor
  const pub=createPublicKey(secret),check=location(vault,pins);
  regular(source);if(lstatSync(source).dev===lstatSync(vault).dev)throw Error('Archive must be on a separate source filesystem');
  const prior=chain(vault,pins,pub,world,expected);
+ // Never extend a signed chain with a missing or corrupted retained generation.
+ if(prior&&expected)auditTrustedArchive(vault,pins,world,pub,expected);
  const stage=mkdtempSync(join(vault,'.pending-')),pinStage=mkdtempSync(join(pins,'.pending-'));
  try{
   const path=join(stage,'source.valley');copyFileSync(source,path,constants.COPYFILE_EXCL);chmodSync(path,0o600);flush(path);
@@ -143,6 +145,29 @@ export function auditTrustedArchive(vault:string,pins:string,world:string,pub:Ke
  check();chain(vault,pins,pub,world,expected);
  const archive=join(vault,latest.archive+'.valley');drill(archive,world);
  return {pin:expected,generation:latest.generation,archive,revision:latest.p1+latest.p2};
+}
+// Recover a lost publication acknowledgement using the independently retained
+// previous pin. Only one authenticated successor may be proposed; no pin is
+// written and no caller trust state is changed. Operator retains returned pin.
+export function reconcileTrustedPin(vault:string,pins:string,world:string,pub:KeyObject,expected:string|null){
+ const check=location(vault,pins);
+ if(expected!==null)requireHash(expected);
+ const files=readdirSync(pins).filter(x=>pinPattern.test(x)).sort();
+ if(!files.length){
+  if(expected!==null)throw Error('Trusted pin missing or rolled back');
+  return {pin:null,generation:0,advanced:false};
+ }
+ const last=join(pins,files[files.length-1]!);regular(last);
+ if(lstatSync(last).size!==64)throw Error('Invalid trusted pin');
+ const candidate=requireHash(readFileSync(last,'utf8'));
+ const latest=chain(vault,pins,pub,world,candidate);
+ if(!latest)throw Error('Missing trusted archive');
+ if(candidate!==expected&&latest.parent!==expected)throw Error('Not a single successor of independently retained pin');
+ const audit=auditTrustedArchive(vault,pins,world,pub,candidate);
+ // A killed writer may have linked the pin but not synced its directory.
+ // Confirm durability before returning the acknowledged candidate.
+ check();flush(vault);flush(pins);check();chain(vault,pins,pub,world,candidate);
+ return {pin:audit.pin,generation:audit.generation,advanced:candidate!==expected};
 }
 export function restoreTrustedArchive(vault:string,pins:string,world:string,pub:KeyObject,expected:string,destination:string){
  const audit=auditTrustedArchive(vault,pins,world,pub,expected),m=readManifest(vault,expected,pub,world);

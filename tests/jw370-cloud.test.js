@@ -128,3 +128,21 @@ test('owner export is revision-pinned, complete, and restores to an independent 
  `,archive,destination,id,JSON.stringify(latest)],{encoding:'utf8'});
  assert.equal(child.status,0,child.stderr);
 });
+
+test('Cloud route model: discarded acknowledgement, peer progress, restart and both actor receipts',async t=>{
+ const f=fixture(t),p1=await f.pair(await f.invite('p1')),p2=await f.pair(await f.invite('p2'));
+ const s=await (await f.post('/sync',null,p1)).json(),count=1025;
+ const intent=sequence=>({version:2,world:s.world,expectedActor:'p1',sequence,revision:sequence-1,action:{type:'move',dx:sequence%2?-1:1,dz:0}});
+ for(let sequence=1;sequence<=count;sequence++){
+  const reply=await f.post('/sync',intent(sequence),p1);assert.equal(reply.status,200);
+  if(sequence===count)await reply.body.cancel();else assert.equal((await reply.json()).result,'accepted');
+ }
+ const peer={version:2,world:s.world,expectedActor:'p2',sequence:1,revision:count,action:{type:'move',dx:0,dz:1}};
+ assert.equal((await (await f.post('/sync',peer,p2)).json()).result,'accepted');
+ f.restart();
+ for(const [action,cookie] of [[intent(count),p1],[peer,p2]]){
+  const result=await (await f.post('/sync',action,cookie)).json();assert.equal(result.result,'duplicate');
+  assert.equal(result.frame.fields.revision,count+1);
+ }
+ assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM chronicle').get().n,count+1);
+});
