@@ -171,6 +171,43 @@ test('quick inventory equips a mined material, resumes and conserves the stock',
  await expect(pack).toHaveText('Earth 0 · Stone 0');
 });
  
+test('optional placement review confirms or cancels without consuming an extra block',async({page},testInfo)=>{
+ await page.goto('http://127.0.0.1:8080/');
+ const pack=page.locator('#inventory'),canvas=page.locator('#world'),review=page.locator('#placement-review');
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(pack).toHaveText('Earth 1 · Stone 0');
+ await page.locator('#hud-menu').click();
+ await page.locator('#hud-review-placement').click();
+ await page.locator('#hud-close').click();
+ await page.locator('#mode').click();
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(review).toHaveAttribute('data-state','ready');
+ await expect(page.locator('#placement-marker')).toBeVisible();
+ await expect(pack).toHaveText('Earth 1 · Stone 0');
+ await page.screenshot({path:testInfo.outputPath('placement-ready.png')});
+ await page.locator('#placement-cancel').click();
+ await expect(review).toBeHidden();
+ await expect(pack).toHaveText('Earth 1 · Stone 0');
+ await canvas.click({position:await classicPoint(canvas,13,9)});
+ await expect(review).toHaveAttribute('data-state','blocked');
+ await expect(page.locator('#placement-confirm')).toBeDisabled();
+ await page.screenshot({path:testInfo.outputPath('placement-blocked.png')});
+ await page.locator('#placement-cancel').click();
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(review).toBeVisible();
+ await page.locator('#hud-menu').click();
+ await expect(review).toBeHidden();
+ await page.locator('#hud-close').click();
+ await canvas.click({position:await classicPoint(canvas,13,8)});
+ await expect(review).toHaveAttribute('data-state','ready');
+ await page.locator('#placement-confirm').click();
+ await expect(review).toBeHidden();
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await expect(canvas).toHaveAttribute('data-committed-revision','2');
+ await page.reload();await expect(pack).toHaveText('Earth 0 · Stone 0');
+});
+
 test('a Valley surface edit changes Classic and can be rebuilt there',async({page})=>{
  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth 0');

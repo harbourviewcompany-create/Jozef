@@ -4,6 +4,7 @@ import {createFrontierGPU} from './frontier-gpu.js';
 import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
+import {createPlacementReview} from './placement-review.js';
 import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
 import {chapterJournal,createChapterJournal} from './chapter-journal.js';
@@ -43,6 +44,8 @@ function peerAt(now:number):Position|undefined{
  return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t};
 }
 const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
+const placement=createPlacementReview(element('main',HTMLElement),confirmPlacement);
+let reviewPlacement=false;
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,tool:TerrainTool='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
@@ -141,6 +144,7 @@ function save(input:unknown=null){
  return flush();
 }
 function command(c:Record<string,unknown>):CommandOutcome{
+ placement.clear();
  function reject(reason:string):CommandOutcome{say(reason);return {status:'rejected',reason};}
  if(!inputMode.allowsGameplay())return {status:'rejected',reason:'Gameplay input unavailable'};
  if(shared){if(!send)return reject('Shared world still connecting');send(c);return {status:'forwarded'};}
@@ -209,8 +213,9 @@ const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButt
 const help=element('main p',HTMLElement),original=help.textContent;
 let stage:ReturnType<typeof createStage>|undefined;
 const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
-const camera=createCamera(canvas,()=>{dirty=true;},logicalSize);
+const camera=createCamera(canvas,()=>{placement.clear();dirty=true;},logicalSize);
 function invalidatePresentation(){
+ placement.clear();
  pendingView.retire();
  motion.invalidate();
  profile?.movementInterrupted();delete canvas.dataset['movementSubmittedRevision'];
@@ -275,6 +280,7 @@ function draw(w=currentWorld()){
  const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined),p2:actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined)};
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;
+ placement.refresh(w,actor,tool,localPose.moving);
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
  if(lastConstructionWorld!==w||lastConstructionActor!==actor){
@@ -344,7 +350,7 @@ const inputMode=createInputMode({
  shared,
  suspendSolo:()=>runtime.suspend(),
  resumeSolo:()=>{last=undefined;if(!failed&&!runtimeFailed&&!document.hidden)runtime.start();},
- onChange:()=>{pendingView.retire();motion.invalidate();dirty=true;},
+ onChange:()=>{placement.clear();pendingView.retire();motion.invalidate();dirty=true;},
 });
 
 stage=createStage(shell,canvas,{
@@ -395,7 +401,7 @@ function updateConstruction(w:PhysicalWorld){
 function selectTool(next:TerrainTool){
  const w=currentWorld();
  if(!w||!canEquip(next,w.players[actor]))return;
- tool=next;updateConstruction(w);
+ placement.clear();tool=next;updateConstruction(w);
  if(overlay.isInventoryShortcut)overlay.close();
 }
 for(const choice of ['mine','dirt','stone'] as const)toolButtons[choice].onclick=()=>selectTool(choice);
@@ -403,9 +409,31 @@ modeButton.onclick=()=>{
  const w=currentWorld();
  if(w)selectTool(nextTerrainTool(tool,w.players[actor]));
 };
+const reviewButton=element('#hud-review-placement',HTMLButtonElement);
+reviewButton.onclick=()=>{
+ placement.clear();reviewPlacement=!reviewPlacement;
+ reviewButton.setAttribute('aria-pressed',String(reviewPlacement));
+ reviewButton.textContent=reviewPlacement?'Placement review on':'Placement review off';
+};
+function confirmPlacement(){
+ if(!inputMode.allowsGameplay()||document.hidden||(!shared&&(pending.length||failed||runtimeFailed))){placement.clear();return;}
+ const w=currentWorld();if(!w){placement.clear();return;}
+ const intent=placement.take(w,actor,tool);
+ if(intent)command(intent);
+}
+function terrainInteraction(w:PhysicalWorld,position:Position,point:{x:number;y:number}){
+ if(tool==='mine'){command({type:'mine',position});return;}
+ if(!reviewPlacement){command({type:'build',position,material:tool});return;}
+ // A tap marker identifies the selected face on the submitted view; it
+ // deliberately does not pretend to be a world-space block mesh.
+ if(!shared&&(pending.length||failed||runtimeFailed))return;
+ const {width,height}=logicalSize();
+ placement.select(w,actor,position,tool,point.x/width,point.y/height);
+}
+window.addEventListener('blur',placement.clear);
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
-canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay())camera.begin(e,walking);});
+canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay()){placement.clear();camera.begin(e,walking);}});
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);
  // A pending cosmetic redraw is not a geometry invalidation. Resize and
@@ -418,7 +446,7 @@ canvas.addEventListener('pointerup',e=>{
  if(walking){
   const {width,height}=logicalSize();
   const hit=frontier&&walking?frontier.pick(x*frontierCanvas.width/width,y*frontierCanvas.height/height):eyes?.pick(x,y);
-  if(hit)command(tool==='mine'?{type:'mine',position:hit.position}:{type:'build',position:hit.adjacent,material:tool});
+  if(hit)terrainInteraction(current,tool==='mine'?hit.position:hit.adjacent,point);
   return;
  }
  let position:Position;
@@ -430,7 +458,7 @@ canvas.addEventListener('pointerup',e=>{
   if(!hit)return;
   position={...hit.position,y:hit.position.y+(tool==='mine'?0:1)};
  }
- command(tool==='mine'?{type:'mine',position}:{type:'build',position,material:tool});
+ terrainInteraction(current,position,point);
 });
 canvas.addEventListener('contextlost',event=>{
  event.preventDefault();canvasContextLost=true;renderer.dispose();eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;

@@ -111,3 +111,12 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #hud-tools #hud-mine{grid-column:1/-1}
 #hud-tools button{min-height:48px;text-align:left}
 #hud-tools button[aria-pressed=true]{box-shadow:inset 3px 0 var(--hud-accent)}
+
+/* Optional target review; no geometry scans or continuous overlays in direct mode. */
+#placement-marker{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);border:3px solid #bfe2a0;border-radius:6px;box-shadow:0 0 0 2px #142e32;background:#a7dc8b40;z-index:1;pointer-events:none}
+#placement-marker[data-state=blocked]{border-color:#ffad91;background:#d2745545}
+#placement-review{position:absolute;z-index:3;bottom:calc(var(--edge-bottom) + 118px);left:50%;transform:translateX(-50%);width:min(300px,calc(100% - var(--edge-left) - var(--edge-right)));padding:9px;border:1px solid var(--hud-line);border-radius:10px;background:#132d30fa;color:#e0ebce;display:grid;gap:7px;font-size:13px}
+#placement-review[data-state=blocked]{color:#ffc5b3}
+#placement-review>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#placement-review button{min-height:44px;border:1px solid var(--hud-line);border-radius:8px;background:#305454;color:var(--hud-text);font:600 13px system-ui,sans-serif;touch-action:manipulation}
+#placement-review #placement-confirm{background:var(--hud-accent);color:#243636}
