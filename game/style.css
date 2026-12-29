@@ -148,3 +148,15 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #journal-materials [data-count]{font-variant-numeric:tabular-nums;font-weight:650}
 #journal-materials [data-shortage]{font-size:11px;color:#f2c39a}
 #journal-materials li[data-state="ready"] [data-shortage]{color:#b5dfb2}
+
+/* Visible chapter progress and a dedicated, thumb-reachable terrain action.
+   The action button is confined to the existing right dock. */
+#journey-progress{flex:1 0 100%;font-size:10px;color:#f4d29a;font-weight:700;letter-spacing:.04em}
+#journey-guide{flex:1 0 100%;color:#e1c793;font-size:11px}
+main[data-objectives="false"] :is(#journey-progress,#journey-guide){display:none}
+main>nav:not([aria-label]) #aim-action{grid-column:1/-1;background:#ecc584;color:#243636;border-color:#f3d59a;font-weight:750}
+main>nav:not([aria-label]) #aim-action:disabled{background:var(--hud-bg);color:var(--hud-text);border-color:var(--hud-line);opacity:.85}
+main:has(#aim-action:not([hidden]))>nav:not([aria-label]) #mode{background:var(--hud-bg);color:var(--hud-text);border-color:var(--hud-line)}
+#gameplay-feedback{position:absolute;z-index:2;left:50%;top:35%;transform:translate(-50%,-50%);pointer-events:none;padding:8px 13px;border-radius:9px;background:#173b32eb;border:1px solid #d5edab;color:#f7e7a3;font-weight:700;text-align:center;max-width:75%}
+@media(prefers-reduced-motion:no-preference){#gameplay-feedback:not([hidden]){animation:reward-in .22s ease-out}
+ @keyframes reward-in{from{opacity:0;transform:translate(-50%,-35%)}to{opacity:1;transform:translate(-50%,-50%)}}}

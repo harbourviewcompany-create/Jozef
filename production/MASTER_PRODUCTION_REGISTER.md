@@ -1410,3 +1410,37 @@ JW380 isolated candidate, separate from PR13 offline certification.
   Browser screenshot and HUD regression added; syntax verified, hosted
   certification required. Physical frame pacing and native visual quality
   remain open. No threshold reductions, new costs, merge or deployment.
+
+## JW381 — playable First Light, 2026-12-29
+
+Owner confirmed there are no existing family saves and historical family-save
+recovery is not a current gameplay priority; physical two-iPhone certification
+also deferred for gameplay development. Existing integrity behavior remains
+unchanged. No new infrastructure or recurring expenditures.
+
+Baseline: main 4ba94f5a929e4892f17901b9aa78bae3e76c06fa; stacked on JW380
+ae7fc3ce2fc687287901ccb14e2b29381d676c16 (PR14), all eight exact-head hosted
+workflows completed successfully: push 52604154042, 52604154067,
+52604154077, 52604154062; pull_request 52604192430, 52604192418,
+52604192451, 52604192421. Native iPhone frame pacing remains unverified.
+
+Implemented direct first-person center-ray mining and placement, with
+material-specific input feedback, current canonical reach/stock/protection
+preflight and exact actor/revision/camera/target identity. Disable aimed actions
+while the player is interpolating, a picture is invalidated, or solo admission
+remains pending. Existing tap interaction and optional placement review retained.
+Expose actual chapter milestone count and required resources in the playfield;
+camera-relative beacon direction when initial recipe stock is sufficient.
+Durable world changes generate actual resource and milestone feedback, rather
+than routine save overlays. Explicit saves and errors remain visible; all
+commands still use the existing durable journal and authoritative multiplayer
+gateway. No change to terrain schema or simulation semantics.
+
+Verification: npm test strict build/boundaries and 274/274 local tests passed.
+New tests execute actual mining and replacement, verify material conservation,
+reject stale camera/actor/tool/revision and blocked/empty/out-of-reach targets,
+and execute kiln and beacon commands with canonical progress. Browser regression
+syntax verified; full hosted Chromium/WebKit and screenshot acceptance pending.
+No physical device claim; new scope does not complete the entire game. Next:
+certify exact head, then integrate and provide the correct private playable
+build only on authorization. Production HOLD; no merge or deployment.

@@ -8,6 +8,8 @@ import {createPlacementReview} from './placement-review.js';
 import {classicOutline,valleyOutline,perspectiveOutline} from './placement-outline.js';
 import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
+import {aimedTerrain,resolveAim,sameAim,type AimSelection} from './aimed-terrain.js';
+import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './journey.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
@@ -26,6 +28,7 @@ import {classicTileFromLogical} from '../packages/presentation/coordinates.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
+import {site} from '../packages/world-kernel/founding.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
 import {loadLocal} from '../packages/persistence/local.js';
 import {openWorldDB,openSession,classifyStorageFailure} from '../packages/persistence/indexed.js';
@@ -180,7 +183,7 @@ function command(c:Record<string,unknown>):CommandOutcome{
   // The pending view may be exactly the already submitted picture. Only a
   // changed selection needs a new draw before durable publication.
   if(pendingView.select(committedWorld)!==presentedWorld)dirty=true;
-  void flush(c['type']!=='move');
+  void flush();
   return {status:'submitted',id:input.id,revision:prepared.revision};
  }catch(e){return reject(message(e));}
 }
@@ -234,9 +237,52 @@ const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButt
 const help=element('main p',HTMLElement),original=help.textContent;
 let stage:ReturnType<typeof createStage>|undefined;
 const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
-const camera=createCamera(canvas,()=>{placement.clear();dirty=true;},logicalSize);
+const aimButton=element('#aim-action',HTMLButtonElement),journeyProgress=element('#journey-progress',HTMLElement),journeyGuide=element('#journey-guide',HTMLElement),reward=element('#gameplay-feedback',HTMLElement);
+let aimSelection:AimSelection|undefined,pressedAim:AimSelection|undefined,feedbackWorld:PhysicalWorld|undefined,feedbackActor:ActorId|undefined,feedbackTimer:number|undefined;
+let aimKey:string|undefined;
+function clearAim(label='Aim at terrain'){
+ aimKey=undefined;aimSelection=undefined;pressedAim=undefined;
+ if(!aimButton.disabled)aimButton.disabled=true;
+ if(aimButton.textContent!==label)aimButton.textContent=label;
+}
+function hideFeedback(){window.clearTimeout(feedbackTimer);feedbackTimer=undefined;reward.hidden=true;}
+function updateJourney(w:PhysicalWorld){
+ const completed=chapterProgress(w),progress='First Light & settlement · '+completed+'/5';
+ if(journeyProgress.textContent!==progress)journeyProgress.textContent=progress;
+ let guide=firstLightGuide(w,actor);
+ if(walking&&(!frontier||!frontierThird)&&guide.startsWith('Beacon · '))guide=beaconBearing(w.entities[actor].position,site(w.seed),camera.yaw);
+ if(journeyGuide.hidden===!!guide)journeyGuide.hidden=!guide;
+ if(journeyGuide.textContent!==guide)journeyGuide.textContent=guide;
+ if(feedbackWorld&&feedbackActor===actor&&inputMode.allowsGameplay()){
+  const message=gameplayFeedback(feedbackWorld,w,actor);
+  if(message){window.clearTimeout(feedbackTimer);reward.textContent=message;reward.hidden=false;feedbackTimer=window.setTimeout(hideFeedback,1400);}
+ }
+ feedbackWorld=w;feedbackActor=actor;
+}
+const camera=createCamera(canvas,()=>{placement.clear();clearAim();dirty=true;},logicalSize);
+function aimView(){return {yaw:camera.yaw,pitch:camera.pitch,...logicalSize()};}
+function centerHit(){const {width,height}=logicalSize();return frontier?frontier.pick(frontierCanvas.width/2,frontierCanvas.height/2):eyes?.pick(width/2,height/2);}
+function updateAim(w:PhysicalWorld,moving:boolean){
+ const visible=walking&&(!frontier||!frontierThird);
+ if(aimButton.hidden===visible)aimButton.hidden=!visible;
+ if(!visible||!inputMode.allowsGameplay()||moving||(!shared&&(pending.length||failed||runtimeFailed))){clearAim(moving?'Hold still to aim':'Aim at terrain');return;}
+ const lens=aimView(),p=w.entities[actor].position;
+ const key=[actor,w.revision,p.x,p.y,p.z,lens.yaw,lens.pitch,lens.width,lens.height,tool].join('/');
+ if(key===aimKey)return;
+ aimKey=key;
+ const model=aimedTerrain(w,actor,tool,lens,centerHit());
+ aimSelection=model.selection;
+ if(aimButton.textContent!==model.label)aimButton.textContent=model.label;
+ if(aimButton.disabled===!!model.selection)aimButton.disabled=!model.selection;
+ const guide=firstLightGuide(w,actor);
+ if(guide.startsWith('Beacon · ')){
+  const text=beaconBearing(p,site(w.seed),lens.yaw);
+  if(journeyGuide.textContent!==text)journeyGuide.textContent=text;
+ }
+}
+
 function invalidatePresentation(){
- placement.clear();
+ placement.clear();clearAim();
  pendingView.retire();
  motion.invalidate();
  profile?.movementInterrupted();delete canvas.dataset['movementSubmittedRevision'];
@@ -255,10 +301,11 @@ function cameraControls(){
  stage?.setBackingActive(!cinematic&&!presentationSuspended);
  document.body.classList.toggle('frontier-active',cinematic);
  if(!walking){eyes?.dispose();eyes=undefined;}
+ aimButton.hidden=!walking||!!frontier&&frontierThird;
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
- help.textContent=walking?'Drag to look. Joystick moves relative to your view. Tap a face to mine or build.':original;
+ help.textContent=walking?'Drag to look. Joystick moves relative to your view. Aim and use the action button, or tap a face.':original;
  canvas.setAttribute('aria-label',walking?(cinematic||!rasterWorker?'First-person world':'Preparing first-person world'):view==='valley'?'Valley view':'Classic world view');
  canvas.setAttribute('aria-busy',String(walking&&!cinematic&&!!rasterWorker));
  if(!presentationSuspended&&!document.hidden){
@@ -310,7 +357,7 @@ function draw(w=currentWorld()){
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
  if(lastConstructionWorld!==w||lastConstructionActor!==actor){
-  updateConstruction(w);lastConstructionWorld=w;lastConstructionActor=actor;
+  updateConstruction(w);updateJourney(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
  if(overlay.isOpen)updateJournal(w,actor);
  profile?.rendererStart();
@@ -320,6 +367,7 @@ function draw(w=currentWorld()){
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose,reduced);
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
+  updateAim(w,localPose.moving);
   movementFrame(w.revision,localPose.visual);
   // A world revision alone cannot certify a newly resized/switched camera.
   // Publish the submitted projection only after successful GPU submission;
@@ -332,7 +380,7 @@ function draw(w=currentWorld()){
  const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
  profile?.rendererEnd();
  if(profile?.traceActive&&walking&&eyes)profile.raster(eyes.resourceUsage().rebuilds);
- if(rendered.rendered){if(rendered.movementPosition)movementFrame(w.revision,rendered.movementPosition);projection=rendered.projection;picks=rendered.picks;presentedWorld=w;if(walking){if(canvas.getAttribute('aria-label')!=='First-person world')canvas.setAttribute('aria-label','First-person world');if(canvas.getAttribute('aria-busy')!=='false')canvas.setAttribute('aria-busy','false');}}
+ if(rendered.rendered){if(rendered.movementPosition)movementFrame(w.revision,rendered.movementPosition);projection=rendered.projection;picks=rendered.picks;presentedWorld=w;updateAim(w,localPose.moving);if(walking){if(canvas.getAttribute('aria-label')!=='First-person world')canvas.setAttribute('aria-label','First-person world');if(canvas.getAttribute('aria-busy')!=='false')canvas.setAttribute('aria-busy','false');}}
  if(profile){profile.opaqueUnderlay(renderer.omittedUnderlayPixels);const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,walking?'canvas-first':view);if(stage)profile.displayBacking(stage.report());}
  return rendered.rendered;
 }
@@ -376,7 +424,7 @@ const inputMode=createInputMode({
  shared,
  suspendSolo:()=>runtime.suspend(),
  resumeSolo:()=>{last=undefined;if(!failed&&!runtimeFailed&&!document.hidden)runtime.start();},
- onChange:()=>{placement.clear();pendingView.retire();motion.invalidate();dirty=true;},
+ onChange:()=>{placement.clear();clearAim();hideFeedback();pendingView.retire();motion.invalidate();dirty=true;},
 });
 
 stage=createStage(shell,canvas,{
@@ -448,7 +496,7 @@ function updateConstruction(w:PhysicalWorld){
 function selectTool(next:TerrainTool){
  const w=currentWorld();
  if(!w||!canEquip(next,w.players[actor]))return;
- placement.clear();tool=next;updateConstruction(w);
+ placement.clear();clearAim();tool=next;updateConstruction(w);dirty=true;
  if(overlay.isInventoryShortcut)overlay.close();
 }
 for(const choice of ['mine','dirt','stone'] as const)toolButtons[choice].onclick=()=>selectTool(choice);
@@ -479,7 +527,18 @@ function terrainInteraction(w:PhysicalWorld,position:Position,point:{x:number;y:
   view==='classic'&&projection?classicOutline(position,projection,width,height):view==='valley'?valleyOutline(position,w.entities[actor].position,width,height):undefined;
  placement.select(w,actor,position,tool,point.x/width,point.y/height,outline);
 }
-window.addEventListener('blur',placement.clear);
+aimButton.onpointerdown=e=>{if(e.isPrimary)pressedAim=aimSelection;};
+aimButton.onpointercancel=()=>{pressedAim=undefined;};
+aimButton.onblur=()=>{pressedAim=undefined;};
+aimButton.onclick=e=>{
+ const selection=e.detail>0?pressedAim:aimSelection;pressedAim=undefined;
+ if(!selection||!sameAim(selection,aimSelection)||!inputMode.allowsGameplay()||document.hidden||(!shared&&(pending.length||failed||runtimeFailed)))return;
+ const w=currentWorld();if(!w)return;
+ const lens=aimView(),position=resolveAim(w,actor,tool,lens,centerHit(),selection);
+ if(position){clearAim();terrainInteraction(w,position,{x:lens.width/2,y:lens.height/2});dirty=true;}
+ canvas.tabIndex=0;canvas.focus({preventScroll:true});
+};
+window.addEventListener('blur',()=>{placement.clear();clearAim();hideFeedback();dirty=true;});
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('#save',HTMLElement).onclick=()=>{retryCount=0;return save(null,true);};
 canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay()){placement.clear();camera.begin(e,walking);}});

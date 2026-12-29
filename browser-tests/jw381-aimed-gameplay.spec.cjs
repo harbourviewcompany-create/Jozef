@@ -1,0 +1,22 @@
+const {test,expect}=require('@playwright/test');
+test('first-person aimed gathering consumes the visible face and advances real chapter stock',async({page},info)=>{
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
+ const pack=page.locator('#inventory'),world=page.locator('#world'),aim=page.locator('#aim-action');
+ await expect(pack).toHaveText('Earth 0 · Stone 0');
+ await expect(page.locator('#journey-guide')).toHaveText('Earth 0/2');
+ await page.locator('#explore').click();
+ await expect(world).toHaveAttribute('aria-label','First-person world');
+ await expect(aim).toHaveText('Out of reach');
+ await expect(aim).toBeDisabled();
+ const b=await world.boundingBox(),x=b.x+b.width*.5,y=b.y+b.height*.4;
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+b.height*.2,{steps:4});await page.mouse.up();
+ await expect(aim).toHaveText('Mine earth');await expect(aim).toBeEnabled();
+ await aim.click();await expect(pack).toHaveText('Earth 1 · Stone 0');
+ await expect(world).toHaveAttribute('data-committed-revision','1');
+ await expect(page.locator('#journey-guide')).toHaveText('Earth 1/2');
+ await expect(page.locator('#gameplay-feedback')).toHaveText('+1 earth');
+ await expect(page.locator('#status')).toHaveAttribute('data-quiet','');
+ await page.screenshot({path:info.outputPath('aimed-mining.png')});
+ await page.locator('#hud-menu').click();await expect(aim).toHaveJSProperty('disabled',true);
+ await page.locator('#hud-classic').click();await expect(aim).toBeHidden();
+});
