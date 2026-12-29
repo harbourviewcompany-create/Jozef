@@ -49,6 +49,7 @@ function delta(before,after){
 async function committed(page,before){
  await expect.poll(async()=>addedMoves(before,await world(page)).length).toBeGreaterThan(0);
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
  return world(page);
 }
 // Independent oracle uses raw delivered screen displacement, not input CSS,
@@ -151,4 +152,33 @@ test('JW340 classic controls remain intact and valley left follows isometric scr
  const moves=balancedPath(before,after,actual.x/38+actual.y/20,-actual.x/38+actual.y/20);
  await page.waitForTimeout(600);
  expect(addedMoves(before,await world(page))).toEqual(moves);
+});
+
+test('JW377 repeated walking commits every receipt without restarting save notifications',async({page})=>{
+ await start(page);
+ const canvas=page.locator('#world'),status=page.locator('#status');
+ await page.keyboard.press('ArrowLeft');
+ await expect(canvas).toHaveAttribute('data-committed-revision','1');
+ await expect(canvas).toHaveAttribute('data-save-state','saved');
+ await expect(status).toHaveText('World saved');
+ await page.evaluate(()=>{
+  const notices=window.__jw377Notices=[];
+  const observe=new MutationObserver(records=>notices.push(...records.map(r=>r.type)));
+  for(const id of ['status','hud-sync'])observe.observe(document.getElementById(id),{childList:true,characterData:true,attributes:true,subtree:true});
+ });
+ for(let i=2;i<=5;i++){
+  await page.keyboard.press('ArrowLeft');
+  await expect(canvas).toHaveAttribute('data-committed-revision',String(i));
+  await expect(canvas).toHaveAttribute('data-save-state','saved');
+ }
+ expect(await page.evaluate(()=>window.__jw377Notices)).toEqual([]);
+ const durable=await world(page);
+ expect(durable.revision).toBe(5);
+ expect(Object.keys(durable.receipts)).toHaveLength(5);
+ expect(durable.entities.p1.position.x).toBe(-5);
+ await page.reload();
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const recovered=await world(page);
+ expect(recovered.revision).toBe(durable.revision);
+ expect(recovered.receipts).toEqual(durable.receipts);
 });

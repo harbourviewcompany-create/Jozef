@@ -52,3 +52,11 @@ test('shared RPC distinguishes expired pairing, rejects non-success or unexpecte
  request.status=204;request.responseURL='http://127.0.0.1:8888/pair';request.responseText='';request.onload();
  assert.equal(await result,'');
 });
+
+test('native abort and response getter exceptions stay on the RPC rejection channel',async()=>{
+ const controller=new AbortController(),pending=post('/sync',null,'',controller);
+ Request.last.abort=()=>{throw new DOMException('native cancellation','InvalidStateError');};
+ controller.abort();await assert.rejects(pending,/Connection interrupted/);
+ const reply=post('/sync',null);Object.defineProperty(Request.last,'responseText',{get(){throw new DOMException('invalid response','InvalidStateError');}});
+ Request.last.onload();await assert.rejects(reply,/Connection interrupted/);
+});

@@ -130,6 +130,116 @@ private preview: enjoyable controls/camera/mining/building on iPhone,
 Founding Valley progression, progressive performance improvement.
 See production/evidence/jw354-gameplay-first-contract.md.
 
+## JW370 — isolated durability lane, production HOLD
+Base main db16d2014a51b8c8c55adedec348e8f2eef9d3df. Separate
+engineering/jw370-world-durability branch. Baseline 223/223; route-model
+integration and 500k synthetic persisted history regression added.
+Review production/JW370_DURABILITY_REGISTER.md. Continue with native Cloudflare
+runtime tests, real independent export verification under separate authorization,
+then authenticated checkpoint/archive design and scheduled backups. Do not
+prune history or overwrite family data. No merge/deployment, no PR9/JW360
+changes. Existing unrelated rendering/release gates remain open.
+Final local candidate: 227/227 npm test, strict/boundaries/build; static
+asset headers staged and syntax verified. Hosted exact-head gates pending.
+
+## JW371 — incremental audit successor
+PR12 previous exact head 81fe097, six hosted workflows passed (IDs in register).
+Main db16d20 unchanged. Authenticated offline verification cursor and atomic
+publication implemented, no live startup shortcut. Native local workerd smoke
+blocked by execution sandbox network-interface enumeration; additional hosted
+native certification workflow pending. Next verify final exact head and native
+workflow; engineer independently retained archive manifest and external trusted
+pin before authority acceleration. No merge or deployment.
+Final local: 231/231 npm test; clean npm ci; 500k retained history and
+1m synthetic semantic checkpoint stress passed. Native resource acceptance
+remains open; 6 prior + 2 new hosted workflows must be obtained on successor.
+
+## JW372 — signed archive and independent pin custody
+Predecessor 830bc0b native push/PR certification passed; strict/kernel also
+passed, browsers pending at inspection. Main db16d20. Implemented signed
+content-addressed offline archive, separately retained numbered pin journal,
+all-generation audit, new-destination recovery, adversarial SIGKILL tests
+and no retained-prefix truncation. Expanded hosted workerd smoke to actual
+export/independent signed restoration and restart. Next inspect successor
+eight workflows; address defects, engineer automated independent backup and
+actual isolated Cloud restoration. Native resource budget and physical
+custody remain open; no authority startup shortcut, merge or deployment.
+Final local candidate: 236/236, strict build/boundaries, 5 signed archive
+regressions and native smoke syntax pass. Exact successor CI pending.
+
+## JW373 / JW374 — acquisition successor
+Predecessor 3121143891097b3982f4b01c3436d3c7f384b252 native push+PR passed
+130-command signed independent restore and workerd restart. Successor native
+smoke tests 1,025 commands and paged bounded acquisition; hosted certification
+pending. Added operator-only bounded HTTPS collection and content-addressed
+private unsigned spool (no pruning or signing); adversarial tests pass.
+Local 240/240, strict build and boundaries pass. Next inspect exact successor
+hosted results, characterize native resource scaling, complete independent
+backup operations and isolated restoration with authorization. No live access,
+paid services, deployment, merge or PR9/JW360/JW361 changes.
+
+## JW374 — pin acknowledgement and peer progression successor
+Predecessor fadbecb9: seven of eight hosted checks; native push/PR passed
+1025 commands + independent signed restore/restart. PR WebKit cooperation
+page-error and GPU preview p95 41ms/40ms failures OPEN. No scope expansion
+into renderer or weakened gates. Added offline independent-anchor reconcile,
+full historical audit before chain extension, all spool hash verification
+before network collection. Route-model 1026 events/dual receipts pass;
+successor native workflow tests same. Next exact-head CI, investigate WebKit
+transport with device evidence, bounded native resources, owner-authorized
+external custody and isolated live recovery. Do not bypass full startup audit
+or activate a schedule without operational custody; production HOLD.
+
+Final local successor: 243/243 npm test (17.935s), strict TypeScript,
+build/boundaries and operator/native syntax checks passed; 500k retained
+SQLite history reopen+sync 2308ms / 156 MiB RSS (not native).
+
+## JW375 — cancellation and host drain successor
+Predecessor 3276077 native push/PR: 1026 commands, both actor receipts,
+independent signed restore and restart passed; strict/kernel both pass, browser
+pending. Reproduced exact prior client stale view during IDB finalize while
+suspended, corrected post-finalization readiness/presentation guard, cursor and
+SSE ownership, native XHR exceptions. Real host graceful drain fences partial
+commands; hard kill/restart remains directly tested. Next inspect both predecessor
+and successor browser logs, no threshold reduction; native resource scaling and
+owner-authorized external custody/operational backup remain open. No history
+rewrite, startup audit bypass, live access, deployment or merge.
+
+Reconciled predecessor browser: PR 52538740215/job 162550689850 passed
+270/2 skipped; push 52538724827/job 162550638997 failed only WebKit frontier
+preview p95 44ms against 40ms (139 frames), 269 passed/2 skipped. Both browser
+runs passed cooperation host restart. Seven of eight predecessor workflows
+passed. Earlier intermittent page-error remains tracked; no unrelated renderer
+changes or weakened gate. Added real stalled-body HTTP drain-deadline test
+(100 Continue confirms admission before shutdown).
+Final local successor: 247/247 npm test (18.864s), strict TypeScript/build/
+boundaries passed; 500k synthetic retained SQLite reopen+sync 5325ms/159MiB
+RSS (local, not native). Stalled admitted HTTP body forced close passed
+(2306ms test wall time including process setup). Exact prior client reproduced
+stale publication; candidate passed. Browser syntax check passed; hosted
+successor CI required. No real family-save access or merge/deploy authorization.
+
+## JW376 — exact-image fast admission candidate
+Predecessor 9990c63 native push/PR and strict/kernel pass; browsers still
+running at inspection. Offline full signed exact SQLite image audit and opt-in
+Node startup proof; changed bytes or missing trust fail closed, no mutable
+suffix shortcut. Synthetic 500k 5121ms vs 137ms, repeat 4974/219ms; CLI/host,
+corruption/rollback checks pass; Cloud alias compatibility repaired. Full
+Cloud runtime scan unchanged. Prior performance artifact confirms 44ms p95
+and 59ms p99, CPU simulation 0ms/draw 4ms; no native GPU attribution, no
+renderer budget change. Owner deferred family-file and physical device
+logistics; continue development, keep acceptance gates OPEN. No merge/deploy.
+Final local candidate: 249/249 npm test (19.450s), strict build/boundaries; 500k synthetic full 4889ms vs exact proof 224ms, RSS 159MiB. Actual host CLI test passed. Hosted successor certification remains required.
+
+## JW377 — movement quality candidate
+Base 1f0ab4a all eight workflows passed; WebKit preview p95/p99 34/37ms push,
+26/31ms PR (verified artifacts). Production frame variance OPEN. Corrected
+flat-step velocity and receipt-aligned continuity; stable movement save notices,
+no forced layout, avoid redraw of identical borrowed snapshot. 251/251 local
+tests and exact-base regression reproduction. Browser successor certification
+required; next measure unchanged preview/production gates, investigate remaining
+GPU frame variance using actual evidence. No merge/deploy or other-PR changes.
+
 ## JW361 — post-merge physical iPhone gameplay regressions (2026-12-28 EST)
 
 User-reported on protected preview of certified PR8 merge `1e03e568645c19c90bc4506667a71cf30d043edd`: choppy walking, repeated save notice and perceived stalls, inverted look, missing local trees/plants (screenshots show compatibility Canvas first-person and possible terrain-edge artifact). Treat as material preview defects even though prior CI passed. Isolated corrective branch only; PR9 Founding Valley work remains separate.
@@ -139,3 +249,10 @@ User-reported on protected preview of certified PR8 merge `1e03e568645c19c90bc45
 - Vegetation: existing detailed WebGL2 renderer contains canonical-grounded tree/grass assets; Canvas fallback has only scenery and entity sprites. Expose detailed mode in settings, persist preference independently, release inactive raster resources and retain compatibility fallback. Native forest screenshots and Canvas vegetation parity remain open; do not claim Canvas foliage restored.
 - Existing old 25 ms wording is not a merge requirement or current target; owner prioritizes playable responsive movement and gradual improvement under JW354. Physical evidence overrides perceived readiness; do not change preview thresholds or historical save/security gates.
 - Focused local Node type-stripped look/journal tests 3/3 passed, source/browser syntax checked (not full strict TypeScript build). New browser coverage: look axis settings + reload, detailed GPU selection/fallback, stable walking HUD and durable reload, fresh batch vs independently recovered faulted stage. Hosted strict/kernel/browser, independent review, native iPhone walk/video and save-pacing investigation required; no merge/deploy authorization for this new PR. Production HOLD.
+
+## JW361 main reconciliation
+Source cd77eabd + main 0100e3e; merged conflicting save notices in favor of
+JW377, retained camera/detailed graphics settings and fresh validated journal
+reuse. GPU constructor failure now falls back; regression plus durable batch
+status waits. 252/252 local tests; Chromium executable missing locally;
+successor hosted workflows required, native iPhone OPEN. No deployment.

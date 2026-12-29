@@ -24,9 +24,11 @@ test('JW361 durable movement does not repeatedly mutate the saved HUD',async({pa
  const canvas=page.locator('#world');
  await page.keyboard.press('ArrowLeft');await expect(canvas).toHaveAttribute('data-committed-revision','1');
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(canvas).toHaveAttribute('data-save-state','saved');
  await page.evaluate(()=>{window.__saveNotices=0;new MutationObserver(records=>window.__saveNotices+=records.length).observe(document.querySelector('#status'),{childList:true,attributes:true});});
  for(let i=0;i<4;i++){await page.keyboard.press(i%2?'ArrowLeft':'ArrowRight');await expect(canvas).toHaveAttribute('data-committed-revision',String(i+2));}
  await expect(page.locator('#status')).toHaveText('World saved');
+ await expect(canvas).toHaveAttribute('data-save-state','saved');
  expect(await page.evaluate(()=>window.__saveNotices)).toBe(0);
  await page.reload();await expect(page.locator('#inventory')).toContainText('Earth 0');
  const revision=await page.evaluate(async()=>{const {openWorldDB,readCheckpoint}=await import('/packages/persistence/indexed.js');const db=await openWorldDB();try{return (await readCheckpoint(db,'jozef-reborn-world-v2')).revision;}finally{db.close();}});
@@ -58,4 +60,22 @@ test('JW361 fresh batch and independently replayed interrupted stage reach ident
   }finally{db.close();}
  });
  expect(result).toEqual({staged:true,cut:true,ordered:true,count:4,recovered:true,equal:true,revision:4});
+});
+
+
+test('JW361 persisted detailed graphics preference falls back on WebGL creation failure',async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem('jozef-detailed-graphics-v1','true');
+  const get=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,...args){
+   if(type==='webgl2')throw Error('Synthetic unavailable GPU');
+   return get.call(this,type,...args);
+  };
+ });
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ await page.locator('#explore').click();
+ await expect(page.locator('#frontier')).toBeHidden();
+ await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');
+ await expect.poll(()=>page.evaluate(()=>localStorage.getItem('jozef-detailed-graphics-v1'))).toBe('false');
 });

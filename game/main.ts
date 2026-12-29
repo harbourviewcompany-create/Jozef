@@ -43,15 +43,15 @@ const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),sta
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
 let committedWorld:PhysicalWorld|undefined;
 let session:Awaited<ReturnType<typeof openSession>>,runtime:Runtime,mode:'mine'|'build'='mine',view:'classic'|'valley'='classic',projection:{x:number;y:number;z:number}|undefined,last:number|undefined,dirty=true;
+const syncStatus=element('#hud-sync',HTMLElement);
 function say(s:string){
- // Repeated movement acknowledgements are not new HUD events. Do not force
- // layout via offsetWidth or restart an unchanged transient animation.
- if(status.textContent!==s){
-  status.textContent=s;
+ // Stable autosave feedback must not replace text, restart CSS animation or
+ // synchronously flush layout on every movement receipt.
+ if(status.textContent!==s){status.textContent=s;
   if(s==='World saved')status.dataset['transient']='';else delete status.dataset['transient'];
  }
- const sync=element('#hud-sync',HTMLElement),label=(shared?'Shared valley · ':'Solo valley · ')+s;
- if(sync.textContent!==label)sync.textContent=label;
+ const label=(shared?'Shared valley · ':'Solo valley · ')+s;
+ if(syncStatus.textContent!==label)syncStatus.textContent=label;
 }
 if(shared){
  element('#save',HTMLElement).hidden=true;
@@ -97,13 +97,12 @@ function cancelRetry(){if(retryTimer!==undefined){clearTimeout(retryTimer);retry
 function scheduleRetry(){if(retryCount>=3||retryTimer!==undefined||document.hidden||runtimeFailed)return;
  const delay=500*2**retryCount++;retryTimer=setTimeout(()=>{retryTimer=undefined;if(!document.hidden&&!runtimeFailed)void flush();},delay);
 }
-async function flush(){
+async function flush(announce=false){
+ if(announce&&!runtimeFailed)say('Saving…');
  if(saving)return;
  cancelRetry();
  saving=true;
- // A held joystick is a stream of durable moves, not a sequence of modal
- // save notifications. Keep the last status stable; failures still surface.
- if(!runtimeFailed&&!(walking&&pending.length&&pending.every(item=>item.motionAdmission)))say('Saving…');
+ canvas.dataset['saveState']='pending';
  try{
   while(pending.length){
    const batch=activeBatch??=pending.slice();
@@ -125,9 +124,11 @@ async function flush(){
   }
   if(failed&&!runtimeFailed&&!document.hidden&&inputMode.allowsGameplay())runtime.start();
   failed=false;retryCount=0;
+  canvas.dataset['saveState']='saved';
   if(!runtimeFailed)say('World saved');
  }catch(e){
   failed=true;
+  canvas.dataset['saveState']='failed';
   pendingView.retire();
   motion.invalidate();
   runtime.suspend();
@@ -136,14 +137,14 @@ async function flush(){
   if(kind==='transient')scheduleRetry();
  }finally{saving=false;}
 }
-function save(input:unknown=null){
+function save(input:unknown=null,announce=false){
  if(!failed&&!runtimeFailed&&pending.length<32&&(input!==null||pending.length===0)){
   const raw=runtime.save();
   pendingView.begin(pending.length,runtime.revision,presented);
   pending.push({raw,input});
   lastSave=runtime.tick;
  }
- return flush();
+ return flush(announce);
 }
 function command(c:Record<string,unknown>):CommandOutcome{
  function reject(reason:string):CommandOutcome{say(reason);return {status:'rejected',reason};}
@@ -163,8 +164,10 @@ function command(c:Record<string,unknown>):CommandOutcome{
   pendingView.begin(pending.length,input.revision,presented);
   pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision},motionAdmission});
   lastSave=runtime.tick;
-  dirty=true;
-  void flush();
+  // The pending view may be exactly the already submitted picture. Only a
+  // changed selection needs a new draw before durable publication.
+  if(pendingView.select(committedWorld)!==presentedWorld)dirty=true;
+  void flush(c['type']!=='move');
   return {status:'submitted',id:input.id,revision:prepared.revision};
  }catch(e){return reject(message(e));}
 }
@@ -254,7 +257,8 @@ function prepareExplorer(first=false){
  if(first)frontierThird=false;
  if(frontierRequested&&!frontier){
   eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
-  frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});
+  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});}
+  catch{frontier=undefined;}
   if(!frontier){frontierRequested=false;rememberGraphics(false);say('Detailed 3D unavailable — compatibility view retained.');}
  }
  frontier?.setThirdPerson(frontierThird);
@@ -427,7 +431,7 @@ element('#mode',HTMLElement).onclick=()=>{
  updateTerrainMode();
 };
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
-element('#save',HTMLElement).onclick=()=>{retryCount=0;return save();};
+element('#save',HTMLElement).onclick=()=>{retryCount=0;return save(null,true);};
 canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay())camera.begin(e,walking);});
 canvas.addEventListener('pointerup',e=>{
  const point=camera.finish(e);
