@@ -42,6 +42,7 @@ export function resolveJournalSelection(w:PhysicalWorld,actor:ActorId,selection:
  if(actor!==selection.actor)return;
  const recipe=chapterJournal(w,actor).recipe;
  if(recipe?.ready&&recipe.id===selection.id)return recipe.intent;
+ return undefined;
 }
 export function createChapterJournal(panel:HTMLElement,onCraft:(selection:JournalSelection)=>void){
  function get<T extends HTMLElement>(selector:string):T{
@@ -62,7 +63,7 @@ export function createChapterJournal(panel:HTMLElement,onCraft:(selection:Journa
  craft.onblur=()=>{pressed=undefined;};
  const set=(element:HTMLElement,value:string)=>{if(element.textContent!==value)element.textContent=value;};
  craft.onclick=e=>{
-  const selection=e.detail>0?(pressed??displayed):displayed;pressed=undefined;
+  const selection=e.detail>0?pressed:displayed;pressed=undefined;
   if(selection&&!craft.hidden&&!craft.disabled)onCraft(selection);
  };
  return function update(w:PhysicalWorld,actor:ActorId){

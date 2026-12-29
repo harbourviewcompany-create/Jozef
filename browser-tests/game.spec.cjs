@@ -171,6 +171,31 @@ test('quick inventory equips a mined material, resumes and conserves the stock',
  await expect(pack).toHaveText('Earth 0 · Stone 0');
 });
  
+test('chapter selection stays bound across a partner advancing the displayed recipe',async({page})=>{
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth');
+ const result=await page.evaluate(async()=>{
+  const {createChapterJournal,resolveJournalSelection}=await import('/game/chapter-journal.js');
+  const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');
+  const {founding,site}=await import('/packages/world-kernel/founding.js');
+  let w=createPhysicalWorld(17),actor='p1';
+  w={...w,players:{p1:{dirt:4,stone:2},p2:{dirt:4,stone:2}},entities:{...w.entities,p1:{...w.entities.p1,position:site(w.seed)},p2:{...w.entities.p2,position:site(w.seed)}}};
+  const panel=document.querySelector('#hud-panel').cloneNode(true);
+  const seen=[];
+  const update=createChapterJournal(panel,selection=>seen.push({selection,intent:resolveJournalSelection(w,actor,selection)??null}));
+  const craft=panel.querySelector('#journal-craft');
+  update(w,actor);
+  craft.dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true,pointerId:1,button:0}));
+  w=founding(w,{type:'found',actor:'p2',id:'partner-kiln',revision:w.revision});
+  update(w,actor);
+  craft.dispatchEvent(new MouseEvent('click',{detail:1}));
+  craft.dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true,pointerId:2,button:0}));
+  craft.dispatchEvent(new MouseEvent('click',{detail:1}));
+  return seen;
+ });
+ expect(result).toEqual([{selection:{actor:'p1',id:'kiln'},intent:null},{selection:{actor:'p1',id:'light'},intent:{type:'light'}}]);
+});
+
 test('a Valley surface edit changes Classic and can be rebuilt there',async({page})=>{
  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth 0');
