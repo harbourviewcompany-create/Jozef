@@ -1993,3 +1993,28 @@ production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.
 - Focused Chromium software-GPU browser test: 1/1 JW421 passed (5.5s),
   verified canonical drive receipts, no cardinal move receipt and stopped
   position after blur/repeat plus saved neutral velocity.
+
+## JW421 certified release evidence — 2026-12-30
+
+- PR24 eight hosted workflows passed; exact source tree
+  d6d14be69bb6b4745a5abb967e9604763c2e23d4. Authorized main merge
+  a972535d8b9f8d7b094e97ed3e65754b6d83b88c exactly matches tree.
+- PR23 merged by ancestry; its independent failed push browser gate is
+  superseded by the certified PR24 combined source, not reclassified.
+- Vercel protected preview deployment dpl_6kXfKrQba6MQcnn5yLWJFopDo2hZ
+  READY, target null, source metadata matches merge; page and module HTTP
+  200. Hobby plan and SSO protection retained. Production HOLD.
+- Post-merge browser and physical device gates still outstanding.
+
+## JW422 — independent scheduling (2026-12-30)
+
+- JW422-01 (high, implemented locally): physics and checkpoint criteria
+  formerly depended on display callback. Separate timer-owned simulation
+  and checkpoint scheduling from rAF projection for Adventure direct
+  launch and explicit schedule=independent. Timers are not worker threads.
+- JW422-02 (high, tested): epoch-cancel timers, reset elapsed time on pause,
+  visibility and retry; keep single deterministic kernel and immediate
+  command journal. Shared/legacy remain unchanged.
+- Evidence: 337/337 local regression tests; six focused Chromium cases
+  passed, including no-rAF movement and automatic settled save. No hosted
+  or native device claim. Preview 40/83.3ms budget unchanged. Production HOLD.

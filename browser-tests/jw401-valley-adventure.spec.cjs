@@ -78,3 +78,27 @@ test('JW421 Adventure keyboard uses canonical drive and releases every held key 
  expect(receipts.some(v=>v[0]==='move')).toBe(false);
  expect(saved.locomotion.p1.velocity.x).toBe(0);expect(saved.locomotion.p1.velocity.z).toBe(0);
 });
+
+test('JW422 Adventure simulation and settled checkpoint continue with presentation callbacks withheld',async({page})=>{
+ await page.addInitScript(()=>{
+  const native=window.requestAnimationFrame.bind(window);
+  window.__jw422={hold:false,callbacks:0};
+  window.requestAnimationFrame=callback=>{
+   const run=now=>{if(window.__jw422.hold){native(run);return;}window.__jw422.callbacks++;callback(now);};
+   return native(run);
+  };
+ });
+ await launch(page);
+ const before=await world(page);
+ await page.evaluate(()=>{window.__jw422.hold=true;});
+ const count=await page.evaluate(()=>window.__jw422.callbacks);
+ try{
+  await page.keyboard.down('s');await page.waitForTimeout(550);await page.keyboard.up('s');
+  // No rAF-driven simulation or auto-checkpoint could pass this assertion.
+  await expect.poll(async()=>{const w=await world(page);return w.locomotion?.p1?.velocity.x===0&&w.locomotion?.p1?.velocity.z===0&&w.clock>before.clock+5;},{timeout:5000}).toBe(true);
+  const after=await world(page);
+  expect(after.locomotion.p1.position.x).not.toBe(before.entities.p1.position.x*1024+512);
+  expect(await page.evaluate(()=>window.__jw422.callbacks)).toBe(count);
+ }finally{await page.keyboard.up('s');await page.evaluate(()=>{window.__jw422.hold=false;});}
+ await expect(page.locator('#world')).toHaveAttribute('data-locomotion-position',JSON.stringify((await world(page)).locomotion.p1.position));
+});

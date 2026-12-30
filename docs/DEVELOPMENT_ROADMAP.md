@@ -122,3 +122,16 @@ presentation and persistence scheduling without changing replay authority;
 JW423 extends bounded terrain/vegetation streaming; JW424 grounds character
 and companion animation; JW425 completes contextual gathering, crafting and
 construction. Do not widen shared drive admission until separately verified.
+
+### JW422 — independent Adventure scheduling
+
+With JW421 combined source merged and protected preview available, isolate
+the next scheduling candidate on main. Adventure launch and explicit
+schedule=independent use one timer-owned simulation task and one periodic
+checkpoint task; rAF only observes and renders canonical ticks. Shared
+authority and legacy default stay unchanged for this certification slice.
+Preserve fixed tick, bounded catch-up, immediate command journal and all
+existing budgets. Prove rendering interruption can withhold rAF without
+stopping movement or settled checkpoint. This is task separation on the
+browser main thread, not worker parallelism. Next: hosted browser and native
+device comparison, then measured worker offload and JW423 streaming.
