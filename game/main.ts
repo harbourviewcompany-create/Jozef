@@ -163,6 +163,8 @@ async function flush(announce=false){
   pendingView.retire();
   motion.invalidate();
   runtime.suspend();
+  cancelMovement();
+  if(!runtime.actorSettled(actor))driveControl.disarmOnNextFrame();
   const kind=classifyStorageFailure(e);
   say('Save failed: '+message(e)+' — play paused');
   if(kind==='transient')scheduleRetry();
@@ -468,8 +470,8 @@ function requestStickMovement(x:number,y:number,now:number,duration:number){
 const driveControl=driveCadence();
 let analogX=0,analogY=0,jumpRequested=false,settleCheckpoint=false;
 if(!shared&&committedWorld?.locomotion?.[actor])driveControl.disarmOnNextFrame();
-const useAnalog=()=>!shared&&(continuousPreview||adventureMode)&&walking&&!!frontier;
-const cancelMovement=adventureInput(requestMovement,requestStickMovement,()=>{steps.reset();analogX=analogY=0;jumpRequested=false;},{enabled:useAnalog,sample:(x,y)=>{analogX=x;analogY=y;}},()=>adventureMode&&walking&&!!frontier);
+const useAnalog=()=>!shared&&params.get('locomotion')!=='0'&&(continuousPreview||adventureMode)&&walking&&!!frontier;
+const cancelMovement=adventureInput(requestMovement,requestStickMovement,()=>{steps.reset();analogX=analogY=0;jumpRequested=false;},{enabled:()=>useAnalog()&&inputMode.allowsGameplay()&&!failed&&!runtimeFailed,sample:(x,y)=>{analogX=x;analogY=y;}},()=>adventureMode&&walking&&!!frontier,()=>inputMode.allowsGameplay()&&!failed&&!runtimeFailed);
 const jumpButton=element('#jump',HTMLButtonElement);
 jumpButton.onclick=()=>{if(useAnalog()&&inputMode.allowsGameplay())jumpRequested=true;};
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&e.target===canvas&&useAnalog()&&inputMode.allowsGameplay()){e.preventDefault();jumpRequested=true;}});

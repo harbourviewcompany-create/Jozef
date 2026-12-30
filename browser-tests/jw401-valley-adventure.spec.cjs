@@ -55,3 +55,26 @@ test('half-pressure Adventure uses diagonal drive intent, settles and reloads ex
  await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);
  await expect(canvas).toHaveAttribute('data-locomotion-position',stopped);
 });
+
+test('JW421 Adventure keyboard uses canonical drive and releases every held key after blur',async({page})=>{
+ await launch(page);
+ const canvas=page.locator('#world'),before=await world(page);
+ await canvas.focus();
+ await page.keyboard.down('s');await page.keyboard.down('d');
+ try{
+  await expect.poll(async()=>{const p=JSON.parse(await canvas.getAttribute('data-locomotion-position')??'null');return p?Math.hypot(p.x-(before.entities.p1.position.x*1024+512),p.z-(before.entities.p1.position.z*1024+512)):0;}).toBeGreaterThan(0);
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(1000);
+  const stopped=await canvas.getAttribute('data-locomotion-position');
+  // Browser-generated repeat events from a key still physically held must
+  // not restart cancelled input after blur or a modal transition.
+  await page.keyboard.down('s');
+  await page.waitForTimeout(500);
+  await expect(canvas).toHaveAttribute('data-locomotion-position',stopped);
+ }finally{await page.keyboard.up('s');await page.keyboard.up('d');}
+ await page.locator('#save').click();await expect(canvas).toHaveAttribute('data-save-state','saved');
+ const saved=await world(page),receipts=Object.values(saved.receipts).map(JSON.parse);
+ expect(receipts.some(v=>v[0]==='drive'&&(v[2]||v[3]))).toBe(true);
+ expect(receipts.some(v=>v[0]==='move')).toBe(false);
+ expect(saved.locomotion.p1.velocity.x).toBe(0);expect(saved.locomotion.p1.velocity.z).toBe(0);
+});

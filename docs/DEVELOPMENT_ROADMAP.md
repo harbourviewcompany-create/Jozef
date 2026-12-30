@@ -112,3 +112,13 @@ input and presentation. Historical 1/256 walk records remain replayable;
 never maintain two active pose authorities. Preserve the cumulative PR14–22
 features, validate the combined candidate against the existing browser
 budgets and owner iPhone gameplay reference, and extend the actual world loop.
+
+### JW421 — control ownership before scheduling changes
+
+Keep PR23 exact-head certification independent. Finish the normalized
+keyboard/touch drive lifecycle, cancellation, save interruption recovery
+and native iPhone input comparison first. Then JW422 separates simulation,
+presentation and persistence scheduling without changing replay authority;
+JW423 extends bounded terrain/vegetation streaming; JW424 grounds character
+and companion animation; JW425 completes contextual gathering, crafting and
+construction. Do not widen shared drive admission until separately verified.

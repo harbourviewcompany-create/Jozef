@@ -207,3 +207,24 @@ test('JW401 step presentation samples the collision-safe ascent before horizonta
  }
  assert.fail('expected automatic ascent');
 });
+
+test('JW421 keyboard chords share bounded analog intent and cancellation cannot rearm via repeat',async()=>{
+ const {keyboardDrive,driveVector,driveCadence}=await import('../.typed-build/game/drive-intent.js');
+ const keys=keyboardDrive();
+ assert.deepEqual(keys.press('KeyW',false),{x:0,y:-1});
+ const diagonal=keys.press('KeyD',false);
+ assert.ok(Math.abs(Math.hypot(diagonal.x,diagonal.y)-1)<1e-9);
+ assert.deepEqual(keys.release('KeyW'),{x:1,y:0});
+ assert.deepEqual(keys.press('ArrowLeft',false),{x:0,y:0});
+ keys.clear();
+ assert.deepEqual(keys.press('KeyD',true),{x:0,y:0});
+ assert.equal(keys.release('KeyD'),undefined);
+ assert.deepEqual(keys.press('KeyD',false),{x:1,y:0});
+ const cadence=driveCadence(),right=driveVector(1,0),neutral=driveVector(0,0);
+ cadence.accepted(right,0);cadence.accepted(right,200);
+ assert.equal(cadence.due(neutral,299,false),true);cadence.accepted(neutral,299);
+ assert.equal(cadence.due(right,300,false),true);
+ cadence.accepted(right,300);cadence.accepted(neutral,301);
+ assert.equal(cadence.due(right,302,false),false);
+ assert.equal(cadence.due(right,400,false),true);
+});

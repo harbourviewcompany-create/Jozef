@@ -761,3 +761,24 @@ Do not declare either resolved without exact-head evidence. Preview p95/p99
 Focused local Chromium software-GPU Adventure suite: 4/4 passed (27.6s),
 including diagonal half-pressure, neutral settle, exact reload, camera and
 no-WebGL fallback. All nine PR14–22 heads verified as ancestors of the merge.
+
+## JW421 — control ownership and interruption lifecycle (2026-12-30)
+
+Isolated successor of PR23 a68af477966578c94b465ae66f0a2fe019f2e377
+(source tree fe89dad08972e9c2e8dc8de5aacee67444ce84c0). At start both
+browser workflows (52812993581 push, 52813024708 PR) were still running;
+six other hosted checks passed. Keep that head unchanged for certification.
+Adventure held keyboard chords now produce normalized screen-space drive
+intent, sharing the pointer's canonical drive gateway. Explicit accessible
+directional controls and non-Adventure keyboard compatibility remain.
+Blur, mode changes and save failure clear the held owner and prevent
+autorepeat resurrection; pending save failure blocks acquisition and renewals.
+Neutral lease admission no longer delays a fresh activation where the bounded
+active cadence has already elapsed. Explicit locomotion=0 remains respected.
+Strict build and 335/335 local tests passed. Native iPhone feel, hosted
+browser certification and remaining JW422–425 work open. No production or
+budget change.
+Focused Chromium software-GPU browser test JW421 passed (5.5s): held
+keyboard chord produced drive receipts, blur stopped motion, simulated
+autorepeat did not resume movement, saved velocity was neutral. No
+whole-cell move receipt. Not a native device certification.

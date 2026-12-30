@@ -1975,3 +1975,21 @@ production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.
 - Additional evidence: four focused Chromium software-GPU Adventure tests
   passed; all PR14–22 exact heads are ancestors of the integration. Local
   software GPU is not native iPhone or hosted full-suite certification.
+
+## JW421 — Adventure input lifecycle (2026-12-30)
+
+- JW421-01 (high, implemented): held Adventure keyboard previously entered
+  cardinal move gateway while touch used physics drive; unify keyboard intent
+  with normalized camera-relative drive, preserve compatibility controls.
+- JW421-02 (high, implemented): prevent stale held input after save failure,
+  visibility change, view invalidation or blur; reject new input during save
+  failure and reject cancelled keyboard autorepeat. First neutral release
+  no longer consumes an already-available active cadence slot.
+- Evidence: strict TypeScript and 335/335 tests; focused browser test added.
+  Exact hosted and physical iPhone verification still required.
+- JW422 independent runtime scheduling, JW423 environment streaming,
+  JW424 character grounding and JW425 contextual progression remain open.
+  No changes to persistence protocol, canonical state or preview gates.
+- Focused Chromium software-GPU browser test: 1/1 JW421 passed (5.5s),
+  verified canonical drive receipts, no cardinal move receipt and stopped
+  position after blur/repeat plus saved neutral velocity.
