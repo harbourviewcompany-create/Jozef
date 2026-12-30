@@ -27,6 +27,11 @@ export function gameplayFeedback(before:PhysicalWorld,after:PhysicalWorld,actor:
  if(after.revision<=before.revision)return '';
  const a=chapterProgress(before),b=chapterProgress(after);
  if(b>a)return ['','Kiln built!','Beacon lit!','Rowan has a home!','Barley planted!','First bread shared!'][b]??'';
+ const previous=before.settlement,current=after.settlement;
+ if(!previous?.market&&current?.market)return 'Mira has arrived!';
+ if(!previous?.mill&&current?.mill)return 'Windmill built!';
+ if(!previous?.mill?.pitch&&current?.mill?.pitch)return 'Football pitch opened!';
+ if((current?.mill?.pitch?.scores[actor].attempts??0)>(previous?.mill?.pitch?.scores[actor].attempts??0))return 'Shot taken!';
  const old=before.players[actor],next=after.players[actor];
  return (['dirt','stone'] as const).filter(m=>next[m]>old[m]).map(m=>'+'+(next[m]-old[m])+' '+(m==='dirt'?'earth':'stone')).join(' · ');
 }

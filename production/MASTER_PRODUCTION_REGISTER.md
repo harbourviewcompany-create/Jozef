@@ -2018,3 +2018,38 @@ production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.
 - Evidence: 337/337 local regression tests; six focused Chromium cases
   passed, including no-rAF movement and automatic settled save. No hosted
   or native device claim. Preview 40/83.3ms budget unchanged. Production HOLD.
+
+## JW425-A — actionable West Road contextual progression (2026-12-30)
+
+- Independent gameplay/presentation branch on certified main
+  0d95582feb730f6501eea67f39f7effda3bd019b (JW422). PR26 0c0d565 and
+  PR27 abcebff remain in hosted browser certification (six non-browser
+  checks on both); do not modify their source or claim their gates satisfied.
+  This slice uses only existing canonical commands, does not depend on
+  unmerged rendering/animation changes, and requires combined certification.
+- JW425-01 (high, implemented): after first bread, journal was read-only.
+  Added contextual actions for Mira invitation, purchase of missing mill
+  stone, mill construction, pitch opening and football shot. Display
+  personal/shared costs, existing canonical site clearance, proximity,
+  market inventory, flour and shot cooldown. Show resume guidance while
+  paused. All use the existing durable action gateway.
+- JW425-02 (high, implemented): displayed road action identity/actor captured
+  on pointerdown; resolve current proof before dispatch, never substitute
+  a newly available action after peer progress, movement or resource change.
+  Existing First Light recipe, HUD controls, and canonical reducers remain.
+  No save-format or protocol change.
+- JW425-03 (medium, implemented): actual revision-backed feedback for
+  Mira arrival, mill, pitch and shot; no invented score or reward.
+- Evidence: strict build and 338/338 local tests. New unit case uses actual
+  reducers through invitation, trade, mill, flour harvest, pitch and shot,
+  rejects stale/blocked/wrong-actor/out-of-range/insufficient/cooling action,
+  checks resource cost and serialized projection. Focused Chromium 2/2;
+  full existing Founding Valley browser journey now exercises journal
+  actions, real mining, construction, farming and milling delays, market
+  buy/sell, shot and checkpoint reload, finale 9/9 milestones (about 60s).
+  Original HUD actions remain visible and canonical; buy/sell also used
+  directly. Browser uses Classic compatibility projection, not native iPhone.
+- Outstanding: hosted exact-head and combined PR26/27 evidence, direct
+  native Adventure journey, dynamic vegetation harvest, broader crafting,
+  construction animation, sports, careers and civilization. No production
+  activation or paid infrastructure; preserve all existing performance gates.

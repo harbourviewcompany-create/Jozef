@@ -821,3 +821,21 @@ attribution; unchanged full frame gate samples. Strict TypeScript and
 settled automatic checkpoint and exact resumed presentation (4.6s).
 Native iPhone and exact hosted workflows remain open. No deployment of
 JW422, no budget or production-release change.
+
+## JW425-A — actionable West Road journal (2026-12-30)
+
+Isolated source slice from certified main 0d95582feb730f6501eea67f39f7effda3bd019b.
+Current PR26 0c0d565 and PR27 abcebff each six non-browser passing,
+browser push/PR still running. No modification of these exact heads.
+Independent UI integration uses already-certified canonical West Road
+commands: invite Mira, buy missing stone, build mill, open pitch, shoot.
+Material scope/cost, proximity, terrain readiness and cooldown displayed.
+Capture explicit actor/action on pointerdown, revalidate current world on
+activation. Existing durable admission, save schema and HUD commands unchanged.
+Revision-backed achievement feedback, no synthetic rewards.
+Strict build and npm test 338/338 PASS; Chromium 2/2 including actual full
+Founding Valley from new world, mining, recipes, crops, trading, flour,
+all journal actions, football, reload and complete finale (about 60s).
+No native iPhone or hosted claim. Wait for PR26/27 certified integration;
+reconcile this independent candidate after upstream, then advance remaining
+JW425 crafting/construction and environmental interaction. Production HOLD.

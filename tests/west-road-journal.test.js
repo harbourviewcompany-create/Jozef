@@ -46,3 +46,39 @@ test('West Road milestones use canonical construction, farming, trading and foot
  assert.equal(j.personalShots,0);assert.equal(j.totalShots,1);assert.equal(westRoadJournal(w,'p2').personalShots,1);
  assert.deepEqual(westRoadJournal(JSON.parse(JSON.stringify(w)),'p1'),j);
 });
+
+test('JW425 journal action admits only exact displayed project, costs, location, terrain and cooldown through canonical reducers',async()=>{
+ const {gameplayFeedback}=await import('../.typed-build/game/journey.js');
+ let w=stock(createPhysicalWorld(17));w=at(w,'p1',site(w.seed));
+ for(const intent of [{type:'found'},{type:'light'}])w=apply(w,'p1',intent,founding);
+ for(const plan of ['cottage','field'])w=apply(w,'p1',{type:'settle',plan},settle);
+ w=grow(w,480);w=apply(w,'p1',{type:'settle',plan:'feast'},settle);
+ const selection=id=>({actor:'p1',id});
+ const resolve=id=>resolveJournalSelection(w,'p1',selection(id));
+ const action=()=>westRoadJournal(w,'p1').action;
+ const execute=(id,reducer)=>{assert.equal(action().id,id);assert.equal(action().ready,true);const previous=w;w=apply(w,'p1',resolve(id),reducer);return gameplayFeedback(previous,w,'p1');};
+ assert.equal(resolve('invite-mira').offer,'invite');
+ const blocked={...w,chunks:writeEdit(w.chunks,marketSite(w.seed),'stone')};
+ assert.equal(resolveJournalSelection(blocked,'p1',selection('invite-mira')),undefined);
+ assert.equal(execute('invite-mira',trade),'Mira has arrived!');
+ assert.equal(resolve('invite-mira'),undefined);
+ w={...w,players:{...w.players,p1:{...w.players.p1,stone:0}}}; // test fixture shortage
+ assert.equal(action().id,'buy-mill-stone');assert.equal(action().ready,false);
+ w=at(w,'p1',marketSite(w.seed));w=grow(w,320);
+ assert.equal(action().cost.includes('Shared barley'),true);assert.equal(action().ready,true);
+ assert.equal(execute('buy-mill-stone',trade),'+1 stone');
+ assert.equal(resolve('buy-mill-stone'),undefined);
+ assert.equal(resolve('build-mill'),undefined); // stall is not the mill
+ w=at(w,'p1',landmark(w.seed,'mill'));
+ assert.equal(resolveJournalSelection(w,'p2',selection('build-mill')),undefined);
+ const old=w;assert.equal(execute('build-mill',volley),'Windmill built!');assert.equal(w.players.p1.stone,old.players.p1.stone-1);
+ assert.equal(resolve('build-mill'),undefined);
+ w=at(w,'p1',landmark(w.seed,'pitch'));assert.equal(action().id,'open-pitch');assert.equal(action().ready,false);
+ w=grow(w,320);assert.equal(execute('open-pitch',volley),'Football pitch opened!');
+ assert.equal(resolve('open-pitch'),undefined);
+ assert.equal(execute('take-shot',volley),'Shot taken!');
+ assert.equal(resolve('take-shot'),undefined);assert.match(westRoadJournal(w,'p1').guide,/Ball still in play/);
+ w={...w,clock:w.clock+20};
+ assert.deepEqual(resolve('take-shot'),{type:'kick'});
+ assert.deepEqual(westRoadJournal(JSON.parse(JSON.stringify(w)),'p1'),westRoadJournal(w,'p1'));
+});
