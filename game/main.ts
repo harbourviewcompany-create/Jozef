@@ -16,7 +16,7 @@ import {classicOutline,valleyOutline,perspectiveOutline} from './placement-outli
 import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
 import {createHeldTool,terrainGesture,type TerrainGesture} from './held-tool.js';
-import {aimedTerrain,resolveAim,sameAim,type AimSelection} from './aimed-terrain.js';
+import {aimedTerrain,resolveAim,sameAim,aimContextCurrent,type AimSelection} from './aimed-terrain.js';
 import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './journey.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
@@ -271,9 +271,12 @@ const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButt
 const help=element('main p',HTMLElement),original=help.textContent;
 let stage:ReturnType<typeof createStage>|undefined;
 const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
+const tapMarker=element('#adventure-target',HTMLElement);
 const aimButton=element('#aim-action',HTMLButtonElement),journeyProgress=element('#journey-progress',HTMLElement),journeyGuide=element('#journey-guide',HTMLElement),reward=element('#gameplay-feedback',HTMLElement);
 let aimSelection:AimSelection|undefined,pressedAim:AimSelection|undefined,feedbackWorld:PhysicalWorld|undefined,feedbackActor:ActorId|undefined,feedbackTimer:number|undefined;
 let aimKey:string|undefined;
+let tappedPoint:{x:number;y:number}|undefined,tapHint='Tap a block';
+const adventureTapAim=()=>adventureMode&&walking&&!!frontier&&frontierThird;
 const hand=createHeldTool(element('#held-tool',HTMLElement),element('#aim-reticle',HTMLElement));
 let queuedGesture:{gesture:TerrainGesture;actor:ActorId;revision:number}|undefined;
 function recordTerrainGesture(before:PhysicalWorld,after:PhysicalWorld,id:ActorId,action:unknown){
@@ -291,7 +294,8 @@ function paintHand(w:PhysicalWorld,visible:boolean){
  }
 }
 function clearAim(label='Aim at terrain'){
- aimKey=undefined;aimSelection=undefined;pressedAim=undefined;
+ aimKey=undefined;aimSelection=undefined;pressedAim=undefined;tappedPoint=undefined;tapHint='Tap a block';
+ if(!tapMarker.hidden)tapMarker.hidden=true;
  if(!aimButton.disabled)aimButton.disabled=true;
  if(aimButton.textContent!==label)aimButton.textContent=label;
 }
@@ -309,13 +313,20 @@ function updateJourney(w:PhysicalWorld){
  }
  feedbackWorld=w;feedbackActor=actor;
 }
-const camera=createCamera(canvas,()=>{placement.clear();clearAim();hand.present(walking&&(!frontier||!frontierThird)&&inputMode.allowsGameplay(),tool,false);dirty=true;},logicalSize);
+const camera=createCamera(canvas,()=>{placement.clear();clearAim();if(adventureTapAim())presentedWorld=undefined;hand.present(walking&&(!frontier||!frontierThird)&&inputMode.allowsGameplay(),tool,false);dirty=true;},logicalSize);
 function aimView(){return {yaw:camera.yaw,pitch:camera.pitch,...logicalSize()};}
-function centerHit(){const {width,height}=logicalSize();return frontier?frontier.pick(frontierCanvas.width/2,frontierCanvas.height/2):eyes?.pick(width/2,height/2);}
+function pointHit(point:{x:number;y:number}){const {width,height}=logicalSize();return frontier?frontier.pick(point.x*frontierCanvas.width/width,point.y*frontierCanvas.height/height):eyes?.pick(point.x,point.y);}
+function centerHit(){const {width,height}=logicalSize();return pointHit({x:width/2,y:height/2});}
 function updateAim(w:PhysicalWorld,moving:boolean){
- const visible=walking&&(!frontier||!frontierThird);
+ const tap=adventureTapAim(),first=walking&&(!frontier||!frontierThird),visible=first||tap;
  if(aimButton.hidden===visible)aimButton.hidden=!visible;
- if(!visible||!inputMode.allowsGameplay()||moving||(!shared&&(pending.length||failed||runtimeFailed))){clearAim(moving?'Hold still to aim':'Aim at terrain');paintHand(w,visible);return;}
+ if(!visible||!inputMode.allowsGameplay()||moving||(!shared&&(pending.length||failed||runtimeFailed))){clearAim(moving?'Hold still to aim':tap?'Tap a block':'Aim at terrain');paintHand(w,first);return;}
+ if(tap){
+  paintHand(w,false);
+  if(aimSelection&&!aimContextCurrent(w,actor,tool,aimView(),aimSelection))clearAim('Tap a block');
+  if(!aimSelection&&aimButton.textContent!==tapHint)aimButton.textContent=tapHint;
+  return;
+ }
  const lens=aimView(),p=w.entities[actor].position;
  const key=[actor,w.revision,p.x,p.y,p.z,lens.yaw,lens.pitch,lens.width,lens.height,tool].join('/');
  if(key===aimKey){paintHand(w,visible);return;}
@@ -355,7 +366,7 @@ function cameraControls(){
  canvas.dataset['renderer']=cinematic?'webgl2':walking?'canvas-compatibility':'canvas-2d';
  document.body.classList.toggle('valley-adventure',adventureMode&&cinematic);
  if(!walking){eyes?.dispose();eyes=undefined;}
- aimButton.hidden=!walking||!!frontier&&frontierThird;
+ aimButton.hidden=!walking||!!frontier&&frontierThird&&!adventureTapAim();
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
@@ -411,7 +422,7 @@ function draw(w=currentWorld()){
  placement.refresh(w,actor,tool,localPose.moving);
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
- if(lastConstructionWorld!==w||lastConstructionActor!==actor){
+ if(lastConstructionWorld!==w||lastConstructionActor!==actor||shownTapMode!==adventureTapAim()){
   updateConstruction(w);updateJourney(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
  if(overlay.isOpen)updateJournal(w,actor);
@@ -560,11 +571,12 @@ const overlay=createOverlay(shell,{
 
 const toolButtons={mine:element('#hud-mine',HTMLButtonElement),dirt:element('#hud-earth',HTMLButtonElement),stone:element('#hud-stone',HTMLButtonElement)};
 const modeButton=element('#mode',HTMLButtonElement),toolNote=element('#hud-build-note',HTMLElement);
-let shownTool:TerrainTool|undefined,shownEarth=-1,shownStone=-1;
+let shownTool:TerrainTool|undefined,shownEarth=-1,shownStone=-1,shownTapMode=false;
 function updateConstruction(w:PhysicalWorld){
  const stock=w.players[actor];
- if(shownTool===tool&&shownEarth===stock.dirt&&shownStone===stock.stone)return;
- shownTool=tool;shownEarth=stock.dirt;shownStone=stock.stone;
+ const tap=adventureTapAim();
+ if(shownTool===tool&&shownEarth===stock.dirt&&shownStone===stock.stone&&shownTapMode===tap)return;
+ shownTool=tool;shownEarth=stock.dirt;shownStone=stock.stone;shownTapMode=tap;
  const model=terrainToolView(tool,stock);
  for(const slot of model.slots){
   const button=toolButtons[slot.id],pressed=String(slot.selected);
@@ -572,8 +584,9 @@ function updateConstruction(w:PhysicalWorld){
   if(button.textContent!==slot.label)button.textContent=slot.label;
   if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
  }
- if(modeButton.textContent!==model.label)modeButton.textContent=model.label;
- if(toolNote.textContent!==model.note)toolNote.textContent=model.note;
+ const label=tap?'Tool: '+model.label:model.label,note=tap?'Tap a terrain block, then use the highlighted action.':model.note;
+ if(modeButton.textContent!==label)modeButton.textContent=label;
+ if(toolNote.textContent!==note)toolNote.textContent=note;
 }
 function selectTool(next:TerrainTool){
  const w=currentWorld();
@@ -616,8 +629,11 @@ aimButton.onclick=e=>{
  const selection=e.detail>0?pressedAim:aimSelection;pressedAim=undefined;
  if(!selection||!sameAim(selection,aimSelection)||!inputMode.allowsGameplay()||document.hidden||(!shared&&(pending.length||failed||runtimeFailed)))return;
  const w=currentWorld();if(!w)return;
- const lens=aimView(),position=resolveAim(w,actor,tool,lens,centerHit(),selection);
- if(position){clearAim();terrainInteraction(w,position,{x:lens.width/2,y:lens.height/2});dirty=true;}
+ if(adventureTapAim()&&(!presentedWorld||animating||w.revision!==presentedWorld.revision||!samePosition(interactionOrigin(w,actor),interactionOrigin(presentedWorld,actor)))){clearAim('Tap a block');dirty=true;return;}
+ const lens=aimView(),point=adventureTapAim()?tappedPoint:{x:lens.width/2,y:lens.height/2};
+ const position=point?resolveAim(w,actor,tool,lens,pointHit(point),selection):undefined;
+ if(position&&point){clearAim();terrainInteraction(w,position,point);dirty=true;}
+ else{clearAim(adventureTapAim()?'Tap a block':'Aim at terrain');dirty=true;}
  canvas.tabIndex=0;canvas.focus({preventScroll:true});
 };
 window.addEventListener('blur',()=>{placement.clear();clearAim();retireHand();hideFeedback();dirty=true;});
@@ -636,6 +652,17 @@ canvas.addEventListener('pointerup',e=>{
  if(walking){
   const {width,height}=logicalSize();
   const hit=frontier&&walking?frontier.pick(x*frontierCanvas.width/width,y*frontierCanvas.height/height):eyes?.pick(x,y);
+  if(adventureTapAim()){
+   // An explicit tap selects, not mutates. The same presented screen point,
+   // revision, actor, tool and canonical face must survive until activation.
+   clearAim('Tap a block');
+   if(!shared&&(pending.length||failed||runtimeFailed))return;
+   const model=aimedTerrain(current,actor,tool,aimView(),hit);
+   aimSelection=model.selection;tapHint=hit?model.label:'Tap a block';
+   aimButton.textContent=tapHint;aimButton.disabled=!model.selection;
+   if(model.selection){tappedPoint={...point};tapMarker.style.left=x/width*100+'%';tapMarker.style.top=y/height*100+'%';tapMarker.hidden=false;}
+   dirty=true;return;
+  }
   if(hit)terrainInteraction(current,tool==='mine'?hit.position:hit.adjacent,point);
   return;
  }

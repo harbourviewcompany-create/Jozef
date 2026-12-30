@@ -951,3 +951,16 @@ npm test 348/348 and focused Chromium 9/9 PASS. Direct tree chopping,
 wood/forage inventory, regrowth simulation, broader recipes, construction
 presentation and civilization remain outstanding. No merge, no deployment;
 certify PR29 then retarget this slice on the integrated base. Production HOLD.
+
+## JW428-A — Adventure resource targeting
+Dependent source from exact PR30 08dbc4e; source-level defect confirmed from
+owner iPhone screenshot: third-person Mine only cycles tool, no aim action.
+Tap selects real rendered reachable terrain; marker plus explicit Mine/Place
+material action. Bind visible selection before confirmation and revalidate
+revision/origin/view/tool/ray; clear on motion, look and lifecycle. Existing
+first-person/Classic paths, canonical admission and save authority preserved.
+npm test 349/349; focused Chromium 9/9; extended JW428 mining/reload/placement
+stock conservation 1/1. PR26/27 eight hosted pass; PR28–30 still six each,
+browser jobs executing. Keep upstream exact heads stable; no merge/deploy
+before combined certification. Next resource identities/harvest, expanded
+crafting, construction animation and civilization. Production HOLD.

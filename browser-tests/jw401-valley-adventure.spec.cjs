@@ -102,3 +102,46 @@ test('JW422 Adventure simulation and settled checkpoint continue with presentati
  }finally{await page.keyboard.up('s');await page.evaluate(()=>{window.__jw422.hold=false;});}
  await expect(page.locator('#world')).toHaveAttribute('data-locomotion-position',JSON.stringify((await world(page)).locomotion.p1.position));
 });
+
+test('JW428 third-person Adventure selects a real block before mining, cancels stale aim and persists the reward',async({page})=>{
+ await launch(page);
+ const canvas=page.locator('#world'),aim=page.locator('#aim-action'),marker=page.locator('#adventure-target'),pack=page.locator('#inventory');
+ await expect(aim).toHaveText('Tap a block');await expect(aim).toBeDisabled();await expect(page.locator('#mode')).toHaveText('Tool: Mine');
+ const before=await world(page),box=await canvas.boundingBox();
+ async function select(){
+  // Bounded visible ground probes around the avatar; never inject a target or
+  // write game state. The rendered ray plus canonical reach must admit a face.
+  for(const y of [.57,.62,.67,.52,.72,.47])for(const x of [.42,.58,.33,.66,.5]){
+   await page.mouse.click(box.x+box.width*x,box.y+box.height*y);
+   if(await aim.isEnabled())return;
+  }
+  throw Error('No reachable rendered terrain face in the Adventure clearing');
+ }
+ await select();await expect(marker).toBeVisible();await expect(aim).toHaveText(/^Mine (earth|stone)$/);
+ expect((await world(page)).revision).toBe(before.revision);
+ // Opening the menu must retire both the marker and capability to act.
+ await page.locator('#hud-menu').click();await expect(marker).toBeHidden();await expect(aim).toBeDisabled();
+ await page.locator('#hud-close').click();await expect(aim).toHaveText('Tap a block');
+ await select();
+ // A camera gesture cancels the selection without an attempted mining command.
+ await page.mouse.move(box.x+box.width*.5,box.y+box.height*.42);await page.mouse.down();await page.mouse.move(box.x+box.width*.55,box.y+box.height*.42,{steps:3});await page.mouse.up();
+ await expect(marker).toBeHidden();await expect(aim).toBeDisabled();expect((await world(page)).revision).toBe(before.revision);
+ await select();const material=(await aim.textContent()).includes('earth')?'dirt':'stone';
+ await aim.click();await expect(marker).toBeHidden();
+ await expect(canvas).toHaveAttribute('data-committed-revision',String(before.revision+1));
+ await expect(pack).toContainText(material==='dirt'?'Earth 1':'Stone 1');
+ await expect(page.locator('#gameplay-feedback')).toHaveText(material==='dirt'?'+1 earth':'+1 stone');
+ await page.locator('#save').click();await expect(canvas).toHaveAttribute('data-save-state','saved');
+ const committed=await world(page);expect(committed.players.p1[material]).toBe(1);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);
+ await expect(pack).toContainText(material==='dirt'?'Earth 1':'Stone 1');
+ await expect(marker).toBeHidden();await expect(aim).toBeDisabled();
+ // Spend the same mined material using the new selected-face action. The
+ // target must still be empty and reachable when the button is activated.
+ await page.locator('#mode').click();await expect(page.locator('#mode')).toHaveText(material==='dirt'?'Tool: Build earth':'Tool: Build stone');
+ await select();await expect(aim).toHaveText(material==='dirt'?'Place earth':'Place stone');
+ await aim.click();await expect(canvas).toHaveAttribute('data-committed-revision',String(committed.revision+1));
+ await expect(pack).toContainText(material==='dirt'?'Earth 0':'Stone 0');
+ await page.locator('#save').click();await expect(canvas).toHaveAttribute('data-save-state','saved');
+ expect((await world(page)).players.p1[material]).toBe(0);
+});

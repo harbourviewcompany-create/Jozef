@@ -145,3 +145,13 @@ capture before memory admission. Continue toward independent GPU-resident
 regional uploads only with pixel/pick equivalence, bounded backing, exact
 invalidation and hosted/native performance evidence. Harvestable/growing
 vegetation must enter the canonical command/persistence model separately.
+
+### JW427–JW428 — interaction before resource expansion
+
+Integrate and certify JW426, then the isolated rooted vegetation slice.
+JW428-A makes third-person Adventure terrain gathering and placement explicit:
+tap a reachable rendered face, confirm the material-specific action, revalidate
+canonical authority and reject stale selection. Before broadening recipes,
+implement stable harvestable object identity and world-owned resources with
+versioned replay/persistence compatibility. Then grow crafting, equipment,
+construction presentation and civilization in independently verified slices.

@@ -2230,3 +2230,36 @@ terrain slope, companion behavior, and the remaining roadmap above.
   direct tree chopping or independent plant simulation. Hosted WebKit and
   physical iPhone gates unresolved; performance budgets and production HOLD
   unchanged. Keep this dependent branch separate from PR29 certification.
+
+## JW428-A — Adventure resource targeting and interaction (2026-12-30)
+- JW428-01 (high, implemented; local verification): iPhone screenshots showed
+  a prominent Mine button in third-person Adventure that only cycled tools,
+  with no selected terrain indicator or actionable material feedback. Source
+  confirmed first-person aimed action was hidden in third-person. Adventure
+  (including Overlook) now explicitly selects a rendered, reachable terrain
+  face by tap; shows a marker and separate Mine earth/stone or Place earth/
+  stone button; labels the tool selector separately. Legacy direct taps and
+  first-person reticle/hand remain unchanged.
+- JW428-02 (high, implemented): selected actor, exact command revision,
+  interaction origin, current tool, camera and viewport must remain current;
+  repick the same screen point at action and revalidate through existing
+  canonical terrain and durable command admission. Camera movement retires
+  old presented world; motion, menu, blur, resize, tool and perspective
+  changes retire the marker. No ray probing on idle without explicit tap;
+  no new simulation state, command, save format or resource reward.
+- Dependent on PR30 08dbc4eda99fab0012538c63c420d62563d61f3b tree
+  f388ad77855fef483bc46ec38386ec0482d17e76. PR26/27 eight passes;
+  PR28/29/30 six non-browser passes, browser pairs still executing Playwright
+  at observation (52862846604/52862851874, 52863704496/52863708778,
+  52864087254/52864092757). Do not modify their exact heads.
+- Evidence: npm test 349/349, Chromium focused 9/9 (first-person aimed
+  mining and confirmed hand, Adventure perspective cycles, joystick,
+  no-WebGL, diagonal/keyboard drive, independent scheduling, real third-person
+  tap selection and mine with menu/camera cancellation and reload).
+  Extended final JW428 browser case 1/1 additionally spends mined stock
+  through selected-face placement and verifies zero inventory after save.
+- Remaining: direct tree/rock/object targeting and harvest, wood/forage
+  inventory and regrowth, expanded crafting recipes and equipment, construction
+  animation, civilization; this is terrain targeting only, not a new resource
+  economy. Existing private preview remains unchanged until upstream and
+  exact-head certification. Native iPhone behavior unverified. Production HOLD.

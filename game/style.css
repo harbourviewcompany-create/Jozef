@@ -190,5 +190,9 @@ main:has(#aim-action:not([hidden]))>nav:not([aria-label]) #mode{background:var(-
 .valley-adventure main[data-accessible-movement="true"]>nav[aria-label="Movement"]{width:max-content;grid-template-columns:repeat(2,minmax(44px,1fr))}
 .valley-adventure main>header,.valley-adventure main>section{background:#142f2bea;border-color:#c4d2bb70}
 .valley-adventure #frontier-view{min-width:86px}
-.valley-adventure #mode{min-height:56px;font-size:15px;border-radius:20px}
 @media(orientation:landscape) and (max-height:500px){.valley-adventure #joystick{width:100px;height:100px}}
+
+/* Adventure tap target: one bounded marker, not a second picking authority. */
+#adventure-target{position:absolute;z-index:1;width:24px;height:24px;transform:translate(-50%,-50%);pointer-events:none;border:2px solid #f9dc98;border-radius:5px;box-shadow:0 0 0 1px #172e2e,0 0 0 4px #203c3a80}
+#adventure-target::after{content:"";position:absolute;width:4px;height:4px;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff6d4;border-radius:50%}
+.valley-adventure #mode{min-height:44px;font-size:12px;border-radius:10px}

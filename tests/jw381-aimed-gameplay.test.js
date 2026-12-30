@@ -5,7 +5,7 @@ import {camera} from '../.typed-build/packages/presentation/camera.js';
 import {Runtime} from '../.typed-build/packages/runtime/index.js';
 import {voxel} from '../.typed-build/packages/world-kernel/index.js';
 import {site} from '../.typed-build/packages/world-kernel/founding.js';
-import {aimedTerrain,resolveAim} from '../.typed-build/game/aimed-terrain.js';
+import {aimedTerrain,resolveAim,aimContextCurrent} from '../.typed-build/game/aimed-terrain.js';
 import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from '../.typed-build/game/journey.js';
 const view={yaw:0,pitch:.5,width:390,height:664};
 const hit=(w,v=view,actor='p1')=>camera(w,w.entities[actor].position,v.yaw,v.pitch,v.width,v.height).cast(v.width/2,v.height/2);
@@ -54,4 +54,15 @@ test('chapter progress, route and reward reflect actual authoritative kiln and l
  assert.equal(beaconBearing({x:0,y:0,z:0},{x:-6,y:0,z:0},0),'↑ Beacon · 6 blocks');
  assert.equal(beaconBearing({x:0,y:0,z:0},{x:0,y:0,z:-3},0),'→ Beacon · 3 blocks');
  assert.equal(beaconBearing({x:0,y:0,z:0},{x:-6,y:0,z:0},Math.PI),'↓ Beacon · 6 blocks');
+});
+
+test('JW428 selected tap context expires on actor, tool, world revision, camera and viewport changes',()=>{
+ const w=createPhysicalWorld(17),selected=aimedTerrain(w,'p1','mine',view,hit(w)).selection;
+ assert.ok(selected);assert.equal(aimContextCurrent(w,'p1','mine',view,selected),true);
+ for(const v of [{...view,yaw:.1},{...view,pitch:.7},{...view,width:391},{...view,height:665}])assert.equal(aimContextCurrent(w,'p1','mine',v,selected),false);
+ assert.equal(aimContextCurrent(w,'p2','mine',view,selected),false);
+ assert.equal(aimContextCurrent(w,'p1','dirt',view,selected),false);
+ assert.equal(aimContextCurrent({...w,revision:w.revision+1},'p1','mine',view,selected),false);
+ const p=w.entities.p1.position,moved={...w,entities:{...w.entities,p1:{...w.entities.p1,position:{...p,x:p.x+1}}}};
+ assert.equal(aimContextCurrent(moved,'p1','mine',view,selected),false);
 });

@@ -24,6 +24,11 @@ export function aimedTerrain(w:PhysicalWorld,actor:ActorId,tool:TerrainTool,view
 export function sameAim(a:AimSelection|undefined,b:AimSelection|undefined):boolean{
  return !!a&&!!b&&a.actor===b.actor&&a.revision===b.revision&&a.tool===b.tool&&same(a.origin,b.origin)&&same(a.position,b.position)&&a.view.yaw===b.view.yaw&&a.view.pitch===b.view.pitch&&a.view.width===b.view.width&&a.view.height===b.view.height;
 }
+// Cheap context check during idle presentation. Actual ray and command rules
+// are still rechecked on activation, not inferred from this context alone.
+export function aimContextCurrent(w:PhysicalWorld,actor:ActorId,tool:TerrainTool,view:AimView,selected:AimSelection):boolean{
+ return selected.actor===actor&&selected.revision===w.revision&&selected.tool===tool&&same(selected.origin,interactionOrigin(w,actor))&&selected.view.yaw===view.yaw&&selected.view.pitch===view.pitch&&selected.view.width===view.width&&selected.view.height===view.height;
+}
 // Rendered aim is a selection, not authorization. Recheck the current ray
 // and current command rules before using it; never substitute a new target.
 export function resolveAim(w:PhysicalWorld,actor:ActorId,tool:TerrainTool,view:AimView,hit:TerrainHit|undefined,selected:AimSelection){
