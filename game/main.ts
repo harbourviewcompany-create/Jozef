@@ -1,3 +1,4 @@
+import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
 import {MobileFrameQuality} from './mobile-frame-quality.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
 import {continuousPose} from './continuous-pose.js';
@@ -53,6 +54,9 @@ let adventureMode=adventureLaunch(location.search);
 const mobileGameplay=preferHardware3D(null,null,matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
 const params=new URLSearchParams(location.search);
 const continuousPreview=preferContinuousLocomotion(params.get('locomotion'),params.get('frontier'),shared,mobileGameplay);
+// Isolated Adventure release lane; legacy diagnostics and shared authority remain unchanged.
+const independentScheduling=!shared&&(params.get('schedule')==='independent'||(adventureMode&&params.get('schedule')!=='legacy'));
+const simulationClock=elapsedClock();
 let actor:ActorId='p1',remote:PhysicalWorld|undefined,send:Awaited<ReturnType<typeof join>>|undefined;
 let travel:{from:Position;to:Position;started:number}|undefined;
 function peerAt(now:number):Position|undefined{
@@ -151,7 +155,7 @@ async function flush(announce=false){
    if(batch.length)throw Error('Incomplete batch finalization');
    activeBatch=undefined;
   }
-  if(failed&&!runtimeFailed&&!document.hidden&&inputMode.allowsGameplay())runtime.start();
+  if(failed&&!runtimeFailed&&!document.hidden&&inputMode.allowsGameplay()){simulationClock.reset();last=undefined;runtime.start();}
   failed=false;retryCount=0;
   canvas.dataset['saveState']='saved';
   if(!runtimeFailed)say('World saved',!saveNoticeRequested);
@@ -494,8 +498,8 @@ const inputMode=createInputMode({
  cancelCamera:()=>camera.cancel(),
  cancelMovement,
  shared,
- suspendSolo:()=>runtime.suspend(),
- resumeSolo:()=>{last=undefined;if(!failed&&!runtimeFailed&&!document.hidden)runtime.start();},
+ suspendSolo:()=>{simulationClock.reset();runtime.suspend();},
+ resumeSolo:()=>{simulationClock.reset();last=undefined;if(!failed&&!runtimeFailed&&!document.hidden)runtime.start();},
  onChange:()=>{placement.clear();clearAim();retireHand();hideFeedback();pendingView.retire();motion.invalidate();dirty=true;},
 });
 
@@ -677,30 +681,59 @@ function resumePresentation(){
 }
 window.addEventListener('pagehide',event=>{
  inputMode.setMode('hidden');suspendPresentation();
+ if(independentScheduling){runtimeTasks.stop();simulationClock.reset();}
  if(!event.persisted){closed=true;stage?.dispose();}
 });
 window.addEventListener('pageshow',event=>{
  if(!event.persisted||document.hidden)return;resumePresentation();
+ if(independentScheduling){simulationClock.reset();runtimeTasks.start();}
  inputMode.setMode(canvasContextLost&&!(walking&&frontier)?'lost':overlay.isOpen?'menu':'gameplay');
 });
+// Snapshot admission, physics and checkpoint scheduling remain serialized on
+// the JS task queue, but Adventure progress no longer depends on rAF delivery.
+function simulate(now:number,elapsed:number,inFrame:boolean){
+ const started=profile?performance.now():0;
+ let n=0;
+ if(!shared&&!runtimeFailed&&!failed&&inputMode.allowsGameplay()&&!document.hidden){
+  try{if(admitDrive(now))n=runtime.advance(elapsed);}
+  catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}
+ }
+ if(!shared)profile?.simulation(started,inFrame);
+ return n;
+}
+function checkpointIfDue(){
+ if(!shared&&!runtimeFailed&&!failed&&!saving&&!pending.length){
+  // Checkpoint only settled input or the existing periodic tick threshold.
+  // Discrete commands still enter the durable journal immediately.
+  if(settleCheckpoint&&runtime.actorSettled(actor)){settleCheckpoint=false;void save();}
+  else if(runtime.tick-lastSave>=600)void save();
+ }
+}
+const runtimeTasks=separateRuntimeTasks({
+ schedule:(delay,work)=>window.setTimeout(work,delay),cancel:handle=>window.clearTimeout(handle)
+},()=>{
+ const now=performance.now();
+ const active=!closed&&!document.hidden&&!failed&&!runtimeFailed&&inputMode.allowsGameplay();
+ const elapsed=simulationClock.sample(now,active);
+ if(active)simulate(now,elapsed,false);
+},()=>{if(!closed&&!document.hidden)checkpointIfDue();});
+let lastObservedSimulationTick=-1;
 function frame(now:number){
  if(closed)return;
  profile?.frame(now);
  const elapsed=last===undefined||now<last?0:now-last;
  if(adaptiveGPU&&previousGPUFrame&&walking&&frontier&&!document.hidden&&!presentationSuspended&&inputMode.allowsGameplay()&&gpuQuality.observe(elapsed))dirty=true;
  previousGPUFrame=false;
- const started=profile?performance.now():0;
  let n=0;
- if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{if(admitDrive(now))n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
- if(!shared)profile?.simulation(started);
- last=now;
-
- if(!shared&&!runtimeFailed&&!failed&&!saving&&!pending.length){
-  // One quiet checkpoint after neutral input and physics settle; neither
-  // render frames nor ongoing movement trigger a full checkpoint each tick.
-  if(settleCheckpoint&&runtime.actorSettled(actor)){settleCheckpoint=false;void save();}
-  else if(runtime.tick-lastSave>=600)void save();
+ if(independentScheduling){
+  // Only request presentation of a newly observed canonical tick; render
+  // interpolation and camera changes retain their own existing dirty paths.
+  if(runtime.tick!==lastObservedSimulationTick){lastObservedSimulationTick=runtime.tick;n=1;}
+ }else{
+  n=simulate(now,elapsed,true);
+  checkpointIfDue();
  }
+ last=now;
  if(!document.hidden&&!presentationSuspended&&inputMode.mode!=='lost'&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
   try{const w=currentWorld();if(needsPresentation(w,presentedWorld,dirty,!!travel,animating)){const rendered=draw(w);dirty=false;previousGPUFrame=rendered===true&&walking&&!!frontier;if(rendered)profile?.draw(walking?'walking':view,start);}}
@@ -718,8 +751,10 @@ function frame(now:number){
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
   overlay.close();inputMode.setMode('hidden');suspendPresentation();
+  if(independentScheduling){runtimeTasks.stop();simulationClock.reset();}
   if(!shared){cancelRetry();void save();}
  }else{
+  if(independentScheduling){simulationClock.reset();runtimeTasks.start();}
   resumePresentation();inputMode.setMode(canvasContextLost&&!(walking&&frontier)?'lost':overlay.isOpen?'menu':'gameplay');
  }
 });
@@ -730,3 +765,4 @@ if(adventureMode){
  try{prepareExplorer();walking=true;cameraControls();}catch{walking=false;cameraControls();say('Adventure graphics unavailable — use other views.');}
 }else if(frontierQuery==='1'&&frontierRequested&&frontier){walking=true;cameraControls();}
 if(document.hidden){inputMode.setMode('hidden');suspendPresentation();}
+else if(independentScheduling)runtimeTasks.start();

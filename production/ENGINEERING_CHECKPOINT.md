@@ -782,3 +782,42 @@ Focused Chromium software-GPU browser test JW421 passed (5.5s): held
 keyboard chord produced drive receipts, blur stopped motion, simulated
 autorepeat did not resume movement, saved velocity was neutral. No
 whole-cell move receipt. Not a native device certification.
+
+## JW421 certified integration and private preview — 2026-12-30
+
+Owner explicitly authorized PR24 integration with PR23 and protected preview.
+PR24 exact source 7621e3b0b5d3cc3c9367bcf5a5cf5b8132603198 passed all
+eight workflows: push 52815300012/52815300358/52815300178/52815300167;
+PR 52815324993/52815324639/52815324622/52815324745. PR23 had seven of
+eight passing (push browser 52812993581 failed); superseded by certified
+descendant, not independently merged. Main baseline 48f65f58065aecc68e92d9451c9c56ac2423c3c6
+was ancestor of both. Retargeted PR24 to main; synthetic merge
+c244817b4b578fa9c95c4974e91b932bdc1a02a9 tree d6d14be69bb6b4745a5abb967e9604763c2e23d4
+matches certified source. Authorized expected-head merge a972535d8b9f8d7b094e97ed3e65754b6d83b88c
+has same tree and retains PR23/24 ancestry; GitHub marks both merged.
+Preview deployment dpl_6kXfKrQba6MQcnn5yLWJFopDo2hZ READY, target null,
+existing Hobby project SSO all-deployment protection, exact merge SHA in
+provider metadata. URL https://jozef-reborn-private-preview-bljhli0bl-harbourview.vercel.app/?play=valley
+Protected fetch returned HTTP 200 for page and compiled main.js. Post-merge
+non-browser workflows pass (52845467111/52845467034/52845467053); browser
+52845467036 pending at observation. Physical iPhone play not certified,
+no production promotion and no recurring paid infrastructure.
+
+## JW422 — independent runtime task scheduling (2026-12-30)
+
+Isolated candidate based on merged JW421 a972535d8b9f8d7b094e97ed3e65754b6d83b88c.
+Adventure direct launch (or explicit schedule=independent) uses 25ms
+simulation-task cadence with canonical Runtime.advance 50ms fixed steps,
+100ms independent checkpoint-poll task with existing settled/600-tick
+criteria, and rAF presentation of canonical snapshots. Existing immediate
+durable admission and receipt validation unchanged. Reset elapsed clock
+on mode changes, hide/show and storage recovery; epoch invalidates stale
+timer callbacks. Shared and legacy defaults unchanged. No worker claims:
+all tasks are still serialized on main JS thread, and long JS tasks can
+delay them. Per-frame tracing excludes out-of-frame simulation from callback
+attribution; unchanged full frame gate samples. Strict TypeScript and
+337/337 tests passed; six Adventure Chromium software-GPU cases passed
+(45.3s), including JW422 with all game rAF callbacks withheld, movement,
+settled automatic checkpoint and exact resumed presentation (4.6s).
+Native iPhone and exact hosted workflows remain open. No deployment of
+JW422, no budget or production-release change.
