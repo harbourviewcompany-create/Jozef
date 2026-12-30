@@ -1,6 +1,8 @@
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import type {Pose} from './motion.js';
-import {voxel,terrainDependencies} from '../packages/world-kernel/index.js';
+import {firstPersonPosition} from './first-person-motion.js';
+import {rasterPacing} from './raster-pacing.js';
+import {terrainDependencies} from '../packages/world-kernel/index.js';
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {camera} from '../packages/presentation/camera.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
@@ -24,7 +26,8 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
  let disposed=false;
  let allocation:RenderingAllocation|undefined;
  const tiers=[200,250,300,400] as const;
- let tier=2,slow=0,fast=0,lastChange=-Infinity,pendingTier:number|undefined;
+ let tier=2,pendingTier:number|undefined;
+ const pacing=rasterPacing();
  let logicalWidth=800,logicalHeight=544;
  function resize(next:number){
   const size=tiers[next];if(size===undefined)return;
@@ -47,10 +50,10 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
    graph.invalidate('raster');throw error;
   }
   peakBytes=Math.max(peakBytes,width*height*12+rays.report().bytes);
-  graph.invalidate('raster');slow=fast=0;lastChange=performance.now();
+  graph.invalidate('raster');pacing.reset(performance.now());
  }
  let lens:ReturnType<typeof camera>|undefined;
- let pending:{id:number;revision:number;started:number}|undefined;
+ let pending:{id:number;revision:number}|undefined;
  let regionWatch:{directory:object;seed:number;generator:number|undefined;version:number;chunks:readonly number[]}|undefined;
  let regionScans=0;
  function observeRegion(w:PhysicalWorld,p:Position){
@@ -69,6 +72,8 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
                  target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,localPose:Pose,underlay?:(rows:number)=>void){
   if(disposed)throw Error('First-person renderer disposed');
+  const renderStarted=performance.now(),priorRebuilds=rebuilds;
+  let workerComputeMs=0;
   const changed=ctx.canvas.width!==logicalWidth||ctx.canvas.height!==logicalHeight;
   logicalWidth=ctx.canvas.width;logicalHeight=ctx.canvas.height;
   const nextTier=pendingTier??tier;pendingTier=undefined;
@@ -78,17 +83,11 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   if(!image||!depthBuffer)throw Error('Missing raster buffers');
   const pixels=image.data,allocatedImage:ImageData=image,allocatedDepths:Float32Array=depthBuffer;
   const authoritative=w.entities[id].position;
-  const candidate=localPose.visual;
-  // Only interpolate level cardinal steps; climbing and obstructed eye paths snap.
-  const dx=candidate.x-authoritative.x,dz=candidate.z-authoritative.z;
-  const safe=!reduced&&(dx!==0||dz!==0)&&candidate.y===authoritative.y&&Math.abs(dx)+Math.abs(dz)<=1&&(!dx||!dz)&&[0,.25,.5,.75,1].every(t=>{
-   const x=Math.floor(authoritative.x+dx*t+.5),z=Math.floor(authoritative.z+dz*t+.5);
-   return voxel(w,{x,y:authoritative.y,z})===null&&voxel(w,{x,y:authoritative.y+1,z})===null;
-  });
-  const p=safe?candidate:authoritative;
+  const p=firstPersonPosition(w,authoritative,localPose.visual,reduced);
   observeRegion(w,p);
   graph.observe('view',[p.x,p.y,p.z,yaw,pitch,logicalWidth,logicalHeight,width,height]);
-  function publish(result?:RasterResult,started=performance.now()){
+  function publish(result?:RasterResult){
+   workerComputeMs=result?.computeMs??0;
    graph.execute(['raster'],node=>{
     if(node!=='raster')return;
     lens=undefined;rays.invalidate();
@@ -104,8 +103,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
     vegetation=rasterVegetation(w,p,next,pixels,allocatedDepths,width,height,logicalWidth,logicalHeight,vegetationColumns);
     brush.putImageData(allocatedImage,0,0);
     lens=next;rebuilds++;
-    const elapsed=result?.computeMs??performance.now()-started;
-    slow=elapsed>24?slow+1:0;fast=elapsed<9?fast+1:0;
+
    });
   }
   // A worker result is never published for a different camera, region or
@@ -119,7 +117,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
    if(state.ready){
     const job=pending;pending=undefined;
     if(job.revision===revision&&graph.isDirty('raster')){
-     if(!worker.consume(job.id,result=>publish(result,job.started)))stale=true;
+     if(!worker.consume(job.id,result=>publish(result)))stale=true;
     }else{worker.cancel();stale=true;}
    }else if(state.failure||state.pending!==pending.id){pending=undefined;stale=true;}
    else if(localPose.moving){worker.cancel();pending=undefined;stale=true;}
@@ -127,8 +125,8 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   }
   if(graph.isDirty('raster')){
    if(worker&&!stale&&!localPose.moving){
-    const started=performance.now(),id=worker.submit(w,{p,yaw,pitch,width:logicalWidth,height:logicalHeight,columns:width,rows:height});
-    if(id!==undefined){pending={id,revision,started};return false;}
+    const id=worker.submit(w,{p,yaw,pitch,width:logicalWidth,height:logicalHeight,columns:width,rows:height});
+    if(id!==undefined){pending={id,revision};return false;}
    }
    publish();
   }
@@ -140,10 +138,8 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   ctx.fillStyle='#152f3b88';ctx.fillRect(logicalWidth/2-4,logicalHeight/2-4,8,8);
   ctx.fillStyle='#fff4d9';ctx.fillRect(logicalWidth/2-2,logicalHeight/2-2,4,4);
   // Defer allocation until the next render; retain the displayed image and picking lens.
-  if(performance.now()-lastChange>3000){
-   if(slow>=3&&tier>0)pendingTier=tier-1;
-   else if(fast>=30&&tier<tiers.length-1)pendingTier=tier+1;
-  }
+  if(rebuilds!==priorRebuilds)pacing.observe(Math.max(workerComputeMs,performance.now()-renderStarted));
+  pendingTier=pacing.next(performance.now(),tier,tiers.length-1,localPose.moving);
   return p;
  }
  function dispose(){

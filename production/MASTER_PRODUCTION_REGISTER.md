@@ -1484,3 +1484,52 @@ reticle, confirmed mining and menu retirement; syntax verified, actual
 browser and physical-device evidence still pending. Production HOLD; no
 merge, deployment, save reset or paid infrastructure. Prioritize visible
 gameplay and verified interaction over historical family recovery.
+
+## JW383 — iPhone movement continuity and joystick recovery, 2026-12-29
+
+Owner's iPhone report on the protected JW382 preview: glitchy movement and
+apparently broken joystick. Parent PR16 exact d2552dcc1e718412b93855689c2b06a90ccd7da4
+had all eight hosted workflows passing (push 52637122617, 52637122622,
+52637122558, 52637122638; PR 52637127717, 52637127683, 52637127744,
+52637127653). This device report is new evidence despite prior browser passes.
+
+JW383-01 input repeat: deterministic reproduction against parent admitted only
+6 of 11 full-pressure steps with alternating 0.7 ms handler-clock skew.
+Also reproduced lost immediate reversal after crossing neutral and no movement
+on capture refusal. Scheduler and gateway now share one monotonic timestamp;
+no extra command burst or changed canonical 190 ms cadence. A neutral reversal
+resumes at the next legal deadline; cache control bounds for one gesture.
+Pointer capture refusal falls back to window routing for the owning pointer
+only; outside release, cancel, blur, capture loss and lifecycle interruptions
+retire it. Native touch callout suppressed. Mouse release detection included.
+Physical WebKit device acceptance remains OPEN.
+
+JW383-02 first-person motion: renderer previously rejected every vertical or
+diagonal visual position, snapping to canonical positions on slopes and turns.
+Interpolate only existing committed gait samples within bounded displacement;
+test swept eye segment against canonical solid cells with clearance. Obstruction,
+reduced motion or invalid candidate retains canonical view; no predicted move,
+collision authority, targeting bypass or altered save semantics.
+
+JW383-03 movement frame pacing: existing adaptive 300/250/200/400 raster sizes
+retained. After three consecutive >24 ms measured complete explorer rebuilds,
+allow existing tier downshift after 200 ms during motion instead of three
+seconds, with reset on generation change. No detail increase during motion;
+fast stationary presentation can recover detail under existing hysteresis.
+Worker compute and main-thread draw both considered. Same DDA, textures,
+terrain, vegetation, pick and budget thresholds; dynamic resolution can be
+temporarily lower when rendering is costly. Raster-only Node CPU comparison
+(60 paired warm samples each, 390x664 viewport): 176x300 p50 13.76/p95 22.04 ms,
+147x250 p50 9.51/p95 16.05 ms, 117x200 p50 5.87/p95 10.15 ms. Shared runner
+load present; not browser frame time or native device evidence. Rejected ray
+cache experiment: no p95 benefit, not included.
+
+Verification: old compiled parent fails clock-skew, neutral reversal and refused
+capture regressions; candidate strict TypeScript/build/boundary checks and
+285/285 npm tests passed. Added native-browser event-routing regression using
+trusted browser mouse pointer with simulated capture refusal, direction change
+outside pad and no post-release receipts; syntax verified, hosted browser runs
+required. Preserve actual saves, protected preview, existing zero-cost services,
+main and unrelated branches. No merge or deployment authorized for this
+successor; production HOLD. Next: certify exact successor workflows, then obtain
+owner-authorized protected preview and actual iPhone play feedback.

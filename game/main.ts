@@ -420,13 +420,11 @@ function submitMovement(dx:number,dz:number,now:number){
   else profile.movementRejected();
  }
 }
-function requestMovement(dx:number,dz:number,continuous=false){
- const now=performance.now();
+function requestMovement(dx:number,dz:number,continuous=false,now=performance.now()){
  if(!movementAllowed(now,continuous)||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
  submitMovement(dx,dz,now);
 }
-function requestStickMovement(x:number,y:number){
- const now=performance.now();
+function requestStickMovement(x:number,y:number,now:number){
  if(!movementAllowed(now,true))return;
  const vector=walking?screenToGround(x,y,frontierViewYaw(camera.yaw,!!frontier&&frontierThird)):view==='valley'?valleyToGround(x,y):{x,z:y};
  // Advance on admitted attempts, even if terrain blocks one axis, so a

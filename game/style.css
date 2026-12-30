@@ -58,7 +58,7 @@ main>nav[aria-label="Movement"] [data-move]{display:none;min-width:44px;min-heig
 main[data-accessible-movement="true"]>nav[aria-label="Movement"] [data-move]{display:block}
 main[data-accessible-movement="true"]>nav[aria-label="Movement"]{display:grid;grid-template-columns:repeat(2,44px);width:92px}
 main[data-accessible-movement="true"] #joystick{grid-column:1/-1;justify-self:center}
-#joystick{position:relative;width:86px;height:86px;min-height:86px;flex:0 0 86px;border-radius:50%;touch-action:none;background:#132d3077;border:1px solid #d4d9b799;user-select:none;-webkit-user-select:none;color:#fff}
+#joystick{position:relative;width:86px;height:86px;min-height:86px;flex:0 0 86px;border-radius:50%;touch-action:none;-webkit-touch-callout:none;background:#132d3077;border:1px solid #d4d9b799;user-select:none;-webkit-user-select:none;color:#fff}
 #joystick span{position:absolute;left:50%;top:50%;width:34px;height:34px;border-radius:50%;background:#f0e7c9;transform:translate(calc(-50% + var(--jx,0px)),calc(-50% + var(--jy,0px)));pointer-events:none}
 /* Two-column action dock replaces the tall mobile button tower. Leave the
    center open for terrain taps and camera gestures, including at 320px. */
