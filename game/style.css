@@ -131,7 +131,7 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #journal-road-steps li[data-state=current]{color:#f6e5b9;font-weight:600}
 #journal-finale{display:grid;gap:6px;border:1px solid #d4b978;border-radius:10px;background:#284a3e;padding:10px}
 #journal-finale strong{color:#f7dda4;font:600 18px/1.2 Georgia,serif}
-#hud-panel #journal-craft:not(:disabled){background:var(--hud-accent);color:#243636}
+#hud-panel #journal-craft:not(:disabled),#hud-panel #journal-road-action:not(:disabled){background:var(--hud-accent);color:#243636}
 
 /* Twelve bounded DOM edges project the exact target cell; no additional GPU framebuffer. */
 #placement-outline{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;color:#d5f5a8}

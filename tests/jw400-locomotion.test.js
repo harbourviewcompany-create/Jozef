@@ -228,3 +228,36 @@ test('JW421 keyboard chords share bounded analog intent and cancellation cannot 
  assert.equal(cadence.due(right,302,false),false);
  assert.equal(cadence.due(right,400,false),true);
 });
+
+test('JW424 continuous presentation advances gait only on confirmed horizontal travel, retains heading at rest and never walks during vertical motion',async()=>{
+ const {continuousPose}=await import('../.typed-build/game/continuous-pose.js');
+ const r=running(),sample=continuousPose('p1');
+ const legacy={facing:1,heading:-Math.PI/2,swing:0,moving:false,visual:{x:0,y:1,z:0},action:'idle'};
+ drive(r,1024,0);sample(r.snapshot(),0,false,legacy);
+ ticks(r,1);const w=r.snapshot(),before=JSON.stringify(w);
+ sample(w,50,false,legacy);const mid=sample(w,75,false,legacy);
+ assert.ok(mid.swing>0);assert.equal(mid.heading,Math.PI/2);
+ const duplicate=sample(w,75,false,legacy);assert.equal(mid.swing,duplicate.swing);
+ assert.equal(JSON.stringify(w),before);
+ // Actual airborne canonical state from a legal jump, without horizontal travel.
+ const vertical=running();const verticalSample=continuousPose('p1');
+ vertical.dispatch({type:'drive',id:'jw424_jump',actor:'p1',revision:vertical.revision,x:0,z:0,jump:true,step:true});
+ verticalSample(vertical.snapshot(),0,false,legacy);ticks(vertical,1);
+ const flying=verticalSample(vertical.snapshot(),50,false,legacy);
+ assert.equal(flying.action,'climb');assert.equal(flying.swing,0);
+ // Stop travel; legacy heading is deliberately different from the last drive.
+ drive(r,0,0);for(let i=2;i<12;i++){ticks(r,1);sample(r.snapshot(),i*50,false,legacy);sample(r.snapshot(),i*50+49,false,legacy);}
+ const stopped=sample(r.snapshot(),611,false,legacy);assert.equal(stopped.heading,Math.PI/2);assert.equal(stopped.swing,0);
+});
+
+test('JW424 independent companion pose and reduced-motion interruption cannot inherit another actor stride',async()=>{
+ const {continuousPose}=await import('../.typed-build/game/continuous-pose.js');
+ const r=running(),daddy=continuousPose('p1'),jozef=continuousPose('p2');
+ const legacy={facing:1,heading:0,swing:0,moving:false,visual:{x:2,y:1,z:0},action:'idle'};
+ drive(r,1024,0);daddy(r.snapshot(),0,false,legacy);jozef(r.snapshot(),0,false,legacy);
+ ticks(r,1);const w=r.snapshot();daddy(w,50,false,legacy);
+ assert.notEqual(daddy(w,75,false,legacy).swing,0);
+ assert.equal(jozef(w,75,false,legacy).swing,0);
+ assert.equal(daddy(w,76,true,legacy).swing,0);
+ assert.equal(daddy(w,1800,false,legacy).swing,0);
+});

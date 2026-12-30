@@ -893,3 +893,50 @@ Strict build, 342/342 tests, five focused Chromium browser tests 5/5 (12s).
 Local WebKit libraries missing; do not claim WebKit/native performance.
 Continue eight hosted checks on new PR26 head then reconcile PR27 with
 certified upstream before advancing JW425. Production HOLD, zero-cost.
+
+## JW424 — original-feature review and grounded family animation (2026-12-30)
+
+Isolated successor of PR26 5e7e671298d9fad98376d1bee138391fdd6d39b9.
+Upstream exact-head 7/8, push Browser 52851996961 failed three unchanged
+WebKit p95 limits (43/48/47ms), PR Browser passes; leave upstream unchanged,
+no merge before its certified correction. Master register now maps original
+PR features and expanded world vision to source/test evidence and open gates.
+
+Fix both original characters' stance contacts: a stance shoe touches the
+canonical local foot plane, swing shoe lifts and rounded leg follows ankle.
+Continuous pose uses confirmed horizontal travel rather than elapsed clock
+for stride, neutral swing during vertical/falling motion and consistent
+heading after stopping. Independent actor state, reduced-motion and pause
+reset. No physics/save/protocol changes. Native/hosted quality remains open.
+Final npm test: 343/343 PASS; focused Playwright Chromium Adventure 3/3
+PASS (7.8s). Preserve PR26 separate certification. Next gate its measured
+browser corrections, then certify this candidate against the updated base.
+After JW424, JW425 contextual full Founding Valley loop remains next.
+
+## JW425-A — actionable West Road journal (2026-12-30)
+
+Isolated source slice from certified main 0d95582feb730f6501eea67f39f7effda3bd019b.
+Current PR26 0c0d565 and PR27 abcebff each six non-browser passing,
+browser push/PR still running. No modification of these exact heads.
+Independent UI integration uses already-certified canonical West Road
+commands: invite Mira, buy missing stone, build mill, open pitch, shoot.
+Material scope/cost, proximity, terrain readiness and cooldown displayed.
+Capture explicit actor/action on pointerdown, revalidate current world on
+activation. Existing durable admission, save schema and HUD commands unchanged.
+Revision-backed achievement feedback, no synthetic rewards.
+Strict build and npm test 338/338 PASS; Chromium 2/2 including actual full
+Founding Valley from new world, mining, recipes, crops, trading, flour,
+all journal actions, football, reload and complete finale (about 60s).
+No native iPhone or hosted claim. Wait for PR26/27 certified integration;
+reconcile this independent candidate after upstream, then advance remaining
+JW425 crafting/construction and environmental interaction. Production HOLD.
+
+## JW426 — combined PR26/27/28 (2026-12-30)
+Main 0d95582; exact heads 0c0d565, abcebff, f649f0b reconciled in isolated
+integration candidate. Code auto-merged; preserved both append-only record
+histories. All three ancestors retained. Full npm test 346/346 pass; combined
+Chromium and hosted runs outstanding at this checkpoint. PR27 eight hosted
+passes; PR26 and PR28 six each with browser pairs pending. Verify exact final
+head and main before merge; no deployment or production activation pending
+certification. Next: terrain-authoritative vegetation interaction, expanded
+crafting, construction animation, civilization progression.

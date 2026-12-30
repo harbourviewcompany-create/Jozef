@@ -2104,3 +2104,103 @@ production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.
   pending at observation. Do not duplicate old changes or merge before
   upstream exact-head certification. Original feature reconciliation remains
   in PR27. No budget change, added costs or production activation.
+
+## JW424 and original-feature completion reconciliation — 2026-12-30
+
+Commit ancestry is not feature completion. PR15–19 and PR22 exact heads are
+main ancestors; PR14/20/21/23/24 are already merged. Keep original capabilities
+and classify only the operational slices as implemented, never the full vision.
+PR25 is now certified and deployed (see preceding evidence); PR26 successor
+5e7e671298d9fad98376d1bee138391fdd6d39b9 is 7/8: push Browser 52851996961
+(job 163611697450) failed WebKit p95 JW310 43ms, JW384 48ms, JW400 47ms
+against 40ms. PR Browser 52852006962 passed. No merge or budget waiver.
+
+| Original commitment | Source/test evidence at reviewed baseline | Remaining completion gate |
+|---|---|---|
+| Immersive Classic/3D, keyboard, proportional touch, camera, joystick (#6/#8/#10/#17/#19/#21/#22) | canonical drive, gait, view switching, inversion, four cardinal/replay tests | native feel, sustained performance, co-op drive and interruption |
+| Quiet saves, offline and family recovery (#10/#12/#13/#14) | journal, checkpoint, offline shell, export/archive, recovery tests | verified actual device recovery, two-phone pairing, endurance; no family save supplied |
+| Trees, plants, tools and atmospheric biome (#14/#16/#20) | original GPU/Canvas decoration, visible tools, canonical height sampling | PR26 failure resolution, resident GPU regions, harvest/growth persistence, biome/shoreline/cave integration |
+| Founding Valley and West Road (#9/#15/#16) | mine/build commands, kiln/beacon, cottage/field/feast, mill/trade/football; chapter/recipe/placement tests | cohesive mobile chapter completion, contextual inventory/craft/build feedback and varied recipes (JW425) |
+| Family characters (#5/#21) | original distinct meshes, independent pose per actor, canonical fixed-point movement | JW424 grounding/animation; native visual evidence, companion behavior and optional likeness separate JW360 |
+| Civilizations, infrastructure, economy, technology | one cottage/crop, Rowan, market/mill and pitch; deterministic bounded farming | multiple citizens/settlements, jobs, production chains, tech progression, modern city management |
+| Sports, careers, skills | West Road football command and milestone | interactive sports, durable careers/skills and progression (JW360 independent) |
+| Shared solo/co-op world | canonical command authority, replay, co-op transport, secure pairing tests | native two-device access/reconnection, full shared continuous gameplay, endurance |
+| Original art/audio | procedural assets, rendering and resource tests | final cinematic assets, animations, audio, accessibility and measured budgets |
+
+JW424-01 (high): Adventure stance shoes previously rotated above ground
+simultaneously; now one shoe touches the local canonical foot plane for
+every tested stride phase and the other lifts. Distinct family proportions,
+bounded mesh ownership, unchanged physics and camera authority.
+JW424-02 (high): clock-driven swing continued during airborne and vertical
+movement, and heading reverted to legacy heading at rest. Confirmed travel
+distance drives the ground cycle; vertical movement uses climb/neutral swing,
+stationary heading persists, pauses and reduced motion clear stride state,
+and companion pose state is independent. No world modifications.
+Outstanding: hosted/browser/native evidence, actual foot planting on every
+terrain slope, companion behavior, and the remaining roadmap above.
+- Actual final local evidence: strict build and 343/343 tests passed, including
+  both silhouettes over 37 stride phases, distance-based gait, airborne
+  neutral, heading retention, independent companion, reduced motion and pause.
+  Three focused Chromium cases passed (7.8s): Adventure view/world identity,
+  joystick and reload, diagonal proportional drive and exact settled reload.
+  No native performance claim. This is a dependent source candidate, not a
+  preview release or completion of the original feature set.
+
+## JW425-A — actionable West Road contextual progression (2026-12-30)
+
+- Independent gameplay/presentation branch on certified main
+  0d95582feb730f6501eea67f39f7effda3bd019b (JW422). PR26 0c0d565 and
+  PR27 abcebff remain in hosted browser certification (six non-browser
+  checks on both); do not modify their source or claim their gates satisfied.
+  This slice uses only existing canonical commands, does not depend on
+  unmerged rendering/animation changes, and requires combined certification.
+- JW425-01 (high, implemented): after first bread, journal was read-only.
+  Added contextual actions for Mira invitation, purchase of missing mill
+  stone, mill construction, pitch opening and football shot. Display
+  personal/shared costs, existing canonical site clearance, proximity,
+  market inventory, flour and shot cooldown. Show resume guidance while
+  paused. All use the existing durable action gateway.
+- JW425-02 (high, implemented): displayed road action identity/actor captured
+  on pointerdown; resolve current proof before dispatch, never substitute
+  a newly available action after peer progress, movement or resource change.
+  Existing First Light recipe, HUD controls, and canonical reducers remain.
+  No save-format or protocol change.
+- JW425-03 (medium, implemented): actual revision-backed feedback for
+  Mira arrival, mill, pitch and shot; no invented score or reward.
+- Evidence: strict build and 338/338 local tests. New unit case uses actual
+  reducers through invitation, trade, mill, flour harvest, pitch and shot,
+  rejects stale/blocked/wrong-actor/out-of-range/insufficient/cooling action,
+  checks resource cost and serialized projection. Focused Chromium 2/2;
+  full existing Founding Valley browser journey now exercises journal
+  actions, real mining, construction, farming and milling delays, market
+  buy/sell, shot and checkpoint reload, finale 9/9 milestones (about 60s).
+  Original HUD actions remain visible and canonical; buy/sell also used
+  directly. Browser uses Classic compatibility projection, not native iPhone.
+- Outstanding: hosted exact-head and combined PR26/27 evidence, direct
+  native Adventure journey, dynamic vegetation harvest, broader crafting,
+  construction animation, sports, careers and civilization. No production
+  activation or paid infrastructure; preserve all existing performance gates.
+
+## JW426 — exact-head combined adventure integration (2026-12-30)
+- JW426-01 (high, implemented, certification pending): integrated PR26
+  0c0d56567bccf983ed501643ec841496aad615fc (GPU regional vegetation and
+  terrain worker), PR27 abcebfffb5052852a1af41853fd087bf0277130d (continuous
+  actor animation), PR28 f649f0be8bfbccc95553bc5bf2c08168154d6091 (canonical
+  West Road journal). All three source heads preserved as ancestors; only
+  append-only register/checkpoint conflicts, both histories preserved.
+- Base main 0d95582feb730f6501eea67f39f7effda3bd019b. Combined local
+  source tree before this evidence entry 498c55991f9c2ba6cf03b4469df28bebe4a767c1.
+  Strict build and full npm test 346/346 pass. Focused combined Chromium
+  examination started; not yet a hosted or native device certification.
+- PR27 eight hosted passes (52860759266/52860759290/52860759325/52860759307,
+  52860767539/52860767617/52860767659/52860767599). PR26 and PR28 each six
+  non-browser passes; browser runs 52861598538/52861609174 and
+  52862846604/52862851874 still running at observation. Older PR26
+  head missed WebKit p95; no budget change or waiver.
+- Acceptance: final combined push and PR runs must pass all four workflows
+  each, verify unchanged main and final tree; only then authorized private
+  preview integration. Preserve production HOLD, 40/83.3 preview and
+  33.4/50 production frame gates, zero recurring infrastructure.
+- Next independent source: canonical interactive vegetation, expanded crafting,
+  construction presentation and civilization progression; no assertion that
+  existing scenery is harvestable or that original feature breadth is complete.

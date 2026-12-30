@@ -79,3 +79,13 @@ test('original adventure figures keep identity silhouettes, bounded owned geomet
  assert.ok(bounds(adventureCharacterMesh(true,0))>bounds(adventureCharacterMesh(false,0))+.3);
  assert.notDeepEqual(adventureCharacterMesh(false,0).positions,adventureCharacterMesh(false,1).positions);
 });
+
+test('JW424 both original Adventure silhouettes retain a planted shoe through the entire stride',async()=>{
+ const {adventureCharacterMesh}=await import('../.typed-build/game/frontier-assets.js');
+ for(const daddy of [true,false])for(let i=-18;i<=18;i++){
+  const mesh=adventureCharacterMesh(daddy,i/12);
+  let minY=Infinity;
+  for(let j=1;j<mesh.positions.length;j+=3)minY=Math.min(minY,mesh.positions[j]);
+  assert.ok(Math.abs(minY)<1e-6,'stance must touch canonical foot plane: '+minY);
+ }
+});
