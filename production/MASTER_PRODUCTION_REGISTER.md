@@ -2049,3 +2049,26 @@ production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.
   independent near/wide invalidation and interrupted upload recovery;
   Valley third-person view switch and world identity; joystick movement
   and reload; real worker streamed region pixel/pick equality.
+
+## JW422 release and JW423 geometry pressure successor — 2026-12-30
+
+- PR25 all eight completed checks (IDs in engineering checkpoint);
+  source/synthetic/merged tree 59f744620012c4f52ac76d8224a5296424bfe9b8.
+  Authorized main merge 0d95582feb730f6501eea67f39f7effda3bd019b;
+  existing protected Hobby preview dpl_Ccg4coGHugEHWTuE5VTka66H78fT
+  READY and verified page/module responses HTTP 200. No production target.
+- Prior PR22 exact head included by ancestry; JW420 supersedes its separate
+  live solo control lane; no duplicate application of old code.
+- JW423-04 (high, certification open): PR26 3e616d0 push browser passes,
+  PR browser fails three WebKit frame p95 limits at 46/49/41ms. 324 tests
+  passed, three failed. Because JW150 is Canvas-only, vegetation is not
+  established as the sole cause. No acceptance changes.
+- Implemented exact apron typed-array emission and direct ordered two-span
+  packing, preserving signed Float32 values, index order, visibility ranges,
+  and shader diagnostic path. 340/340 local tests; 60 alternating paired
+  CPU observations p95 19.862→4.628ms, no frame-rate claim. Native and
+  hosted exact successor checks remain open. Retarget successor to merged
+  main with no core world-state change. Production HOLD.
+  Focused local software-GPU Chromium 3/3 passed on final source (23.5s):
+  Adventure views, analog/settle/reload and streamed GPU pixel/pick
+  equivalence. Native WebKit timing is not certified.

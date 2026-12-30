@@ -18,7 +18,7 @@ import {FrontierCameraOcclusion,originalFrontierEye,type FrontierArm} from './fr
 import {FrontierOcclusion} from './frontier-occlusion.js';
 import {FrontierCompact,type IndexSpan} from './frontier-compact.js';
 import {opaqueBounds,separatesClearDepth,safeOpaquePrefix,type OpaqueBounds} from './frontier-depth.js';
-import {indexFrontierMesh,interleaveFrontierMesh,flatTriangleMaterial,frontierFrustum,visibleFrontierRuns,type IndexedFrontierMesh,type MeshRange,type DrawRun,type FrontierFrustum} from './frontier-buffers.js';
+import {indexFrontierMesh,indexFrontierDecor,interleaveFrontierMesh,flatTriangleMaterial,frontierFrustum,visibleFrontierRuns,type IndexedFrontierMesh,type MeshRange,type DrawRun,type FrontierFrustum} from './frontier-buffers.js';
 
 const vertex=`#version 300 es
 precision highp float;
@@ -461,8 +461,13 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
      const occlusion=cameraOcclusion;occlusion?.begin();
      try{
       if(!groundCache.report().bytes)makeRoom(FRONTIER_GROUND_BYTES);
-      const next=groundCache.withGround(world,center,ground=>
-       upload(mergeTerrainMeshes(frontierApron(center,ground),createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined)),true,decor));
+      const next=groundCache.withGround(world,center,ground=>{
+       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined);
+       // The diagnostic flat-material path still validates its contiguous
+       // source. Ordinary rendering packs the two ordered spans directly.
+       if(shaderMode==='flat-material')return upload(mergeTerrainMeshes(apron,vegetation),true,decor);
+       return upload(undefined,true,decor,false,indexFrontierDecor(apron,vegetation));
+      });
       prefixPlan=undefined;if(next!==decor)release(decor);decor=next;occlusion?.commit();decorRebuilds++;rebuilt=true;
      }catch(error){groundCache.trim();occlusion?.abort();throw error;}
     }

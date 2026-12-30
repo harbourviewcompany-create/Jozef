@@ -843,3 +843,38 @@ certification remain outstanding. No production activation.
 Focused Chromium software-GPU: 4/4 passed (32.8s), including near/wide
 geometry recovery, Valley views, joystick/reload and actual worker GPU
 equivalence. Not native iPhone or hosted exact-head certification.
+
+## JW422 certified preview and JW423 exact geometry optimization — 2026-12-30
+
+PR25 d9a04c4c3ef7ddd8c90cbec40f23b481e5348651 completed all eight
+push/PR workflows (push 52846204297/52846204283/52846204344/52846204261;
+PR 52846229867/52846229912/52846230051/52846230798).
+Synthetic merge 39d4619f9b10b29d921e522e1b10ff121c39735c and authorized
+main merge 0d95582feb730f6501eea67f39f7effda3bd019b both equal
+source tree 59f744620012c4f52ac76d8224a5296424bfe9b8. PR22 source
+3f88a747 is already a main ancestor via combined PR24; no duplicate merge.
+Protected Hobby preview dpl_Ccg4coGHugEHWTuE5VTka66H78fT READY, target
+null, exact merge SHA, all-deployment SSO preserved.
+https://jozef-reborn-private-preview-22igsiwzk-harbourview.vercel.app/?play=valley
+Protected page and compiled game/main.js HTTP 200; native phone not certified.
+
+PR26 exact 3e616d097cf5fa280aa63ba02a75df90eb3ae7ef had seven of eight
+successful hosted workflows. PR browser 52847619564: 324 passed, three
+WebKit p95 failures: JW384 46ms, JW400 49ms, JW150 Canvas 41ms (40ms limit).
+Push browser 52847615149 passed. Do not infer one causal GPU defect from
+a Canvas failure or retry to green. Preserve budgets and samples.
+Successor implements exact typed apron emission (no per-quad arrays or
+repeated material calculations), and packs apron/vegetation spans directly
+into GPU upload without merged SoA and tight vertex copies. Diagnostic
+flat-material contiguous path preserved. Strict build and 340/340 kernel
+tests, three exact byte/range comparisons incl negative center. Synthetic
+60-sample interleaved CPU benchmark median 8.379→2.179ms, p95 19.862→4.628ms
+(apron + packing, fixed decor, no browser/GL/IDB). Full hosted checks and
+native comparison pending. No gate relaxation, production HOLD.
+Focused local Chromium headless software-GPU 3/3 passed (23.5s):
+Adventure perspective/world identity, half-pressure drive/settled exact
+reload, and exact streamed vs reference GPU pixels/picks after terrain
+edits and chunk crossings. Initial system Chromium launch failed because
+its binary was removed; official pinned Playwright headless shell used.
+Post-merge JW422 strict/kernel/Cloudflare 52851314688/52851314682/
+52851314771 passed; browser 52851314714 running at observation.
