@@ -7,11 +7,14 @@
     "test": "npm run build && node --test tests/*.test.js",
     "test:browser": "npm run build && playwright test",
     "start": "npm run build && python3 -m http.server 8080 --bind 127.0.0.1 --directory .typed-build",
-    "coop": "npm run build && node .typed-build/server/host.js"
+    "coop": "npm run build && node .typed-build/server/host.js",
+    "cloud:dev": "npm run build && node cloud/prepare.mjs && wrangler dev",
+    "cloud:deploy": "npm test && node cloud/prepare.mjs && wrangler deploy"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
     "typescript": "5.8.3",
-    "@types/node": "22.15.30"
+    "@types/node": "22.15.30",
+    "wrangler": "4.172.1"
   }
 }

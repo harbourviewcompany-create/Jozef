@@ -1376,3 +1376,112 @@ PR10 merge; local browser executable unavailable. Native iPhone movement and
 vegetation parity in compatibility view remain unverified. PR13 not included.
 Production HOLD; no deployment or recurring cost changes.
 
+
+## JW371 offline follow-up reconciliation — 2026-12-29
+Source 2816a202c61cf3e6fb26e1f521d131ff6785dca7 reconciled against main
+0100e3e77fa7706a731bd965dcdc9cc549ca1f1b (JW377). Offline shell uses one
+content-addressed application build with normal worker activation and no
+live session endpoint interception; prevent online/offline version mixing.
+Setup-code rotation transactionally revokes both sessions and invites,
+preserving progress; injected second-player failure rolls back first.
+Focused 4/4 tests pass (including VM worker request tests). Added actual
+browser offline reload + durable continuation regression. Pinned dependency
+install and successor native/browser workflows required. Production HOLD;
+no deployment or historical-save changes.
+
+## JW371 follow-up — offline navigation successor
+Predecessor 1fd7a745e721976d72e008de6672221373b4203a: push strict/kernel/
+native and PR strict/kernel/native passed; native 1026 events, both actor
+receipts, independent restore and restart. Push browser 52592401376 failed
+only WebKit offline reload (273 passed / 2 skipped). Verified artifact
+18175282651 SHA256 84540e56610a3e9f18aadfa1fd929377c3ec2ce2e20fc1230364daa0afb2d19c;
+trace confirms activated service worker, cached root and modules, durable
+revision 1, then navigation error on setOffline + reload (no evidence proving
+which engine/cache mechanism caused it). Chromium offline test passed.
+Corrected worker to use absolute cache keys and synthesize cached HTML for
+navigations (preserve requested URL, strip stale transport encoding/length).
+No network fallback to mixed versions, no session/API caching. Strengthened
+browser test with real isolated origin shutdown, independently proved
+transport failure, same URL/page reload and durable continuation on both
+engines. 255/255 local tests, 4/4 focused, generated SW/browser syntax passed.
+Prior generated worker fails new explicit cache-key/response contract test;
+actual WebKit correction awaits hosted evidence. No threshold changes or deploy.
+
+Cross-lane evidence without changing certified heads: PR9 864b06a and PR10
+9cd99e8 each 8/8 exact-head workflows pass. PR9 browser 278/2 skipped each,
+WebKit preview p95/p99 40/44 and 39/43 (151 frames each), verified artifacts
+18176078659 and 18175143671. PR10 browser 280/2 skipped each, WebKit 28/33
+and 33/51 (170/157 frames), artifacts 18175273207 and 18175217900.
+Main 0100e3e all four post-merge checks passed. Production frame/device/live
+backup gates remain OPEN; no other PR source changes or merge.
+
+## JW371 / JW361 offline integration staging — 2026-12-29
+
+Current main 9ef10542b94b537c08decad8328b861646f6e699; combined PR10
+11fca62bd7548b8ba3aaca3c4f45975b42d5e8cf; PR13
+fe0fde8bcf38020c774b99c07ecc66d603a3417e; common ancestor
+0100e3e77fa7706a731bd965dcdc9cc549ca1f1b. Both source heads are 6/8
+hosted green (strict, kernel and Cloudflare local runtime on push/PR),
+with browser workflows pending: PR10 52597600930 / 52597610241;
+PR13 52596810669 / 52596819864. Staged a three-way integration locally
+without changing either candidate head; retained Founding Valley controls,
+chapter and inventory UI and PR10 graphics settings, registered the offline
+worker, retained PR13 pinned dependency/CI and atomic session rotation.
+Added cross-feature offline reload coverage checking chapter/inventory and
+persisted camera setting after actual origin shutdown; added adversarial
+worker installation/activation regression (failed precache leaves prior
+build and unrelated cache intact; cleanup only after activation).
+Strict build and boundaries pass, 272/272 local tests (5/5 offline focused),
+browser syntax verified. Combined exact-head browser/native certification
+still pending; no claim of native iPhone, live historical recovery or offline
+shared-world correctness. Do not advance PR13 until PR10 merge and PR13
+current browser evidence are available; revalidate remote main/head then
+stage successor CI. Production HOLD, no save changes or deployment.
+
+
+## Founding Valley private preview and offline source certification — 2026-12-29
+
+Main 9ef10542b94b537c08decad8328b861646f6e699 completed all four
+post-merge workflows (52597132108 strict, 52597132127 kernel, 52597132153
+Cloudflare local runtime, 52597132400 browser: 278 passed, 2 skipped).
+Owner requested a playable iPhone test link. Existing Harbourview Hobby
+Vercel protected preview project deployed this exact Git source as preview
+only (dpl_8CBwQPaVEZuQsG8eHePpvSZYRAhx), READY with target null;
+https://jozef-reborn-private-preview-5pozln1w2-harbourview.vercel.app/.
+Deployment metadata confirms Git SHA; served index (Founding Valley journal)
+and compiled main module HTTP 200. Build diagnostic reports no embedded
+commit; provenance from provider metadata, not embedded proof. No physical
+browser run on deployment; unique origin may have separate local save.
+Previous immutable preview retained; no production promotion.
+
+PR13 fe0fde8bcf38020c774b99c07ecc66d603a3417e passed all eight source-head
+workflows. Browser 52596810669 / 52596819864: 274 passed, 2 skipped each;
+actual-origin-shutdown offline reload and durable continuation passed in
+both Chromium and mobile WebKit (0.76–1.1s). This certifies source only,
+not staged combined candidate or native iPhone. PR10 11fca62bd7548b8ba3aaca3c4f45975b42d5e8cf
+PR browser 52597610241: 288 passed, 2 skipped, including cross-menu,
+movement save notices, journal proof and GPU fallback in both engines.
+Synthetic merge 154a59b5add782f793f3cb7e7b0b709f8ba0593c tree
+f4f0d3f8305d7865c71838134db59ee4ad9304fd matches PR10 exact head.
+Push browser 52597600930 still in progress at this checkpoint.
+Await last PR10 check before authorized merge; then submit staged PR13
+against actual merged main. Production HOLD.
+Serving cross-check: served main.js, chapter-journal.js and style.css are
+byte-identical to local compiled certified PR9 assets; served index prefix
+is byte-identical to local index, with only Vercel's opt-in feedback script
+appended. Project SSO protection remains enabled for all deployments.
+
+## JW361 authorized source merge and JW371 combined successor
+PR10 11fca62bd7548b8ba3aaca3c4f45975b42d5e8cf all eight checks passed:
+52597600913/52597610259 native runtime, 52597600917/52597610240 kernel,
+52597600925/52597610245 strict, 52597600930/52597610241 browser.
+Both browser runs 288 passed, 2 skipped; combined chapter/settings and stable
+save notices verified in Chromium and mobile WebKit. Owner-authorized merge
+4ba94f5a929e4892f17901b9aa78bae3e76c06fa equals exact certified source tree
+f4f0d3f8305d7865c71838134db59ee4ad9304fd. Physical device acceptance and
+Canvas vegetation parity are still open. PR13 combined successor based on
+this exact merged main, source fe0fde8bcf38020c774b99c07ecc66d603a3417e;
+272/272 local tests and new adversarial install and cross-feature offline
+regressions, successor eight hosted workflows required. No PR13 merge,
+production deployment, or new costs authorized.
+

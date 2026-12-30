@@ -18,7 +18,7 @@ export class Valley extends DurableObject{
  constructor(ctx,env){
   super(ctx,env);
   this.streams=new Map();this.view=stream();
-  this.run(()=>{this.access=devices('/world/devices.sqlite',()=>Date.now(),cloudSessionDays);if(!existsSync(world+'.id'))initialize(world);});
+  this.run(()=>{this.access=devices('/world/devices.sqlite',()=>Date.now(),cloudSessionDays);if(env.SETUP_CODE?.length>=16)this.access.adoptSetupCode(env.SETUP_CODE);if(!existsSync(world+'.id'))initialize(world);});
  }
  // All storage work goes through here: one synchronous transaction.
  run(work){
