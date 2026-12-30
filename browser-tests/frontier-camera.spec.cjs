@@ -44,8 +44,10 @@ test('own figure is not drawn when the retracted camera would sit inside it',asy
   const edits={};for(let y=1;y<=4;y++)for(let z=-1;z<=1;z++)edits['1,'+y+','+z]='stone';
   const {chunks,version,generator,...flat}=base,wall={...flat,version:1,entities,edits},clear={...wall,edits:{}};
   const gpu=createFrontierGPU(document.createElement('canvas'),undefined,{});gpu.resize(300,380);
-  const frame=world=>{gpu.render(world,'p1',-.35,0,p);const r=gpu.report();return {hidden:r.selfHidden,cut:r.decorCut,fraction:r.cameraOcclusion.last.fraction};};
-  const near=frame(wall),far=frame(clear);gpu.dispose();return {near,far};
+  const frame=(world,swing=0)=>{gpu.render(world,'p1',-.35,0,p,{visual:p,heading:0,facing:1,swing,moving:swing!==0,action:'walk'});const r=gpu.report();return {hidden:r.selfHidden,cut:r.decorCut,fraction:r.cameraOcclusion.last.fraction,uploads:r.figureUploads,figures:r.figureCount};};
+  const near=frame(wall),hiddenMotion=frame(wall,.8),far=frame(clear,.8);gpu.dispose();return {near,hiddenMotion,far};
  });
  expect(result.near.fraction).toBeLessThan(.2);expect(result.near.hidden).toBe(true);expect(result.far.hidden).toBe(false);expect(result.far.cut).toBe(0);
+ expect(result.hiddenMotion.hidden).toBe(true);expect(result.hiddenMotion.uploads).toBe(result.near.uploads);
+ expect(result.far.figures).toBe(result.near.figures+1);expect(result.far.uploads).toBe(result.near.uploads+1);
 });

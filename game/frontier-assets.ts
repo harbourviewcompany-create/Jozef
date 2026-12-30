@@ -22,7 +22,12 @@ class Mesh {
   const ax=b.x-a.x,ay=b.y-a.y,az=b.z-a.z,bx=c.x-a.x,by=c.y-a.y,bz=c.z-a.z;
   const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,length=Math.hypot(x,y,z);
   if(length<1e-10)return;
-  for(const p of [a,b,c]){this.p.push(p.x,p.y,p.z);this.n.push(x/length,y/length,z/length);this.c.push(...color);}
+  // Emit the same nine Float32 inputs in original order, without allocating
+  // a per-triangle vertex array or repeating the normalized normal division.
+  const nx=x/length,ny=y/length,nz=z/length,[r,g,bv]=color;
+  this.p.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);
+  this.n.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);
+  this.c.push(r,g,bv,r,g,bv,r,g,bv);
  }
  quad(a:Point,b:Point,c:Point,d:Point,color:Color){this.triangle(a,b,c,color);this.triangle(a,c,d,color);}
  box(x:number,y:number,z:number,w:number,h:number,d:number,color:Color,transform?:(p:Point)=>Point){
@@ -34,20 +39,29 @@ class Mesh {
  }
  cone(x:number,y:number,z:number,r:number,h:number,color:Color,sides=7,turn=0){
   const peak={x,y:y+h,z};
+  const center={x,y,z},baseColor=tint(color,.72);
+  const rim=(i:number)=>{const a=turn+i*Math.PI*2/sides;return {x:x+Math.cos(a)*r,y,z:z+Math.sin(a)*r};};
+  let pa=rim(0);
   for(let i=0;i<sides;i++){
-   const a=turn+i*Math.PI*2/sides,b=turn+(i+1)*Math.PI*2/sides;
-   const pa={x:x+Math.cos(a)*r,y,z:z+Math.sin(a)*r},pb={x:x+Math.cos(b)*r,y,z:z+Math.sin(b)*r};
+   // Do not close with rim(0): the original final angle may round
+   // differently. Reuse only the identical interior endpoint.
+   const pb=rim(i+1);
    this.triangle(pa,peak,pb,tint(color,.86+(i%3)*.09));
-   this.triangle(pa,pb,{x,y,z},tint(color,.72));
+   this.triangle(pa,pb,center,baseColor);pa=pb;
   }
  }
  // Low-poly ellipsoid with outward-facing, flat-shaded facets. The
  // fixed tessellation is deterministic and does not allocate external assets.
  ellipsoid(x:number,y:number,z:number,rx:number,ry:number,rz:number,color:Color,transform?:(p:Point)=>Point,sides=8,rings=4){
   const point=(i:number,j:number)=>{const a=i*Math.PI*2/sides,b=-Math.PI/2+j*Math.PI/rings,c=Math.cos(b);const p={x:x+rx*Math.cos(a)*c,y:y+ry*Math.sin(b),z:z+rz*Math.sin(a)*c};return transform?transform(p):p;};
-  for(let j=0;j<rings;j++)for(let i=0;i<sides;i++){
-   const a=point(i,j),b=point(i,j+1),c=point(i+1,j+1),d=point(i+1,j);
-   this.quad(a,b,c,d,color);
+  // Bounded rows reuse precisely the adjacent trigonometric vertices.
+  // Keep the seam at i=sides rather than substituting i=0.
+  const row=(j:number)=>Array.from({length:sides+1},(_,i)=>point(i,j));
+  let lower=row(0);
+  for(let j=0;j<rings;j++){
+   const upper=row(j+1);
+   for(let i=0;i<sides;i++)this.quad(lower[i]!,upper[i]!,upper[i+1]!,lower[i+1]!,color);
+   lower=upper;
   }
  }
  finish():FrontierMesh{return {positions:new Float32Array(this.p),normals:new Float32Array(this.n),colors:new Float32Array(this.c)};}

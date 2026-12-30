@@ -76,3 +76,15 @@ test('JW423 vegetation occluders retain exact world-coordinate identity across p
  assert.notDeepEqual(a,c);
  assert.ok(b.every(box=>Math.hypot((box[0]+box[3])/2,(box[2]+box[5])/2)>6));
 });
+
+test('JW423 exact asset emission retains predecessor Float32 bytes across cell seams and original silhouettes',async()=>{
+ const {createHash}=await import('node:crypto');
+ const digest=m=>{const h=createHash('sha256');for(const a of [m.positions,m.normals,m.colors])h.update(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));return h.digest('hex');};
+ // Measured against PR26 exact 5e7e671 before emission optimization.
+ for(const [mesh,expected] of [
+  [createFrontierDecor(17,{x:0,y:0,z:0},ground),'7c011079b5f4215964993442388860e918e5c518a055881223e1f1f8cc4f3d4b'],
+  [createFrontierDecor(-73,{x:-16,y:2,z:32},ground),'c60eaf25eb18d17bdeeb31d3723ada3a90259827abe470e958aacbf85df99ab3'],
+  [characterMesh(true,.7),'f06dc53a91f4257bfa0d3b19dc0da9fd3e67794bb8d37c146fa6f34d8343bea2'],
+  [buildingMesh('market',0,0,0),'430805175c1c97dee3d2d15b67a43ea7212f48f4972130b89ed70b98f3bed302']
+ ])assert.equal(digest(mesh),expected);
+});

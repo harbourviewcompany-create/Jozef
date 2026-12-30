@@ -286,7 +286,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    }else runs=[{first:0,count:set.vertices}];
    // Compact only after every affected range is settled. The original
    // ordered query path remains active during discovery and all motion.
-   if(compact&&staticOcclusion&&(set===terrain||set===decor)){
+   if(compact&&staticOcclusion?.canCompact&&(set===terrain||set===decor)){
     const source=set.buffers[1],name=(set===terrain?'terrain':'decor')+':'+first+':'+end;
     if(source){
      let entry=compact.lookup(name);
@@ -556,6 +556,9 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const visibleIds=new Set(visible.map(e=>String(e.id)));
   for(const [key,entry] of figures)if(!visibleIds.has(key)){release(entry.mesh);figures.delete(key);}
   for(const entity of visible){
+   // Do not generate or upload an unseen local silhouette during camera
+   // retraction. Keep any existing owned figure for a later visible frame.
+   if(entity.id===id&&selfHidden)continue;
    const pose=entity.id===id?localPose:peerPose;
    const q=entity.kind==='player'?(pose?.visual??entity.position):entity.position;
    const character=entity.kind==='player'||entity.kind==='citizen';
@@ -564,7 +567,6 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    // subpixel pose update; position and heading still submit continuously.
    const phase=adventureFigures&&entity.kind==='player'?Math.round(rawPhase*12)/12:rawPhase;
    const figure=figureFor(entity.id,adventureFigures&&entity.kind==='player'?'adventure-player':entity.kind,phase,()=>character?(adventureFigures&&entity.kind==='player'?adventureCharacterMesh(entity.id==='p1',phase):characterMesh(entity.id==='p1',phase)):buildingMesh(entity.id,0,0,0));
-   if(entity.id===id&&selfHidden)continue;
    queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?(entity.kind==='player'?(pose?.heading??-Math.PI/2):-Math.PI/2):0);
   }
   endOpaque();paintRain();

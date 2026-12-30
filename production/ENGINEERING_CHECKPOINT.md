@@ -878,3 +878,18 @@ edits and chunk crossings. Initial system Chromium launch failed because
 its binary was removed; official pinned Playwright headless shell used.
 Post-merge JW422 strict/kernel/Cloudflare 52851314688/52851314682/
 52851314771 passed; browser 52851314714 running at observation.
+
+## JW423 frame pressure correction successor (2026-12-30)
+
+Exact base PR26 5e7e671298d9fad98376d1bee138391fdd6d39b9 had seven of eight
+hosted checks, push browser 52851996961/job 163611697450 failures at 43/48/47ms
+WebKit p95 in JW310/JW384/JW400. PR Browser passed. Optimize exact procedural
+asset emission (direct ordered triangle appends, exact cone and ellipsoid
+endpoint reuse) and skip unpublished compact planning and hidden local
+figure uploads. Same existing geometry/depth authority and fidelity.
+60 alternating paired CPU-only decor comparisons median 5.820→4.707ms,
+p95 21.161→13.071ms; 12 warm-ups; five asset hashes equal predecessor.
+Strict build, 342/342 tests, five focused Chromium browser tests 5/5 (12s).
+Local WebKit libraries missing; do not claim WebKit/native performance.
+Continue eight hosted checks on new PR26 head then reconcile PR27 with
+certified upstream before advancing JW425. Production HOLD, zero-cost.

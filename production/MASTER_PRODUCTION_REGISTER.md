@@ -2072,3 +2072,35 @@ production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.
   Focused local software-GPU Chromium 3/3 passed on final source (23.5s):
   Adventure views, analog/settle/reload and streamed GPU pixel/pick
   equivalence. Native WebKit timing is not certified.
+
+## JW423 exact asset emission and visibility work avoidance — 2026-12-30
+
+- PR26 5e7e671298d9fad98376d1bee138391fdd6d39b9: 7/8 hosted;
+  push Browser 52851996961/job 163611697450 failed WebKit frame p95
+  JW310 43ms, JW384 48ms, JW400 47ms (40ms gate); PR Browser 52852006962
+  passed. No correctness failure identified in those logs. Keep gates.
+- JW423-05: original procedural mesh emitter allocated an array per triangle,
+  divided identical normals three times and regenerated coincident cone and
+  ellipsoid endpoints. Emit original vertex order directly, reuse exact
+  interior endpoints and bounded ellipsoid rows, preserve seam arithmetic.
+  No asset density, winding, normals, color, viewport, shader or world change.
+- JW423-06: skip compact-plan scans before any stable occlusion discovery
+  exists; skip generating/uploading retracted hidden local player (keep
+  existing owned figure, refresh on visible submission). Exact fallback,
+  proof and disposal behavior preserved.
+- Benchmark: 12 warm-ups, 60 alternating paired CPU decor generations
+  (seed 17, bounded moving centers, deterministic synthetic ground).
+  Median 5.820→4.707ms, p95 21.161→13.071ms. Same output hashes against
+  predecessor over positive/negative decor, legacy and Adventure figures,
+  market. Synthetic CPU metric, not browser frames or native performance.
+- Strict build and 342/342 local tests; 5/5 focused Chromium (12s):
+  hidden local animation performs no upload and becomes visible correctly,
+  exact compact pixels/picks/ownership, paired compact intervals, Valley
+  joystick/reload and actual worker streaming. Local WebKit installation
+  succeeded but host GTK4/Graphene/WOFF2 libraries absent; no local WebKit
+  result. Hosted exact-head correction remains the gate.
+- PR27 abcebfffb5052852a1af41853fd087bf0277130d is separate dependent
+  character candidate; six non-browser workflows pass, two browser runs
+  pending at observation. Do not duplicate old changes or merge before
+  upstream exact-head certification. Original feature reconciliation remains
+  in PR27. No budget change, added costs or production activation.
