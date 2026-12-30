@@ -1,4 +1,5 @@
 import {occupiesBlock,interactionOrigin} from './locomotion.js';
+import {occupiesColumn} from './subcell.js';
 import {revision,resourceQuantity,nextRevision} from './domain.js';
 import {partition,readEdit,writeEdit,address,CHUNK_SIZE} from './spatial.js';
 import {generatedVoxel,elevation,materialAtElevation} from './geography.js';
@@ -76,7 +77,7 @@ export function highestSolidY(world:State,x:number,z:number,minY:number,maxY:num
 // validation remain in apply; a successful preflight is never an admission.
 export function validateTerrainIntent(world:State,c:TerrainIntent):Material{
  if(!Object.hasOwn(world.players,c.actor)||!valid(c.position)||!['mine','build'].includes(c.type))throw Error('Invalid command');
- if('entities' in world){const p=interactionOrigin(world,c.actor),q=c.position;if(Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z)>4)throw Error('Out of reach');if(c.type==='build'&&(['p1','p2'] as const).some(id=>occupiesBlock(world,id,q)))throw Error('Occupied position');if(c.type==='build'&&Object.values(world.entities).some(e=>e.position.x===q.x&&e.position.z===q.z&&(q.y===e.position.y||q.y===e.position.y+1)))throw Error('Occupied position');}
+ if('entities' in world){const p=interactionOrigin(world,c.actor),q=c.position;if(Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z)>4)throw Error('Out of reach');if(c.type==='build'&&(['p1','p2'] as const).some(id=>occupiesBlock(world,id,q)))throw Error('Occupied position');if(c.type==='build'&&Object.values(world.entities).some(e=>occupiesColumn(e,q.x,q.z)&&(q.y===e.position.y||q.y===e.position.y+1)))throw Error('Occupied position');}
  const current=voxel(world,c.position),material:Material|null=c.type==='mine'?current:c.material;
  if((material!=='dirt'&&material!=='stone')||(c.type==='build'&&(current!==null||world.players[c.actor][material]<1)))throw Error('Invalid action');
  if(world.revision>=Number.MAX_SAFE_INTEGER||(c.type==='mine'&&world.players[c.actor][material]>=Number.MAX_SAFE_INTEGER))throw Error('Capacity exceeded');

@@ -12,7 +12,7 @@ export function gait(){
  let linearGround=false,segmentDuration=MOVE_INTERVAL;
  let verticalStarted=-Infinity,verticalFrom:number|undefined;
  let action:'idle'|'walk'|'climb'='idle';
- function sample(position:Position,now:number,reduced:boolean,anchor?:MotionAnchor){
+ function sample(position:Position,now:number,reduced:boolean,anchor?:MotionAnchor,fractional=false){
   const priorTime=lastTime;
   // A suspended or restarted presentation clock must not animate stale movement.
   if(!Number.isFinite(now)||now<lastTime||now-lastTime>1000){
@@ -22,7 +22,8 @@ export function gait(){
   if(last){
    const dx=position.x-last.x,dz=position.z-last.z;
    if(dx!==0)facing=Math.sign(dx);
-   if(Math.abs(dx)+Math.abs(dz)===1&&Math.abs(position.y-last.y)<=1){
+   const distance=Math.hypot(dx,dz);
+   if((Math.abs(dx)+Math.abs(dz)===1||(fractional||anchor?.fractional)&&distance>0&&distance<=1)&&Math.abs(position.y-last.y)<=1){
     action=position.y>last.y?'climb':'walk';
     // The first rendered frame may already be later than the durable receipt.
     // Start from that receipt only when it is between these samples and
@@ -40,12 +41,16 @@ export function gait(){
     const origin=displayed??last;
     from=continuing&&from?{x:from.x+(last.x-from.x)*previousBlend,y:origin.y,z:from.z+(last.z-from.z)*previousBlend}:origin;
     linearGround=flat;started=nextStart;side*=-1;
-    const duration=anchored?anchor.duration:undefined;
+    const duration=anchored?(anchor.walk?.duration??anchor.duration):undefined;
     segmentDuration=duration!==undefined&&Number.isFinite(duration)&&duration>=MOVE_INTERVAL&&duration<=repeatInterval(0)?duration:MOVE_INTERVAL;
+    const intent=anchored?anchor.walk:undefined;
     // A gravity-adjusted destination is canonical now, not at the receipt.
     // Reuse only the receipt's horizontal time; begin the vertical observation now.
     verticalFrom=from.y;verticalStarted=anchored&&!anchor.gravityAdjusted?anchor.at:now;
-    headingFrom=heading;headingTarget=Math.atan2(dx,dz);
+    headingFrom=heading;
+    // Animate facing toward the admitted analog direction, not each quantized
+    // cardinal substep. Only an actual adjacent receipt can convey this hint.
+    headingTarget=intent&&Number.isFinite(intent.heading)&&(Math.sin(intent.heading)*dx+Math.cos(intent.heading)*dz)>0?intent.heading:Math.atan2(dx,dz);
    }else if(!dx&&!dz&&Math.abs(position.y-last.y)===1){
     // Vertical physics must not restart an already admitted horizontal path
     // or its heading. Only the newly observed Y trajectory is redirected.

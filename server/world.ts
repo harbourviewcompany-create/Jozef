@@ -65,7 +65,7 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
   ]:[];
   if(stale){
    const gap=live.revision-revision;
-   if(gap<1||gap>history.length||!allowsPeerAdvance(command))return 'conflict';
+   if(gap<1||gap>history.length||live.entities[actor].subcell||!allowsPeerAdvance(command))return 'conflict';
    const p=live.entities[actor].position;
    for(const entry of history.slice(0,gap)){
     if(!object(entry)||entry['actor']!==(actor==='p1'?'p2':'p1')||

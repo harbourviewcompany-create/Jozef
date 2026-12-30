@@ -1920,3 +1920,58 @@ frame pacing remains open.
   infrastructure. No actual historical family save supplied. Retain
   migration/replay compatibility. Reconcile superseded PRs by ancestry
   only after certified integration. Native iPhone feel not certified.
+## JW401 — Valley gameplay reference integration (2026-12-30)
+
+Owner physically tested the external Valley First Camp prototype and directed
+the larger Reborn game to follow its smooth gameplay standard. Candidate
+based on PR13 merged main 48f65f58065aecc68e92d9451c9c56ac2423c3c6.
+Implementation, not a second game: Adventure 3D opt-in profile integrates
+proportional joystick, committed analog walk presentation, original character
+geometry, camera presets and adaptive viewport resolution with existing world,
+saving, progression and Classic view. Local 277/277 tests and 3 focused
+Chromium phone-viewport browser cases pass. Native iPhone, hosted workflows,
+continuous authoritative locomotion, companion grounding and visual parity
+remain open. Evidence production/evidence/jw401-valley-adventure.md. Preserve
+all acceptance limits and production HOLD; do not claim full game completion.
+
+## JW402 — canonical subcell locomotion (2026-12-30)
+
+Dependent isolated successor of PR21 9ebc842691fb95f204c92ceba241de97686d17eb.
+Replaces cardinal quantization for solo Adventure GPU joystick with validated
+1/256-block canonical displacement, proportional pressure, bounded swept
+footprint, deterministic sliding, grounded step-up, offset-aware collision/
+placement/gravity, validated snapshots and deterministic replay. Same
+durable command journal; legacy centered state remains readable. 284/284
+local tests, 4 new-profile and 4 existing-control focused Chromium browser
+cases. 2000 synthetic prepared movement commands returned to exact origin;
+CPU admission/serialization p95 0.559ms (not actual IndexedDB or GPU).
+Shared client and legacy defaults unchanged; new journal cannot be read by
+older runtimes. Native iPhone/WK, hosted checks, mixed-version recovery,
+vertical physics and terrain grounding remain open. Evidence
+production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.
+
+## JW420 — Unified Adventure Engine and Playable World (2026-12-30)
+
+- JW420-01 (critical, implemented locally): reconcile PR20 and PR22/21 with
+  one canonical physics drive path. Preserve ancestry of PR14–19 and both
+  historic journal encodings. Acceptance: exact replay, no dual pose,
+  analog/collision/vertical physics, legacy compatibility and shared recovery.
+  Evidence: strict build and 334/334 local tests; browser certification open.
+- JW420-02 (high, correction implemented): GPU ray-picking admission must
+  refuse under exhausted resource budget instead of evicting optional ground
+  cache synchronously. Acceptance: JW323 pressure test on both hosted engines.
+- JW420-03 (high, open): WebKit p95 previously 42ms (PR21); no budget change.
+  Collect exact-head p95/p99, terrain, joystick, camera and frame pacing.
+- JW420-04 (high, open): PR22 mobile host recovery reached same revision but
+  reported sync access-control error. Reproduce and certify without weakening
+  recovery assertions.
+- JW420-05 (high, integration implemented): Adventure launch, character and
+  camera presentation, drive controls, contextual tools, offline shell,
+  quiet save and chapter continuity. Acceptance: actual playable progression
+  and owner iPhone reference comparison; no claim of full world completion.
+- Release: eight exact-head hosted checks, owner-certified private preview
+  only; no production activation, paid infrastructure, or fabricated device
+  evidence. Preserve 40/83.3ms preview and 33.4/50ms production budgets.
+- Additional evidence: four focused Chromium software-GPU Adventure tests
+  passed; all PR14–22 exact heads are ancestors of the integration. Local
+  software GPU is not native iPhone or hosted full-suite certification.

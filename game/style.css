@@ -181,3 +181,14 @@ main:has(#aim-action:not([hidden]))>nav:not([aria-label]) #mode{background:var(-
 #held-tool[data-tool="stone"] .tool-block b{background:#748e9b}
 #held-tool[data-tool="mine"] .tool-block,#held-tool:not([data-tool="mine"]) .tool-pick{display:none}
 @media(orientation:landscape){#held-tool{left:66%;bottom:0;width:100px;height:110px}}
+/* Valley reference profile: a real thumb-sized radial control, quiet HUD and
+   an unobstructed playfield. Classic and certified compatibility layouts stay
+   intact, including the explicit accessibility buttons. */
+.valley-adventure #joystick{width:clamp(100px,32vw,136px);height:clamp(100px,32vw,136px);min-height:0;flex:0 0 auto;background:#163b35a8;border:2px solid #d4e2c590}
+.valley-adventure #joystick::before{content:'';position:absolute;inset:20%;border:1px dashed #e9eed775;border-radius:50%;pointer-events:none}
+.valley-adventure #joystick span{width:40%;height:40%;background:#fff8e7;transform:translate3d(calc(-50% + var(--jx,0px)),calc(-50% + var(--jy,0px)),0)}
+.valley-adventure main[data-accessible-movement="true"]>nav[aria-label="Movement"]{width:max-content;grid-template-columns:repeat(2,minmax(44px,1fr))}
+.valley-adventure main>header,.valley-adventure main>section{background:#142f2bea;border-color:#c4d2bb70}
+.valley-adventure #frontier-view{min-width:86px}
+.valley-adventure #mode{min-height:56px;font-size:15px;border-radius:20px}
+@media(orientation:landscape) and (max-height:500px){.valley-adventure #joystick{width:100px;height:100px}}

@@ -19,6 +19,7 @@ import {aimedTerrain,resolveAim,sameAim,type AimSelection} from './aimed-terrain
 import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './journey.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
+import {adventureLaunch} from './adventure-profile.js';
 import {gait} from './motion.js';
 import {committedMotion,samePosition} from './motion-commit.js';
 import {pendingPresentation} from './pending-presentation.js';
@@ -36,6 +37,7 @@ import type {ActorId} from '../packages/world-kernel/contracts.js';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
 import {site} from '../packages/world-kernel/founding.js';
+import {walkPosition} from '../packages/world-kernel/subcell.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
 import {loadLocal} from '../packages/persistence/local.js';
 import {openWorldDB,openSession,classifyStorageFailure} from '../packages/persistence/indexed.js';
@@ -45,6 +47,8 @@ function message(e:unknown):string{return e instanceof Error?e.message:String(e)
 const listen=sound(element('#sound',HTMLButtonElement));
 const profile=diagnostics();
 const shared=location.pathname==='/shared';
+let adventureMode=adventureLaunch(location.search);
+
 // Isolated JW400 preview; not a production protocol/default change.
 const mobileGameplay=preferHardware3D(null,null,matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
 const params=new URLSearchParams(location.search);
@@ -86,7 +90,7 @@ async function connectShared(){
  try{
   send=await join((id,state)=>{
    const peer=id==='p1'?'p2':'p1';
-   const prior=remote?.entities[peer].position,to=state.entities[peer].position;
+   const prior=remote?walkPosition(remote.entities[peer]):undefined,to=walkPosition(state.entities[peer]);
    if(prior&&(prior.x!==to.x||prior.y!==to.y||prior.z!==to.z)){
     const now=performance.now(),from=peerAt(now)??prior;
     travel=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z)<=3?{from,to,started:now}:undefined;
@@ -113,7 +117,7 @@ let activeBatch:PendingSave[]|undefined;
 function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
  canvas.dataset['committedCommand']=receipt.id;
  canvas.dataset['committedRevision']=String(receipt.revision);
- if(profile&&committedWorld)profile.movementCommitted(receipt.id,receipt.revision,committedWorld.entities[actor].position);
+ if(profile&&committedWorld)profile.movementCommitted(receipt.id,receipt.revision,walkPosition(committedWorld.entities[actor]));
 }
 let saving=false,failed=false,runtimeFailed=false,lastSave=0,saveNoticeRequested=false;
 let retryTimer:ReturnType<typeof setTimeout>|undefined,retryCount=0;
@@ -140,7 +144,7 @@ async function flush(announce=false){
     const before=committedWorld;
     if('entities' in committed){committedWorld=committed;if(before&&next.receipt)recordTerrainGesture(before,committed,actor,next.input);}
     const revision=next.receipt?.revision;
-    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock,next.motionAdmission?.duration);
+    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?walkPosition(committedWorld.entities[actor]):undefined,performance.now(),committedWorld?.clock,next.motionAdmission?.duration);
     pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
@@ -218,11 +222,11 @@ let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);
 const frontierQuery=new URLSearchParams(location.search).get('frontier');
-const adaptiveGPU=(frontierQuery===null||continuousPreview)&&mobileGameplay;
+const adaptiveGPU=(frontierQuery===null||continuousPreview||adventureMode)&&mobileGameplay;
 const gpuQuality=new MobileFrameQuality();let previousGPUFrame=false;
 const graphicsKey='jozef-detailed-graphics-v1';
 function storedGraphics(){try{return localStorage.getItem(graphicsKey);}catch{return null;}}
-let frontierRequested=preferHardware3D(frontierQuery,storedGraphics(),matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
+let frontierRequested=preferHardware3D(frontierQuery,adventureMode?'true':storedGraphics(),matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
 function rememberGraphics(enabled:boolean){try{localStorage.setItem(graphicsKey,String(enabled));}catch{/* Session preference remains available. */}}
 let rasterWorker:RasterWorkerClient|undefined;
 function prepareRasterWorker(){if(!frontierRequested){rasterWorker??=new RasterWorkerClient(renderingResources,()=>{dirty=true;});rasterWorker.warm();}return rasterWorker;}
@@ -231,12 +235,22 @@ const frontierCanvas=document.createElement('canvas');frontierCanvas.id='frontie
 frontierCanvas.setAttribute('aria-hidden','true');frontierCanvas.style.pointerEvents='none';
 canvas.after(frontierCanvas);
 let frontier:ReturnType<typeof createFrontierGPU>;
-let frontierThird=frontierQuery==='1';
+let frontierThird=adventureMode||frontierQuery==='1',overlook=false;
 let closed=false,presentationSuspended=false,canvasContextLost=false;
 const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
-frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
+function syncFrontierPerspective(){
+ frontier?.setThirdPerson(frontierThird);
+ frontier?.setAdventureFigures(adventureMode);
+ frontier?.setArmStyle(adventureMode?(overlook?'overlook':'explore'):'standard');
+ frontierView.textContent=adventureMode?(frontierThird?(overlook?'First person':'Overlook'):'Explore'):(frontierThird?'First person':'Third person');
+}
+frontierView.onclick=()=>{
+ if(adventureMode){if(!frontierThird){frontierThird=true;overlook=false;}else if(!overlook)overlook=true;else{frontierThird=false;overlook=false;}}
+ else frontierThird=!frontierThird;
+ syncFrontierPerspective();if(adventureMode)cameraControls();else invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});
+};
 element('main',HTMLElement).append(frontierView);
-if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview});syncFrontierPerspective();}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
  delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
@@ -333,13 +347,14 @@ function cameraControls(){
  stage?.setBackingActive(!cinematic&&!presentationSuspended);
  document.body.classList.toggle('frontier-active',cinematic);
  canvas.dataset['renderer']=cinematic?'webgl2':walking?'canvas-compatibility':'canvas-2d';
+ document.body.classList.toggle('valley-adventure',adventureMode&&cinematic);
  if(!walking){eyes?.dispose();eyes=undefined;}
  aimButton.hidden=!walking||!!frontier&&frontierThird;
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
  help.textContent=walking?'Drag to look. Joystick moves relative to your view. Aim and use the action button, or tap a face.':original;
- canvas.setAttribute('aria-label',walking?(cinematic||!rasterWorker?'First-person world':'Preparing first-person world'):view==='valley'?'Valley view':'Classic world view');
+ canvas.setAttribute('aria-label',walking?(adventureMode&&cinematic&&frontierThird?'Third-person adventure':cinematic||!rasterWorker?'First-person world':'Preparing first-person world'):view==='valley'?'Valley view':'Classic world view');
  canvas.setAttribute('aria-busy',String(walking&&!cinematic&&!!rasterWorker));
  if(!presentationSuspended&&!document.hidden){
   if(!cinematic&&canvasContextLost)inputMode.setMode('lost');
@@ -348,16 +363,15 @@ function cameraControls(){
  invalidatePresentation();
 }
 function prepareExplorer(first=false){
- if(first)frontierThird=false;
+ if(first){frontierThird=false;overlook=false;}
  if(frontierRequested&&!frontier){
   eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
   try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview});}
   catch{frontier=undefined;}
   if(!frontier){frontierRequested=false;rememberGraphics(false);say('Detailed 3D unavailable — compatibility view retained.');}
  }
- frontier?.setThirdPerson(frontierThird);
+ syncFrontierPerspective();
  if(frontier){eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;renderer.dispose();renderer=createWorldRenderer(renderingResources);}
- frontierView.textContent=frontierThird?'First person':'Third person';
  if(!frontier){const worker=prepareRasterWorker();eyes??=explorer(renderingResources,worker?{worker}:{});}
 }
 walk.onclick=()=>{
@@ -383,8 +397,8 @@ function draw(w=currentWorld()){
  const now=performance.now(),reduced=reducedMotion.matches;
  const interpolatedPeer=peerAt(now);
  const peerPosition=reduced?undefined:interpolatedPeer;
- const anchor=motion.take(w.revision,w.entities[actor].position,w.clock);
- const poses={p1:continuousPoses.p1(w,now,reduced,actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined)),p2:continuousPoses.p2(w,now,reduced,actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined))};
+ const anchor=motion.take(w.revision,walkPosition(w.entities[actor]),w.clock);
+ const poses={p1:continuousPoses.p1(w,now,reduced,actors.p1.sample(walkPosition(w.entities.p1),now,reduced,actor==='p1'?anchor:undefined,!!w.entities.p1.subcell)),p2:continuousPoses.p2(w,now,reduced,actors.p2.sample(walkPosition(w.entities.p2),now,reduced,actor==='p2'?anchor:undefined,!!w.entities.p2.subcell))};
  if(w.locomotion?.[actor])canvas.dataset['locomotionPosition']=JSON.stringify(w.locomotion[actor]!.position);else delete canvas.dataset['locomotionPosition'];
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;
@@ -452,10 +466,10 @@ function requestStickMovement(x:number,y:number,now:number,duration:number){
  if(step)submitMovement(step.dx,step.dz,now,duration);
 }
 const driveControl=driveCadence();
-let analogX=0,analogY=0,jumpRequested=false;
+let analogX=0,analogY=0,jumpRequested=false,settleCheckpoint=false;
 if(!shared&&committedWorld?.locomotion?.[actor])driveControl.disarmOnNextFrame();
-const useAnalog=()=>continuousPreview&&walking&&!!frontier;
-const cancelMovement=adventureInput(requestMovement,requestStickMovement,()=>{steps.reset();analogX=analogY=0;jumpRequested=false;},{enabled:useAnalog,sample:(x,y)=>{analogX=x;analogY=y;}});
+const useAnalog=()=>!shared&&(continuousPreview||adventureMode)&&walking&&!!frontier;
+const cancelMovement=adventureInput(requestMovement,requestStickMovement,()=>{steps.reset();analogX=analogY=0;jumpRequested=false;},{enabled:useAnalog,sample:(x,y)=>{analogX=x;analogY=y;}},()=>adventureMode&&walking&&!!frontier);
 const jumpButton=element('#jump',HTMLButtonElement);
 jumpButton.onclick=()=>{if(useAnalog()&&inputMode.allowsGameplay())jumpRequested=true;};
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&e.target===canvas&&useAnalog()&&inputMode.allowsGameplay()){e.preventDefault();jumpRequested=true;}});
@@ -467,7 +481,7 @@ function admitDrive(now:number):boolean{
  const next=driveVector(v.x,v.z),jump=enabled&&jumpRequested;
  if(!driveControl.due(next,now,jump))return true;
  const outcome=command({type:'drive',x:next.x,z:next.z,jump,step:true});
- if(outcome.status==='submitted'){driveControl.accepted(next,now);jumpRequested=false;return true;}
+ if(outcome.status==='submitted'){driveControl.accepted(next,now);jumpRequested=false;settleCheckpoint=true;return true;}
  // Do not advance an old held lease while a neutral release is blocked.
  return !!(next.x||next.z);
 }
@@ -502,8 +516,14 @@ const overlay=createOverlay(shell,{
   if(open){const w=currentWorld();if(w)updateJournal(w,actor);}
  },
  onPerspective:next=>{
-  if(next==='first'){try{prepareExplorer(true);}catch{say('3D unavailable');return;}}
-  walking=next==='first';if(next!=='first')view=next;
+  if(next==='adventure'){
+   adventureMode=true;frontierRequested=true;frontierThird=true;overlook=false;
+   try{prepareExplorer();}catch{say('3D unavailable');return;}
+   walking=true;
+  }else{
+   if(next==='first'){adventureMode=false;try{prepareExplorer(true);}catch{say('3D unavailable');return;}}
+   walking=next==='first';if(next!=='first')view=next;
+  }
   cameraControls();
  },
  onObjectives:()=>{dirty=true;},
@@ -518,7 +538,7 @@ const overlay=createOverlay(shell,{
   if(walking){
    try{
     if(enabled){eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;}
-    prepareExplorer(true);
+    prepareExplorer(!adventureMode);
     if(enabled&&!frontier)throw Error('WebGL2 unavailable');
    }catch{
     frontier?.dispose();frontier=undefined;frontierRequested=false;rememberGraphics(false);
@@ -672,7 +692,13 @@ function frame(now:number){
  if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{if(admitDrive(now))n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
- if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
+
+ if(!shared&&!runtimeFailed&&!failed&&!saving&&!pending.length){
+  // One quiet checkpoint after neutral input and physics settle; neither
+  // render frames nor ongoing movement trigger a full checkpoint each tick.
+  if(settleCheckpoint&&runtime.actorSettled(actor)){settleCheckpoint=false;void save();}
+  else if(runtime.tick-lastSave>=600)void save();
+ }
  if(!document.hidden&&!presentationSuspended&&inputMode.mode!=='lost'&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
   try{const w=currentWorld();if(needsPresentation(w,presentedWorld,dirty,!!travel,animating)){const rendered=draw(w);dirty=false;previousGPUFrame=rendered===true&&walking&&!!frontier;if(rendered)profile?.draw(walking?'walking':view,start);}}
@@ -698,5 +724,7 @@ document.addEventListener('visibilitychange',()=>{
 if(shared)void connectShared();
 requestAnimationFrame(frame);
 
-if(frontierQuery==='1'&&frontierRequested&&frontier){walking=true;cameraControls();}
+if(adventureMode){
+ try{prepareExplorer();walking=true;cameraControls();}catch{walking=false;cameraControls();say('Adventure graphics unavailable — use other views.');}
+}else if(frontierQuery==='1'&&frontierRequested&&frontier){walking=true;cameraControls();}
 if(document.hidden){inputMode.setMode('hidden');suspendPresentation();}

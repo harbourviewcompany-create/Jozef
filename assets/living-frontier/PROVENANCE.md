@@ -27,3 +27,11 @@ asset requests. Runtime owners must also enforce aggregate scene budgets.
 Tests validate deterministic output, finite coordinates, normalized normals,
 color range, detached ownership and malformed-input rejection. Actual screenshots,
 visual comparison and physical iPhone acceptance remain separate gates.
+
+### JW401 adventure family variant
+`adventureCharacterMesh` in `game/frontier-assets.ts` is original procedural
+geometry authored for Reborn. It uses fixed low-poly ellipsoids, boots, coat,
+pack, hair and facial facets. The owner-provided Valley reference informed
+readability and interaction proportions; none of its model, texture or other
+third-party payloads are incorporated into this public repository. The existing
+v1 assets remain unchanged; this opt-in variant uses the same 1500-triangle cap.

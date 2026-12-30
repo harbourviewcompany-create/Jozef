@@ -1,10 +1,11 @@
+import {joystickTravel} from './adventure-profile.js';
 import {radialIntent,repeatInterval,MOVE_INTERVAL} from './steering.js';
 
 // Single presentation input owner and repeat scheduler. World authority remains in the command gateway.
-export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?:number)=>void,stick:(x:number,y:number,at:number,duration:number)=>void,resetStick:()=>void,analog?:{enabled:()=>boolean;sample:(x:number,y:number)=>void}){
+export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?:number)=>void,stick:(x:number,y:number,at:number,duration:number)=>void,resetStick:()=>void,analog?:{enabled:()=>boolean;sample:(x:number,y:number)=>void},immersive:()=>boolean=()=>false){
  const pad=document.querySelector<HTMLButtonElement>('#joystick');
  if(!pad)throw Error('Missing joystick');
- type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number;strength:number;lastAttempt:number;box:DOMRect;captured:boolean};
+ type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number;strength:number;lastAttempt:number;box:DOMRect;captured:boolean;radius?:number};
  let owner:Owner|undefined,timer:number|undefined,lastStickAttempt=-Infinity;
  function stop(){
   const prior=owner;owner=undefined;window.clearTimeout(timer);timer=undefined;resetStick();
@@ -38,6 +39,7 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?
   // it while the pointer is still live. Window-level terminal events remain authoritative.
   let captured=false;try{element.setPointerCapture(e.pointerId);captured=element.hasPointerCapture(e.pointerId);}catch{/* use window routing */}
   owner={element,id:e.pointerId,dx,dz,strength:0,lastAttempt:-Infinity,box:element.getBoundingClientRect(),captured};
+  if(element===pad&&immersive()){const thumb=pad.querySelector('span')?.getBoundingClientRect();if(thumb)owner.radius=joystickTravel(owner.box.width,owner.box.height,thumb.width,thumb.height);}
   if(element!==pad){
    if(dx||dz)move(dx,dz);
    timer=window.setTimeout(repeat,330);
@@ -48,7 +50,7 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?
   if(!owner||owner.element!==pad||owner.id!==e.pointerId)return;
   if(e.pointerType==='mouse'&&e.buttons===0){stop();return;}
   const b=owner.box,x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
-  const intent=radialIntent(x,y),priorStrength=owner.strength,wasActive=priorStrength>0;
+  const intent=owner.radius?radialIntent(x,y,owner.radius,owner.radius*.13):radialIntent(x,y),priorStrength=owner.strength,wasActive=priorStrength>0;
   pad!.style.setProperty('--jx',intent.thumbX+'px');pad!.style.setProperty('--jy',intent.thumbY+'px');
   owner.dx=intent.x;owner.dz=intent.y;owner.strength=intent.strength;
   if(analog?.enabled()){

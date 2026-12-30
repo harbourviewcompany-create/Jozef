@@ -704,3 +704,60 @@ suite before last adaptive change: 320/320; final build and targeted 32/32 PASS.
 Exact-head hosted workflows and physical-device measurements remain open.
 Owner authorizes merge and protected preview deployment only when ready;
 production HOLD remains. Do not redundantly merge stale stack branches.
+## JW401 — integrated Valley adventure profile, candidate HOLD (2026-12-30)
+
+Base main 48f65f58065aecc68e92d9451c9c56ac2423c3c6 (PR13 merged).
+Isolated engineering/jw401-valley-adventure implements owner-approved
+Valley interaction reference inside Reborn's authoritative simulation:
+responsive radial pad, receipt-aligned analog walk presentation, close and
+overlook camera presets, original stylized player mesh, adaptive backing
+resolution, explicit adventure launch and menu. Existing default preserved.
+Local strict/build/boundaries and 277/277 tests pass; 3/3 focused Chromium
+software-rendered phone-size cases pass. WebKit host libraries missing,
+native device/multiplayer performance and full hosted checks open.
+Actual screenshots reviewed; terrain-step companion occlusion and continuous
+canonical locomotion remain work. See production/evidence/jw401-valley-adventure.md.
+Next: certify exact hosted head, then native reference comparison; extend
+canonical locomotion and environment/interaction gameplay. No merge/deploy
+or production activation authorized in this candidate.
+
+## JW402 — canonical subcell locomotion foundation (2026-12-30)
+
+Stacked on PR21 remote 9ebc842691fb95f204c92ceba241de97686d17eb
+(tree b3b92549bcf82361faf797757672fad779f65203); main
+48f65f58065aecc68e92d9451c9c56ac2423c3c6. PR21 remains unchanged;
+six non-browser checks pass, browser checks in progress at observation.
+New canonical fixed-point walk command, swept body footprint (corner/wall
+and step/vertical clearance), analog pressure/diagonal displacement,
+snapshot/journal/replay, occupied-cell protection, receipt-aligned visual
+movement, compatibility with centered legacy positions. Solo Adventure
+GPU joystick only; shared client unchanged pending version/recovery tests.
+Local exact-source strict/build/boundaries, 284/284 tests, four adventure
+and four legacy focused Chromium software GPU browser cases; 2000 synthetic
+dispatchPrepared calls p95 0.559ms, no native GPU/IDB claim.
+See production/evidence/jw402-continuous-locomotion.md. Continuous vertical
+physics, terrain/decor grounding, mixed-version shared and owner physical
+iPhone comparison remain open. Next certify both lanes and extend environment
+and contextual interaction. No merge/deployment or production activation.
+
+## JW420 — unified Adventure integration (2026-12-30)
+
+Isolated integration of PR20 ef0c05b9db1f82203b5438a724442c08494eafd2
+and PR22 3f88a7479ef795b910b48eea85218ef219f2597c (includes PR21
+9ebc842691fb95f204c92ceba241de97686d17eb); main baseline
+48f65f58065aecc68e92d9451c9c56ac2423c3c6. PR20 incorporates PR14–19.
+Resolved 15 overlapping files. Adventure uses the canonical physics drive
+(1/1024 block) and radial proportional input, not a second gameplay kernel.
+Retains 1/256 walk journal replay with exact conversion, rejecting dual pose.
+Integrated original character/camera profiles, contextual tools, renderer
+pressure tracking, offline/recovery inheritance and quiet settled checkpoints.
+Removed synchronous optional cache eviction from ray-pick admission when
+memory is exhausted; hosted pressure regression must be re-certified.
+Strict TypeScript and 334/334 local tests pass. Hosted Chromium/WebKit and
+native iPhone remain separate gates. Previous PR21 WebKit p95 42ms exceeds
+40ms preview limit; PR22 mobile recovery emitted a sync access-control error.
+Do not declare either resolved without exact-head evidence. Preview p95/p99
+40/83.3ms; production 33.4/50ms. Production HOLD; no paid infrastructure.
+Focused local Chromium software-GPU Adventure suite: 4/4 passed (27.6s),
+including diagonal half-pressure, neutral settle, exact reload, camera and
+no-WebGL fallback. All nine PR14–22 heads verified as ancestors of the merge.

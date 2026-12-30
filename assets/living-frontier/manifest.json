@@ -14,10 +14,31 @@
     "externalAssetRequests": 0
   },
   "assets": [
-    {"id": "frontier-region-decor-v1", "content": "Seeded pine/birch stands, grass, boulders, faceted snow mountain backdrop", "authority": "Decorative only; ground callback must read canonical terrain; no resource or collision authority"},
-    {"id": "frontier-settlement-kit-v1", "content": "Timber/plaster/stone cottage, kiln, market, farm, mill", "authority": "Render only existing canonical entities"},
-    {"id": "frontier-family-v1", "content": "Distinct Daddy and Jozef models with joint-centered procedural locomotion", "authority": "Presentation only; Daddy=true maps consistently to p1, Jozef=false to p2"},
-    {"id": "frontier-water-v1", "content": "Explicit optional bounded water surface", "authority": "Not included in regional decor; caller must establish canonical water placement first"}
+    {
+      "id": "frontier-region-decor-v1",
+      "content": "Seeded pine/birch stands, grass, boulders, faceted snow mountain backdrop",
+      "authority": "Decorative only; ground callback must read canonical terrain; no resource or collision authority"
+    },
+    {
+      "id": "frontier-settlement-kit-v1",
+      "content": "Timber/plaster/stone cottage, kiln, market, farm, mill",
+      "authority": "Render only existing canonical entities"
+    },
+    {
+      "id": "frontier-family-v1",
+      "content": "Distinct Daddy and Jozef models with joint-centered procedural locomotion",
+      "authority": "Presentation only; Daddy=true maps consistently to p1, Jozef=false to p2"
+    },
+    {
+      "id": "frontier-water-v1",
+      "content": "Explicit optional bounded water surface",
+      "authority": "Not included in regional decor; caller must establish canonical water placement first"
+    },
+    {
+      "id": "adventure-family-jw401-v1",
+      "content": "Original rounded low-poly family silhouettes with fixed animation phase geometry",
+      "authority": "Presentation only; uses canonical actor identity, position and commit-aligned motion. Adventure profile only."
+    }
   ],
   "acceptance": "Geometry/regression evidence only. Cinematic visual acceptance, native iPhone performance, skeletal animation production acceptance and final art polish remain open."
 }

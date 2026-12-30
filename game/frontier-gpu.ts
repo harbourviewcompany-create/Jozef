@@ -4,7 +4,7 @@ import type {Pose} from './motion.js';
 import {frontierViewYaw} from './steering.js';
 import {weather,writeRainClipVertices,MAX_RAIN_SEGMENTS} from './weather.js';
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
-import {camera,RAY_SAMPLE_BYTES} from '../packages/presentation/camera.js';
+import {camera} from '../packages/presentation/camera.js';
 import {OwnedRayPool} from './ray-pool.js';
 import {terrainDependencies} from '../packages/world-kernel/index.js';
 import {FrontierGroundCache,FRONTIER_GROUND_BYTES} from './frontier-ground.js';
@@ -13,8 +13,8 @@ import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {frontierApron,mergeTerrainMeshes,type TerrainMesh} from './frontier-terrain.js';
 import {FrontierRegions} from './frontier-regions.js';
 import {adjacentVerticalGeneration,sameFrontierGeneration,frontierCapacityError,type FrontierGenerationKey} from './frontier-generation.js';
-import {createFrontierDecor,buildingMesh,characterMesh} from './frontier-assets.js';
-import {FrontierCameraOcclusion} from './frontier-camera.js';
+import {createFrontierDecor,buildingMesh,characterMesh,adventureCharacterMesh} from './frontier-assets.js';
+import {FrontierCameraOcclusion,originalFrontierEye,type FrontierArm} from './frontier-camera.js';
 import {FrontierOcclusion} from './frontier-occlusion.js';
 import {FrontierCompact,type IndexSpan} from './frontier-compact.js';
 import {opaqueBounds,separatesClearDepth,safeOpaquePrefix,type OpaqueBounds} from './frontier-depth.js';
@@ -429,6 +429,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   graphics.useProgram(sky);graphics.drawArrays(graphics.TRIANGLES,0,3);
  }
  let thirdPerson=true,selfHidden=false,decorCut=0;
+ let armStyle:FrontierArm='standard',adventureFigures=false;
  function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose,reduced=false){
   lens=undefined;rays.invalidate();drawCalls=submitted=available=depthDrawCalls=0;pendingDraws.length=0;
   if(disposed||lost)throw Error('Frontier GPU unavailable');
@@ -503,10 +504,10 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   }
   if(rebuilt)rebuilds++;
   const viewYaw=frontierViewYaw(yaw,thirdPerson);
-  const pitchView=thirdPerson?Math.max(-.9,Math.min(1.1,pitch+.18)):pitch;
+  const pitchView=thirdPerson?Math.max(-.9,Math.min(1.1,pitch+(armStyle==='explore'?.3:armStyle==='overlook'?.43:.18))):pitch;
   // Presentation-only spring arm. First-person eye and pick projection stay exact.
-  const adjusted=thirdPerson&&cameraOcclusion?cameraOcclusion.resolve(world,p,viewYaw).eye:undefined;
-  const distance=thirdPerson?7.5:0;
+  const adjusted=thirdPerson&&cameraOcclusion?cameraOcclusion.resolve(world,p,viewYaw,armStyle).eye:undefined;
+  const desiredEye=originalFrontierEye(p,viewYaw,thirdPerson,armStyle);
   // Retraction cannot escape a canopy that surrounds the player, so see
   // through decoration between the eye and just beyond the body instead.
   // A retracted arm can end inside the player's own head. Stop drawing that
@@ -514,7 +515,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   selfHidden=!!adjusted&&Math.hypot(adjusted.x-p.x-.5,adjusted.y-p.y-1.45,adjusted.z-p.z-.5)<SELF_HIDE_DISTANCE;
   const arm=adjusted?cameraOcclusion?.report().last:undefined;
   decorCut=adjusted&&(arm?.anchorObstructed||(selfHidden&&arm?.decorBlocked))?Math.max(3,Math.hypot(adjusted.x-p.x-.5,adjusted.y-p.y-1.45,adjusted.z-p.z-.5)+.6):0;
-  const ex=adjusted?.x??p.x+.5+Math.cos(viewYaw)*distance,ey=adjusted?.y??p.y+1.62+(thirdPerson?2.2:0),ez=adjusted?.z??p.z+.5+Math.sin(viewYaw)*distance;
+  const ex=adjusted?.x??desiredEye.x,ey=adjusted?.y??desiredEye.y,ez=adjusted?.z??desiredEye.z;
   const width=canvas.width,height=canvas.height,aspect=width/height;
   if(!environmentSize||environmentSize.width!==width||environmentSize.height!==height){
    graph.observe('viewport',[width,height]);environmentSize={width,height};
@@ -553,8 +554,11 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    const pose=entity.id===id?localPose:peerPose;
    const q=entity.kind==='player'?(pose?.visual??entity.position):entity.position;
    const character=entity.kind==='player'||entity.kind==='citizen';
-   const phase=character?(entity.kind==='player'?Math.asin(Math.max(-1,Math.min(1,pose?.swing??0))):world.clock*.2):0;
-   const figure=figureFor(entity.id,entity.kind,phase,()=>character?characterMesh(entity.id==='p1',phase):buildingMesh(entity.id,0,0,0));
+   const rawPhase=character?(entity.kind==='player'?Math.asin(Math.max(-1,Math.min(1,pose?.swing??0))):world.clock*.2):0;
+   // Discrete silhouette phases avoid rebuilding/uploading geometry for every
+   // subpixel pose update; position and heading still submit continuously.
+   const phase=adventureFigures&&entity.kind==='player'?Math.round(rawPhase*12)/12:rawPhase;
+   const figure=figureFor(entity.id,adventureFigures&&entity.kind==='player'?'adventure-player':entity.kind,phase,()=>character?(adventureFigures&&entity.kind==='player'?adventureCharacterMesh(entity.id==='p1',phase):characterMesh(entity.id==='p1',phase)):buildingMesh(entity.id,0,0,0));
    if(entity.id===id&&selfHidden)continue;
    queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?(entity.kind==='player'?(pose?.heading??-Math.PI/2):-Math.PI/2):0);
   }
@@ -570,7 +574,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   // The 32^3 ray sample cache is needed only if the player actually picks.
   // Capture exactly the successfully presented terrain and camera.
   let nextLens:ReturnType<typeof camera>|undefined;
-  lens=()=>{if(nextLens)return nextLens;makeRoom(RAY_SAMPLE_BYTES);const samples=rays.tryGet();if(!samples)return;return nextLens=camera(world,{x:presentedEye.x-.5,y:presentedEye.y-1.62,z:presentedEye.z-.5},viewYaw,pitchView,width,height,samples);};
+  lens=()=>{if(nextLens)return nextLens;const samples=rays.tryGet();if(!samples)return;return nextLens=camera(world,{x:presentedEye.x-.5,y:presentedEye.y-1.62,z:presentedEye.z-.5},viewYaw,pitchView,width,height,samples);};
   const revision=String(world.revision),size=String(bytes+(compact?.report().bytes??0));
   if(canvas.dataset['renderedRevision']!==revision)canvas.dataset['renderedRevision']=revision;
   if(canvas.dataset['gpuBytes']!==size)canvas.dataset['gpuBytes']=size;
@@ -624,5 +628,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   figures.set(id,{mesh:next,kind,phase});figureUploads++;return next;
  }
  return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.cast(x,y),project:(q:Position)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.project(q),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;staticOcclusion?.invalidate();compact?.clear();lens=undefined;rays.invalidate();cameraOcclusion?.invalidate();}},
+  setAdventureFigures(value:boolean){if(adventureFigures!==value){adventureFigures=value;clearFigures();}},
+  setArmStyle(value:FrontierArm){if(armStyle!==value){armStyle=value;staticOcclusion?.invalidate();compact?.clear();lens=undefined;rays.invalidate();cameraOcclusion?.invalidate();}},
   report(){return {compactOcclusion:compact?.report(),staticOcclusion:staticOcclusion?.report(),verticalGenerations:{hits:generationHits,stores:generationStores,evictions:generationEvictions,rejected:generationRejected,retained:cold?1:0,bytes:cold?generationBytes(cold):0},drawUniformWrites,provedColorClearOmissions,selfHidden,decorCut,bytes:bytes+(compact?.report().bytes??0),peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,extendedFrames,extendedPrefixIndices,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),groundColumns:groundCache.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
 }

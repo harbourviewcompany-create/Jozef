@@ -3,6 +3,7 @@
 // Input leases expire deterministically, including journal replay.
 import {voxel} from './index.js';
 import type {ActorId,Entity,LocomotionState,PhysicalWorld,Position,Command} from './contracts.js';
+import {centered,units} from './subcell.js';
 import {nextRevision} from './domain.js';
 
 export const UNIT=1024, INPUT_LEASE=6;
@@ -18,6 +19,7 @@ const box=(p:Fixed):Box=>({min:{x:p.x-RADIUS,y:p.y,z:p.z-RADIUS},max:{x:p.x+RADI
 const blockBox=(p:Position):Box=>({min:{x:p.x*UNIT,y:p.y*UNIT,z:p.z*UNIT},max:{x:(p.x+1)*UNIT,y:(p.y+1)*UNIT,z:(p.z+1)*UNIT}});
 const overlaps=(a:Box,b:Box)=>axes.every(k=>a.min[k]<b.max[k]&&a.max[k]>b.min[k]);
 function entityBox(e:Entity):Box{
+ if(e.subcell){const u=units(e);return box({x:u.x*4,y:e.position.y*UNIT,z:u.z*4});}
  const b=blockBox(e.position);
  return {...b,max:{...b.max,y:b.min.y+2*UNIT}};
 }
@@ -94,7 +96,7 @@ export function validateLocomotion(w:PhysicalWorld):void{
    !validIntent(s.inputX,s.inputZ)||typeof s.jump!=='boolean'||!Number.isSafeInteger(s.expires)||s.expires<0||s.expires-w.clock>INPUT_LEASE)throw Error('Invalid locomotion state');
   for(const v of [s.position,s.velocity])if(!v||Object.getPrototypeOf(v)!==Object.prototype||Object.keys(v).sort().join(',')!=='x,y,z'||axes.some(k=>!Number.isSafeInteger(v[k])))throw Error('Invalid locomotion vector');
   if(axes.some(k=>Math.abs(s.position[k])>(LIMIT+1)*UNIT)||s.velocity.x*s.velocity.x+s.velocity.z*s.velocity.z>SPEED*SPEED||s.velocity.y< -FALL||s.velocity.y>JUMP||
-     axes.some(k=>gridPosition(s.position)[k]!==w.entities[id].position[k])||!clearFixed(w,id,s.position))throw Error('Invalid locomotion body');
+     axes.some(k=>gridPosition(s.position)[k]!==w.entities[id].position[k])||w.entities[id].subcell!==undefined||!clearFixed(w,id,s.position))throw Error('Invalid locomotion body');
  }
 }
 export function drive(w:PhysicalWorld,c:Extract<Command,{type:'drive'}>):PhysicalWorld{
@@ -102,10 +104,12 @@ export function drive(w:PhysicalWorld,c:Extract<Command,{type:'drive'}>):Physica
  const fp=JSON.stringify(['drive',c.actor,c.x,c.z,c.jump,...(c.step===true?[2]:[]),c.revision]);
  if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fp)throw Error('Command ID conflict');return w;}
  if(c.revision!==w.revision||w.clock>Number.MAX_SAFE_INTEGER-INPUT_LEASE)throw Error('Invalid revision or lease');
- const old=w.locomotion?.[c.actor]??initial(w.entities[c.actor].position);
- if(!clearFixed(w,c.actor,old.position))throw Error('Blocked locomotion body');
- const state:LocomotionState={...old,version:c.step===true?2:old.version,inputX:c.x,inputZ:c.z,jump:c.jump,expires:w.clock+INPUT_LEASE};
- return {...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp},locomotion:{...w.locomotion,[c.actor]:state}};
+ const e=w.entities[c.actor],u=units(e);
+ const old=w.locomotion?.[c.actor]??initial(e.position);
+ const origin=e.subcell?{...old,position:{x:u.x*4,y:e.position.y*UNIT,z:u.z*4}}:old;
+ if(!clearFixed(w,c.actor,origin.position))throw Error('Blocked locomotion body');
+ const state:LocomotionState={...origin,version:c.step===true?2:old.version,inputX:c.x,inputZ:c.z,jump:c.jump,expires:w.clock+INPUT_LEASE};
+ return {...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp},locomotion:{...w.locomotion,[c.actor]:state},...(e.subcell?{entities:{...w.entities,[c.actor]:centered(e,e.position)}}:{})};
 }
 const approach=(n:number,target:number)=>n+Math.max(-ACCEL,Math.min(ACCEL,target-n));
 export function stepLocomotion(w:PhysicalWorld):PhysicalWorld{
