@@ -1,3 +1,4 @@
+import {MobileFrameQuality} from './mobile-frame-quality.js';
 import {RenderingResources} from './render-resources.js';
 import {RasterWorkerClient} from './raster-worker-client.js';
 import {createFrontierGPU} from './frontier-gpu.js';
@@ -210,6 +211,8 @@ let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);
 const frontierQuery=new URLSearchParams(location.search).get('frontier');
+const adaptiveGPU=frontierQuery===null&&preferHardware3D(null,null,matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
+const gpuQuality=new MobileFrameQuality();let previousGPUFrame=false;
 const graphicsKey='jozef-detailed-graphics-v1';
 function storedGraphics(){try{return localStorage.getItem(graphicsKey);}catch{return null;}}
 let frontierRequested=preferHardware3D(frontierQuery,storedGraphics(),matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
@@ -226,7 +229,7 @@ let closed=false,presentationSuspended=false,canvasContextLost=false;
 const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
 frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('main',HTMLElement).append(frontierView);
-if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
  delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
@@ -303,6 +306,7 @@ function updateAim(w:PhysicalWorld,moving:boolean){
 }
 
 function invalidatePresentation(){
+ gpuQuality.resetSamples();previousGPUFrame=false;
  placement.clear();clearAim();retireHand();
  pendingView.retire();
  motion.invalidate();
@@ -340,7 +344,7 @@ function prepareExplorer(first=false){
  if(first)frontierThird=false;
  if(frontierRequested&&!frontier){
   eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
-  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});}
+  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true});}
   catch{frontier=undefined;}
   if(!frontier){frontierRequested=false;rememberGraphics(false);say('Detailed 3D unavailable — compatibility view retained.');}
  }
@@ -384,7 +388,7 @@ function draw(w=currentWorld()){
  if(overlay.isOpen)updateJournal(w,actor);
  profile?.rendererStart();
  if(frontier&&walking){
-  const {width,height}=logicalSize(),ratio=Math.min(1,720/Math.max(width,height));
+  const {width,height}=logicalSize(),ratio=Math.min(1,(adaptiveGPU?gpuQuality.pixels:720)/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
   const pose=frontierThird?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced);
@@ -396,7 +400,9 @@ function draw(w=currentWorld()){
   // Publish the submitted projection only after successful GPU submission;
   // resize, loss, suspension and perspective invalidation retire it. This
   // is not a compositor acknowledgement (a browser screenshot must confirm).
-  if(frontierCanvas.dataset['submittedProjection']===undefined)frontierCanvas.dataset['submittedProjection']=(frontierThird?'third':'first')+':'+frontierCanvas.width+'x'+frontierCanvas.height;
+  const submittedProjection=(frontierThird?'third':'first')+':'+frontierCanvas.width+'x'+frontierCanvas.height;
+  if(frontierCanvas.dataset['submittedProjection']!==submittedProjection)frontierCanvas.dataset['submittedProjection']=submittedProjection;
+  if(adaptiveGPU){const quality=String(gpuQuality.pixels);if(frontierCanvas.dataset['qualityPixels']!==quality)frontierCanvas.dataset['qualityPixels']=quality;}
   if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());if(stage)profile.displayBacking(stage.report());}
   return true;
  }
@@ -630,6 +636,8 @@ function frame(now:number){
  if(closed)return;
  profile?.frame(now);
  const elapsed=last===undefined||now<last?0:now-last;
+ if(adaptiveGPU&&previousGPUFrame&&walking&&frontier&&!document.hidden&&!presentationSuspended&&inputMode.allowsGameplay()&&gpuQuality.observe(elapsed))dirty=true;
+ previousGPUFrame=false;
  const started=profile?performance.now():0;
  let n=0;
  if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
@@ -638,7 +646,7 @@ function frame(now:number){
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
  if(!document.hidden&&!presentationSuspended&&inputMode.mode!=='lost'&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
-  try{const w=currentWorld();if(needsPresentation(w,presentedWorld,dirty,!!travel,animating)){const rendered=draw(w);dirty=false;if(rendered)profile?.draw(walking?'walking':view,start);}}
+  try{const w=currentWorld();if(needsPresentation(w,presentedWorld,dirty,!!travel,animating)){const rendered=draw(w);dirty=false;previousGPUFrame=rendered===true&&walking&&!!frontier;if(rendered)profile?.draw(walking?'walking':view,start);}}
   catch(error){
    // A draw can observe CONTEXT_LOST_WEBGL before the queued DOM loss event.
    // Both signal orders share the same disposal/recovery and user status.

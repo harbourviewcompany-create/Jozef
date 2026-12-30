@@ -529,3 +529,14 @@ explicit deterministic versioned design before changing world protocol.
 JW384 successor: exact prior browser failure and correction recorded in
 master register. Await successor exact-head push/PR browser certification;
 native iPhone remains unverified. No merge/deploy.
+
+JW384/JW402-A renderer successor: 45f17f7644a34bb741227baa672686f2c2635614
+had 7/8 workflows passing; PR WebKit sustained p95 42 ms vs 40 ms.
+Direct region-row GPU indexing and bounded adaptive mobile backing now
+implemented, with independent Node byte equivalence and actual browser
+pixel/pick/held-input tests. Preserve thresholds and record all samples.
+Native iPhone and exact successor hosted browser certification remain open.
+No merge or deployment. Continue JW401 successor integration only after
+its in-flight workflows finish, then independent chunk-worker/GPU ownership.
+
+Final local strict build and npm test: 293/293 PASS. Both changed browser specs syntax PASS.

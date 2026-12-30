@@ -1594,3 +1594,34 @@ an additional GPU preference, retaining saved/query overrides and actual
 WebGL availability fallback. Browser now records capability evidence,
 asserts the configured iPhone identity and still requires WebGL2, held
 movement, receipts and unchanged frame budgets. Certification remains open.
+
+### JW384 successor / JW402-A — sustained mobile renderer correction
+Prior exact head 45f17f7644a34bb741227baa672686f2c2635614 completed 7/8
+workflows: push browser 52735290599 PASS; PR browser 52735297119 FAIL
+(job 163214753757, JW384 held steering p95 = 42 ms; unchanged preview
+limit 40 ms). All six strict TS/kernel/Cloudflare runs PASS. Touch default
+admission was corrected but frame pacing was not certified.
+Source correction: near terrain cache supplies ordered borrowed region
+rows directly to the indexed GPU packing stream instead of allocating
+three full aggregate Float32 arrays and another tight vertex copy.
+Global vertex attributes, index order/width and culling bounds preserved.
+Scratch reserved before allocation and released on every path. GPU render
+path enabled; diagnostic reference remains available. Added exact browser
+pixel/terrain-pick comparison across edits, negative travel and orientation.
+Ordinary touch GPU gameplay uses bounded 720/640/560-pixel longest-side
+internal backing with 24 rendered-frame observations and sustained fast
+recovery hysteresis. Logical viewport, input, interaction authority and
+frame limits unchanged; this is an explicit visual-resolution tradeoff
+during sustained slow rendering, not a native-device performance claim.
+Held WebKit evidence retains every interval and records selected backing.
+Paired local Node meshing/packing test, 36 travel/edit cases against actual
+JW401 parent source: byte-equivalent packed attributes/indices/ranges 36/36;
+22,427,280 aggregate staging bytes avoided over sequence; p50 17.52->16.68
+ms, p95 86.55->63.02 ms, max 105.57->81.90 ms. Candidate included extra
+diagnostic copy; accounted owner peak rose 1,266,284->1,301,192 bytes because
+packed scratch now charged. No WebGL/browser/device timing inference.
+JW402-A does not yet implement worker scheduling or independent GPU chunks.
+Require exact successor browser evidence, do not merge/deploy. No recurring
+cost, legacy world state unchanged.
+
+Final local strict build and npm test: 293/293 PASS (four new JW402-A tests). Browser specs syntax PASS; hosted certification pending.
