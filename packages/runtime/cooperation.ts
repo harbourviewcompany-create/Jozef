@@ -23,7 +23,7 @@ export function decodeReply(value:unknown,sent:Intent|null){
  if(!actorId(actor)||typeof world!=='string'||world.length===0||!natural(sequence)||typeof raw!=='string')
   throw Error('Invalid shared world reply');
  const state=restore(raw);
- if(!('entities' in state)||sequence>state.revision)throw Error('Invalid shared state');
+ if(!('entities' in state)||state.locomotion!==undefined||sequence>state.revision)throw Error('Invalid shared state');
  if(sent){
   if(sent.world!==world||sent.expectedActor!==actor)throw Error('Pairing changed');
   if(result==='accepted'||result==='duplicate'){

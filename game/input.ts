@@ -1,7 +1,7 @@
 import {radialIntent,repeatInterval,MOVE_INTERVAL} from './steering.js';
 
 // Single presentation input owner and repeat scheduler. World authority remains in the command gateway.
-export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?:number)=>void,stick:(x:number,y:number,at:number,duration:number)=>void,resetStick:()=>void){
+export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?:number)=>void,stick:(x:number,y:number,at:number,duration:number)=>void,resetStick:()=>void,analog?:{enabled:()=>boolean;sample:(x:number,y:number)=>void}){
  const pad=document.querySelector<HTMLButtonElement>('#joystick');
  if(!pad)throw Error('Missing joystick');
  type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number;strength:number;lastAttempt:number;box:DOMRect;captured:boolean};
@@ -51,6 +51,10 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?
   const intent=radialIntent(x,y),priorStrength=owner.strength,wasActive=priorStrength>0;
   pad!.style.setProperty('--jx',intent.thumbX+'px');pad!.style.setProperty('--jy',intent.thumbY+'px');
   owner.dx=intent.x;owner.dz=intent.y;owner.strength=intent.strength;
+  if(analog?.enabled()){
+   window.clearTimeout(timer);timer=undefined;
+   analog.sample(intent.x*intent.strength,intent.y*intent.strength);return;
+  }
   if(!intent.strength){
    window.clearTimeout(timer);timer=undefined;resetStick();return;
   }

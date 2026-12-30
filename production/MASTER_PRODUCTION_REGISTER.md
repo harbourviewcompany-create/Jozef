@@ -1594,3 +1594,45 @@ an additional GPU preference, retaining saved/query overrides and actual
 WebGL availability fallback. Browser now records capability evidence,
 asserts the configured iPhone identity and still requires WebGL2, held
 movement, receipts and unchanged frame budgets. Certification remains open.
+
+### JW400 / JW401 — authoritative locomotion reconstruction, first isolated slice
+- Prerequisite PR #16 JW384 successor 45f17f7644a34bb741227baa672686f2c2635614:
+  push/PR strict TS, kernel and native Cloudflare workflows passed (runs
+  52735290521/52735297041, 52735290548/52735297052,
+  52735290518/52735297069). Browser runs 52735290599/52735297119 pending
+  at observation. No native iPhone result. Parent test suite 289/289.
+- Root cause of original locomotion: timed cardinal commands move whole voxels,
+  gait only interpolates completed grid transitions; partial pressure changes
+  command cadence rather than physical velocity. Repeated durable actions and
+  terrain/presentation work can stall movement. JW401 now introduces a versioned
+  fixed-point physical body (1024 units/block, 50-ms tick), velocity, radial
+  input, bounded six-tick leases, gravity/jump, swept collision, tangent sliding
+  and cross-player/body placement protection. The old grid position remains a
+  derived compatibility cell; no speculative world position is admitted.
+- Runtime uses deterministic drive commands and exact replay. Old worlds are
+  unchanged when locomotion absent; malformed state/position/speed is rejected.
+  Shared v2 deliberately refuses drive and continuous checkpoint states until
+  negotiated protocol, stream and lifecycle integration. Rollback to older
+  readers after writing new journal events is not certified: no production use.
+- In isolated solo GPU path (?locomotion=1 with GPU), joystick updates analog
+  intent independently of discrete cardinal repeats; renewals bounded to
+  100/200 ms, neutral on release, stop on hidden/menu/recovery before advancing.
+  Jump button, authoritative-sample interpolation and diagnostic position
+  applied to real gameplay. Existing compatibility/keyboard routes are kept.
+  Normal GPU renderer and existing transactional saves still used. The
+  independent simulation/persistence scheduler and chunk work are not complete.
+- New local regressions cover actual runtime ticks, pressure/diagonals/reversal,
+  wall slide, gravity/jump/head clearance, peer collision, replay, malformed
+  snapshots, build occupancy, boundary and receipt/legacy transition, admission
+  cadence and presentation. Hosted browser tests include actual held-pointer
+  frame evidence, stop/reload and IndexedDB batch replay. No native certificate.
+- Next: verify both JW384 and JW401 exact-head hosted runs, repair genuine
+  failures; complete input latency, interruption and terrain pick correctness;
+  then JW402 GPU chunk pipeline, JW403 persistence scheduling and JW404 playable
+  integration. Production HOLD; no merge/deployment, zero-cost unchanged.
+
+JW401 final local verification: 300/300 tests PASS (11 new), strict TS,
+layer boundaries and typed build PASS. Aim/placement selection now invalidates
+on sub-block origin movement even without a revision/cell change; terrain reach
+uses actual origin, stale moving direct taps fail closed. Browser spec syntax
+checked; no claim of browser/native device success or full engine completion.

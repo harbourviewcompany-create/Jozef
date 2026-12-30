@@ -529,3 +529,21 @@ explicit deterministic versioned design before changing world protocol.
 JW384 successor: exact prior browser failure and correction recorded in
 master register. Await successor exact-head push/PR browser certification;
 native iPhone remains unverified. No merge/deploy.
+
+### JW400 isolated reconstruction — JW401 first implementation
+Parent: JW384 successor 45f17f7644a34bb741227baa672686f2c2635614.
+Permanent contract/roadmap updated. Actual fixed-point kernel, deterministic
+runtime commands and replay, protected solo GPU controls and confirmed-pose
+presentation implemented. Legacy path remains default until certification;
+shared protocol v2 refuses the new locomotion state/command. Local strict
+build and 299 tests passed before final review; rerun on exact candidate.
+Browser actual-pointer/reload and IndexedDB replay tests added, not certified
+locally (browser executable unavailable). Await hosted workflow results.
+No changes to infrastructure or deployment, no merge. Do not certify GPU
+chunk reconstruction, independent persistence or integrated multiplayer yet.
+
+Final local source review: npm test passed 300/300 (strict build, typed
+boundaries and Node regression suite); browser spec syntax passed. The final
+11 added JW401 tests include aim/placement invalidation on same-cell fractional
+movement. Terrain reach also uses the actual continuous origin. Browser/native
+iPhone and shared protocol certification remain open.

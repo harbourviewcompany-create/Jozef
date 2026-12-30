@@ -1,3 +1,6 @@
+import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
+import {continuousPose} from './continuous-pose.js';
+import {driveCadence,driveVector} from './drive-intent.js';
 import {RenderingResources} from './render-resources.js';
 import {RasterWorkerClient} from './raster-worker-client.js';
 import {createFrontierGPU} from './frontier-gpu.js';
@@ -16,7 +19,7 @@ import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
 import {gait} from './motion.js';
-import {committedMotion} from './motion-commit.js';
+import {committedMotion,samePosition} from './motion-commit.js';
 import {pendingPresentation} from './pending-presentation.js';
 import {needsPresentation} from './presentation-demand.js';
 import {frontierViewYaw,screenToGround,valleyToGround,movementSteps,MOVE_INTERVAL} from './steering.js';
@@ -41,6 +44,8 @@ function message(e:unknown):string{return e instanceof Error?e.message:String(e)
 const listen=sound(element('#sound',HTMLButtonElement));
 const profile=diagnostics();
 const shared=location.pathname==='/shared';
+// Isolated JW400 preview; not a production protocol/default change.
+const continuousPreview=!shared&&new URLSearchParams(location.search).get('locomotion')==='1';
 let actor:ActorId='p1',remote:PhysicalWorld|undefined,send:Awaited<ReturnType<typeof join>>|undefined;
 let travel:{from:Position;to:Position;started:number}|undefined;
 function peerAt(now:number):Position|undefined{
@@ -354,6 +359,7 @@ walk.onclick=()=>{
  walking=!walking;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});
 };
 const actors={p1:gait(),p2:gait()};
+const continuousPoses={p1:continuousPose('p1'),p2:continuousPose('p2')};
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  reducedMotion.addEventListener('change',()=>{motion.invalidate();dirty=true;});
 let animating=false;
@@ -372,7 +378,8 @@ function draw(w=currentWorld()){
  const interpolatedPeer=peerAt(now);
  const peerPosition=reduced?undefined:interpolatedPeer;
  const anchor=motion.take(w.revision,w.entities[actor].position,w.clock);
- const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined),p2:actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined)};
+ const poses={p1:continuousPoses.p1(w,now,reduced,actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined)),p2:continuousPoses.p2(w,now,reduced,actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined))};
+ if(w.locomotion?.[actor])canvas.dataset['locomotionPosition']=JSON.stringify(w.locomotion[actor]!.position);else delete canvas.dataset['locomotionPosition'];
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;
  placement.refresh(w,actor,tool,localPose.moving);
@@ -386,7 +393,7 @@ function draw(w=currentWorld()){
  if(frontier&&walking){
   const {width,height}=logicalSize(),ratio=Math.min(1,720/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
-  const pose=frontierThird?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
+  const pose=frontierThird||w.locomotion?.[actor]?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced);
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
@@ -436,7 +443,27 @@ function requestStickMovement(x:number,y:number,now:number,duration:number){
  const step=steps.next(vector.x,vector.z);
  if(step)submitMovement(step.dx,step.dz,now,duration);
 }
-const cancelMovement=adventureInput(requestMovement,requestStickMovement,steps.reset);
+const driveControl=driveCadence();
+let analogX=0,analogY=0,jumpRequested=false;
+if(!shared&&committedWorld?.locomotion?.[actor])driveControl.disarmOnNextFrame();
+const useAnalog=()=>continuousPreview&&walking&&!!frontier;
+const cancelMovement=adventureInput(requestMovement,requestStickMovement,()=>{steps.reset();analogX=analogY=0;jumpRequested=false;},{enabled:useAnalog,sample:(x,y)=>{analogX=x;analogY=y;}});
+const jumpButton=element('#jump',HTMLButtonElement);
+jumpButton.onclick=()=>{if(useAnalog()&&inputMode.allowsGameplay())jumpRequested=true;};
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&e.target===canvas&&useAnalog()&&inputMode.allowsGameplay()){e.preventDefault();jumpRequested=true;}});
+function admitDrive(now:number):boolean{
+ const enabled=useAnalog();
+ if(jumpButton.hidden===enabled)jumpButton.hidden=!enabled;
+ if(shared||!inputMode.allowsGameplay()||runtimeFailed||failed)return false;
+ const v=enabled?screenToGround(analogX,analogY,frontierViewYaw(camera.yaw,!!frontier&&frontierThird)):{x:0,z:0};
+ const next=driveVector(v.x,v.z),jump=enabled&&jumpRequested;
+ if(!driveControl.due(next,now,jump))return true;
+ const outcome=command({type:'drive',x:next.x,z:next.z,jump});
+ if(outcome.status==='submitted'){driveControl.accepted(next,now);jumpRequested=false;return true;}
+ // Do not advance an old held lease while a neutral release is blocked.
+ return !!(next.x||next.z);
+}
+
 const shell=element('main',HTMLElement);
 
 const inputMode=createInputMode({
@@ -570,7 +597,7 @@ canvas.addEventListener('pointerup',e=>{
  // coordinates are checked below before using the last rendered hit map.
  if(!point||!inputMode.allowsGameplay()||!presentedWorld)return;
  const current=currentWorld();
- if(!current||current.revision!==presentedWorld.revision||current.entities[actor].position.x!==presentedWorld.entities[actor].position.x||current.entities[actor].position.y!==presentedWorld.entities[actor].position.y||current.entities[actor].position.z!==presentedWorld.entities[actor].position.z)return;
+ if(!current||current.revision!==presentedWorld.revision||!samePosition(interactionOrigin(current,actor),interactionOrigin(presentedWorld,actor))||(current.locomotion?.[actor]&&animating))return;
  const {x,y}=point;
  if(walking){
   const {width,height}=logicalSize();
@@ -632,7 +659,7 @@ function frame(now:number){
  const elapsed=last===undefined||now<last?0:now-last;
  const started=profile?performance.now():0;
  let n=0;
- if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
+ if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{if(admitDrive(now))n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();

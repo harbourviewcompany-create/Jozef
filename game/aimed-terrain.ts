@@ -1,3 +1,4 @@
+import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
 import {validateTerrainIntent} from '../packages/world-kernel/index.js';
 import {assertTerrainProtection} from '../packages/runtime/terrain-preflight.js';
 import type {ActorId,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
@@ -14,7 +15,7 @@ export function aimedTerrain(w:PhysicalWorld,actor:ActorId,tool:TerrainTool,view
   assertTerrainProtection(w,position);
   const material=validateTerrainIntent(w,tool==='mine'?{type:'mine',actor,position}:{type:'build',actor,position,material:tool});
   const label=(tool==='mine'?'Mine ':'Place ')+materialName(material);
-  return {label,selection:{actor,revision:w.revision,origin:{...w.entities[actor].position},view:{...view},tool,position:{...position},label}};
+  return {label,selection:{actor,revision:w.revision,origin:{...interactionOrigin(w,actor)},view:{...view},tool,position:{...position},label}};
  }catch(error){
   const reason=error instanceof Error?error.message:'Unavailable';
   return {label:reason==='Invalid action'?(tool==='mine'?'Aim at terrain':'Cannot place here'):reason};
