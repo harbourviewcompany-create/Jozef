@@ -1,6 +1,8 @@
+import {MOVE_INTERVAL,repeatInterval} from './steering.js';
 import type {Position} from '../packages/world-kernel/contracts.js';
+import type {WalkPresentation} from './adventure-profile.js';
 
-export type MotionAnchor = Readonly<{from:Position;to:Position;at:number;gravityAdjusted?:true}>;
+export type MotionAnchor = Readonly<{from:Position;to:Position;at:number;gravityAdjusted?:true;duration?:number;walk?:WalkPresentation;fractional?:true}>;
 export const samePosition=(a:Position,b:Position)=>a.x===b.x&&a.y===b.y&&a.z===b.z;
 
 // Presentation-only authority. One exact durable publication may be used once.
@@ -12,11 +14,13 @@ export function committedMotion(){
  return {
   admission:()=>epoch,
   invalidate(){epoch++;next=undefined;},
-  publish(admission:number|undefined,revision:number,from:Position|undefined,to:Position|undefined,at:number,clock?:number){
+  publish(admission:number|undefined,revision:number,from:Position|undefined,to:Position|undefined,at:number,clock?:number,pacing?:number|WalkPresentation,fractional=false){
    next=undefined;
+   const duration=typeof pacing==='number'?pacing:pacing?.duration;
+   const walk=typeof pacing==='object'?pacing:undefined;
    if(admission!==epoch||!from||!to||!Number.isFinite(at)||!Number.isSafeInteger(revision)||revision<0||
-    Math.abs(to.x-from.x)+Math.abs(to.z-from.z)!==1||Math.abs(to.y-from.y)>1)return;
-   next={revision,anchor:{from:{...from},to:{...to},at},clock};
+    !(fractional?Math.hypot(to.x-from.x,to.z-from.z)>0&&Math.hypot(to.x-from.x,to.z-from.z)<=1:Math.abs(to.x-from.x)+Math.abs(to.z-from.z)===1)||Math.abs(to.y-from.y)>1)return;
+   next={revision,anchor:{from:{...from},to:{...to},at,...(duration!==undefined&&Number.isFinite(duration)&&duration>=MOVE_INTERVAL&&duration<=repeatInterval(0)?{duration}:{}),...(walk?{walk:{...walk}}:{}),...(fractional?{fractional:true as const}:{})},clock};
   },
   take(revision:number,position:Position,clock?:number):MotionAnchor|undefined{
    const entry=next;next=undefined;

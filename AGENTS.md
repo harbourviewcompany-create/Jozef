@@ -44,3 +44,10 @@ Independent artistic production and renderer benchmarks may proceed alongside
 certification under JW310. Never claim software GPU evidence is native hardware.
 Benchmark SDK downloads remain test-only and pinned; production must work offline
 after static assets load. Keep private previews separate from production HOLD.
+
+## JW400 — engine reconstruction (owner-authorized)
+Follow the permanent JW400 section of docs/MASTER_GAME_PRODUCTION_CONTRACT.md
+and its dependency-ordered roadmap. Actual playable vertical slices outrank
+documentation-only activity. Do not call a feature shipped until the exact
+served build is exercised. The first isolated implementation depends on JW384;
+do not alter its certified/under-certification head for unrelated changes.

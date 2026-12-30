@@ -1,3 +1,4 @@
+import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
 import type {ActorId,Material,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import {placementReadiness} from '../packages/runtime/terrain-preflight.js';
 import type {TerrainTool} from './terrain-inventory.js';
@@ -6,10 +7,10 @@ import type {PlacementOutline} from './placement-outline.js';
 type Selection=Readonly<{actor:ActorId;revision:number;origin:Position;position:Position;material:Material}>;
 const equal=(a:Position,b:Position)=>a.x===b.x&&a.y===b.y&&a.z===b.z;
 export function placementSelection(w:PhysicalWorld,actor:ActorId,position:Position,material:Material):Selection{
- return {actor,revision:w.revision,origin:{...w.entities[actor].position},position:{...position},material};
+ return {actor,revision:w.revision,origin:{...interactionOrigin(w,actor)},position:{...position},material};
 }
 export function placementCurrent(s:Selection,w:PhysicalWorld,actor:ActorId,tool:TerrainTool){
- return s.actor===actor&&s.revision===w.revision&&s.material===tool&&equal(s.origin,w.entities[actor].position);
+ return s.actor===actor&&s.revision===w.revision&&s.material===tool&&equal(s.origin,interactionOrigin(w,actor));
 }
 export function createPlacementReview(root:HTMLElement,confirm:()=>void){
  function require<T extends HTMLElement>(selector:string):T{

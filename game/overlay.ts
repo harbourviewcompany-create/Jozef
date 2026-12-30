@@ -4,7 +4,7 @@ import type {LookAxis} from './camera.js';
 
 export type OverlayCallbacks = {
  onOpenChange: (open: boolean) => void;
- onPerspective: (next: 'classic' | 'valley' | 'first') => void;
+ onPerspective: (next: 'classic' | 'valley' | 'first' | 'adventure') => void;
  onObjectives: (visible: boolean) => void;
  onAccessibleMovement: (enabled: boolean) => void;
  inventoryText: () => string;
@@ -26,6 +26,7 @@ export function createOverlay(shell: HTMLElement, callbacks: OverlayCallbacks) {
  const classic = required('#hud-classic', HTMLButtonElement);
  const valley = required('#hud-valley', HTMLButtonElement);
  const first = required('#hud-first', HTMLButtonElement);
+ const adventure=required('#hud-adventure',HTMLButtonElement);
  const invertX=required('#hud-invert-x',HTMLButtonElement),invertY=required('#hud-invert-y',HTMLButtonElement);
  const graphics=required('#hud-graphics',HTMLButtonElement);
  function refreshSettings(){
@@ -84,6 +85,7 @@ export function createOverlay(shell: HTMLElement, callbacks: OverlayCallbacks) {
   callbacks.onPerspective('first');
   setOpen(false);
  };
+ adventure.onclick=()=>{callbacks.onPerspective('adventure');setOpen(false);};
  objectives.onclick = () => {
   const visible = shell.dataset['objectives'] !== 'true';
   shell.dataset['objectives'] = String(visible);

@@ -88,3 +88,14 @@ test('same-revision gravity after a receipt retains only the proved horizontal a
  assert.equal(p.sample(observed,310,false).visual.z,observed.z);
  assert.deepEqual(p.sample(observed,330,false).visual,observed);
 });
+
+test('only matching durable movement carries bounded presentation cadence',()=>{
+ const m=committedMotion(),from={x:0,y:0,z:0},to={x:1,y:0,z:0};
+ for(const duration of [190,400,540,1,900,NaN]){
+  m.publish(m.admission(),1,from,to,5,0,duration);
+  const anchor=m.take(1,to,0);
+  assert.equal(anchor.duration,Number.isFinite(duration)&&duration>=190&&duration<=540?duration:undefined);
+ }
+ const epoch=m.admission();m.invalidate();m.publish(epoch,1,from,to,5,0,400);
+ assert.equal(m.take(1,to,0),undefined);
+});

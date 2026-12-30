@@ -3,7 +3,7 @@ import type {Position} from '../packages/world-kernel/contracts.js';
 // Diagnostic only: admitted solo move -> durable receipt -> first successfully
 // submitted transform in the commanded direction. No claim of screen scanout.
 // Only aggregate timings leave this bounded session-local tracker.
-type Pending={revision:number;started:number;dx:number;dz:number;commit?:{at:number;x:number;z:number};firstFrameAt?:number};
+type Pending={revision:number;started:number;dx:number;dz:number;origin?:Position;commit?:{at:number;x:number;z:number};firstFrameAt?:number};
 const CAPACITY=64,WINDOW=512,LIMIT=100,MIN_PROGRESS=.000001;
 const finite=(n:number)=>Number.isFinite(n);
 export class MovementLatency{
@@ -19,14 +19,14 @@ export class MovementLatency{
  private coalesced=0;private interrupted=0;private overflow=0;private invalid=0;
  private peak=0;
  private previous:Position|undefined;
- accept(id:string,revision:number,started:number,dx:number,dz:number){
+ accept(id:string,revision:number,started:number,dx:number,dz:number,origin?:Position){
   this.accepted++;
   if(!id||!Number.isSafeInteger(revision)||revision<1||!finite(started)||started<0||
-     !Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1||this.pending.has(id)){
+     !(origin?finite(origin.x)&&finite(origin.z)&&finite(dx)&&finite(dz)&&Math.hypot(dx,dz)>0&&Math.hypot(dx,dz)<=1:Number.isInteger(dx)&&Number.isInteger(dz)&&Math.abs(dx)+Math.abs(dz)===1)||this.pending.has(id)){
    this.invalid++;return;
   }
   if(this.pending.size>=CAPACITY){this.overflow++;return;}
-  this.pending.set(id,{revision,started,dx,dz});
+  this.pending.set(id,{revision,started,dx,dz,...(origin?{origin:{...origin}}:{})});
  }
  reject(){this.rejected++;}
  forward(){this.forwarded++;}
@@ -52,7 +52,7 @@ export class MovementLatency{
    const first=p.firstFrameAt===undefined;
    p.firstFrameAt??=now;
    if(now<p.firstFrameAt){this.pending.delete(id);this.invalid++;continue;}
-   const progress=p.dx*(visual.x-(p.commit.x-p.dx))+p.dz*(visual.z-(p.commit.z-p.dz));
+   const progress=p.dx*(visual.x-(p.origin?.x??p.commit.x-p.dx))+p.dz*(visual.z-(p.origin?.z??p.commit.z-p.dz));
    const change=previous?p.dx*(visual.x-previous.x)+p.dz*(visual.z-previous.z):0;
    if(progress<=MIN_PROGRESS||change<=MIN_PROGRESS)continue;
    const ms=now-p.started,slot=this.count%WINDOW;

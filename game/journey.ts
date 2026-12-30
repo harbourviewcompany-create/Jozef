@@ -1,0 +1,32 @@
+import type {ActorId,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
+import {nearby,site} from '../packages/world-kernel/founding.js';
+import {plans} from '../packages/world-kernel/content.js';
+import {valleyDirection} from './valley-guidance.js';
+export function chapterProgress(w:PhysicalWorld){
+ const stage=w.settlement?.plan;
+ return stage==='feast'?5:stage==='field'?4:stage==='cottage'?3:w.beacon?.stage==='lit'?2:w.beacon?1:0;
+}
+export function firstLightGuide(w:PhysicalWorld,actor:ActorId){
+ const p=w.entities[actor].position,beacon=site(w.seed),stock=w.players[actor],completed=chapterProgress(w);
+ if(completed>=2)return '';
+ const cost=plans.get(completed===0?'kiln':'light').cost;
+ const count=completed===0?stock.dirt:stock.stone,required=completed===0?cost.dirt:cost.stone;
+ const material=completed===0?'Earth':'Stone';
+ return count<required?material+' '+count+'/'+required:
+  nearby(p,beacon)?'At the beacon':'Beacon · '+valleyDirection(p,beacon);
+}
+export function beaconBearing(p:Position,target:Position,yaw:number){
+ const x=target.x-p.x,z=target.z-p.z;
+ if(!x&&!z)return target.y===p.y?'At the beacon':(target.y>p.y?'↑ ':'↓ ')+'Beacon · '+Math.abs(target.y-p.y)+' levels';
+ const angle=Math.atan2(x*Math.sin(yaw)-z*Math.cos(yaw),-x*Math.cos(yaw)-z*Math.sin(yaw));
+ const sector=Math.round(angle/(Math.PI/4));
+ const arrow=['↑','↗','→','↘','↓','↙','←','↖'][((sector%8)+8)%8];
+ return arrow+' Beacon · '+(Math.abs(x)+Math.abs(z))+' blocks';
+}
+export function gameplayFeedback(before:PhysicalWorld,after:PhysicalWorld,actor:ActorId):string{
+ if(after.revision<=before.revision)return '';
+ const a=chapterProgress(before),b=chapterProgress(after);
+ if(b>a)return ['','Kiln built!','Beacon lit!','Rowan has a home!','Barley planted!','First bread shared!'][b]??'';
+ const old=before.players[actor],next=after.players[actor];
+ return (['dirt','stone'] as const).filter(m=>next[m]>old[m]).map(m=>'+'+(next[m]-old[m])+' '+(m==='dirt'?'earth':'stone')).join(' · ');
+}

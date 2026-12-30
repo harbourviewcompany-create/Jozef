@@ -28,7 +28,7 @@ async function press(page,x,y,measure=false){
 }
 async function start(page,gpu=false,third=false){
  await page.setViewportSize({width:390,height:844});
- await page.goto('http://127.0.0.1:8080/'+(gpu?'?frontier=1':''));
+ await page.goto('http://127.0.0.1:8080/'+(gpu?'?frontier=1':'?frontier=0'));
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  if(gpu){
   await expect(page.locator('#frontier')).toBeVisible();
@@ -181,4 +181,24 @@ test('JW377 repeated walking commits every receipt without restarting save notif
  const recovered=await world(page);
  expect(recovered.revision).toBe(durable.revision);
  expect(recovered.receipts).toEqual(durable.receipts);
+});
+
+test('JW383 capture refusal permits continuous steering outside pad, then releases without drift',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('http://127.0.0.1:8080/');
+ await expect(page.locator('#inventory')).toContainText('Earth 0');
+ await page.locator('#joystick').evaluate(pad=>{pad.setPointerCapture=()=>{throw new DOMException('Capture unavailable','NotFoundError');};});
+ const before=await world(page),b=await page.locator('#joystick').boundingBox();
+ await press(page,-1,0);
+ try{
+  await expect.poll(async()=>addedMoves(before,await world(page)).filter(m=>m[2]===-1).length).toBeGreaterThanOrEqual(2);
+  await page.mouse.move(b.x+b.width+24,b.y+b.height/2);
+  await expect.poll(async()=>addedMoves(before,await world(page)).filter(m=>m[2]===1).length).toBeGreaterThanOrEqual(2);
+ }finally{await page.mouse.up();}
+ const after=await committed(page,before);
+ const moves=addedMoves(before,after);
+ expect(moves.every(m=>m[3]===0&&Math.abs(m[2])===1)).toBe(true);
+ await expect.poll(()=>page.locator('#joystick').evaluate(e=>e.style.getPropertyValue('--jx'))).toBe('0px');
+ await page.waitForTimeout(650);
+ expect(addedMoves(before,await world(page))).toEqual(moves);
 });

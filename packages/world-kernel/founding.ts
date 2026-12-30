@@ -1,3 +1,5 @@
+import {withoutLocomotion} from './locomotion.js';
+import {centered} from './subcell.js';
 import {clearBody} from './collision.js';
 import {plans} from './content.js';
 import type {Command,PhysicalWorld,Position} from './contracts.js';
@@ -29,7 +31,7 @@ export function founding(world:PhysicalWorld,c:Extract<Command,{type:'found'|'li
   for(const offset of [0,1,-1,2,-2]){
    const q={...target,x:target.x+offset};
    if(clearBody(world,c.actor,q)&&voxel(world,{...q,y:q.y-1})!==null){
-    return {...next,entities:{...world.entities,[c.actor]:{...player,position:q}}};
+    return {...withoutLocomotion(next,c.actor),entities:{...world.entities,[c.actor]:centered(player,q)}};
    }
   }
   throw Error('Clear a landing beside the beacon');

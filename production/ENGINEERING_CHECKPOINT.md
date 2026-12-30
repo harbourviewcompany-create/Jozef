@@ -318,6 +318,7 @@ vegetation parity in compatibility view remain unverified. PR13 not included.
 Production HOLD; no deployment or recurring cost changes.
 
 
+
 ## JW371 offline follow-up (PR13)
 Source 2816a20 + merged main 0100e3e. Coherent versioned offline shell,
 strict same-origin static allowlist, no session/API cache and atomic setup
@@ -408,3 +409,376 @@ this exact merged main, source fe0fde8bcf38020c774b99c07ecc66d603a3417e;
 regressions, successor eight hosted workflows required. No PR13 merge,
 production deployment, or new costs authorized.
 
+
+
+## JW380 — direct iPhone visual feedback, 2026-12-29
+
+Owner screenshots show empty Canvas first-person foreground, plain isometric
+grid, walking save notice and a menu missing PR10's three camera/graphics
+controls. Cropped hostname does not identify the deployment. Current protected
+PR10 preview dpl_FxPoTaPnpiZ4Vt9ecypca9RhWzuJ (main
+4ba94f5a929e4892f17901b9aa78bae3e76c06fa) independently returns HTTP 200
+with journal, camera and detailed graphics controls; no claim about owner's
+browser cache or precise origin. Native physical movement remains OPEN.
+JW380 isolated candidate, separate from PR13 offline certification.
+
+- Source diagnosis: default Canvas renderer had no local foliage; only
+  distant scenic artwork and a separate optional GPU forest. Add deterministic
+  seeded per-column trees and grasses to Classic and Valley surface rendering,
+  plus bounded first-person terrain-depth-tested raster billboards. No
+  terrain/collision, save, multiplayer, picking, resource or authority changes.
+  These are decorative plants, not yet harvestable; GPU forest parity remains
+  separate. Valley tile color now varies by coordinate with subtler grid.
+- Background successful saves retain text and menu status for accessibility
+  and durable verification but are visually silent immediately; manual/nonmove
+  explicit saves and errors remain visible. No autosave or timing weakening.
+- Visible menu build identity and declared Vercel/GitHub commit metadata
+  distinguish development build from previous preview. No forced refresh or
+  deletion of existing browser storage.
+- Local strict/boundary/build and 271/271 tests pass; focused new 4/4 tests
+  pass. Seed 17 four initial directions 5–11 visible plants, 8,926–19,991
+  foreground pixels, 60,000 maximum raster pixel visits, depth-occluded work
+  paints zero pixels; original authoritative picks and serialized state equal.
+  Inspected generated first-person raster (foreground now populated).
+  Local Node CPU microbenchmark 40 warm samples: decorative pass p50 0.78ms,
+  p95 2.88ms, maximum 7.14ms; not browser/native frame certification.
+  Browser screenshot and HUD regression added; syntax verified, hosted
+  certification required. Physical frame pacing and native visual quality
+  remain open. No threshold reductions, new costs, merge or deployment.
+
+## JW381 — playable First Light, 2026-12-29
+
+Owner confirmed there are no existing family saves and historical family-save
+recovery is not a current gameplay priority; physical two-iPhone certification
+also deferred for gameplay development. Existing integrity behavior remains
+unchanged. No new infrastructure or recurring expenditures.
+
+Baseline: main 4ba94f5a929e4892f17901b9aa78bae3e76c06fa; stacked on JW380
+ae7fc3ce2fc687287901ccb14e2b29381d676c16 (PR14), all eight exact-head hosted
+workflows completed successfully: push 52604154042, 52604154067,
+52604154077, 52604154062; pull_request 52604192430, 52604192418,
+52604192451, 52604192421. Native iPhone frame pacing remains unverified.
+
+Implemented direct first-person center-ray mining and placement, with
+material-specific input feedback, current canonical reach/stock/protection
+preflight and exact actor/revision/camera/target identity. Disable aimed actions
+while the player is interpolating, a picture is invalidated, or solo admission
+remains pending. Existing tap interaction and optional placement review retained.
+Expose actual chapter milestone count and required resources in the playfield;
+camera-relative beacon direction when initial recipe stock is sufficient.
+Durable world changes generate actual resource and milestone feedback, rather
+than routine save overlays. Explicit saves and errors remain visible; all
+commands still use the existing durable journal and authoritative multiplayer
+gateway. No change to terrain schema or simulation semantics.
+
+Verification: npm test strict build/boundaries and 274/274 local tests passed.
+New tests execute actual mining and replacement, verify material conservation,
+reject stale camera/actor/tool/revision and blocked/empty/out-of-reach targets,
+and execute kiln and beacon commands with canonical progress. Browser regression
+syntax verified; full hosted Chromium/WebKit and screenshot acceptance pending.
+No physical device claim; new scope does not complete the entire game. Next:
+certify exact head, then integrate and provide the correct private playable
+build only on authorization. Production HOLD; no merge or deployment.
+
+## JW382 — visible tools, construction art and bounded movement work, 2026-12-29
+
+Isolated successor to JW381 exact head b8202202ace2e4c00a052db2526eaae101c04adc
+(PR15). Six non-browser hosted workflows passed (52634876872, 52634876854,
+52634876976, 52634883189, 52634883306, 52634883554); both browser workflows
+52634876823 and 52634883305 still running at preparation. Do not change their
+head while certification is in progress.
+
+Implemented original low-poly equipped pickaxe, hand and selected building
+block in first-person play, centered readiness reticle in both rendering
+paths, and short independent tool swing/place animation. Animation only
+follows a validated, confirmed terrain command whose exact single-revision
+canonical cell and inventory change are proven. Solo derives it from durable
+finalization; shared derives it from verified accepted host receipt after
+outbox finalization, never a duplicate or speculative movement. Suspend or
+retire on menu, loss, rotation, background, or perspective change. Reduced
+motion suppresses animation. No new full-world raster, new input overlay,
+authoritative state, or expenditure. Original canvas construction site now
+has stakes, a gold pennant and foundation; kiln has layered masonry, stone
+base and flame driven by canonical beacon stage. GPU building meshes unchanged.
+
+First-person foliage column query work now reuses one bounded 529-entry
+integer-region window across fractional steps and camera turns, clears on
+terrain identity, seed/generator, region or vertical range change; explicit
+disposal. Exact pixel/depth/hit equivalence verified across 16 fractional
+positions plus terrain/region/seed/height changes. 64 paired warm Node CPU
+samples at 176x300 raster: vegetation-only p50 0.429 -> 0.311 ms,
+p95 0.968 -> 0.694 ms, max 2.833 -> 1.049 ms. 27,575 cache hits and
+1,955 samples across 80 frames (~93% query reuse); no claim about total
+browser frame time or physical iPhone performance. No fidelity reduction.
+
+Verification: strict build/boundaries and 277/277 local tests passed after
+final art changes; new regression covers exact confirmed mine/place gesture,
+rejected/wrong-actor/trade/invalid/stale commands, deterministic cache
+equivalence and disposal. New hosted browser test captures equipped tool and
+reticle, confirmed mining and menu retirement; syntax verified, actual
+browser and physical-device evidence still pending. Production HOLD; no
+merge, deployment, save reset or paid infrastructure. Prioritize visible
+gameplay and verified interaction over historical family recovery.
+
+## JW383 — iPhone movement continuity and joystick recovery, 2026-12-29
+
+Owner's iPhone report on the protected JW382 preview: glitchy movement and
+apparently broken joystick. Parent PR16 exact d2552dcc1e718412b93855689c2b06a90ccd7da4
+had all eight hosted workflows passing (push 52637122617, 52637122622,
+52637122558, 52637122638; PR 52637127717, 52637127683, 52637127744,
+52637127653). This device report is new evidence despite prior browser passes.
+
+JW383-01 input repeat: deterministic reproduction against parent admitted only
+6 of 11 full-pressure steps with alternating 0.7 ms handler-clock skew.
+Also reproduced lost immediate reversal after crossing neutral and no movement
+on capture refusal. Scheduler and gateway now share one monotonic timestamp;
+no extra command burst or changed canonical 190 ms cadence. A neutral reversal
+resumes at the next legal deadline; cache control bounds for one gesture.
+Pointer capture refusal falls back to window routing for the owning pointer
+only; outside release, cancel, blur, capture loss and lifecycle interruptions
+retire it. Native touch callout suppressed. Mouse release detection included.
+Physical WebKit device acceptance remains OPEN.
+
+JW383-02 first-person motion: renderer previously rejected every vertical or
+diagonal visual position, snapping to canonical positions on slopes and turns.
+Interpolate only existing committed gait samples within bounded displacement;
+test swept eye segment against canonical solid cells with clearance. Obstruction,
+reduced motion or invalid candidate retains canonical view; no predicted move,
+collision authority, targeting bypass or altered save semantics.
+
+JW383-03 movement frame pacing: existing adaptive 300/250/200/400 raster sizes
+retained. After three consecutive >24 ms measured complete explorer rebuilds,
+allow existing tier downshift after 200 ms during motion instead of three
+seconds, with reset on generation change. No detail increase during motion;
+fast stationary presentation can recover detail under existing hysteresis.
+Worker compute and main-thread draw both considered. Same DDA, textures,
+terrain, vegetation, pick and budget thresholds; dynamic resolution can be
+temporarily lower when rendering is costly. Raster-only Node CPU comparison
+(60 paired warm samples each, 390x664 viewport): 176x300 p50 13.76/p95 22.04 ms,
+147x250 p50 9.51/p95 16.05 ms, 117x200 p50 5.87/p95 10.15 ms. Shared runner
+load present; not browser frame time or native device evidence. Rejected ray
+cache experiment: no p95 benefit, not included.
+
+Verification: old compiled parent fails clock-skew, neutral reversal and refused
+capture regressions; candidate strict TypeScript/build/boundary checks and
+285/285 npm tests passed. Added native-browser event-routing regression using
+trusted browser mouse pointer with simulated capture refusal, direction change
+outside pad and no post-release receipts; syntax verified, hosted browser runs
+required. Preserve actual saves, protected preview, existing zero-cost services,
+main and unrelated branches. No merge or deployment authorized for this
+successor; production HOLD. Next: certify exact successor workflows, then obtain
+owner-authorized protected preview and actual iPhone play feedback.
+
+## JW384 — touch-first GPU exploration and continuous pressure cadence, 2026-12-29
+
+Owner feedback on the deployed JW383 build 66168e879b66e2d02066154c600d4699352259ad:
+movement still choppy/glitchy on iPhone; target is a fluid original block-world
+adventure. JW383 exact-head eight workflows passed (push 52651856779,
+52651856722, 52651856705, 52651856731; PR 52651862947, 52651862790,
+52651862691, 52651862655). Owner-authorized protected Vercel preview
+dpl_C9oAdMrh6tvUbUT3aP58JngXpfBR served exact SHA and game HTML HTTP 200.
+Native iPhone acceptance FAILED per owner despite those automated passes.
+
+JW384-01 renderer selection: ordinary touch-first 3D now selects existing
+WebGL2 retained terrain geometry, not the CPU per-pixel DDA raster path.
+Normal Walk 3D enters first person instead of orbit; explicit frontier=1
+diagnostic route retains its previous third-person entry, explicit frontier=0
+and persisted preference remain authoritative. Context creation failure
+retains existing compatibility fallback. Menu hardware selection is explicit.
+Active renderer exposed via data-renderer; visible build label and exact SHA
+now stamp the current milestone. First-person GPU uses same proved swept-eye
+clearance as the compatibility renderer; instrumentation reports actual
+submitted rather than unrestricted requested pose. No new terrain authority,
+mesh replacement, lower resolution, or modified release limits.
+
+JW384-02 motion continuity: at partial pressure a 400 ms repeat cadence
+previously animated a 190 ms step then remained stationary for 210 ms.
+Carry bounded 190–540 ms pressure cadence in transient movement admission
+metadata through exact durable receipt; no save or wire format change, no
+prediction. Match visual horizontal duration to that cadence, and evaluate
+prior flat segments at the confirmed perpendicular step's receipt rather than
+the stale displayed sample. Vertical physics and reverse safety retained.
+New tests against deployed parent reproduced both old failures; corrected
+locally with exact continuous displacement for eight successive 400 ms
+segments. Shared stream still has fixed default receipt timing and needs
+further investigation; simulation remains grid-authoritative (not full
+continuous collision physics).
+
+Verification: npm test strict types/build/boundaries and 289/289 tests PASS.
+Original local browser executable unavailable. Existing compatibility-path
+browser tests now select frontier=0 explicitly (all assertions/sample counts
+and performance gates retained). New default mobile WebKit test selects
+ordinary path, asserts WebGL2 first person, actual held pointer alternating
+movement, eight committed steps, no drift/errors, records every frame interval
+across six seconds and applies the unchanged JW354 preview/production limits.
+Browser test syntax passes; exact-head hosted execution REQUIRED. This route
+is a materially different rendering strategy, not physical iPhone performance
+certification. No merge/deploy without separate authorization. Native device
+acceptance remains OPEN/failed; production HOLD, zero-cost and existing saves
+preserved. Next investigate sustained GPU regional rebuild timings and native
+feedback; longer-term continuous collision/locomotion authority requires
+explicit deterministic versioned design before changing world protocol.
+
+JW384 successor: exact prior browser failure and correction recorded in
+master register. Await successor exact-head push/PR browser certification;
+native iPhone remains unverified. No merge/deploy.
+
+### JW400 isolated reconstruction — JW401 first implementation
+Parent: JW384 successor 45f17f7644a34bb741227baa672686f2c2635614.
+Permanent contract/roadmap updated. Actual fixed-point kernel, deterministic
+runtime commands and replay, protected solo GPU controls and confirmed-pose
+presentation implemented. Legacy path remains default until certification;
+shared protocol v2 refuses the new locomotion state/command. Local strict
+build and 299 tests passed before final review; rerun on exact candidate.
+Browser actual-pointer/reload and IndexedDB replay tests added, not certified
+locally (browser executable unavailable). Await hosted workflow results.
+No changes to infrastructure or deployment, no merge. Do not certify GPU
+chunk reconstruction, independent persistence or integrated multiplayer yet.
+
+Final local source review: npm test passed 300/300 (strict build, typed
+boundaries and Node regression suite); browser spec syntax passed. The final
+11 added JW401 tests include aim/placement invalidation on same-cell fractional
+movement. Terrain reach also uses the actual continuous origin. Browser/native
+iPhone and shared protocol certification remain open.
+
+JW384/JW402-A renderer successor: 45f17f7644a34bb741227baa672686f2c2635614
+had 7/8 workflows passing; PR WebKit sustained p95 42 ms vs 40 ms.
+Direct region-row GPU indexing and bounded adaptive mobile backing now
+implemented, with independent Node byte equivalence and actual browser
+pixel/pick/held-input tests. Preserve thresholds and record all samples.
+Native iPhone and exact successor hosted browser certification remain open.
+No merge or deployment. Continue JW401 successor integration only after
+its in-flight workflows finish, then independent chunk-worker/GPU ownership.
+
+Final local strict build and npm test: 293/293 PASS. Both changed browser specs syntax PASS.
+
+JW401 prior bd1d87df871e6929a74ecdee97f6627633a1c3ed now 8/8 hosted
+workflows PASS, including actual joystick/reload/IndexedDB browser tests
+(see master register). JW384 predecessor 7/8, then new renderer correction
+fb412f4af8ba5d13f80f83e35337c7ad8c5d4743. Integrate corrected prerequisite
+on PR17 and select continuous motion by default in ordinary solo mobile
+GPU play on this isolated candidate; explicit opt-out and shared v2
+unchanged. Run ordinary URL browser certification against new exact head.
+JW402-A direct GPU packing and adaptive backing integrated; full worker
+chunk generation, independent GPU stores and persistence separation remain
+next. No PR merge or deployment.
+
+Final integrated local source: 305/305 tests PASS. Prior JW401 PR browser
+checkout 02df8b486ce80457ae3ecfaac883f594395ee49b exactly matches its
+source tree; both browser events report 301 passed. New successor must
+rerun all gates. Register retains exact prior evidence; no deployment.
+
+### JW402-B isolated worker slice
+Base: PR17 16c278327d19836194ad9419afb51c252b67bd8d. Both prerequisite
+heads have 6/8 hosted workflows PASS, browser runs in progress. Do not
+advance either head while certifying. Module-worker ahead-of-travel
+regional voxel extraction implemented and consumed by actual renderer only
+on exact immutable halo proof. Bounded memory/in-flight/cache, synchronous
+fallback, cancellation, release, no world/protocol/storage changes.
+Actual local worker plus adversarial coverage and 12-crossing byte parity
+benchmark recorded in master register. Test exact successor in both
+browsers and reconcile prerequisite results before integration. No
+native-device or whole-frame certification, no merge/deploy.
+
+Final local reviewed source: 311/311 tests PASS, browser spec syntax PASS. Hosted worker GPU verification remains pending.
+
+ 
+### JW401-STEP isolated hotfix (2026-12-30)
+Exact deployed base bd1d87df871e6929a74ecdee97f6627633a1c3ed. Reproduced
+Founding Valley spawn lip trapping continuous movement. New explicit v2
+step-up intent and collision-safe presentation; v1 journal/replay preserved.
+Focused 14/14, full npm test 303/303 PASS; four held-pointer cardinal
+browser scenarios added, syntax PASS, hosted browser/native iPhone open.
+See master register for measured displacement and boundaries. Isolated
+hotfix on deployed base; no edits to certifying branches, no merge/deploy
+without owner authorization. Existing GPU/persistence roadmap unchanged.
+
+### JW410 integrated playable preview candidate (2026-12-30)
+Main 48f65f58065aecc68e92d9451c9c56ac2423c3c6 (offline) reconciled with
+stack #18 e7994b2245003871518d9faf7fcc8663c854058b and step hotfix
+#19 0d364a01a37b1e3f890e39a9ec9cf5f6fd5ab140. Preserve offline shell,
+service worker, device rotation, build identity, v1 replay and explicit v2 step.
+Rolling absolute ground cache and earlier severe-pressure backing adaptation
+implemented; no relaxation of preview/production thresholds. Full integrated
+suite before last adaptive change: 320/320; final build and targeted 32/32 PASS.
+Exact-head hosted workflows and physical-device measurements remain open.
+Owner authorizes merge and protected preview deployment only when ready;
+production HOLD remains. Do not redundantly merge stale stack branches.
+## JW401 — integrated Valley adventure profile, candidate HOLD (2026-12-30)
+
+Base main 48f65f58065aecc68e92d9451c9c56ac2423c3c6 (PR13 merged).
+Isolated engineering/jw401-valley-adventure implements owner-approved
+Valley interaction reference inside Reborn's authoritative simulation:
+responsive radial pad, receipt-aligned analog walk presentation, close and
+overlook camera presets, original stylized player mesh, adaptive backing
+resolution, explicit adventure launch and menu. Existing default preserved.
+Local strict/build/boundaries and 277/277 tests pass; 3/3 focused Chromium
+software-rendered phone-size cases pass. WebKit host libraries missing,
+native device/multiplayer performance and full hosted checks open.
+Actual screenshots reviewed; terrain-step companion occlusion and continuous
+canonical locomotion remain work. See production/evidence/jw401-valley-adventure.md.
+Next: certify exact hosted head, then native reference comparison; extend
+canonical locomotion and environment/interaction gameplay. No merge/deploy
+or production activation authorized in this candidate.
+
+## JW402 — canonical subcell locomotion foundation (2026-12-30)
+
+Stacked on PR21 remote 9ebc842691fb95f204c92ceba241de97686d17eb
+(tree b3b92549bcf82361faf797757672fad779f65203); main
+48f65f58065aecc68e92d9451c9c56ac2423c3c6. PR21 remains unchanged;
+six non-browser checks pass, browser checks in progress at observation.
+New canonical fixed-point walk command, swept body footprint (corner/wall
+and step/vertical clearance), analog pressure/diagonal displacement,
+snapshot/journal/replay, occupied-cell protection, receipt-aligned visual
+movement, compatibility with centered legacy positions. Solo Adventure
+GPU joystick only; shared client unchanged pending version/recovery tests.
+Local exact-source strict/build/boundaries, 284/284 tests, four adventure
+and four legacy focused Chromium software GPU browser cases; 2000 synthetic
+dispatchPrepared calls p95 0.559ms, no native GPU/IDB claim.
+See production/evidence/jw402-continuous-locomotion.md. Continuous vertical
+physics, terrain/decor grounding, mixed-version shared and owner physical
+iPhone comparison remain open. Next certify both lanes and extend environment
+and contextual interaction. No merge/deployment or production activation.
+
+## JW420 — unified Adventure integration (2026-12-30)
+
+Isolated integration of PR20 ef0c05b9db1f82203b5438a724442c08494eafd2
+and PR22 3f88a7479ef795b910b48eea85218ef219f2597c (includes PR21
+9ebc842691fb95f204c92ceba241de97686d17eb); main baseline
+48f65f58065aecc68e92d9451c9c56ac2423c3c6. PR20 incorporates PR14–19.
+Resolved 15 overlapping files. Adventure uses the canonical physics drive
+(1/1024 block) and radial proportional input, not a second gameplay kernel.
+Retains 1/256 walk journal replay with exact conversion, rejecting dual pose.
+Integrated original character/camera profiles, contextual tools, renderer
+pressure tracking, offline/recovery inheritance and quiet settled checkpoints.
+Removed synchronous optional cache eviction from ray-pick admission when
+memory is exhausted; hosted pressure regression must be re-certified.
+Strict TypeScript and 334/334 local tests pass. Hosted Chromium/WebKit and
+native iPhone remain separate gates. Previous PR21 WebKit p95 42ms exceeds
+40ms preview limit; PR22 mobile recovery emitted a sync access-control error.
+Do not declare either resolved without exact-head evidence. Preview p95/p99
+40/83.3ms; production 33.4/50ms. Production HOLD; no paid infrastructure.
+Focused local Chromium software-GPU Adventure suite: 4/4 passed (27.6s),
+including diagonal half-pressure, neutral settle, exact reload, camera and
+no-WebGL fallback. All nine PR14–22 heads verified as ancestors of the merge.
+
+## JW421 — control ownership and interruption lifecycle (2026-12-30)
+
+Isolated successor of PR23 a68af477966578c94b465ae66f0a2fe019f2e377
+(source tree fe89dad08972e9c2e8dc8de5aacee67444ce84c0). At start both
+browser workflows (52812993581 push, 52813024708 PR) were still running;
+six other hosted checks passed. Keep that head unchanged for certification.
+Adventure held keyboard chords now produce normalized screen-space drive
+intent, sharing the pointer's canonical drive gateway. Explicit accessible
+directional controls and non-Adventure keyboard compatibility remain.
+Blur, mode changes and save failure clear the held owner and prevent
+autorepeat resurrection; pending save failure blocks acquisition and renewals.
+Neutral lease admission no longer delays a fresh activation where the bounded
+active cadence has already elapsed. Explicit locomotion=0 remains respected.
+Strict build and 335/335 local tests passed. Native iPhone feel, hosted
+browser certification and remaining JW422–425 work open. No production or
+budget change.
+Focused Chromium software-GPU browser test JW421 passed (5.5s): held
+keyboard chord produced drive receipts, blur stopped motion, simulated
+autorepeat did not resume movement, saved velocity was neutral. No
+whole-cell move receipt. Not a native device certification.

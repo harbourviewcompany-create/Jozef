@@ -11,13 +11,18 @@ import {initialize} from '../.typed-build/server/world.js';
 
 test('trusted TLS, strict origin, one-use pairing and secure cookie',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'valley-tls-'));
- t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ let host;
+ t.after(async()=>{
+  // Close the child before removing its live SQLite files, even on assertion
+  // failure. Removing an active host directory can leave its pulse running.
+  try{if(host&&host.exitCode===null&&host.signalCode===null){const exit=once(host,'exit');host.kill();await exit;}}
+  finally{rmSync(dir,{recursive:true,force:true});}
+ });
  initialize(join(dir,'shared.sqlite'));
  const key=join(dir,'key.pem'),cert=join(dir,'cert.pem');
  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost','-keyout',key,'-out',cert],{stdio:'ignore'});
  const invite=randomBytes(32).toString('hex');
- const host=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_ORIGIN:'https://localhost',VALLEY_KEY:key,VALLEY_CERT:cert,VALLEY_P1:invite,VALLEY_P2:randomBytes(32).toString('hex')}});
- t.after(async()=>{if(host.exitCode===null&&host.signalCode===null){const exit=once(host,'exit');host.kill();await exit;}});
+ host=fork('.typed-build/server/host.js',[],{env:{...process.env,PORT:'0',VALLEY_DIR:dir,VALLEY_ORIGIN:'https://localhost',VALLEY_KEY:key,VALLEY_CERT:cert,VALLEY_P1:invite,VALLEY_P2:randomBytes(32).toString('hex')}});
  const [port]=await Promise.race([once(host,'message'),once(host,'exit').then(()=>{throw Error('TLS startup failed');})]);
  function post(path,origin,cookie=''){
   return new Promise((resolve,reject)=>{

@@ -7,10 +7,14 @@ export type ChunkEdits = Readonly<Partial<Record<number,Voxel>>>;
 export type ChunkDirectory = Readonly<Partial<Record<string,ChunkEdits>>>;
 export type FlatEdits = Readonly<Record<string,Voxel>>;
 export type EntityKind = 'player'|'citizen'|'building'|'animal'|'vehicle';
-export type Entity = Readonly<{id:EntityId;kind:EntityKind;position:Position}>;
+// Canonical integer cell address plus an optional fixed-point horizontal offset.
+// Legacy players omit the offset and occupy their existing cell center.
+export type Subcell = Readonly<{x:number;z:number}>;
+export type Entity = Readonly<{id:EntityId;kind:EntityKind;position:Position;subcell?:Subcell}>;
 export type Inventory = Readonly<Record<Material,ResourceQuantity>>;
 export type CommandBase = Readonly<{id:CommandId;actor:ActorId;revision:Revision}>;
-export type Command = CommandBase & ({readonly type:'mill'}|{readonly type:'pitch'}|{readonly type:'kick'}|{readonly type:'trade';readonly offer:'invite'|'buy'|'sell'}|{readonly type:'settle';readonly plan:'cottage'|'field'|'feast'}|{readonly type:'climb'}|{readonly type:'found'|'light'|'home'}|{readonly type:'mine';readonly position:Position}|{readonly type:'build';readonly position:Position;readonly material:Material}|{readonly type:'move';readonly dx:number;readonly dz:number});
+export type LocomotionState=Readonly<{version:1|2;position:Position;velocity:Position;inputX:number;inputZ:number;expires:number;jump:boolean}>;
+export type Command = CommandBase & ({readonly type:'mill'}|{readonly type:'pitch'}|{readonly type:'kick'}|{readonly type:'trade';readonly offer:'invite'|'buy'|'sell'}|{readonly type:'settle';readonly plan:'cottage'|'field'|'feast'}|{readonly type:'climb'}|{readonly type:'found'|'light'|'home'}|{readonly type:'mine';readonly position:Position}|{readonly type:'build';readonly position:Position;readonly material:Material}|{readonly type:'move';readonly dx:number;readonly dz:number}|{readonly type:'walk';readonly dx:number;readonly dz:number}|{readonly type:'drive';readonly x:number;readonly z:number;readonly jump:boolean;readonly step?:true});
 export type WorldBase = Readonly<{seed:number;revision:Revision;generator?:1;players:Readonly<Record<ActorId,Inventory>>;receiptFloor?:Revision;receipts:Readonly<Record<string,string>>}>;
 // Read-only terrain authority for projection workers; no inventories or receipts.
 export type TerrainReadModel = Readonly<{seed:number;generator?:1}> & ({readonly version:1;readonly edits:FlatEdits}|{readonly version:2;readonly chunks:ChunkDirectory});
@@ -23,4 +27,4 @@ export type Settlement=Readonly<{
  grain:ResourceQuantity;progress:Tick;harvests:ResourceQuantity;
 }>;
 export type EntityDirectory=Readonly<Record<ActorId,Entity>&Record<string,Entity>>;
-export type PhysicalWorld = World & Readonly<{clock:Tick;beacon?:Readonly<{stage:'kiln';founder:ActorId}|{stage:'lit';founder:ActorId;keeper:ActorId;at:Tick}>;settlement?:Settlement;entities:EntityDirectory}>;
+export type PhysicalWorld = World & Readonly<{clock:Tick;locomotion?:Readonly<Partial<Record<ActorId,LocomotionState>>>;beacon?:Readonly<{stage:'kiln';founder:ActorId}|{stage:'lit';founder:ActorId;keeper:ActorId;at:Tick}>;settlement?:Settlement;entities:EntityDirectory}>;

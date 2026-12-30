@@ -1,0 +1,80 @@
+const {test,expect}=require('@playwright/test');
+const origin='http://127.0.0.1:8080/';
+async function world(page){return page.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open('jozef-reborn',1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result,t=db.transaction('worlds','readonly'),g=t.objectStore('worlds').get('jozef-reborn-world-v2');g.onerror=()=>reject(g.error);g.onsuccess=()=>resolve(JSON.parse(g.result));t.oncomplete=()=>db.close();};}));}
+async function launch(page){await page.setViewportSize({width:390,height:844});await page.goto(origin+'?play=valley');await expect(page.locator('#inventory')).toContainText('Earth 0');await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);}
+
+test('Valley adventure opens in third person, cycles views, then returns to the same canonical world',async({page})=>{
+ await launch(page);const before=await world(page);
+ await expect(page.locator('#world')).toHaveAttribute('aria-label','Third-person adventure');
+ await expect(page.locator('#frontier-view')).toHaveText('Overlook');
+ const b=await page.locator('#joystick').boundingBox();expect(b.width).toBeGreaterThan(100);
+ await page.locator('#frontier-view').click();await expect(page.locator('#frontier-view')).toHaveText('First person');
+ await page.locator('#frontier-view').click();await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^first:/);
+ await page.locator('#frontier-view').click();await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);
+ await page.locator('#hud-menu').click();await page.locator('#hud-classic').click();await expect(page.locator('#world')).toHaveAttribute('aria-label','Classic world view');
+ await page.locator('#hud-menu').click();await page.locator('#hud-adventure').click();await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);
+ expect((await world(page)).revision).toBe(before.revision);
+});
+
+test('Valley joystick pressure submits canonical movement, releases and survives reload',async({page})=>{
+ await launch(page);const before=await world(page),b=await page.locator('#joystick').boundingBox();
+ await page.mouse.move(b.x+b.width/2,b.y+b.height*.85);await page.mouse.down();
+ try{await expect.poll(async()=>Number(JSON.parse(await page.locator('#world').getAttribute('data-locomotion-position')??'null')?.x??512)).toBeGreaterThan(before.entities.p1.position.x*1024+512);}finally{await page.mouse.up();}
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
+ await page.waitForTimeout(1000);await page.locator('#save').click();await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
+ const committed=await world(page);expect(committed.locomotion.p1.position.x).toBeGreaterThan(before.entities.p1.position.x*1024+512);
+ await expect.poll(()=>page.locator('#joystick').evaluate(e=>e.style.getPropertyValue('--jy'))).toBe('0px');
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);
+ expect((await world(page)).locomotion.p1.position).toEqual(committed.locomotion.p1.position);
+});
+
+test('explicit no-WebGL profile remains playable through compatibility view',async({page})=>{
+ await page.addInitScript(()=>{const native=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){if(kind==='webgl2')return null;return native.call(this,kind,...args);};});
+ await page.goto(origin+'?play=valley');await expect(page.locator('#inventory')).toContainText('Earth 0');await expect(page.locator('#frontier')).toBeHidden();await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');
+ await page.locator('#view').click();await expect(page.locator('#world')).toHaveAttribute('aria-label','Classic world view');
+});
+
+test('half-pressure Adventure uses diagonal drive intent, settles and reloads exact fixed position',async({page})=>{
+ await launch(page);
+ const before=await world(page),b=await page.locator('#joystick').boundingBox(),canvas=page.locator('#world');
+ await page.mouse.move(b.x+b.width*.58,b.y+b.height*.61);
+ await page.mouse.down();
+ try{await expect.poll(async()=>{const raw=await canvas.getAttribute('data-locomotion-position');if(!raw)return 0;const p=JSON.parse(raw);return Math.hypot(p.x-(before.entities.p1.position.x*1024+512),p.z-(before.entities.p1.position.z*1024+512));}).toBeGreaterThan(0);}
+ finally{await page.mouse.up();}
+ await page.waitForTimeout(1000);
+ const stopped=await canvas.getAttribute('data-locomotion-position');expect(stopped).not.toBeNull();
+ await page.waitForTimeout(500);await expect(canvas).toHaveAttribute('data-locomotion-position',stopped);
+ await page.locator('#save').click();await expect(canvas).toHaveAttribute('data-save-state','saved');
+ const committed=await world(page),p=committed.locomotion.p1;
+ const receipts=Object.values(committed.receipts).map(JSON.parse).filter(v=>v[0]==='drive'&&(v[2]||v[3]));
+ expect(receipts.length).toBeGreaterThan(0);
+ expect(receipts.every(v=>Math.hypot(v[2],v[3])<1024&&v[2]!==0&&v[3]!==0)).toBe(true);
+ expect(p.position.x%1024!==512||p.position.z%1024!==512).toBe(true);
+ expect(p.velocity.x).toBe(0);expect(p.velocity.z).toBe(0);
+ expect(committed.entities.p1.subcell).toBeUndefined();
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);
+ await expect(canvas).toHaveAttribute('data-locomotion-position',stopped);
+});
+
+test('JW421 Adventure keyboard uses canonical drive and releases every held key after blur',async({page})=>{
+ await launch(page);
+ const canvas=page.locator('#world'),before=await world(page);
+ await canvas.focus();
+ await page.keyboard.down('s');await page.keyboard.down('d');
+ try{
+  await expect.poll(async()=>{const p=JSON.parse(await canvas.getAttribute('data-locomotion-position')??'null');return p?Math.hypot(p.x-(before.entities.p1.position.x*1024+512),p.z-(before.entities.p1.position.z*1024+512)):0;}).toBeGreaterThan(0);
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(1000);
+  const stopped=await canvas.getAttribute('data-locomotion-position');
+  // Browser-generated repeat events from a key still physically held must
+  // not restart cancelled input after blur or a modal transition.
+  await page.keyboard.down('s');
+  await page.waitForTimeout(500);
+  await expect(canvas).toHaveAttribute('data-locomotion-position',stopped);
+ }finally{await page.keyboard.up('s');await page.keyboard.up('d');}
+ await page.locator('#save').click();await expect(canvas).toHaveAttribute('data-save-state','saved');
+ const saved=await world(page),receipts=Object.values(saved.receipts).map(JSON.parse);
+ expect(receipts.some(v=>v[0]==='drive'&&(v[2]||v[3]))).toBe(true);
+ expect(receipts.some(v=>v[0]==='move')).toBe(false);
+ expect(saved.locomotion.p1.velocity.x).toBe(0);expect(saved.locomotion.p1.velocity.z).toBe(0);
+});

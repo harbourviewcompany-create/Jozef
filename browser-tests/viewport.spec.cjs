@@ -8,7 +8,7 @@ const {test,expect}=require('@playwright/test');
 for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280,height:800},{width:320,height:568}]){
  test('gameplay viewport '+viewport.width+'x'+viewport.height,async({page})=>{
   await page.setViewportSize(viewport);
-  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+  await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
   await expect(page.locator('#inventory')).toContainText('Earth');
   const canvas=page.locator('#world'),box=await canvas.boundingBox();
   const logical=await canvas.evaluate(e=>({width:e.width,height:e.height}));
@@ -31,7 +31,7 @@ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:1280
 }
 
 test('joystick releases movement on pointer up',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const pad=page.locator('#joystick');
  await pad.scrollIntoViewIfNeeded();
@@ -45,7 +45,7 @@ test('joystick releases movement on pointer up',async({page})=>{
 });
 
 test('joystick clears held input when the window loses focus',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const pad=page.locator('#joystick');
  await pad.scrollIntoViewIfNeeded();
@@ -60,7 +60,7 @@ test('joystick clears held input when the window loses focus',async({page})=>{
 test('environmental rendering preserves all perspective controls',async({page})=>{
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  for(let i=0;i<3;i++){
   await page.locator('#explore').click();
@@ -87,7 +87,7 @@ async function persistedPosition(page){
  }));
 }
 test('held directional movement stops durably after interruption',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const initial=await persistedPosition(page);
  const button=page.locator('[data-move="1,0"]:visible').first();
@@ -111,7 +111,7 @@ test('held directional movement stops durably after interruption',async({page})=
 
 test('renderer context interruption returns to playable classic view',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('#explore').click();
  const canvas=page.locator('#world');
@@ -127,7 +127,7 @@ test('renderer context interruption returns to playable classic view',async({pag
 });
 
 test('profiled perspective endurance maintains bounded diagnostics and no runtime faults',async({page})=>{
- await page.goto('http://127.0.0.1:8080/?profile=1');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0&profile=1');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  for(let i=0;i<8;i++){
   await page.locator('#explore').click();
@@ -148,7 +148,7 @@ test('profiled perspective endurance maintains bounded diagnostics and no runtim
 });
 
 test('real IndexedDB write abort retains command for exact retry and durable reload',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -178,7 +178,7 @@ test('real IndexedDB write abort retains command for exact retry and durable rel
 });
 
 test('staged write-ahead command survives page termination and recovers exactly once',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -203,7 +203,7 @@ test('staged write-ahead command survives page termination and recovers exactly 
 });
 
 test('corrupted pending journal preserves authoritative checkpoint on startup',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>new Promise((resolve,reject)=>{
@@ -222,10 +222,10 @@ test('corrupted pending journal preserves authoritative checkpoint on startup',a
 });
 
 test('stale concurrent local session cannot overwrite a committed command',async({page,context})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const other=await context.newPage();
- await other.goto('http://127.0.0.1:8080/');await enableDirections(other);
+ await other.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(other);
  await expect(other.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.locator('[data-move="-1,0"]:visible').first().click();
@@ -240,7 +240,7 @@ test('stale concurrent local session cannot overwrite a committed command',async
 });
 
 test('committed command survives interruption before application acknowledgement',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -264,7 +264,7 @@ test('committed command survives interruption before application acknowledgement
 });
 
 test('durably accepted movement batch recovers its remaining suffix exactly once',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -291,7 +291,7 @@ test('durably accepted movement batch recovers its remaining suffix exactly once
 });
 
 test('committed sequence advances once per movement and survives reload',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const sequence=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
   const req=indexedDB.open('jozef-reborn',1);
@@ -318,7 +318,7 @@ test('committed sequence advances once per movement and survives reload',async({
 });
 
 test('invalid durable sequence fails closed without replacing saved world',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
@@ -341,7 +341,7 @@ test('invalid durable sequence fails closed without replacing saved world',async
 
 
 test('valid-looking sequence corruption is rejected against committed journal checksum',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
@@ -365,7 +365,7 @@ test('valid-looking sequence corruption is rejected against committed journal ch
 
 
 test('historical version-one committed journal remains readable and upgrades on next command',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toHaveText('World saved');
@@ -390,7 +390,7 @@ test('historical version-one committed journal remains readable and upgrades on 
  expect((await persistedPosition(page)).x).toBe(before.x+1);
 });
 test('quota failure during checkpoint finalization preserves accepted command for reload',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -413,7 +413,7 @@ test('quota failure during checkpoint finalization preserves accepted command fo
 
 
 test('competing recovery sessions cannot execute the same accepted command twice',async({page,context})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -426,7 +426,7 @@ test('competing recovery sessions cannot execute the same accepted command twice
  await page.locator('[data-move="-1,0"]:visible').first().click();
  await expect(page.locator('#status')).toContainText('Save failed');
  const other=await context.newPage();
- await Promise.all([page.reload(),other.goto('http://127.0.0.1:8080/')]);
+ await Promise.all([page.reload(),other.goto('http://127.0.0.1:8080/?frontier=0')]);
  await expect.poll(async()=>(await persistedPosition(page)).x).toBe(before.x-1);
  await other.close();
  await page.reload();await enableDirections(page);
@@ -436,7 +436,7 @@ test('competing recovery sessions cannot execute the same accepted command twice
 
 
 test('quota exhaustion during admission never creates a durable command',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.evaluate(()=>{
@@ -457,7 +457,7 @@ test('quota exhaustion during admission never creates a durable command',async({
 
 for(const legacyVersion of [1,2]){
  test('historical pending journal v'+legacyVersion+' recovers exactly once',async({page})=>{
-  await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+  await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
   await expect(page.locator('#inventory')).toContainText('Earth');
   const before=await persistedPosition(page);
   await page.evaluate(()=>{
@@ -501,7 +501,7 @@ for(const legacyVersion of [1,2]){
 
 test('deterministic recovery matrix covers every batch boundary and segment rotation',async({page})=>{
  test.setTimeout(600000);
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  const results=await page.evaluate(async()=>{
   const {openWorldDB,openSession}=await import('/packages/persistence/indexed.js');
   const {Runtime}=await import('/packages/runtime/index.js');
@@ -561,7 +561,7 @@ test('deterministic recovery matrix covers every batch boundary and segment rota
 
 
 test('simultaneous distinct admissions from same checkpoint preserve exactly one winner',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  const result=await page.evaluate(async()=>{
   const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
   const {Runtime}=await import('/packages/runtime/index.js');
@@ -594,7 +594,7 @@ test('simultaneous distinct admissions from same checkpoint preserve exactly one
 
 test('recovery reconciles an intermediate competing prefix across elapsed tick rotation',async({page})=>{
  test.setTimeout(180000);
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await page.evaluate(async()=>{
   const {openWorldDB,openSession}=await import('/packages/persistence/indexed.js');
   const {Runtime}=await import('/packages/runtime/index.js');
@@ -642,7 +642,7 @@ test('recovery reconciles an intermediate competing prefix across elapsed tick r
 
 
 test('JW120 character pose respects blocked movement, clock discontinuities and reduced motion',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await page.evaluate(async()=>{
   const {gait}=await import('/game/motion.js');
   const p={x:0,y:0,z:0},q={x:1,y:0,z:0},r={x:2,y:0,z:0};
@@ -662,7 +662,7 @@ test('JW120 character pose respects blocked movement, clock discontinuities and 
 
 
 test('JW120 interrupted and competing canvas gestures cannot admit commands in any perspective',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const canvas=page.locator('#world');
  for(const label of ['Classic world view','Valley view','First-person world']){
@@ -683,7 +683,7 @@ test('JW120 interrupted and competing canvas gestures cannot admit commands in a
 });
 
 test('JW120 perspective transitions preserve committed character position and movement authority',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const canvas=page.locator('#world');
  for(const label of ['Classic world view','Valley view','First-person world']){
@@ -703,7 +703,7 @@ test('JW120 perspective transitions preserve committed character position and mo
 
 
 test('JW120 perspective switch cancels captured targeting before command admission',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth');
  const canvas=page.locator('#world');
  await canvas.scrollIntoViewIfNeeded();
@@ -723,7 +723,7 @@ test('JW120 perspective switch cancels captured targeting before command admissi
 });
 
  test('JW130 pause menu contains focus and exposes accessible movement alternatives',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth');
  await expect(page.locator('[data-move]').first()).toBeHidden();
  await page.locator('#hud-menu').click();
@@ -743,7 +743,7 @@ test('JW120 perspective switch cancels captured targeting before command admissi
 
 test('JW130 dedicated perspective selection survives orientation change without moving actor',async({page})=>{
  await page.setViewportSize({width:390,height:844});
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  for(const [id,label] of [['hud-valley','Valley view'],['hud-first','First-person world'],['hud-classic','Classic world view']]){
@@ -759,7 +759,7 @@ test('JW130 dedicated perspective selection survives orientation change without 
 
 // Synthetic independent pointer streams exercise ownership and cancellation on both engines.
 test('JW130 concurrent movement and camera pointers cancel independently',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('#explore').click();
  const before=await persistedPosition(page);
@@ -784,7 +784,7 @@ test('JW130 concurrent movement and camera pointers cancel independently',async(
 
 
 test('JW130 keyboard movement resumes after pause focus restoration',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedPosition(page);
  await page.locator('#hud-menu').click();
@@ -806,7 +806,7 @@ test('JW130 keyboard movement resumes after pause focus restoration',async({page
 
 test('JW130 repeated overlay and orientation transitions cancel captured terrain input',async({page})=>{
  await page.setViewportSize({width:390,height:844});
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth');
  const canvas=page.locator('#world');
  const before=await persistedPosition(page);
@@ -834,7 +834,7 @@ test('JW150 native Chromium two-contact movement and camera interruption',async(
  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  try{
   const page=await context.newPage(),cdp=await context.newCDPSession(page);
-  await page.goto('http://127.0.0.1:8080/');
+  await page.goto('http://127.0.0.1:8080/?frontier=0');
   await expect(page.locator('#inventory')).toContainText('Earth');
   await page.locator('#explore').click();
   const pad=page.locator('#joystick'),canvas=page.locator('#world');
@@ -879,7 +879,7 @@ async function persistedWorld(page){
 for(const [view,expectedOffset] of [['classic',{x:0,y:-1,z:0}],['valley',{x:1,y:0,z:0}]]){
  test('JW150 independent committed terrain coordinate '+view,async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto('http://127.0.0.1:8080/');
+  await page.goto('http://127.0.0.1:8080/?frontier=0');
   await expect(page.locator('#inventory')).toContainText('Earth 0');
   const before=await persistedWorld(page),p=before.entities.p1.position;
   const target={x:p.x+expectedOffset.x,y:p.y+expectedOffset.y,z:p.z+expectedOffset.z};
@@ -911,7 +911,7 @@ for(const [view,expectedOffset] of [['classic',{x:0,y:-1,z:0}],['valley',{x:1,y:
 
 test('JW150 first-person committed target matches fixed west-facing spawn fixture',async({page})=>{
  await page.setViewportSize({width:390,height:844});
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  const before=await persistedWorld(page),p=before.entities.p1.position;
  const target={x:p.x-1,y:p.y,z:p.z};
@@ -929,7 +929,7 @@ test('JW150 first-person committed target matches fixed west-facing spawn fixtur
 });
 
 test('JW150 interrupted accepted command survives page closure and recovers once',async({page,context})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedWorld(page);
  await page.evaluate(()=>{
@@ -948,7 +948,7 @@ test('JW150 interrupted accepted command survives page closure and recovers once
  expect((await persistedWorld(page)).revision).toBe(before.revision);
  await page.close();
  const recovered=await context.newPage();
- await recovered.goto('http://127.0.0.1:8080/');
+ await recovered.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(recovered.locator('#inventory')).toContainText('Earth');
  const after=await persistedWorld(recovered);
  expect(after.revision).toBe(before.revision+1);
@@ -964,7 +964,7 @@ test('JW150 interrupted accepted command survives page closure and recovers once
 
 test('JW150 Chromium lifecycle freeze preserves accepted journal across replacement',async({page,context,browserName})=>{
  test.skip(browserName!=='chromium','CDP lifecycle freeze is Chromium-only');
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedWorld(page);
  await page.evaluate(()=>{
@@ -984,7 +984,7 @@ test('JW150 Chromium lifecycle freeze preserves accepted journal across replacem
  await cdp.send('Page.setWebLifecycleState',{state:'frozen'});
  try{
   const replacement=await context.newPage();
-  await replacement.goto('http://127.0.0.1:8080/');
+  await replacement.goto('http://127.0.0.1:8080/?frontier=0');
   await expect(replacement.locator('#inventory')).toContainText('Earth');
   const recovered=await persistedWorld(replacement);
   expect(recovered.revision).toBe(before.revision+1);
@@ -1002,7 +1002,7 @@ test('JW150 Chromium lifecycle freeze preserves accepted journal across replacem
 
 
 test('JW150 aborted admission never becomes an accepted command after replacement',async({page,context})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth');
  const before=await persistedWorld(page);
  await page.evaluate(()=>{
@@ -1020,7 +1020,7 @@ test('JW150 aborted admission never becomes an accepted command after replacemen
  expect((await persistedWorld(page)).receipts).toEqual(before.receipts);
  await page.close();
  const replacement=await context.newPage();
- await replacement.goto('http://127.0.0.1:8080/');
+ await replacement.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(replacement.locator('#inventory')).toContainText('Earth');
  const recovered=await persistedWorld(replacement);
  expect(recovered.revision).toBe(before.revision);
@@ -1036,7 +1036,7 @@ test('JW150 aborted admission never becomes an accepted command after replacemen
 
 test('JW150 sustained frame and simulation acceptance budgets',async({page})=>{
  test.setTimeout(60000);
- await page.goto('http://127.0.0.1:8080/?profile=1');
+ await page.goto('http://127.0.0.1:8080/?frontier=0&profile=1');
  await expect(page.locator('#inventory')).toContainText('Earth');
  await page.locator('#explore').click();
  const read=async()=>JSON.parse(await page.locator('#profile').textContent());
@@ -1062,7 +1062,7 @@ test('JW150 sustained frame and simulation acceptance budgets',async({page})=>{
 
 test('JW150 contextual construction reflects committed resources and survives orientation',async({page})=>{
  await page.setViewportSize({width:390,height:844});
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  await page.locator('#hud-menu').click();
  await expect(page.locator('#hud-earth')).toBeDisabled();

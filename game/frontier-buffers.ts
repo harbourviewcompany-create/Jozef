@@ -7,17 +7,27 @@ const STRIDE=9,RANGE_VERTICES=384;
 /** Preserve every triangle's exact vertex attributes and winding. The short
  * reuse window captures adjacent quad triangles without global hashing or
  * welding across materials, normals, or signed zero. */
-export function indexFrontierMesh(mesh:TerrainMesh):IndexedFrontierMesh{
- const count=mesh.positions.length/3;
- if(!Number.isSafeInteger(count)||count%3||mesh.normals.length!==mesh.positions.length||mesh.colors.length!==mesh.positions.length)throw Error('Invalid frontier mesh');
- const vertices=new Float32Array(count*STRIDE),indices=new Uint32Array(count),ranges:MeshRange[]=[];
- let unique=0,minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
+export type MeshSpan=Readonly<{mesh:TerrainMesh;start:number;end:number}>;
+// The input spans are borrowed synchronous views of immutable regional rows.
+// Keep the exact original global vertex order, short reuse window, index width
+// and 384-index visibility grouping across every region/row boundary.
+export function indexFrontierSpans(spans:readonly MeshSpan[],count:number,borrowed=false):IndexedFrontierMesh{
+ if(!Number.isSafeInteger(count)||count<0||count%3)throw Error('Invalid frontier vertex count');
+ let total=0;
+ for(const {mesh,start,end} of spans){
+  if(mesh.normals.length!==mesh.positions.length||mesh.colors.length!==mesh.positions.length||
+     !Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||end>mesh.positions.length||start%9||end%9)throw Error('Invalid frontier mesh span');
+  total+=(end-start)/3;
+ }
+ if(total!==count)throw Error('Frontier mesh span length mismatch');
+ const vertices=new Float32Array(count*STRIDE),indices=count<=65536?new Uint16Array(count):new Uint32Array(count),ranges:MeshRange[]=[];
+ let unique=0,i=0,minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
  function finish(first:number,end:number){
   ranges.push({first,count:end-first,center:[(minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2],half:[(maxX-minX)/2,(maxY-minY)/2,(maxZ-minZ)/2]});
   minX=minY=minZ=Infinity;maxX=maxY=maxZ=-Infinity;
  }
- for(let i=0;i<count;i++){
-  const j=i*3,x=mesh.positions[j]!,y=mesh.positions[j+1]!,z=mesh.positions[j+2]!;
+ for(const {mesh,start,end} of spans)for(let j=start;j<end;j+=3,i++){
+  const x=mesh.positions[j]!,y=mesh.positions[j+1]!,z=mesh.positions[j+2]!;
   minX=Math.min(minX,x);minY=Math.min(minY,y);minZ=Math.min(minZ,z);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);maxZ=Math.max(maxZ,z);
   let found=-1;
   for(let k=unique-1;k>=Math.max(0,unique-3);k--){
@@ -33,7 +43,12 @@ export function indexFrontierMesh(mesh:TerrainMesh):IndexedFrontierMesh{
   indices[i]=found;
   if((i+1)%RANGE_VERTICES===0||i+1===count)finish(Math.floor(i/RANGE_VERTICES)*RANGE_VERTICES,i+1);
  }
- return {vertices:vertices.slice(0,unique*STRIDE),indices:unique<=65536?new Uint16Array(indices):indices,ranges};
+ // The streamed path borrows the oversize backing until synchronous GPU
+ // consumption ends. Never allocate a redundant tight vertex-array copy.
+ return {vertices:borrowed?vertices.subarray(0,unique*STRIDE):vertices.slice(0,unique*STRIDE),indices:unique<=65536&&indices instanceof Uint32Array?new Uint16Array(indices):indices,ranges};
+}
+export function indexFrontierMesh(mesh:TerrainMesh):IndexedFrontierMesh{
+ return indexFrontierSpans([{mesh,start:0,end:mesh.positions.length}],mesh.positions.length/3);
 }
 
 export function interleaveFrontierMesh(mesh:TerrainMesh){

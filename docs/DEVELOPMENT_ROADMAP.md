@@ -6,6 +6,27 @@ this queue consolidates earlier roadmap and JW130/JW150 priorities. Historical
 claims and open release gates remain in production/MASTER_PRODUCTION_REGISTER.md.
 Current exact state and next command live in production/ENGINEERING_CHECKPOINT.md.
 
+### Current critical path — JW400 (supersedes incremental renderer patch priority)
+
+1. JW384 prerequisite: correct and certify both event families against its
+   exact successor. Continue isolated dependent implementation, never merge
+   until prerequisite certification and owner authority.
+2. JW401 locomotion: deterministic fixed-point sub-block simulation, swept
+   collision, replayable bounded intent leases, analog controls, jump and
+   verified presentation. First gated solo GPU integration; finish interruption,
+   keyboard, cross-perspective, placement and shared protocol certification
+   before changing the default. Measure native input latency/frame pacing.
+3. JW402 GPU-first chunk pipeline: instrument actual renderer, independently
+   schedule region extraction/upload, bounded worker and GPU budgets, culling,
+   edit-local geometry and original visual environment. No terrain duplication.
+4. JW403 independent simulation/persistence: journal intent admission and
+   checkpoint off the hot render path with ordered verified acknowledgements,
+   backpressure/recovery, offline interruption and shared reconciliation.
+5. JW404 integrated playable world: traversal, terrain, trees, mining, crafting,
+   construction, chapter goals and multiplayer against the same authority;
+   browser and native device verification, no false certification. Then resume
+   the remaining world/civilization milestones below.
+
 | Order | Milestone | Exit criteria / dependency |
 |---|---|---|
 | 0 | PR #8 joystick/camera and playable preview stabilization | Unified rendering dependencies, bounded owned resources, independent surfaces, deterministic composition/regional invalidation; character/camera/targeting, contextual controls, simultaneous touch and interruption recovery. Reproduce and repair material defects; six exact-head hosted workflows; retain native device and release gates. Active. |
@@ -53,3 +74,51 @@ solo export/import and offline synchronization in dependency order; certify
 two iPhones, historical restoration and all release gates. See the linked
 JW370 register for findings/evidence; this lane does not modify Founding Valley
 PR9 or personalized sports/skills JW360. No merge or deployment authorization.
+
+### JW401 — owner-approved Valley gameplay reference (2026-12-30)
+
+Use the phone-tested First Camp reference as the experiential standard for
+Reborn: camera-relative analog touch, fluid movement and camera, readable
+interaction, original expressive characters, visible environment, and a
+stable unobstructed view. Keep the existing authoritative world, progression,
+persistence, cooperation and Classic projection. The integrated opt-in
+Adventure 3D lane is implemented, not a separate prototype. Certify the
+candidate and obtain owner comparison on iPhone before changing the default.
+The remaining continuous collision/locomotion engine, smooth terrain and
+shorelines, fully grounded characters, contextual gathering/placement and
+settlement/career/sports integration extend the canonical architecture in
+dependency order. All preview/production release gates remain unchanged.
+
+### JW402 — continuous horizontal locomotion foundation (2026-12-30)
+
+Dependent on the JW401 gameplay-reference candidate; keep PR21's exact source
+unchanged while certification runs. The solo Adventure 3D joystick now drives
+fixed-point horizontal displacement, bounded swept-footprint collision, wall
+sliding and grounded step-up through the same canonical command/journal.
+Integer voxel addressing remains unchanged; older snapshots without subcells
+are still centered and replay through the existing path. Do not enable shared
+fractional movement until version compatibility, concurrency, host recovery
+and mobile evidence are certified. The next work is native comparison and
+grounding on stepped terrain, followed by contextual gathering and construction.
+Horizontal movement is subcell-precise but still command-sampled; full
+continuous-time vertical physics, decor collision, and rounded terrain remain
+open. No default, preview budget or production-release gate change.
+
+### JW420 — unified Adventure engine (2026-12-30)
+
+Supersedes the separate live JW402 solo-walk control path. Adventure now
+uses PR20's canonical 1/1024-block drive/vertical physics, with JW401 radial
+input and presentation. Historical 1/256 walk records remain replayable;
+never maintain two active pose authorities. Preserve the cumulative PR14–22
+features, validate the combined candidate against the existing browser
+budgets and owner iPhone gameplay reference, and extend the actual world loop.
+
+### JW421 — control ownership before scheduling changes
+
+Keep PR23 exact-head certification independent. Finish the normalized
+keyboard/touch drive lifecycle, cancellation, save interruption recovery
+and native iPhone input comparison first. Then JW422 separates simulation,
+presentation and persistence scheduling without changing replay authority;
+JW423 extends bounded terrain/vegetation streaming; JW424 grounds character
+and companion animation; JW425 completes contextual gathering, crafting and
+construction. Do not widen shared drive admission until separately verified.

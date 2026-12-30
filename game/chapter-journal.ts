@@ -4,6 +4,7 @@ import {constructionObstruction,plot} from '../packages/world-kernel/settlement.
 import type {ActorId,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import {createRecipeIngredients,recipeIngredients} from './recipe-ingredients.js';
 import {missingMaterials,valleyDirection} from './valley-guidance.js';
+import {chapterProgress} from './journey.js';
 import {westRoadJournal} from './west-road-journal.js';
 
 const ids=['kiln','light','cottage','field','feast'] as const;
@@ -14,7 +15,7 @@ const labels={dirt:'Earth',stone:'Stone',grain:'Barley'} as const;
 export function chapterJournal(w:PhysicalWorld,actor:ActorId){
  const village=w.settlement,stock=w.players[actor],p=w.entities[actor].position,beacon=site(w.seed);
  // All milestones are projections of the durable world, not a parallel quest save.
- const completed=village?.plan==='feast'?5:village?.plan==='field'?4:village?.plan==='cottage'?3:w.beacon?.stage==='lit'?2:w.beacon?1:0;
+ const completed=chapterProgress(w);
  const milestones=names.map((name,index)=>({name,done:index<completed}));
  const inventory='Personal · Earth '+stock.dirt+' · Stone '+stock.stone+
   ' | Shared · Barley '+(village?.grain??0)+' · Flour '+(village?.mill?.flour??0);

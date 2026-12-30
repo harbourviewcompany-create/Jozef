@@ -3,7 +3,7 @@ const fs=require('node:fs/promises');
 for(const backend of ['frontier','canvas-first']){
  test('JW324 exact integrated '+backend+' interval attribution',async({page},info)=>{
   test.setTimeout(60000);
-  await page.goto('http://127.0.0.1:8080/?profile=1&traceFrames=1'+(backend==='frontier'?'&frontier=1':''));
+  await page.goto('http://127.0.0.1:8080/?profile=1&traceFrames=1'+(backend==='frontier'?'&frontier=1':'&frontier=0'));
   if(backend==='frontier')await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','0');
   else await page.locator('#explore').click();
   await expect.poll(()=>page.evaluate(()=>window.jozefFrameTrace().count),{timeout:40000}).toBeGreaterThanOrEqual(120);

@@ -22,3 +22,13 @@ See [JW370 owner recovery](docs/JW370_CLOUD_RECOVERY.md) and
 [durability register](production/JW370_DURABILITY_REGISTER.md). Candidate
 recovery/export changes require independent native certification; production
 remains on HOLD.
+
+## Valley adventure gameplay (JW401 development candidate)
+
+Open the existing game at `/?play=valley`, or select **Adventure 3D** in
+the in-game Menu. The immersive profile has a larger analog movement pad,
+close and overlooking third-person views, first-person exploration, and
+original stylized player models. Switch to Classic 2D at any time. It uses
+the same terrain, inventory, chapter progression and local saves as the
+rest of Reborn; this is not a separate world or save format. The new profile
+is opt-in while native iPhone gameplay acceptance is pending.

@@ -1,3 +1,4 @@
+import {drive} from '../world-kernel/locomotion.js';
 import {volley} from '../world-kernel/valley.js';
 import {trade} from '../world-kernel/trade.js';
 import {settle} from '../world-kernel/settlement.js';
@@ -5,7 +6,8 @@ import {founding} from '../world-kernel/founding.js';
 import {assertTerrainProtection} from './terrain-preflight.js';
 import {tick,nextTick,milliseconds,revision} from '../world-kernel/domain.js';
 import type {Tick,Revision} from '../world-kernel/domain.js';
-import {climb,move,stepPhysical} from '../world-kernel/physical.js';
+import {walkPosition} from '../world-kernel/subcell.js';
+import {climb,move,walk,stepPhysical} from '../world-kernel/physical.js';
 import {apply} from '../world-kernel/index.js';
 import {restore,encode} from './snapshot.js';
 import {PresentationSnapshots} from './presentation.js';
@@ -33,6 +35,12 @@ export class Runtime{
  #presentation=new PresentationSnapshots();
  #world:State;#phase:Phase='ready';#acc=0;#tick=tick(0);
  constructor(world:State){this.#world=compact(restore(encode(world)));this.#tick=tick('clock' in this.#world?this.#world.clock:0);}
+ // Observe only the authoritative locomotion state, without cloning the world.
+ actorSettled(actor:ActorId):boolean{
+  if(!('entities' in this.#world))return true;
+  const s=this.#world.locomotion?.[actor];
+  return !s||(!s.inputX&&!s.inputZ&&!s.jump&&!s.velocity.x&&!s.velocity.y&&!s.velocity.z);
+ }
  get revision():Revision{return this.#world.revision;}
  get phase():Phase{return this.#phase;}get tick():Tick{return this.#tick;}
  snapshot():State{return structuredClone(this.#world);}
@@ -43,7 +51,7 @@ export class Runtime{
  // before dispatch. Unlike a checkpoint, this includes intervening physics.
  // It cannot grant authority or expose a mutable canonical position.
  actorPosition(actor:ActorId):Position|undefined{
-  return 'entities' in this.#world?{...this.#world.entities[actor].position}:undefined;
+  return 'entities' in this.#world?{...walkPosition(this.#world.entities[actor])}:undefined;
  }
  start():void{if(this.#phase==='closed')throw Error('Closed runtime');this.#phase='running';}
  suspend():void{if(this.#phase==='running'){this.#phase='suspended';this.#acc=0;}}
@@ -55,9 +63,12 @@ export class Runtime{
   catch(error){this.#world=previous;throw error;}
  }
  dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
-  if(command.type==='move'||command.type==='climb'){
+  if(command.type==='drive'){
    if(!('entities' in this.#world))throw Error('Physical world required');
-   next=command.type==='climb'?climb(this.#world,command):move(this.#world,command);
+   next=drive(this.#world,command);
+  }else if(command.type==='move'||command.type==='walk'||command.type==='climb'){
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=command.type==='climb'?climb(this.#world,command):command.type==='walk'?walk(this.#world,command):move(this.#world,command);
   }else if(command.type==='mill'||command.type==='pitch'||command.type==='kick'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=volley(this.#world,command);
