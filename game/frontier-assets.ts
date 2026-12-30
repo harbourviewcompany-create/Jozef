@@ -4,7 +4,7 @@ export type FrontierMesh={positions:Float32Array;normals:Float32Array;colors:Flo
 type Point={x:number;y:number;z:number};
 type Color=readonly [number,number,number];
 type Triangle=readonly [Point,Point,Point];
-export const FRONTIER_ASSET_VERSION=1;
+export const FRONTIER_ASSET_VERSION=2;
 export const MAX_DECOR_TRIANGLES=24000;
 const moss:Color=[.29,.44,.27],pine:Color=[.13,.31,.27],leaf:Color=[.43,.57,.31],
  bark:Color=[.31,.21,.15],stone:Color=[.43,.49,.49],timber:Color=[.51,.32,.18],
@@ -70,7 +70,7 @@ function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  }
 }
 /** Bounded decorative vegetation grounded on the caller's canonical terrain.
- * The central eight-block radius stays clear of spawn/settlement interactions.
+ * The fixed eight-block spawn radius stays clear of tree/rock interactions.
  * Distant skyline is a visual backdrop at radius 130+, never collision authority.
  * No river is invented: waterMesh is an explicit separate caller-authorized asset.
  */
@@ -84,20 +84,27 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
   occluder(Math.fround(minX),Math.fround(minY),Math.fround(minZ),Math.fround(maxX),Math.fround(maxY),Math.fround(maxZ));
  };
  const height=(x:number,z:number)=>{const y=ground(Math.floor(x),Math.floor(z));finite(y);if(Math.abs(y)>100000)throw Error('Invalid frontier ground');return y;};
- for(let i=0;i<136;i++){
-  const angle=r()*Math.PI*2,distance=9+r()*39,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
-  if(Math.hypot(x-center.x,z-center.z)<8)continue;
-  const start=mesh.p.length;tree(mesh,x,height(x,z),z,3.2+r()*4.6,r());report(start);
- }
- for(let i=0;i<52;i++){
-  const angle=r()*Math.PI*2,distance=7+r()*36,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
-  const start=mesh.p.length;boulder(mesh,x,height(x,z),z,.3+r()*.65,tint(stone,.85+r()*.3));report(start);
- }
- for(let i=0;i<320;i++){
-  const x=baseX+(r()-.5)*76,z=baseZ+(r()-.5)*76,y=height(x,z),h=.15+r()*.4,turn=r()*Math.PI;
-  for(let j=0;j<2;j++){
-   const a=turn+j*Math.PI/2,dx=Math.cos(a)*.13,dz=Math.sin(a)*.13;
-   mesh.triangle({x:x-dx,y,z:z-dz},{x:x+dx*.3,y:y+h,z:z+dz*.3},{x:x+dx,y,z:z+dz},tint(moss,.85+r()*.4));
+ // Absolute cell identity, not camera position, owns each original asset.
+ // Fixed 5×5 cells bound density and memory independently of travel distance.
+ // Separate cell streams prevent one skipped asset from changing any neighbor.
+ for(let cx=baseX/16-2;cx<=baseX/16+2;cx++)for(let cz=baseZ/16-2;cz<=baseZ/16+2;cz++){
+  const cell=random((seed|0)^Math.imul(cx,0x9e3779b1)^Math.imul(cz,0x85ebca77));
+  for(let i=0;i<5;i++){
+   const x=cx*16+cell()*16,z=cz*16+cell()*16,h=3.2+cell()*4.6,variant=cell();
+   if(Math.hypot(x,z)<8)continue;
+   const start=mesh.p.length;tree(mesh,x,height(x,z),z,h,variant);report(start);
+  }
+  for(let i=0;i<2;i++){
+   const x=cx*16+cell()*16,z=cz*16+cell()*16,size=.3+cell()*.65,color=tint(stone,.85+cell()*.3);
+   if(Math.hypot(x,z)<8)continue;
+   const start=mesh.p.length;boulder(mesh,x,height(x,z),z,size,color);report(start);
+  }
+  for(let i=0;i<12;i++){
+   const x=cx*16+cell()*16,z=cz*16+cell()*16,y=height(x,z),h=.15+cell()*.4,turn=cell()*Math.PI;
+   for(let j=0;j<2;j++){
+    const a=turn+j*Math.PI/2,dx=Math.cos(a)*.13,dz=Math.sin(a)*.13;
+    mesh.triangle({x:x-dx,y,z:z-dz},{x:x+dx*.3,y:y+h,z:z+dz*.3},{x:x+dx,y,z:z+dz},tint(moss,.85+cell()*.4));
+   }
   }
  }
  // Deliberate mountain composition: three alternating layers of broad, faceted

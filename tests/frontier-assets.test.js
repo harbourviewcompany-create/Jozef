@@ -15,7 +15,7 @@ function inspect(mesh,maxTriangles){
  for(const v of mesh.colors)assert.ok(v>=0&&v<=1);
 }
 test('original frontier decoration has deterministic bounded geometry and valid normals',()=>{
- assert.equal(FRONTIER_ASSET_VERSION,1);
+ assert.equal(FRONTIER_ASSET_VERSION,2);
  const a=createFrontierDecor(17,{x:0,y:0,z:0},ground),b=createFrontierDecor(17,{x:0,y:0,z:0},ground);
  inspect(a,MAX_DECOR_TRIANGLES);
  assert.deepEqual(a,b);
@@ -63,4 +63,16 @@ test('actual generated mesh triangles prove flat material and reject differing v
  for(const id of ['cottage','farm','kiln','beacon','market','mill'])assert.equal(flatTriangleMaterial(buildingMesh(id,0,0,0)),true);
  for(const a of [true,false])for(const phase of [0,.3,1,Math.PI])assert.equal(flatTriangleMaterial(characterMesh(a,phase)),true);
  const mesh=characterMesh(true,0);mesh.colors[3]=mesh.colors[0]+.125;assert.equal(flatTriangleMaterial(mesh),false);
+});
+
+test('JW423 vegetation occluders retain exact world-coordinate identity across positive and negative cell seams',()=>{
+ const boxes=center=>{const result=[];createFrontierDecor(17,center,ground,(...box)=>result.push(box));return result;};
+ const a=boxes({x:-1,y:0,z:-1}),b=boxes({x:0,y:0,z:0}),c=boxes({x:16,y:0,z:16});
+ const key=box=>JSON.stringify(box);
+ const shared=(left,right)=>{const keys=new Set(right.map(key));return left.filter(x=>keys.has(key(x))).length;};
+ assert.ok(shared(a,b)>90);assert.ok(shared(b,c)>90);
+ assert.deepEqual(a,boxes({x:-16,y:0,z:-16}));
+ assert.deepEqual(b,boxes({x:15,y:0,z:15}));
+ assert.notDeepEqual(a,c);
+ assert.ok(b.every(box=>Math.hypot((box[0]+box[3])/2,(box[2]+box[5])/2)>6));
 });

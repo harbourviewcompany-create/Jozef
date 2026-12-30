@@ -135,3 +135,13 @@ existing budgets. Prove rendering interruption can withhold rAF without
 stopping movement or settled checkpoint. This is task separation on the
 browser main thread, not worker parallelism. Next: hosted browser and native
 device comparison, then measured worker offload and JW423 streaming.
+
+### JW423 — stable environment streaming slice
+
+Absolute seed/cell decoration replaces camera-relative relocation; fixed
+spawn clearing and canonical height authority remain. Retain unaffected
+ground columns under immutable regional edits, and reject speculative worker
+capture before memory admission. Continue toward independent GPU-resident
+regional uploads only with pixel/pick equivalence, bounded backing, exact
+invalidation and hosted/native performance evidence. Harvestable/growing
+vegetation must enter the canonical command/persistence model separately.

@@ -2018,3 +2018,34 @@ production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.
 - Evidence: 337/337 local regression tests; six focused Chromium cases
   passed, including no-rAF movement and automatic settled save. No hosted
   or native device claim. Preview 40/83.3ms budget unchanged. Production HOLD.
+
+## JW422 exact-head gate and JW423 environment streaming — 2026-12-30
+
+- JW422 PR25 exact head d9a04c4c3ef7ddd8c90cbec40f23b481e5348651:
+  push strict/kernel/Cloudflare 52846204297/52846204283/52846204344 and
+  PR strict/kernel/Cloudflare 52846229867/52846229912/52846230051 passed.
+  Both browser workflows 52846204261/52846230798 still running at observation.
+  Merge and preview promotion remain gated; existing PR24 preview unchanged.
+- JW423-01 (high, local tests pass): camera-relative decorative RNG caused
+  world-coordinate relocation, including after tree exclusions changed RNG
+  consumption. Absolute 16-block seed/cell generation; bounded 25 cells,
+  fixed spawn clearing, deterministic trees/rocks/grass, canonical heights.
+  Projection only: harvest, growth and saved vegetation edits are not added.
+- JW423-02 (high, local tests pass): ground cache formerly cleared all 44,521
+  column slots on directory change. Compare immutable chunk references only
+  within overlapping window and relevant vertical slices; invalidate impacted
+  cached columns incl. rollback; retain conservative legacy invalidation.
+- JW423-03 (medium, local tests pass): worker admission checks headroom
+  before speculative snapshot capture; existing bounded transfer, foreground
+  priority and exact halo proof remain intact. GPU regional packing retained.
+- Evidence: strict build, 339/339 kernel/regression tests; seam stability,
+  distant/vertical edit hits, local invalidation, rollback, geometry bounds,
+  exact scalar ground, and unchanged near terrain digest. Decor digest
+  intentionally revised for stable placement, not a terrain change.
+- Outstanding: hosted browser performance, native iPhone comparison,
+  further independent GPU-resident regional uploads, and dynamic vegetation
+  gameplay. No budget change, no paid services, production HOLD.
+- Focused Chromium software-GPU browser evidence: 4/4 passed (32.8s):
+  independent near/wide invalidation and interrupted upload recovery;
+  Valley third-person view switch and world identity; joystick movement
+  and reload; real worker streamed region pixel/pick equality.

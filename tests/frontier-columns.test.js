@@ -36,12 +36,13 @@ test('column query rejects invalid admission before writing and uses current imm
 });
 const digest=mesh=>{const h=createHash('sha256');for(const a of [mesh.positions,mesh.normals,mesh.colors])h.update(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));return h.digest('hex');};
 const scalarGround=(w,p,x,z)=>{for(let y=p.y+14;y>=p.y-10;y--)if(voxel(w,{x:Math.round(x),y,z:Math.round(z)})!==null)return y+1;return p.y-10;};
-test('near mesh and far apron/decor byte hashes match exact JW323 source; edited terrain matches scalar ground',()=>{
+test('near mesh retains exact JW323 bytes; JW423 stable decor baseline and edited terrain match scalar ground',()=>{
  const w=createPhysicalWorld(17),p=w.entities.p1.position,owner=new RenderingResources();
- // These digests were measured from exact JW323 source before modifying it.
+ // Terrain hash is unchanged from exact JW323; stable decoration intentionally
+ // changes the former camera-relative decor digest.
  assert.equal(digest(frontierTerrain(w,p,24)),'6445a9637abcea6bc624a940d4b5286475f4c5c2ad96d0bb350839a206ac4d76');
  const far=world=>withFrontierGround(owner,world,p,ground=>mergeTerrainMeshes(frontierApron(p,ground),createFrontierDecor(world.seed,p,ground)));
- assert.equal(digest(far(w)),'87c00f3d57c88536ff1e6db328706a1d774937db263d3ebe24ed1ac77ecaeda5');
+ assert.equal(digest(far(w)),'1345d04c4540a1bd451a5b134f690ca929e476256974ad5cfd4195698467a670');
  const edited={...w,chunks:writeEdit(writeEdit(w.chunks,{x:-24,y:p.y+14,z:16},'stone'),{x:24,y:p.y,z:16},null)};
  const scalar=(x,z)=>scalarGround(edited,p,x,z);
  assert.deepEqual(far(edited),mergeTerrainMeshes(frontierApron(p,scalar),createFrontierDecor(edited.seed,p,scalar)));
@@ -93,4 +94,23 @@ test('JW410 rolling ground cache preserves exact geometry across negative travel
   assert.ok(cache.report().hits>0);
  }finally{cache.trim();}
  assert.equal(owner.report().bytes,0);assert.equal(owner.report().allocations,0);
+});
+
+test('JW423 immutable chunk edits invalidate only affected cached vegetation columns, including rollback and negative seams',async()=>{
+ const {FrontierGroundCache}=await import('../.typed-build/game/frontier-ground.js');
+ const owner=new RenderingResources(),cache=new FrontierGroundCache(owner),w=createPhysicalWorld(17),p={x:0,y:0,z:0};
+ const points=[[-17,-17],[-16,-16],[-1,-1],[0,0],[15,15],[16,16],[100,100]];
+ const sample=(world,center=p)=>cache.withGround(world,center,g=>points.map(([x,z])=>g(x,z)));
+ try{
+  const base=sample(w);assert.equal(cache.report().misses,points.length);
+  const distant={...w,chunks:writeEdit(w.chunks,{x:500,y:0,z:500},'stone')};
+  assert.deepEqual(sample(distant),base);assert.equal(cache.report().misses,points.length);
+  const vertical={...distant,chunks:writeEdit(distant.chunks,{x:0,y:64,z:0},'stone')};
+  assert.deepEqual(sample(vertical),base);assert.equal(cache.report().misses,points.length);
+  const local={...vertical,chunks:writeEdit(vertical.chunks,{x:-1,y:14,z:-1},'stone')};
+  assert.deepEqual(sample(local,{x:1,y:0,z:1}),points.map(([x,z])=>scalarGround(local,p,x,z)));
+  assert.equal(cache.report().invalidatedColumns,2);assert.equal(cache.report().misses,points.length+2);
+  assert.deepEqual(sample(vertical),base);assert.equal(cache.report().invalidatedColumns,4);
+ }finally{cache.trim();}
+ assert.equal(owner.report().bytes,0);
 });

@@ -1,5 +1,6 @@
 import {highestSolidY} from '../packages/world-kernel/index.js';
-import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
+import type {ChunkDirectory,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
+import {CHUNK_SIZE} from '../packages/world-kernel/spatial.js';
 import {RenderingResources} from './render-resources.js';
 
 const SIDE=211;
@@ -26,12 +27,13 @@ export function withFrontierGround<T>(owner:RenderingResources,world:PhysicalWor
 
 // Exact, bounded rolling cache for the wide apron/vegetation column queries.
 // Absolute-coordinate ring slots are reusable only within the previous
-// window and identical terrain identity/elevation interval. No stale edits.
+// window and identical terrain generation/elevation interval. Chunk edits invalidate only
+// their intersecting columns. No stale edits.
 export class FrontierGroundCache{
  private data:Uint8Array|undefined;
  private lease:ReturnType<RenderingResources['reserve']>|undefined;
  private prior:{directory:object;seed:number;generator:number|undefined;version:number;center:Position}|undefined;
- private active=false;private hits=0;private misses=0;
+ private active=false;private hits=0;private misses=0;private invalidated=0;
  constructor(private readonly owner:RenderingResources,private readonly query=highestSolidY){}
  private index(x:number,z:number){return ((x%SIDE+SIDE)%SIDE)*SIDE+(z%SIDE+SIDE)%SIDE;}
  trim(){if(this.active)return;this.data=undefined;this.prior=undefined;this.lease?.release();this.lease=undefined;}
@@ -42,7 +44,7 @@ export class FrontierGroundCache{
    try{this.data=new Uint8Array(FRONTIER_GROUND_BYTES);}catch(error){this.trim();throw error;}
   }
   const data=this.data,directory=world.version===2?world.chunks:world.edits,p=this.prior;
-  const same=p&&p.directory===directory&&p.seed===world.seed&&p.generator===world.generator&&p.version===world.version&&p.center.y===center.y;
+  const same=p&&(p.directory===directory||world.version===2)&&p.seed===world.seed&&p.generator===world.generator&&p.version===world.version&&p.center.y===center.y;
   const dx=same?center.x-p.center.x:SIDE,dz=same?center.z-p.center.z:SIDE;
   if(Math.abs(dx)>=SIDE||Math.abs(dz)>=SIDE)data.fill(0);
   else{
@@ -53,6 +55,19 @@ export class FrontierGroundCache{
    if(dx<0)for(let x=x0;x<x0-dx;x++)for(let z=z0;z<=z1;z++)data[this.index(x,z)]=0;
    if(dz>0)for(let z=z1-dz+1;z<=z1;z++)for(let x=x0;x<=x1;x++)data[this.index(x,z)]=0;
    if(dz<0)for(let z=z0;z<z0-dz;z++)for(let x=x0;x<=x1;x++)data[this.index(x,z)]=0;
+   if(p&&world.version===2&&p.directory!==directory){
+    const old=p.directory as ChunkDirectory,next=world.chunks,size=CHUNK_SIZE;
+    const ax=Math.max(x0,p.center.x-105),bx=Math.min(x1,p.center.x+105);
+    const az=Math.max(z0,p.center.z-105),bz=Math.min(z1,p.center.z+105);
+    const low=Math.floor((center.y-10)/size),high=Math.floor((center.y+14)/size);
+    for(let cx=Math.floor(ax/size);cx<=Math.floor(bx/size);cx++)for(let cz=Math.floor(az/size);cz<=Math.floor(bz/size);cz++){
+     let changed=false;
+     for(let cy=low;cy<=high;cy++){const key=[cx,cy,cz].join(',');if(old[key]!==next[key]){changed=true;break;}}
+     if(changed)for(let x=Math.max(ax,cx*size);x<=Math.min(bx,(cx+1)*size-1);x++)for(let z=Math.max(az,cz*size);z<=Math.min(bz,(cz+1)*size-1);z++){
+      const key=this.index(x,z);if(data[key]){data[key]=0;this.invalidated++;}
+     }
+    }
+   }
   }
   this.prior={directory,seed:world.seed,generator:world.generator,version:world.version,center:{...center}};
   this.active=true;let valid=true;
@@ -68,5 +83,5 @@ export class FrontierGroundCache{
    });
   }finally{valid=false;this.active=false;}
  }
- report(){return {hits:this.hits,misses:this.misses,bytes:this.lease?.bytes??0};}
+ report(){return {hits:this.hits,misses:this.misses,invalidatedColumns:this.invalidated,bytes:this.lease?.bytes??0};}
 }

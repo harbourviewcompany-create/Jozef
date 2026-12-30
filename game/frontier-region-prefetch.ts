@@ -19,7 +19,7 @@ export class FrontierRegionPrefetch{
  private readonly ready=new Map<string,Ready>();private readonly skipped=new Map<string,Proof>();
  private plan:{directory:object;seed:number;generator:number|undefined;version:number;keys:string;wanted:Map<string,{bounds:RegionBounds;proof:Proof}>}|undefined;
  private id=0;private closed=false;private failure:string|undefined;
- private submitted=0;private completed=0;private hits=0;private rejected=0;private cancelled=0;
+ private captures=0;private submitted=0;private completed=0;private hits=0;private rejected=0;private cancelled=0;
  constructor(private readonly owner:RenderingResources,private readonly makeWorker:()=>Endpoint=()=>new Worker(new URL('./frontier-region-worker.js',import.meta.url),{type:'module'}),private readonly timeout=2000){}
  private retireWorker(){
   const worker=this.worker;this.worker=undefined;
@@ -66,9 +66,9 @@ export class FrontierRegionPrefetch{
   if(this.pending||this.ready.size>=MAX_READY)return;
   for(const [key,w] of wanted){
    if(this.ready.has(key)||this.skipped.has(key))continue;
-   const terrain=captureRegionTerrain(world,w.bounds);
+   if(this.owner.limit-this.owner.report().bytes<REGION_JOB_BYTES+FOREGROUND_HEADROOM)return; // before snapshot allocation
+   this.captures++;const terrain=captureRegionTerrain(world,w.bounds);
    if(!terrain){this.skipped.set(key,w.proof);this.rejected++;continue;}
-   if(this.owner.limit-this.owner.report().bytes<REGION_JOB_BYTES+FOREGROUND_HEADROOM)return; // opportunistic only
    if(!this.prepareWorker()||!this.worker)return;
    if(this.id>=Number.MAX_SAFE_INTEGER){this.fail('Frontier worker generation exhausted');return;}
    const lease=this.owner.reserve(REGION_JOB_BYTES,'frontier worker result and halo');
@@ -89,5 +89,5 @@ export class FrontierRegionPrefetch{
  // GPU admission always takes precedence over speculative worker ownership.
  trim(){this.plan=undefined;this.retirePending();this.retireWorker();for(const r of this.ready.values())r.lease.release();this.ready.clear();this.skipped.clear();}
  dispose(){if(this.closed)return;this.closed=true;this.trim();}
- report(){return {submitted:this.submitted,completed:this.completed,hits:this.hits,rejected:this.rejected,cancelled:this.cancelled,ready:this.ready.size,pending:!!this.pending,failure:this.failure??null,bytes:(this.pending?.lease.bytes??0)+[...this.ready.values()].reduce((n,r)=>n+r.lease.bytes,0),disposed:this.closed};}
+ report(){return {captures:this.captures,submitted:this.submitted,completed:this.completed,hits:this.hits,rejected:this.rejected,cancelled:this.cancelled,ready:this.ready.size,pending:!!this.pending,failure:this.failure??null,bytes:(this.pending?.lease.bytes??0)+[...this.ready.values()].reduce((n,r)=>n+r.lease.bytes,0),disposed:this.closed};}
 }

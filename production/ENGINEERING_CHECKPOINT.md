@@ -821,3 +821,25 @@ attribution; unchanged full frame gate samples. Strict TypeScript and
 settled automatic checkpoint and exact resumed presentation (4.6s).
 Native iPhone and exact hosted workflows remain open. No deployment of
 JW422, no budget or production-release change.
+
+## JW423 — stable vegetation and bounded streaming slice (2026-12-30)
+
+Separate branch engineering/jw423-regional-vegetation based on PR25
+d9a04c4c3ef7ddd8c90cbec40f23b481e5348651. PR25 six non-browser workflows
+pass; both browser runs pending, so no merge/deployment at this observation.
+
+GPU decoration now uses 25 absolute 16-block cells, fixed spawn clearing,
+stable per-cell random streams and canonical height samples. Geometry changes
+deliberately; near terrain byte hash remains exact. Ground columns reuse
+immutable unchanged chunks across directory edits incl. diagonal movement,
+negative seams, vertical interval exclusion and rollback. Speculative worker
+capture is suppressed before allocation when headroom is insufficient.
+Existing 9,292,800-byte owned rendering bound and preview 40/83.3ms tiers
+unchanged. All 339 local tests pass, strict compilation and boundaries
+pass. The existing regional mesh/packed GPU upload remains authoritative
+only as a projection; dynamic vegetation persistence and GPU-resident
+per-region uploads are not claimed. Hosted/browser and physical device
+certification remain outstanding. No production activation.
+Focused Chromium software-GPU: 4/4 passed (32.8s), including near/wide
+geometry recovery, Valley views, joystick/reload and actual worker GPU
+equivalence. Not native iPhone or hosted exact-head certification.

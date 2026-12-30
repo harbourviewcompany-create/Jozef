@@ -51,7 +51,7 @@ test('JW402-B superseded in-flight worker is terminated; late messages cannot pu
 });
 test('JW402-B budget, dense snapshot, capacity, timeout, trim and shutdown preserve exact synchronous fallback',async()=>{
  const w=createPhysicalWorld(17),bounds=b(),h=create(),owner=new RenderingResources(REGION_JOB_BYTES-1),p=new FrontierRegionPrefetch(owner,h.make);
- p.prepare(w,[bounds]);assert.equal(h.endpoints.length,0);assert.equal(p.report().pending,false);p.dispose();
+ p.prepare(w,[bounds]);assert.equal(h.endpoints.length,0);assert.equal(p.report().captures,0);assert.equal(p.report().pending,false);p.dispose();
  const full=new RenderingResources(),j=create(),q=new FrontierRegionPrefetch(full,j.make,10);
  q.prepare(w,[bounds]);j.worker.onmessage({data:{id:j.worker.jobs[0].id,capacity:true}});assert.equal(q.report().rejected,1);assert.equal(full.report().bytes,0);
  q.prepare(w,[bounds]);assert.equal(q.report().pending,false);q.prepare(w,[b(16)]);await new Promise(r=>setTimeout(r,30));assert.match(q.report().failure,/deadline/);assert.equal(full.report().bytes,0);q.dispose();
