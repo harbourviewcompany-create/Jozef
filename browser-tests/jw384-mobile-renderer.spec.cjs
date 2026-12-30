@@ -6,7 +6,9 @@ test('JW384 ordinary touch preview enters hardware first-person and commits stee
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('http://127.0.0.1:8080/');
  await expect(page.locator('#inventory')).toContainText('Earth 0');
- expect(await page.evaluate(()=>navigator.maxTouchPoints>0&&matchMedia('(pointer: coarse)').matches)).toBe(true);
+ const device=await page.evaluate(()=>({ua:navigator.userAgent,touchPoints:navigator.maxTouchPoints,coarse:matchMedia('(pointer: coarse)').matches}));
+ await info.attach('JW384 device capability evidence',{body:JSON.stringify(device),contentType:'application/json'});
+ expect(device.ua).toMatch(/\biPhone\b/i);
  await page.locator('#explore').click();
  const surface=page.locator('#frontier'),world=page.locator('#world');
  await expect(surface).toBeVisible();

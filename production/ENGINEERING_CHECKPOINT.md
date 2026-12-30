@@ -525,3 +525,7 @@ acceptance remains OPEN/failed; production HOLD, zero-cost and existing saves
 preserved. Next investigate sustained GPU regional rebuild timings and native
 feedback; longer-term continuous collision/locomotion authority requires
 explicit deterministic versioned design before changing world protocol.
+
+JW384 successor: exact prior browser failure and correction recorded in
+master register. Await successor exact-head push/PR browser certification;
+native iPhone remains unverified. No merge/deploy.

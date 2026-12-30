@@ -212,7 +212,7 @@ let renderer=createWorldRenderer(renderingResources);
 const frontierQuery=new URLSearchParams(location.search).get('frontier');
 const graphicsKey='jozef-detailed-graphics-v1';
 function storedGraphics(){try{return localStorage.getItem(graphicsKey);}catch{return null;}}
-let frontierRequested=preferHardware3D(frontierQuery,storedGraphics(),matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints);
+let frontierRequested=preferHardware3D(frontierQuery,storedGraphics(),matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
 function rememberGraphics(enabled:boolean){try{localStorage.setItem(graphicsKey,String(enabled));}catch{/* Session preference remains available. */}}
 let rasterWorker:RasterWorkerClient|undefined;
 function prepareRasterWorker(){if(!frontierRequested){rasterWorker??=new RasterWorkerClient(renderingResources,()=>{dirty=true;});rasterWorker.warm();}return rasterWorker;}

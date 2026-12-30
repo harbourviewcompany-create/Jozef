@@ -1583,3 +1583,14 @@ acceptance remains OPEN/failed; production HOLD, zero-cost and existing saves
 preserved. Next investigate sustained GPU regional rebuild timings and native
 feedback; longer-term continuous collision/locomotion authority requires
 explicit deterministic versioned design before changing world protocol.
+
+### JW384 successor — iPhone renderer admission
+Exact failed head: 7dbb1275d114ac2721b4db273bd1818d2c18539e.
+Push/PR browser runs 52659880262/52659885946 failed the same pre-movement
+coarse-pointer/touch assertion; sustained movement was **not** exercised.
+Kernel, types and native Cloudflare passed on both events. iPhone WebKit
+can report a fine/absent pointer capability; recognize the iPhone UA as
+an additional GPU preference, retaining saved/query overrides and actual
+WebGL availability fallback. Browser now records capability evidence,
+asserts the configured iPhone identity and still requires WebGL2, held
+movement, receipts and unchanged frame budgets. Certification remains open.
