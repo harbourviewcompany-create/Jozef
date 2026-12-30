@@ -1,4 +1,40 @@
 # Production register
+
+### JW401-STEP — iPhone forward/backward joystick report (2026-12-30)
+User tested protected Vercel preview dpl_GYXsTxpdd4kWneHRrTGoLtjK8HJF,
+exact certified source bd1d87df871e6929a74ecdee97f6627633a1c3ed.
+Observed up/down glitch, left/right relatively better. Reproduced independent
+terrain traversal defect via actual seed-17 Founding Valley runtime: spawn
+foot y=0, four adjacent surfaces y=1. The v1 continuous solver stops after
+205/1024 block in every cardinal direction at the spawn lip; legacy grid
+solver already had a grounded step-up. Camera-relative analog mapping
+produces correct signed intents. This is concrete terrain-blocking evidence,
+not proof of all native input/frame-pacing causes. Down/backward also meets
+the deliberately solid second player at x=2; collision must remain intact.
+
+Implement explicit journaled step:true for new solo continuous commands;
+version 2 locomotion adds bounded one-block grounded terrain ascent via
+full-body swept upward, horizontal and downward collision proofs. No ascent
+through taller terrain, low ceilings, entities or while unsupported; at
+most one block per tick. Existing v1 drive events/states and fingerprints
+retain their original physics; v2 receipt identity includes the mode and
+legacy replay stays exact. Shared protocol remains gated. Confirmed-pose
+presentation takes a collision-safe vertical-first step path. No changes
+to save identity, realm, terrain generation, shared protocol, performance
+gates or infrastructure. Rollback to older code after writing v2 states
+is not certified; separate preview origin and no production activation.
+
+Local original-base code blob hashes verified; actual seed-17 forward
+travel 5408/1024 block in 25 ticks, backward 1229/1024 before peer collision,
+left/right 5408/1024 each; all four reach surface y=1 and preserve body
+clearance. Focused 14/14 and npm test 303/303 PASS including four-direction
+world traversal, tall-wall/ceiling/peer rejection, v1/v2 replay and
+step presentation. Four new actual pointer browser cases syntax PASS;
+local browser executables unavailable, exact-head hosted CI pending.
+No iPhone certification, no merge/deploy. Preserve independent PR16/17/18
+certification; integrate correction after review; native direction-specific
+frame pacing remains open.
+
 2026-12-17: 40.0 adopted in condensed repository contract; Founding Valley design direction established. Existing v1 kernel/runtime retained. Versioned geography module and regression test added, not yet wired into canonical world to avoid silently changing v1 terrain. Next: exact-head CI, explicit world generator version and migration, chunk storage, typed commands and entities, local durable storage, playable Classic 2D/3D. Legacy source audit and engine benchmarks outstanding. No playable chapter or physical device certification yet. Production HOLD.
 
 Cycle 2: prior exact-head 4d4dbc8 CI passed. Founding world generator integrated with explicit generator=1; absent generator preserves legacy flat terrain. Snapshot rejects unknown generator. Command reducer copies affected collections instead of deep cloning; capacity guards added. Cross-perspective query and reload regression added at 92ddce7. Pending exact-head CI. Next: chunked transactional storage, typed entity contracts and actual movement. No durable storage or playable renderer yet. Production HOLD.

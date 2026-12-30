@@ -136,3 +136,62 @@ test('JW400 sub-block motion invalidates aim and placement even before crossing 
  assert.equal(placementCurrent(placement,after,'p1','dirt'),false);
  assert.equal(sameAim(aim,aimedTerrain(after,'p1','mine',view,hit).selection),false);
 });
+
+test('JW401 step mode escapes the real Founding Valley spawn in every screen direction',async()=>{
+ const {screenToGround}=await import('../.typed-build/game/steering.js');
+ const {driveVector}=await import('../.typed-build/game/drive-intent.js');
+ for(const [x,y] of [[0,-1],[0,1],[-1,0],[1,0]]){
+  const v=screenToGround(x,y,0),intent=driveVector(v.x,v.z);
+  const r=running(createPhysicalWorld(17));
+  const events=[],base=r.save();
+  for(let i=0;i<5;i++){
+   const c={type:'drive',id:'step_'+i,actor:'p1',revision:r.revision,...intent,jump:false,step:true};
+   events.push(event(r.tick,c));r.dispatch(c);
+   for(let j=0;j<5;j++){ticks(r,1);assert.ok(clearFixed(r.snapshot(),'p1',motion(r).position));}
+  }
+  const p=motion(r).position;
+  assert.equal(motion(r).version,2);
+  assert.ok((p.x-512)*v.x+(p.z-512)*v.z>UNIT,'held screen direction must progress beyond spawn lip');
+  assert.equal(p.y,UNIT);assert.ok(Math.abs(p.x-512)<UNIT||Math.abs(p.z-512)<UNIT);
+  events.push(event(r.tick,null));assert.equal(replay(base,events),r.save());
+  assert.equal(new Runtime(restore(r.save())).save(),r.save());
+  if(y===1)assert.ok(p.x<=2*UNIT-307,'backward motion must not penetrate the other player');
+ }
+});
+test('JW401 step mode stays grounded, declines tall walls, low ceilings and entity-only obstructions',()=>{
+ function attempt(w,x=1024,z=0){
+  const r=running(w);
+  for(let n=0;n<5;n++){r.dispatch({type:'drive',id:'step_'+n,actor:'p1',revision:r.revision,x,z,jump:false,step:true});for(let j=0;j<5;j++){ticks(r,1);assert.ok(clearFixed(r.snapshot(),'p1',motion(r).position));}}
+  return motion(r).position;
+ }
+ const ledge={'1,1,0':'stone','2,1,0':'stone'};
+ const p=attempt(flat(ledge));assert.ok(p.x>2*UNIT);
+ const wall=attempt(flat({...ledge,'1,2,0':'stone'}));assert.equal(wall.x,UNIT-307);assert.equal(wall.y,UNIT);
+ const ceiling=attempt(flat({...ledge,'0,3,0':'stone'}));assert.equal(ceiling.x,UNIT-307);assert.equal(ceiling.y,UNIT);
+ const peer=attempt(flat({},undefined,{x:1,y:1,z:0}));assert.equal(peer.x,UNIT-307);assert.equal(peer.y,UNIT);
+ const old=running(createPhysicalWorld(17));const base=old.save();
+ const c=drive(old,-1024,0);ticks(old,5);assert.equal(motion(old).version,1);assert.equal(motion(old).position.x,307);
+ assert.equal(replay(base,[event(0,c),event(old.tick,null)]),old.save());
+ assert.throws(()=>old.dispatch({...c,step:true}),/Command ID conflict/);
+ assert.throws(()=>old.dispatch({...c,id:'bad_step',revision:old.revision,step:false}),/Invalid locomotion intent/);
+});
+test('JW401 step presentation samples the collision-safe ascent before horizontal movement',async()=>{
+ const {continuousPose}=await import('../.typed-build/game/continuous-pose.js');
+ const r=running(createPhysicalWorld(17)),sample=continuousPose('p1');
+ const legacy={facing:1,heading:0,swing:0,moving:false,visual:{x:0,y:0,z:0},action:'idle'};
+ r.dispatch({type:'drive',id:'step_pose',actor:'p1',revision:r.revision,x:-1024,z:0,jump:false,step:true});
+ sample(r.snapshot(),0,false,legacy);
+ for(let i=1;i<=6;i++){
+  const from=motion(r).position;ticks(r,1);const to=motion(r).position,w=r.snapshot();
+  sample(w,i*50,false,legacy);
+  if(to.y>from.y){
+   const mid=sample(w,i*50+12.5,false,legacy).visual;
+   assert.ok(mid.y>from.y/UNIT&&mid.y<to.y/UNIT);
+   assert.equal(mid.x,visualPosition(from).x);
+   const fixed={x:Math.round((mid.x+.5)*UNIT),y:Math.round(mid.y*UNIT),z:Math.round((mid.z+.5)*UNIT)};
+   assert.ok(clearFixed(w,'p1',fixed));
+   return;
+  }
+ }
+ assert.fail('expected automatic ascent');
+});

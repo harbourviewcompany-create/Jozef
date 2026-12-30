@@ -1,4 +1,14 @@
 # JW340 — input evidence and WebKit performance HOLD
+ 
+### JW401-STEP isolated hotfix (2026-12-30)
+Exact deployed base bd1d87df871e6929a74ecdee97f6627633a1c3ed. Reproduced
+Founding Valley spawn lip trapping continuous movement. New explicit v2
+step-up intent and collision-safe presentation; v1 journal/replay preserved.
+Focused 14/14, full npm test 303/303 PASS; four held-pointer cardinal
+browser scenarios added, syntax PASS, hosted browser/native iPhone open.
+See master register for measured displacement and boundaries. Isolated
+hotfix on deployed base; no edits to certifying branches, no merge/deploy
+without owner authorization. Existing GPU/persistence roadmap unchanged.
 
 Base main d3d38365752a518a5b42ae613a4d576cac0958c0 (PR6).
 PR8 branch fix/jw340-camera-relative-joystick, predecessor

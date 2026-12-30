@@ -458,7 +458,7 @@ function admitDrive(now:number):boolean{
  const v=enabled?screenToGround(analogX,analogY,frontierViewYaw(camera.yaw,!!frontier&&frontierThird)):{x:0,z:0};
  const next=driveVector(v.x,v.z),jump=enabled&&jumpRequested;
  if(!driveControl.due(next,now,jump))return true;
- const outcome=command({type:'drive',x:next.x,z:next.z,jump});
+ const outcome=command({type:'drive',x:next.x,z:next.z,jump,step:true});
  if(outcome.status==='submitted'){driveControl.accepted(next,now);jumpRequested=false;return true;}
  // Do not advance an old held lease while a neutral release is blocked.
  return !!(next.x||next.z);

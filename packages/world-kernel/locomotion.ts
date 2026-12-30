@@ -29,11 +29,15 @@ export function overlapsLegacyBody(w:PhysicalWorld,actor:ActorId,p:Position,heig
  const b=blockBox(p),candidate={...b,max:{...b.max,y:b.min.y+height*UNIT}};
  return (['p1','p2'] as const).some(id=>id!==actor&&entities[id]&&w.locomotion?.[id]!==undefined&&overlaps(candidate,box(w.locomotion[id]!.position)));
 }
-export function clearFixed(w:PhysicalWorld,actor:ActorId,p:Fixed):boolean{
+function clearTerrain(w:PhysicalWorld,p:Fixed):boolean{
  const b=box(p),lo=gridPosition(b.min),hi=gridPosition({x:b.max.x-1,y:b.max.y-1,z:b.max.z-1});
  if(axes.some(k=>lo[k]<-LIMIT||hi[k]>LIMIT))return false;
  for(let x=lo.x;x<=hi.x;x++)for(let y=lo.y;y<=hi.y;y++)for(let z=lo.z;z<=hi.z;z++)
   if(voxel(w,{x,y,z})!==null)return false;
+ return true;
+}
+export function clearFixed(w:PhysicalWorld,actor:ActorId,p:Fixed):boolean{
+ if(!clearTerrain(w,p))return false;const b=box(p);
  for(const e of Object.values(w.entities)){
   if(e.id===actor||(e.kind!=='player'&&e.kind!=='vehicle'))continue;
   const state=e.id==='p1'||e.id==='p2'?w.locomotion?.[e.id==='p1'?'p1':'p2']:undefined;
@@ -56,6 +60,23 @@ function sweep(w:PhysicalWorld,actor:ActorId,p:Fixed,axis:typeof axes[number],de
  }
  return {position,blocked:false};
 }
+// Version 2 only: walk onto a single-block terrain ledge without jumping.
+// Check the complete swept body (including headroom and other players) on
+// ascent, traverse and landing. An entity, ceiling or taller wall never
+// qualifies as a step. At most one block of elevation per simulation tick.
+function walkAxis(w:PhysicalWorld,actor:ActorId,p:Fixed,axis:'x'|'z',delta:number,step:boolean){
+ const normal=sweep(w,actor,p,axis,delta);
+ if(!step||!normal.blocked||!delta||clearTerrain(w,{...p,y:p.y-1}))return normal;
+ const after={...normal.position,[axis]:normal.position[axis]+Math.sign(delta)};
+ if(clearTerrain(w,after))return normal; // entity obstruction, not terrain
+ const raised=sweep(w,actor,p,'y',UNIT);
+ if(raised.blocked)return normal;
+ const across=sweep(w,actor,raised.position,axis,delta);
+ if(across.blocked)return normal;
+ const landing=sweep(w,actor,across.position,'y',-UNIT);
+ if(!landing.blocked||landing.position.y<=p.y||clearTerrain(w,{...landing.position,y:landing.position.y-1}))return normal;
+ return {position:landing.position,blocked:false};
+}
 function validIntent(x:unknown,z:unknown):boolean{
  return typeof x==='number'&&typeof z==='number'&&Number.isSafeInteger(x)&&Number.isSafeInteger(z)&&Math.abs(x)<=UNIT&&Math.abs(z)<=UNIT&&x*x+z*z<=UNIT*UNIT;
 }
@@ -69,7 +90,7 @@ export function validateLocomotion(w:PhysicalWorld):void{
  if(!states||Object.getPrototypeOf(states)!==Object.prototype||Object.keys(states).some(id=>id!=='p1'&&id!=='p2'))throw Error('Invalid locomotion directory');
  for(const id of ['p1','p2'] as const){
   const s=states[id];if(s===undefined){if(Object.hasOwn(states,id))throw Error('Invalid locomotion state');continue;}
-  if(!s||Object.getPrototypeOf(s)!==Object.prototype||Object.keys(s).sort().join(',')!=='expires,inputX,inputZ,jump,position,velocity,version'||s.version!==1||
+  if(!s||Object.getPrototypeOf(s)!==Object.prototype||Object.keys(s).sort().join(',')!=='expires,inputX,inputZ,jump,position,velocity,version'||(s.version!==1&&s.version!==2)||
    !validIntent(s.inputX,s.inputZ)||typeof s.jump!=='boolean'||!Number.isSafeInteger(s.expires)||s.expires<0||s.expires-w.clock>INPUT_LEASE)throw Error('Invalid locomotion state');
   for(const v of [s.position,s.velocity])if(!v||Object.getPrototypeOf(v)!==Object.prototype||Object.keys(v).sort().join(',')!=='x,y,z'||axes.some(k=>!Number.isSafeInteger(v[k])))throw Error('Invalid locomotion vector');
   if(axes.some(k=>Math.abs(s.position[k])>(LIMIT+1)*UNIT)||s.velocity.x*s.velocity.x+s.velocity.z*s.velocity.z>SPEED*SPEED||s.velocity.y< -FALL||s.velocity.y>JUMP||
@@ -77,13 +98,13 @@ export function validateLocomotion(w:PhysicalWorld):void{
  }
 }
 export function drive(w:PhysicalWorld,c:Extract<Command,{type:'drive'}>):PhysicalWorld{
- if(!c||!['p1','p2'].includes(c.actor)||typeof c.id!=='string'||! /^[a-zA-Z0-9_-]{1,80}$/.test(c.id)||!validIntent(c.x,c.z)||typeof c.jump!=='boolean')throw Error('Invalid locomotion intent');
- const fp=JSON.stringify(['drive',c.actor,c.x,c.z,c.jump,c.revision]);
+ if(!c||!['p1','p2'].includes(c.actor)||typeof c.id!=='string'||! /^[a-zA-Z0-9_-]{1,80}$/.test(c.id)||!validIntent(c.x,c.z)||typeof c.jump!=='boolean'||(c.step!==undefined&&c.step!==true))throw Error('Invalid locomotion intent');
+ const fp=JSON.stringify(['drive',c.actor,c.x,c.z,c.jump,...(c.step===true?[2]:[]),c.revision]);
  if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fp)throw Error('Command ID conflict');return w;}
  if(c.revision!==w.revision||w.clock>Number.MAX_SAFE_INTEGER-INPUT_LEASE)throw Error('Invalid revision or lease');
  const old=w.locomotion?.[c.actor]??initial(w.entities[c.actor].position);
  if(!clearFixed(w,c.actor,old.position))throw Error('Blocked locomotion body');
- const state:LocomotionState={...old,inputX:c.x,inputZ:c.z,jump:c.jump,expires:w.clock+INPUT_LEASE};
+ const state:LocomotionState={...old,version:c.step===true?2:old.version,inputX:c.x,inputZ:c.z,jump:c.jump,expires:w.clock+INPUT_LEASE};
  return {...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp},locomotion:{...w.locomotion,[c.actor]:state}};
 }
 const approach=(n:number,target:number)=>n+Math.max(-ACCEL,Math.min(ACCEL,target-n));
@@ -103,8 +124,9 @@ export function stepLocomotion(w:PhysicalWorld):PhysicalWorld{
   const vertical=sweep(state,actor,s.position,'y',vy);if(vertical.blocked)vy=0;
   // Alternate horizontal priority by tick to eliminate persistent axis bias.
   const first=state.clock%2===0?'x':'z',second=first==='x'?'z':'x';
-  const a=sweep(state,actor,vertical.position,first,first==='x'?vx:vz);
-  const b=sweep(state,actor,a.position,second,second==='x'?vx:vz);
+  const allowStep=s.version===2&&grounded&&vy===0;
+  const a=walkAxis(state,actor,vertical.position,first,first==='x'?vx:vz,allowStep);
+  const b=walkAxis(state,actor,a.position,second,second==='x'?vx:vz,allowStep&&a.position.y===vertical.position.y);
   if((first==='x'?a:b).blocked)vx=0;
   if((first==='z'?a:b).blocked)vz=0;
   const position=b.position,next:LocomotionState={...s,position,velocity:{x:vx,y:vy,z:vz},inputX,inputZ,jump:false};
