@@ -408,3 +408,20 @@ this exact merged main, source fe0fde8bcf38020c774b99c07ecc66d603a3417e;
 regressions, successor eight hosted workflows required. No PR13 merge,
 production deployment, or new costs authorized.
 
+
+## JW401 — integrated Valley adventure profile, candidate HOLD (2026-12-30)
+
+Base main 48f65f58065aecc68e92d9451c9c56ac2423c3c6 (PR13 merged).
+Isolated engineering/jw401-valley-adventure implements owner-approved
+Valley interaction reference inside Reborn's authoritative simulation:
+responsive radial pad, receipt-aligned analog walk presentation, close and
+overlook camera presets, original stylized player mesh, adaptive backing
+resolution, explicit adventure launch and menu. Existing default preserved.
+Local strict/build/boundaries and 277/277 tests pass; 3/3 focused Chromium
+software-rendered phone-size cases pass. WebKit host libraries missing,
+native device/multiplayer performance and full hosted checks open.
+Actual screenshots reviewed; terrain-step companion occlusion and continuous
+canonical locomotion remain work. See production/evidence/jw401-valley-adventure.md.
+Next: certify exact hosted head, then native reference comparison; extend
+canonical locomotion and environment/interaction gameplay. No merge/deploy
+or production activation authorized in this candidate.

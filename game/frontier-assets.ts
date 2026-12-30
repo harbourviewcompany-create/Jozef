@@ -41,6 +41,15 @@ class Mesh {
    this.triangle(pa,pb,{x,y,z},tint(color,.72));
   }
  }
+ // Low-poly ellipsoid with outward-facing, flat-shaded facets. The
+ // fixed tessellation is deterministic and does not allocate external assets.
+ ellipsoid(x:number,y:number,z:number,rx:number,ry:number,rz:number,color:Color,transform?:(p:Point)=>Point,sides=8,rings=4){
+  const point=(i:number,j:number)=>{const a=i*Math.PI*2/sides,b=-Math.PI/2+j*Math.PI/rings,c=Math.cos(b);const p={x:x+rx*Math.cos(a)*c,y:y+ry*Math.sin(b),z:z+rz*Math.sin(a)*c};return transform?transform(p):p;};
+  for(let j=0;j<rings;j++)for(let i=0;i<sides;i++){
+   const a=point(i,j),b=point(i,j+1),c=point(i+1,j+1),d=point(i+1,j);
+   this.quad(a,b,c,d,color);
+  }
+ }
  finish():FrontierMesh{return {positions:new Float32Array(this.p),normals:new Float32Array(this.n),colors:new Float32Array(this.c)};}
 }
 function tree(mesh:Mesh,x:number,y:number,z:number,h:number,variant:number){
@@ -170,6 +179,37 @@ export function characterMesh(daddy:boolean,phase:number):FrontierMesh{
  for(const x of [-.09,.09])limb(x,1.69,.185,.045,.05,.025,[.12,.17,.16]);
  return mesh.finish();
 }
+/** JW401: original rounded, readable family silhouettes for the adventure
+ * profile. Compatible with the same canonical feet, heading and figure owner.
+ * No character/model bytes from the standalone reference are copied. */
+export function adventureCharacterMesh(daddy:boolean,phase:number):FrontierMesh{
+ finite(phase);const mesh=new Mesh(1500),scale=daddy?1:.78;
+ const coat:Color=daddy?[.17,.36,.49]:[.19,.52,.31],skin:Color=[.86,.65,.46],leather:Color=[.35,.21,.12],hair:Color=daddy?[.23,.19,.17]:[.46,.27,.12];
+ const swing=Math.sin(phase)*.45;
+ const transform=(angle:number,pivot:number,z0=0)=>(p:Point)=>({x:p.x*scale,y:(pivot+(p.y-pivot)*Math.cos(angle)-(p.z-z0)*Math.sin(angle))*scale,z:(z0+(p.y-pivot)*Math.sin(angle)+(p.z-z0)*Math.cos(angle))*scale});
+ const round=(x:number,y:number,z:number,rx:number,ry:number,rz:number,color:Color,angle=0,pivot=y)=>mesh.ellipsoid(x,y,z,rx,ry,rz,color,transform(angle,pivot));
+ const block=(x:number,y:number,z:number,w:number,h:number,d:number,color:Color)=>mesh.box(x,y,z,w,h,d,color,transform(0,0));
+ for(const sign of [-1,1]){
+  const a=sign*swing;
+  round(sign*.17,.37,0,.13,.34,.15,[.25,.28,.28],a,.66);
+  round(sign*.17,.12,.075,.17,.13,.23,leather,a,.66);
+  round(sign*.39,.98,0,.15,.33,.17,coat,-a,1.24);
+  round(sign*.42,.73,.03,.135,.145,.14,skin,-a,1.24);
+ }
+ round(0,.96,0,.38,.39,.26,coat);
+ block(0,.66,0,.65,.095,.43,leather);block(0,.68,.23,.17,.07,.05,[.84,.66,.29]);
+ round(0,1.57,0,.37,.37,.32,skin);
+ round(0,1.78,-.035,.39,.23,.335,hair);
+ for(const x of [-.33,.33])round(x,1.55,0,.095,.12,.09,skin);
+ for(const x of [-.13,.13])block(x,1.60,.304,.075,.075,.022,[.07,.09,.08]);
+ round(0,1.51,.32,.07,.065,.065,skin);
+ if(daddy){round(0,1.40,.226,.25,.125,.14,hair);block(0,1.83,0,.76,.07,.67,[.18,.25,.29]);}
+ else{round(0,1.80,-.08,.38,.18,.34,hair);block(-.27,1.51,-.10,.15,.34,.33,hair);}
+ block(0,1.42,.325,.115,.024,.014,[.51,.30,.18]);
+ round(0,1.03,-.30,.28,.32,.14,leather);
+ return mesh.finish();
+}
+
 /** Explicit surface asset only: caller must establish a real watercourse before
  * placing it. No ground deformation, collision, agriculture or water resource is
  * inferred by this mesh. width/length are bounded and planes are two-sided. */

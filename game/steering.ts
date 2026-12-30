@@ -3,10 +3,10 @@
 export const MOVE_INTERVAL=190;
 export const STICK_RADIUS=24, STICK_DEAD_ZONE=10;
 export function frontierViewYaw(yaw:number,thirdPerson:boolean){return yaw+(thirdPerson ? .35 : 0);}
-export function radialIntent(x:number,y:number){
- if(!Number.isFinite(x)||!Number.isFinite(y))return {x:0,y:0,strength:0,thumbX:0,thumbY:0};
- const length=Math.hypot(x,y),scale=Math.min(1,STICK_RADIUS/Math.max(1,length));
- const strength=Math.max(0,Math.min(1,(length-STICK_DEAD_ZONE)/(STICK_RADIUS-STICK_DEAD_ZONE)));
+export function radialIntent(x:number,y:number,radius=STICK_RADIUS,deadZone=STICK_DEAD_ZONE){
+ if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(radius)||!Number.isFinite(deadZone)||radius<=0||deadZone<0||deadZone>=radius)return {x:0,y:0,strength:0,thumbX:0,thumbY:0};
+ const length=Math.hypot(x,y),scale=Math.min(1,radius/Math.max(1,length));
+ const strength=Math.max(0,Math.min(1,(length-deadZone)/(radius-deadZone)));
  return {x:strength?x/length:0,y:strength?y/length:0,strength,thumbX:x*scale,thumbY:y*scale};
 }
 export function repeatInterval(strength:number){

@@ -1485,3 +1485,17 @@ this exact merged main, source fe0fde8bcf38020c774b99c07ecc66d603a3417e;
 regressions, successor eight hosted workflows required. No PR13 merge,
 production deployment, or new costs authorized.
 
+
+## JW401 — Valley gameplay reference integration (2026-12-30)
+
+Owner physically tested the external Valley First Camp prototype and directed
+the larger Reborn game to follow its smooth gameplay standard. Candidate
+based on PR13 merged main 48f65f58065aecc68e92d9451c9c56ac2423c3c6.
+Implementation, not a second game: Adventure 3D opt-in profile integrates
+proportional joystick, committed analog walk presentation, original character
+geometry, camera presets and adaptive viewport resolution with existing world,
+saving, progression and Classic view. Local 277/277 tests and 3 focused
+Chromium phone-viewport browser cases pass. Native iPhone, hosted workflows,
+continuous authoritative locomotion, companion grounding and visual parity
+remain open. Evidence production/evidence/jw401-valley-adventure.md. Preserve
+all acceptance limits and production HOLD; do not claim full game completion.

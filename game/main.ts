@@ -10,6 +10,7 @@ import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
+import {adventureLaunch,adventureResolution,committedWalkPresentation,type WalkPresentation} from './adventure-profile.js';
 import {gait} from './motion.js';
 import {committedMotion} from './motion-commit.js';
 import {pendingPresentation} from './pending-presentation.js';
@@ -35,6 +36,8 @@ function message(e:unknown):string{return e instanceof Error?e.message:String(e)
 const listen=sound(element('#sound',HTMLButtonElement));
 const profile=diagnostics();
 const shared=location.pathname==='/shared';
+let adventureMode=adventureLaunch(location.search);
+const adventureBacking=adventureResolution();
 let actor:ActorId='p1',remote:PhysicalWorld|undefined,send:Awaited<ReturnType<typeof join>>|undefined;
 let travel:{from:Position;to:Position;started:number}|undefined;
 function peerAt(now:number):Position|undefined{
@@ -88,7 +91,7 @@ if(!shared)try{
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
-type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position}|undefined};
+type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position;walk?:WalkPresentation}|undefined};
 const motion=committedMotion();
 const pendingView=pendingPresentation();
 const pending:PendingSave[]=[];
@@ -122,7 +125,7 @@ async function flush(announce=false){
     pendingView.retire();
     if('entities' in committed)committedWorld=committed;
     const revision=next.receipt?.revision;
-    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock);
+    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock,next.motionAdmission?.walk);
     pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
@@ -153,7 +156,7 @@ function save(input:unknown=null,announce=false){
  }
  return flush(announce);
 }
-function command(c:Record<string,unknown>):CommandOutcome{
+function command(c:Record<string,unknown>,walkPresentation?:WalkPresentation):CommandOutcome{
  placement.clear();
  function reject(reason:string):CommandOutcome{say(reason);return {status:'rejected',reason};}
  if(!inputMode.allowsGameplay())return {status:'rejected',reason:'Gameplay input unavailable'};
@@ -167,7 +170,7 @@ function command(c:Record<string,unknown>):CommandOutcome{
   // autonomous gravity may already have changed the actor's height. This
   // metadata cannot be consumed before the matching journal finalization.
   const from=walking&&c['type']==='move'?runtime.actorPosition(actor):undefined;
-  const motionAdmission=from?{epoch:motion.admission(),from}:undefined;
+  const motionAdmission=from?{epoch:motion.admission(),from,...(walkPresentation?{walk:walkPresentation}:{})}:undefined;
   const prepared=runtime.dispatchPrepared(input);
   pendingView.begin(pending.length,input.revision,presented);
   pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision},motionAdmission});
@@ -200,7 +203,7 @@ let renderer=createWorldRenderer(renderingResources);
 const frontierQuery=new URLSearchParams(location.search).get('frontier');
 const graphicsKey='jozef-detailed-graphics-v1';
 function preferredGraphics(){try{return localStorage.getItem(graphicsKey)==='true';}catch{return false;}}
-let frontierRequested=frontierQuery==='1'||(frontierQuery===null&&preferredGraphics());
+let frontierRequested=frontierQuery==='1'||(frontierQuery===null&&(adventureMode||preferredGraphics()));
 function rememberGraphics(enabled:boolean){try{localStorage.setItem(graphicsKey,String(enabled));}catch{/* Session preference remains available. */}}
 let rasterWorker:RasterWorkerClient|undefined;
 function prepareRasterWorker(){if(!frontierRequested){rasterWorker??=new RasterWorkerClient(renderingResources,()=>{dirty=true;});rasterWorker.warm();}return rasterWorker;}
@@ -209,10 +212,20 @@ const frontierCanvas=document.createElement('canvas');frontierCanvas.id='frontie
 frontierCanvas.setAttribute('aria-hidden','true');frontierCanvas.style.pointerEvents='none';
 canvas.after(frontierCanvas);
 let frontier:ReturnType<typeof createFrontierGPU>;
-let frontierThird=true;
+let frontierThird=true,overlook=false;
 let closed=false,presentationSuspended=false,canvasContextLost=false;
 const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
-frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
+function syncFrontierPerspective(){
+ frontier?.setThirdPerson(frontierThird);
+ frontier?.setAdventureFigures(adventureMode);
+ frontier?.setArmStyle(adventureMode?(overlook?'overlook':'explore'):'standard');
+ frontierView.textContent=adventureMode?(frontierThird?(overlook?'First person':'Overlook'):'Explore'):(frontierThird?'First person':'Third person');
+}
+frontierView.onclick=()=>{
+ if(adventureMode){if(!frontierThird){frontierThird=true;overlook=false;}else if(!overlook)overlook=true;else{frontierThird=false;overlook=false;}}
+ else frontierThird=!frontierThird;
+ syncFrontierPerspective();if(adventureMode)cameraControls();else invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});
+};
 element('main',HTMLElement).append(frontierView);
 if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
@@ -249,12 +262,14 @@ function cameraControls(){
  frontierCanvas.hidden=!cinematic;frontierView.hidden=!cinematic;canvas.style.opacity=cinematic?'0':'1';
  stage?.setBackingActive(!cinematic&&!presentationSuspended);
  document.body.classList.toggle('frontier-active',cinematic);
+ document.body.classList.toggle('valley-adventure',adventureMode&&cinematic);
+ adventureBacking.reset();
  if(!walking){eyes?.dispose();eyes=undefined;}
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
  help.textContent=walking?'Drag to look. Joystick moves relative to your view. Tap a face to mine or build.':original;
- canvas.setAttribute('aria-label',walking?(cinematic||!rasterWorker?'First-person world':'Preparing first-person world'):view==='valley'?'Valley view':'Classic world view');
+ canvas.setAttribute('aria-label',walking?(adventureMode&&cinematic&&frontierThird?'Third-person adventure':cinematic||!rasterWorker?'First-person world':'Preparing first-person world'):view==='valley'?'Valley view':'Classic world view');
  canvas.setAttribute('aria-busy',String(walking&&!cinematic&&!!rasterWorker));
  if(!presentationSuspended&&!document.hidden){
   if(!cinematic&&canvasContextLost)inputMode.setMode('lost');
@@ -263,16 +278,15 @@ function cameraControls(){
  invalidatePresentation();
 }
 function prepareExplorer(first=false){
- if(first)frontierThird=false;
+ if(first){frontierThird=false;overlook=false;}
  if(frontierRequested&&!frontier){
   eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
   try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true});}
   catch{frontier=undefined;}
   if(!frontier){frontierRequested=false;rememberGraphics(false);say('Detailed 3D unavailable — compatibility view retained.');}
  }
- frontier?.setThirdPerson(frontierThird);
+ syncFrontierPerspective();
  if(frontier){eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;renderer.dispose();renderer=createWorldRenderer(renderingResources);}
- frontierView.textContent=frontierThird?'First person':'Third person';
  if(!frontier){const worker=prepareRasterWorker();eyes??=explorer(renderingResources,worker?{worker}:{});}
 }
 walk.onclick=()=>{
@@ -310,7 +324,7 @@ function draw(w=currentWorld()){
  if(overlay.isOpen)updateJournal(w,actor);
  profile?.rendererStart();
  if(frontier&&walking){
-  const {width,height}=logicalSize(),ratio=Math.min(1,720/Math.max(width,height));
+  const {width,height}=logicalSize(),ratio=Math.min(1,(adventureMode?adventureBacking.cap:720)/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose,reduced);
   profile?.rendererEnd();
@@ -320,7 +334,8 @@ function draw(w=currentWorld()){
   // Publish the submitted projection only after successful GPU submission;
   // resize, loss, suspension and perspective invalidation retire it. This
   // is not a compositor acknowledgement (a browser screenshot must confirm).
-  if(frontierCanvas.dataset['submittedProjection']===undefined)frontierCanvas.dataset['submittedProjection']=(frontierThird?'third':'first')+':'+frontierCanvas.width+'x'+frontierCanvas.height;
+  const submitted=(frontierThird?'third':'first')+':'+frontierCanvas.width+'x'+frontierCanvas.height;
+  if(frontierCanvas.dataset['submittedProjection']!==submitted)frontierCanvas.dataset['submittedProjection']=submitted;
   if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());if(stage)profile.displayBacking(stage.report());}
   return true;
  }
@@ -336,10 +351,10 @@ const steps=movementSteps();
 function movementAllowed(now:number,continuous:boolean){
  return !document.hidden&&inputMode.allowsGameplay()&&(!continuous||now-lastMovement>=MOVE_INTERVAL);
 }
-function submitMovement(dx:number,dz:number,now:number){
+function submitMovement(dx:number,dz:number,now:number,walkPresentation?:WalkPresentation){
  lastMovement=now;
  const started=profile?performance.now():0;
- const outcome=command({type:'move',dx,dz});
+ const outcome=command({type:'move',dx,dz},walkPresentation);
  if(profile){
   profile.input(started);
   if(!walking)return;
@@ -353,16 +368,16 @@ function requestMovement(dx:number,dz:number,continuous=false){
  if(!movementAllowed(now,continuous)||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
  submitMovement(dx,dz,now);
 }
-function requestStickMovement(x:number,y:number){
+function requestStickMovement(x:number,y:number,duration:number){
  const now=performance.now();
  if(!movementAllowed(now,true))return;
  const vector=walking?screenToGround(x,y,frontierViewYaw(camera.yaw,!!frontier&&frontierThird)):view==='valley'?valleyToGround(x,y):{x,z:y};
  // Advance on admitted attempts, even if terrain blocks one axis, so a
  // diagonal can still attempt the other axis at the next legal cadence.
  const step=steps.next(vector.x,vector.z);
- if(step)submitMovement(step.dx,step.dz,now);
+ if(step)submitMovement(step.dx,step.dz,now,adventureMode&&walking&&frontier?committedWalkPresentation(duration,vector.x,vector.z):undefined);
 }
-const cancelMovement=adventureInput(requestMovement,requestStickMovement,steps.reset);
+const cancelMovement=adventureInput(requestMovement,requestStickMovement,steps.reset,()=>adventureMode&&walking&&!!frontier);
 const shell=element('main',HTMLElement);
 
 const inputMode=createInputMode({
@@ -393,8 +408,14 @@ const overlay=createOverlay(shell,{
   if(open){const w=currentWorld();if(w)updateJournal(w,actor);}
  },
  onPerspective:next=>{
-  if(next==='first'){try{prepareExplorer(true);}catch{say('3D unavailable');return;}}
-  walking=next==='first';if(next!=='first')view=next;
+  if(next==='adventure'){
+   adventureMode=true;frontierRequested=true;frontierThird=true;overlook=false;
+   try{prepareExplorer();}catch{say('3D unavailable');return;}
+   walking=true;
+  }else{
+   if(next==='first'){try{prepareExplorer(true);}catch{say('3D unavailable');return;}}
+   walking=next==='first';if(next!=='first')view=next;
+  }
   cameraControls();
  },
  onObjectives:()=>{dirty=true;},
@@ -409,7 +430,7 @@ const overlay=createOverlay(shell,{
   if(walking){
    try{
     if(enabled){eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;}
-    prepareExplorer(true);
+    prepareExplorer(!adventureMode);
     if(enabled&&!frontier)throw Error('WebGL2 unavailable');
    }catch{
     frontier?.dispose();frontier=undefined;frontierRequested=false;rememberGraphics(false);
@@ -550,6 +571,7 @@ function frame(now:number){
  if(!shared&&!runtimeFailed&&inputMode.allowsGameplay()){try{n=runtime.advance(elapsed);}catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}}
  if(!shared)profile?.simulation(started);
  last=now;
+ if(adventureMode&&adventureBacking.observe(now,!!frontier&&walking&&!document.hidden&&!presentationSuspended&&inputMode.allowsGameplay()&&(dirty||animating)))dirty=true;
  if(!shared&&!runtimeFailed&&!failed&&runtime.tick-lastSave>=600&&!saving)void save();
  if(!document.hidden&&!presentationSuspended&&inputMode.mode!=='lost'&&(n||dirty||travel||animating)){
   const start=profile?performance.now():0;
@@ -576,5 +598,7 @@ document.addEventListener('visibilitychange',()=>{
 if(shared)void connectShared();
 requestAnimationFrame(frame);
 
-if(frontierQuery==='1'&&frontierRequested&&frontier){walking=true;cameraControls();}
+if(adventureMode){
+ try{prepareExplorer();walking=true;cameraControls();}catch{walking=false;cameraControls();say('Adventure graphics unavailable — use other views.');}
+}else if(frontierQuery==='1'&&frontierRequested&&frontier){walking=true;cameraControls();}
 if(document.hidden){inputMode.setMode('hidden');suspendPresentation();}

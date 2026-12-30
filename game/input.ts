@@ -1,10 +1,11 @@
 import {radialIntent,repeatInterval,MOVE_INTERVAL} from './steering.js';
+import {joystickTravel} from './adventure-profile.js';
 
 // Single presentation input owner and repeat scheduler. World authority remains in the command gateway.
-export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>void,stick:(x:number,y:number)=>void,resetStick:()=>void){
+export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>void,stick:(x:number,y:number,duration:number)=>void,resetStick:()=>void,immersive:()=>boolean=()=>false){
  const pad=document.querySelector<HTMLButtonElement>('#joystick');
  if(!pad)throw Error('Missing joystick');
- type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number;strength:number;lastAttempt:number};
+ type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number;strength:number;lastAttempt:number;geometry?:{x:number;y:number;radius:number}};
  let owner:Owner|undefined,timer:number|undefined;
  function stop(){
   const prior=owner;owner=undefined;window.clearTimeout(timer);timer=undefined;resetStick();
@@ -21,7 +22,7 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
   if(!owner||document.hidden||!owner.element.hasPointerCapture(owner.id)){stop();return;}
   if(owner.element===pad){
    if(!owner.strength){timer=undefined;return;}
-   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz);
+   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz,repeatInterval(owner.strength));
    scheduleStick(owner);
   }else{
    if(owner.dx||owner.dz)move(owner.dx,owner.dz,true);
@@ -32,6 +33,10 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
   if(owner||e.button!==0||document.hidden)return false;
   e.preventDefault();element.setPointerCapture(e.pointerId);
   owner={element,id:e.pointerId,dx,dz,strength:0,lastAttempt:-Infinity};
+  if(element===pad&&immersive()){
+   const b=pad.getBoundingClientRect(),thumb=pad.querySelector('span')?.getBoundingClientRect();
+   if(thumb)owner.geometry={x:b.left+b.width/2,y:b.top+b.height/2,radius:joystickTravel(b.width,b.height,thumb.width,thumb.height)};
+  }
   if(element!==pad){
    if(dx||dz)move(dx,dz);
    timer=window.setTimeout(repeat,330);
@@ -40,8 +45,14 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
  }
  function sample(e:PointerEvent){
   if(!owner||owner.element!==pad||owner.id!==e.pointerId)return;
-  const b=pad!.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
-  const intent=radialIntent(x,y),priorStrength=owner.strength,wasActive=priorStrength>0;
+  // The stage cancels all held gestures on resize/perspective changes.
+  // Measure the adventure pad only on acquisition, before any CSS write;
+  // pointermove does not force layout of the updated thumb.
+  const geometry=owner.geometry;
+  let intent:ReturnType<typeof radialIntent>;
+  if(geometry)intent=radialIntent(e.clientX-geometry.x,e.clientY-geometry.y,geometry.radius,geometry.radius*.13);
+  else{const b=pad!.getBoundingClientRect();intent=radialIntent(e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2);}
+  const priorStrength=owner.strength,wasActive=priorStrength>0;
   pad!.style.setProperty('--jx',intent.thumbX+'px');pad!.style.setProperty('--jy',intent.thumbY+'px');
   owner.dx=intent.x;owner.dz=intent.y;owner.strength=intent.strength;
   if(!intent.strength){
@@ -50,7 +61,7 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
   // Direction and pressure update continuously without submitting extra
   // commands on pointermove. Each scheduled step uses the current camera.
   if(!wasActive){
-   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz);
+   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz,repeatInterval(owner.strength));
    scheduleStick(owner);
   }else if(repeatInterval(priorStrength)!==repeatInterval(intent.strength))scheduleStick(owner);
  }

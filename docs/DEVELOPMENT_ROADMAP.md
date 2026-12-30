@@ -53,3 +53,17 @@ solo export/import and offline synchronization in dependency order; certify
 two iPhones, historical restoration and all release gates. See the linked
 JW370 register for findings/evidence; this lane does not modify Founding Valley
 PR9 or personalized sports/skills JW360. No merge or deployment authorization.
+
+### JW401 — owner-approved Valley gameplay reference (2026-12-30)
+
+Use the phone-tested First Camp reference as the experiential standard for
+Reborn: camera-relative analog touch, fluid movement and camera, readable
+interaction, original expressive characters, visible environment, and a
+stable unobstructed view. Keep the existing authoritative world, progression,
+persistence, cooperation and Classic projection. The integrated opt-in
+Adventure 3D lane is implemented, not a separate prototype. Certify the
+candidate and obtain owner comparison on iPhone before changing the default.
+The remaining continuous collision/locomotion engine, smooth terrain and
+shorelines, fully grounded characters, contextual gathering/placement and
+settlement/career/sports integration extend the canonical architecture in
+dependency order. All preview/production release gates remain unchanged.
