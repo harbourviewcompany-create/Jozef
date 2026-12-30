@@ -8,7 +8,7 @@ for(const gpu of [false,true])test('JW346 trusted joystick to directed renderer 
  page.on('pageerror',e=>errors.push(String(e)));
  let report,observed;
  try{
-  await page.goto('http://127.0.0.1:8080/?profile=1'+(gpu?'&frontier=1':''));
+  await page.goto('http://127.0.0.1:8080/?profile=1'+(gpu?'&frontier=1':'&frontier=0'));
   await expect(page.locator('#inventory')).toContainText('Earth 0');
   if(gpu){
    await expect(page.locator('#frontier')).toBeVisible();

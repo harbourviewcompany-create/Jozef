@@ -54,3 +54,39 @@ review; shared multiplayer remains subject to existing secure-pairing operations
 Coordinate the hourly automation through production/JW310_INTEGRATION.json and
 isolated worktrees; one integration owner, disjoint write surfaces, non-force pushes
 only after rechecking the authoritative remote head. Never overwrite concurrent work.
+
+## JW400 — Master Game Engine Reconstruction Directive (2026-12-30)
+
+Owner mandate: reconstruct the actual game for fluid, original voxel-world
+play, prioritizing iPhone responsiveness rather than accumulating patches,
+documentation, or cosmetic-only changes. Keep one world, one deterministic
+simulation, existing Founding Valley gameplay, and zero recurring cost.
+Maintain production HOLD and require separate explicit merge/deployment approval.
+The owner reports there are no family saves yet; historical-format correctness
+is still mandatory, but unavailable family/device certification is not a reason
+to postpone useful isolated gameplay development.
+
+Engineering contract:
+- Reconcile the exact JW384 head and run all eight push/PR workflow gates;
+  record failures and synthetic-merge evidence separately. Never claim native
+  iPhone certification from browser emulation.
+- Use fixed-tick authoritative physics, sub-block positions, radial analog
+  acceleration/braking, gravity, jumping, swept player/terrain collision,
+  deterministic replay, bounded admission, and explicit cancellation. Rendering
+  may interpolate confirmed states; it must not invent a competing world.
+- Separate input, simulation, terrain geometry and persistence work. Journal
+  discrete intents/revisions, not every display frame; preserve authenticated
+  history, atomic admission/recovery and checkpoint equivalence. Independent
+  scheduling must be demonstrated, not assumed.
+- Use GPU-first chunk rendering with bounded view distance, immutable revision
+  tokens, local edits/halo invalidation, visibility/LOD and deterministic GPU
+  ownership/disposal. Keep compatibility rendering as an actual fallback.
+- Deliver integrated original exploration, mining, building, trees/vegetation,
+  terrain interactions, inventory/crafting and chapter progression before
+  expansion. Gate new protocols/features separately until verified; support
+  keyboard, native multitouch and both private players without accounts.
+- Every slice requires tests of actual runtime behavior, adversarial recovery,
+  interaction and performance evidence, and exact revision/served build
+  identity. Preview p95/p99 40/83.3 ms; production 33.4/50 ms. Preserve earlier
+  budgets, evidence, source boundaries and user choices. Never call test
+  coverage, an unserved branch or a screenshot a fully working game.

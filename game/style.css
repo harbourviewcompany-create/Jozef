@@ -48,6 +48,9 @@ main>#status:empty{display:none}
 /* Preserve existing status announcements and persist urgent notices in journal. */
 main>#status[data-transient]{animation:status-fade 0s linear 2s forwards}
 @keyframes status-fade{to{opacity:0}}
+/* A successful background commit belongs in sync status, not the playfield. */
+main>#status[data-quiet]{opacity:0;animation:none;pointer-events:none}
+#hud-build-id{font:11px/1.35 system-ui,sans-serif;color:#b7c9b7;margin:0;}
 
 /* Movement: keep optional directional controls, maintain full touch targets. */
 main>nav[aria-label="Movement"]{grid-area:4/1/5/3;justify-self:start;align-self:end;display:flex;gap:4px;align-items:center;flex-wrap:wrap;width:max-content;max-width:190px}
@@ -55,7 +58,7 @@ main>nav[aria-label="Movement"] [data-move]{display:none;min-width:44px;min-heig
 main[data-accessible-movement="true"]>nav[aria-label="Movement"] [data-move]{display:block}
 main[data-accessible-movement="true"]>nav[aria-label="Movement"]{display:grid;grid-template-columns:repeat(2,44px);width:92px}
 main[data-accessible-movement="true"] #joystick{grid-column:1/-1;justify-self:center}
-#joystick{position:relative;width:86px;height:86px;min-height:86px;flex:0 0 86px;border-radius:50%;touch-action:none;background:#132d3077;border:1px solid #d4d9b799;user-select:none;-webkit-user-select:none;color:#fff}
+#joystick{position:relative;width:86px;height:86px;min-height:86px;flex:0 0 86px;border-radius:50%;touch-action:none;-webkit-touch-callout:none;background:#132d3077;border:1px solid #d4d9b799;user-select:none;-webkit-user-select:none;color:#fff}
 #joystick span{position:absolute;left:50%;top:50%;width:34px;height:34px;border-radius:50%;background:#f0e7c9;transform:translate(calc(-50% + var(--jx,0px)),calc(-50% + var(--jy,0px)));pointer-events:none}
 /* Two-column action dock replaces the tall mobile button tower. Leave the
    center open for terrain taps and camera gestures, including at 320px. */
@@ -145,3 +148,36 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #journal-materials [data-count]{font-variant-numeric:tabular-nums;font-weight:650}
 #journal-materials [data-shortage]{font-size:11px;color:#f2c39a}
 #journal-materials li[data-state="ready"] [data-shortage]{color:#b5dfb2}
+
+/* Visible chapter progress and a dedicated, thumb-reachable terrain action.
+   The action button is confined to the existing right dock. */
+#journey-progress{flex:1 0 100%;font-size:10px;color:#f4d29a;font-weight:700;letter-spacing:.04em}
+#journey-guide{flex:1 0 100%;color:#e1c793;font-size:11px}
+main[data-objectives="false"] :is(#journey-progress,#journey-guide){display:none}
+main>nav:not([aria-label]) #aim-action{grid-column:1/-1;background:#ecc584;color:#243636;border-color:#f3d59a;font-weight:750}
+main>nav:not([aria-label]) #aim-action:disabled{background:var(--hud-bg);color:var(--hud-text);border-color:var(--hud-line);opacity:.85}
+main:has(#aim-action:not([hidden]))>nav:not([aria-label]) #mode{background:var(--hud-bg);color:var(--hud-text);border-color:var(--hud-line)}
+#gameplay-feedback{position:absolute;z-index:2;left:50%;top:35%;transform:translate(-50%,-50%);pointer-events:none;padding:8px 13px;border-radius:9px;background:#173b32eb;border:1px solid #d5edab;color:#f7e7a3;font-weight:700;text-align:center;max-width:75%}
+@media(prefers-reduced-motion:no-preference){#gameplay-feedback:not([hidden]){animation:reward-in .22s ease-out}
+ @keyframes reward-in{from{opacity:0;transform:translate(-50%,-35%)}to{opacity:1;transform:translate(-50%,-50%)}}}
+
+/* Original low-poly hand/tool silhouette, an independent small composited
+   surface. No extra terrain raster, hit area or interactive element. */
+#aim-reticle{position:absolute;left:50%;top:50%;z-index:1;width:20px;height:20px;transform:translate(-50%,-50%);pointer-events:none;border:2px solid #f1e8cb;border-radius:50%;box-shadow:0 0 0 1px #193237;opacity:.8}
+#aim-reticle[data-ready="true"]{border-color:#dcf6a9;opacity:1}
+#aim-reticle::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;background:#fff3cc;transform:translate(-50%,-50%)}
+#held-tool{position:absolute;z-index:1;left:62%;bottom:6%;width:clamp(80px,27vw,148px);height:clamp(100px,31vw,168px);transform:translate(-50%,0);transform-origin:70% 90%;pointer-events:none;contain:layout paint}
+#held-tool span,#held-tool i,#held-tool b{position:absolute;display:block}
+.tool-pick{inset:0;transform:rotate(22deg);transform-origin:64% 82%}
+.tool-pick i{height:83%;width:13%;left:54%;top:12%;background:linear-gradient(90deg,#4e3226 0 20%,#a16b3e 20% 76%,#c89558 76%);border-radius:4px}
+.tool-pick b{left:8%;top:11%;width:92%;height:30%;background:linear-gradient(165deg,#d9e7df 0 22%,#8aa5a5 22% 43%,#587577 43% 75%,#354b50 75%);clip-path:polygon(0 70%,9% 41%,28% 14%,45% 8%,57% 13%,77% 36%,100% 100%,76% 72%,57% 51%,43% 49%,26% 57%,11% 73%)}
+.tool-sleeve{width:48%;height:48%;left:57%;bottom:-6%;background:linear-gradient(110deg,#75422d 0 14%,#b36a39 14% 70%,#d3964e 70% 100%);clip-path:polygon(12% 0,76% 8%,100% 100%,0 100%)}
+.tool-hand{width:31%;height:29%;left:49%;bottom:26%;border-radius:30% 30% 23% 20%;transform:rotate(-12deg);background:linear-gradient(140deg,#f0c18b 0 38%,#d49a68 38% 68%,#9a6449 68%)}
+.tool-block{width:49%;height:48%;left:28%;top:20%;background:#825a39;clip-path:polygon(0 22%,46% 0,100% 23%,100% 75%,50% 100%,0 75%)}
+.tool-block i{inset:0;background:#97ae61;clip-path:polygon(0 22%,46% 0,100% 23%,50% 46%)}
+.tool-block b{inset:0;background:#ab7d4e;clip-path:polygon(0 22%,50% 46%,50% 100%,0 75%)}
+#held-tool[data-tool="stone"] .tool-block{background:#4b6572}
+#held-tool[data-tool="stone"] .tool-block i{background:#a1b5bd}
+#held-tool[data-tool="stone"] .tool-block b{background:#748e9b}
+#held-tool[data-tool="mine"] .tool-block,#held-tool:not([data-tool="mine"]) .tool-pick{display:none}
+@media(orientation:landscape){#held-tool{left:66%;bottom:0;width:100px;height:110px}}

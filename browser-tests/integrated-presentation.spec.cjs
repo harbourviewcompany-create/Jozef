@@ -6,7 +6,7 @@ const fs=require('node:fs/promises');
 // Diagnostic results never substitute for the unchanged gameplay acceptance gates.
 for(const backend of ['gpu','canvas']){
  test('JW322 integrated '+backend+' presentation pressure isolation',async({page},info)=>{
-  test.setTimeout(120000);await page.goto('http://127.0.0.1:8080/?profile=1'+(backend==='gpu'?'&frontier=1':''));
+  test.setTimeout(120000);await page.goto('http://127.0.0.1:8080/?profile=1'+(backend==='gpu'?'&frontier=1':'&frontier=0'));
   const visible=page.locator(backend==='gpu'?'#frontier':'#world');
   await expect(visible).toBeVisible();
   if(backend==='gpu')await expect(visible).toHaveAttribute('data-rendered-revision','0');

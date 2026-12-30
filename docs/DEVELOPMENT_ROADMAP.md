@@ -6,6 +6,27 @@ this queue consolidates earlier roadmap and JW130/JW150 priorities. Historical
 claims and open release gates remain in production/MASTER_PRODUCTION_REGISTER.md.
 Current exact state and next command live in production/ENGINEERING_CHECKPOINT.md.
 
+### Current critical path — JW400 (supersedes incremental renderer patch priority)
+
+1. JW384 prerequisite: correct and certify both event families against its
+   exact successor. Continue isolated dependent implementation, never merge
+   until prerequisite certification and owner authority.
+2. JW401 locomotion: deterministic fixed-point sub-block simulation, swept
+   collision, replayable bounded intent leases, analog controls, jump and
+   verified presentation. First gated solo GPU integration; finish interruption,
+   keyboard, cross-perspective, placement and shared protocol certification
+   before changing the default. Measure native input latency/frame pacing.
+3. JW402 GPU-first chunk pipeline: instrument actual renderer, independently
+   schedule region extraction/upload, bounded worker and GPU budgets, culling,
+   edit-local geometry and original visual environment. No terrain duplication.
+4. JW403 independent simulation/persistence: journal intent admission and
+   checkpoint off the hot render path with ordered verified acknowledgements,
+   backpressure/recovery, offline interruption and shared reconciliation.
+5. JW404 integrated playable world: traversal, terrain, trees, mining, crafting,
+   construction, chapter goals and multiplayer against the same authority;
+   browser and native device verification, no false certification. Then resume
+   the remaining world/civilization milestones below.
+
 | Order | Milestone | Exit criteria / dependency |
 |---|---|---|
 | 0 | PR #8 joystick/camera and playable preview stabilization | Unified rendering dependencies, bounded owned resources, independent surfaces, deterministic composition/regional invalidation; character/camera/targeting, contextual controls, simultaneous touch and interruption recovery. Reproduce and repair material defects; six exact-head hosted workflows; retain native device and release gates. Active. |

@@ -26,7 +26,7 @@ function foreground():Promise<void>{
  });
 }
 
-export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:(s:string)=>void,profile?:Profile){
+export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:(s:string)=>void,profile?:Profile,onAccepted?:(before:PhysicalWorld,after:PhysicalWorld,actor:ActorId,action:unknown)=>void){
  let key=location.hash.slice(1);
  // Keep retry material in tab-local session storage so a same-tab reload can
  // resume, but scrub the bearer secret from the address bar immediately.
@@ -117,12 +117,13 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
     }
     if(sent)pending=await queue.finish(sent,rejected);
    }catch{return pause('Device queue changed or unavailable. Saved actions preserved. Reload to verify.');}
-   confirmed=reply.state;
+   const prior=confirmed;confirmed=reply.state;
    clearSavedInvite();
    // IDB finalization is asynchronous. Commit the verified receipt once, but
    // never publish a connected UI or reopen SSE from a suspended/stale poll.
    if(!live(controller))return;
    preview();
+   if(prior&&sent&&reply.result==='accepted')onAccepted?.(prior,reply.state,reply.actor,sent.action);
    if(!ready||sent)say(reply.result==='conflict'?'World changed. Try again.':
     reply.result==='invalid'?'Action unavailable':pending.length?'Confirming saved action…':'Connected · Player '+actor.slice(1));
    ready=true;delay=500;listen();

@@ -71,3 +71,26 @@ test('translated negative-chunk and edited near meshes retain exact prior-genera
   assert.equal(digest(frontierTerrain({...w,chunks},{x,y,z},24)),expected);
  }
 });
+
+test('JW410 rolling ground cache preserves exact geometry across negative travel, diagonal steps, elevation, edits and world switch',async()=>{
+ const {FrontierGroundCache}=await import('../.typed-build/game/frontier-ground.js');
+ const owner=new RenderingResources(),cache=new FrontierGroundCache(owner);
+ const world=createPhysicalWorld(17),start=world.entities.p1.position;
+ const make=(w,p,ground)=>mergeTerrainMeshes(frontierApron(p,ground),createFrontierDecor(w.seed,p,ground));
+ try{
+  let w=world;
+  for(const [x,y,z,edit] of [[0,0,0,false],[8,0,0,false],[-8,0,8,false],[-16,0,-8,false],[-16,1,-8,false],[-16,1,-8,true],[240,1,-8,false]]){
+   const p={x:start.x+x,y:start.y+y,z:start.z+z};
+   if(edit)w={...w,chunks:writeEdit(w.chunks,{x:p.x,y:p.y+3,z:p.z},'stone')};
+   const expected=withFrontierGround(owner,w,p,g=>make(w,p,g));let stale;
+   const actual=cache.withGround(w,p,g=>{stale=g;return make(w,p,g);});
+   assert.equal(digest(actual),digest(expected));
+   assert.throws(()=>stale(p.x,p.z),/released/);
+   assert.equal(owner.report().bytes,FRONTIER_GROUND_BYTES);
+  }
+  const next=createPhysicalWorld(19);const p={x:240,y:1,z:-8};
+  assert.equal(digest(cache.withGround(next,p,g=>make(next,p,g))),digest(withFrontierGround(owner,next,p,g=>make(next,p,g))));
+  assert.ok(cache.report().hits>0);
+ }finally{cache.trim();}
+ assert.equal(owner.report().bytes,0);assert.equal(owner.report().allocations,0);
+});

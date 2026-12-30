@@ -1,3 +1,4 @@
+import {validateLocomotion} from '../world-kernel/locomotion.js';
 import {additions,shotScores} from '../world-kernel/valley.js';
 import {marketSite} from '../world-kernel/trade.js';
 import {barley,plans,caravan,works} from '../world-kernel/content.js';
@@ -94,6 +95,7 @@ function validate(w:unknown):asserts w is State{
    }
   }
  }
+ if(w['locomotion']!==undefined){if(!integer(clock)||!record(entities))throw Error('Locomotion requires physical state');validateLocomotion(w as unknown as PhysicalWorld);}
 
 }
 export function restore(raw:string):State{const w:unknown=JSON.parse(raw);validate(w);return w;}

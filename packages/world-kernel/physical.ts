@@ -1,3 +1,4 @@
+import {stepLocomotion,withoutLocomotion} from './locomotion.js';
 import {clearBody} from './collision.js';
 import {tick,nextTick,nextRevision} from './domain.js';
 import {createFoundingWorld,upgradeSpatial,voxel} from './index.js';
@@ -17,10 +18,11 @@ export function validatePhysical(w:PhysicalWorld):void{
 }
 export function move(w:PhysicalWorld,c:Extract<Command,{type:'move'}>):PhysicalWorld{validatePhysical(w);if(!c||typeof c.id!=='string'||! /^[a-zA-Z0-9_-]{1,80}$/.test(c.id)||!actors.includes(c.actor)||!Number.isInteger(c.dx)||!Number.isInteger(c.dz)||Math.abs(c.dx)+Math.abs(c.dz)!==1)throw Error('Invalid movement');const fp=JSON.stringify(['move',c.actor,c.dx,c.dz,c.revision]);if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fp)throw Error('Command ID conflict');return w;}if(c.revision!==w.revision||w.revision>=Number.MAX_SAFE_INTEGER)throw Error('Invalid revision');const e=w.entities[c.actor];let p={x:e.position.x+c.dx,y:e.position.y,z:e.position.z+c.dz};const free=(q:Position)=>clearBody(w,c.actor,q);
  if(Math.abs(p.x)>100000||Math.abs(p.z)>100000)throw Error('World boundary');
- if(!free(p)){if(p.y>=99999||p.y<=-100000)throw Error("World boundary");const up={...p,y:p.y+1};if(voxel(w,p)===null||!clearBody(w,c.actor,{...e.position,y:e.position.y+2},1)||!free(up)||voxel(w,{...e.position,y:e.position.y-1})===null)throw Error('Blocked movement');p=up;}return {...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp},entities:{...w.entities,[c.actor]:{...e,position:p}}};}
+ if(!free(p)){if(p.y>=99999||p.y<=-100000)throw Error("World boundary");const up={...p,y:p.y+1};if(voxel(w,p)===null||!clearBody(w,c.actor,{...e.position,y:e.position.y+2},1)||!free(up)||voxel(w,{...e.position,y:e.position.y-1})===null)throw Error('Blocked movement');p=up;}return {...withoutLocomotion(w,c.actor),revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp},entities:{...w.entities,[c.actor]:{...e,position:p}}};}
 function gravity(w:PhysicalWorld):PhysicalWorld{
  let changed:Record<string,Entity>&Record<ActorId,Entity>|undefined;
  for(const id of actors){
+  if(w.locomotion?.[id])continue;
   const e=w.entities[id],p={...e.position,y:e.position.y-1};
   if(!clearBody(w,id,p,1,changed??w.entities))continue;
   changed??={...w.entities};
@@ -30,6 +32,7 @@ function gravity(w:PhysicalWorld):PhysicalWorld{
 }
 const simulate=schedule<PhysicalWorld>([
  {id:'gravity',every:2,reduce:gravity},
+ {id:'locomotion',every:1,reduce:stepLocomotion},
  {id:'farm',every:1,reduce:state=>grow(state,1)}
 ]);
 export function stepPhysical(w:PhysicalWorld):PhysicalWorld{
@@ -70,6 +73,6 @@ export function climb(w:PhysicalWorld,c:Extract<Command,{type:'climb'}>):Physica
  if(c.revision!==w.revision)throw Error('Stale revision');
  const position=climbTarget(w,c.actor);
  if(!position)throw Error('No clear ledge within reach');
- return {...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp},
+ return {...withoutLocomotion(w,c.actor),revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp},
   entities:{...w.entities,[c.actor]:{...w.entities[c.actor],position}}};
 }

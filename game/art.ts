@@ -134,21 +134,41 @@ export function character(c:Brush,x:number,y:number,active:boolean,pose?:Pose){
 export function marker(ctx:CanvasRenderingContext2D,x:number,y:number,phase:'site'|'kiln'|'lit',tick:number){
  ctx.save();ctx.translate(x,y);
  if(phase==='site'){
-  ctx.strokeStyle='#ffe6a4';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.strokeRect(-15,-33,30,33);
-  ctx.fillStyle='#ffcb64';ctx.beginPath();ctx.moveTo(0,-40);ctx.lineTo(-9,-53);ctx.lineTo(9,-53);ctx.fill();
+  // A staked foundation and gold pennant read as a place to build, rather
+  // than an unexplained floating rectangle. No collision or interaction edit.
+  shape(ctx,'#253e38b0',[[-26,-2],[0,-14],[26,-2],[0,10]]);
+  ctx.strokeStyle='#ffe6a4';ctx.lineWidth=1.7;ctx.setLineDash([4,3]);
+  ctx.beginPath();ctx.moveTo(-26,-2);ctx.lineTo(0,-14);ctx.lineTo(26,-2);ctx.lineTo(0,10);ctx.closePath();ctx.stroke();ctx.setLineDash([]);
+  for(const [px,py] of [[-23,-3],[23,-3],[0,7]] as const){ctx.fillStyle='#7c5137';ctx.fillRect(px-2,py-13,4,13);ctx.fillStyle='#f0bd68';ctx.fillRect(px-2,py-13,4,3);}
+  ctx.fillStyle='#795032';ctx.fillRect(-2,-55,4,48);
+  shape(ctx,'#e8aa46',[[2,-55],[24,-48],[2,-39]]);
+  shape(ctx,'#ffe4a0',[[2,-55],[24,-48],[2,-49]]);
  }else{
-  ctx.fillStyle='#543737';ctx.fillRect(-18,-11,36,11);
-  ctx.fillStyle='#cd7650';ctx.fillRect(-15,-24,30,15);ctx.fillRect(-10,-30,20,5);
-  ctx.fillStyle=phase==='lit'?'#ffc254':'#352a34';ctx.fillRect(-6,-16,12,14);
+  // Original masonry kiln: stone plinth, layered fired-clay arch, capped
+  // chimney and a dark opening. The canonical beacon stage owns its flame.
+  ctx.beginPath();ctx.ellipse(0,3,28,9,0,0,Math.PI*2);ctx.fillStyle='#23352d77';ctx.fill();
+  shape(ctx,'#535b56',[[-25,0],[-21,-10],[19,-10],[26,0],[17,7],[-16,7]]);
+  shape(ctx,'#a4a194',[[-25,0],[-21,-10],[19,-10],[26,0],[0,3]]);
+  ctx.fillStyle='#555650';ctx.fillRect(-17,-2,10,6);ctx.fillRect(8,-2,10,6);
+  ctx.beginPath();ctx.moveTo(-21,-8);ctx.lineTo(-21,-22);ctx.quadraticCurveTo(-20,-46,0,-47);ctx.quadraticCurveTo(20,-46,21,-22);ctx.lineTo(21,-8);ctx.closePath();ctx.fillStyle='#8c4b39';ctx.fill();
+  ctx.save();ctx.clip();
+  for(let row=0;row<5;row++)for(let col=0;col<5;col++){
+   const bx=-24+col*12+(row%2)*6,by=-47+row*8;
+   ctx.fillStyle=['#bd7752','#d38c60','#a45e44'][(row*7+col*3)%3]!;
+   ctx.fillRect(bx,by,11,7);ctx.fillStyle='#e3a27a66';ctx.fillRect(bx+1,by,9,1);
+  }
+  ctx.restore();
+  shape(ctx,'#79503d',[[8,-43],[8,-61],[18,-61],[18,-39]]);
+  ctx.fillStyle='#b77b54';ctx.fillRect(7,-62,12,4);ctx.fillStyle='#593d32';ctx.fillRect(6,-64,14,3);
+  ctx.beginPath();ctx.moveTo(-11,-8);ctx.lineTo(-11,-20);ctx.quadraticCurveTo(-11,-31,0,-31);ctx.quadraticCurveTo(11,-31,11,-20);ctx.lineTo(11,-8);ctx.closePath();ctx.fillStyle='#4b352e';ctx.fill();
+  ctx.strokeStyle='#e1a47a';ctx.lineWidth=2.5;ctx.stroke();ctx.fillStyle='#261f25';ctx.fillRect(-8,-18,16,10);
   if(phase==='lit'){
-   const g=ctx.createRadialGradient(0,-37,2,0,-37,86);
-   g.addColorStop(0,'#ffefad');g.addColorStop(.27,'#ffad5688');g.addColorStop(1,'#f4893600');
-   ctx.fillStyle=g;ctx.fillRect(-90,-127,180,180);
-   for(let i=0;i<14;i++){
-    const t=(tick+i*11)%90;
-    ctx.fillStyle=i%2?'#fff0a2':'#ffb54c';
-    ctx.fillRect(Math.sin(t*.07+i)*t*.38,-35-t,3,4);
-   }
+   const g=ctx.createRadialGradient(0,-20,2,0,-24,68);g.addColorStop(0,'#ffdf8bc0');g.addColorStop(.3,'#ffad5655');g.addColorStop(1,'#f4893600');
+   ctx.fillStyle=g;ctx.fillRect(-70,-94,140,140);
+   const flicker=2*Math.sin(tick*.35);
+   shape(ctx,'#db7436',[[-8,-9],[-7,-19],[-3,-15],[0,-27+flicker],[4,-16],[7,-21],[8,-9]]);
+   shape(ctx,'#ffe6a1',[[-4,-9],[-2,-16],[0,-20-flicker*.6],[4,-9]]);
+   for(let i=0;i<7;i++){const t=(tick+i*13)%65;ctx.fillStyle=i%2?'#ffd97c':'#f6a24b';ctx.fillRect(Math.sin(t*.09+i)*t*.28+13,-65-t,2,3);}
   }
  }
  ctx.restore();

@@ -1,3 +1,4 @@
+import {drive} from '../world-kernel/locomotion.js';
 import {volley} from '../world-kernel/valley.js';
 import {trade} from '../world-kernel/trade.js';
 import {settle} from '../world-kernel/settlement.js';
@@ -55,7 +56,10 @@ export class Runtime{
   catch(error){this.#world=previous;throw error;}
  }
  dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
-  if(command.type==='move'||command.type==='climb'){
+  if(command.type==='drive'){
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=drive(this.#world,command);
+  }else if(command.type==='move'||command.type==='climb'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=command.type==='climb'?climb(this.#world,command):move(this.#world,command);
   }else if(command.type==='mill'||command.type==='pitch'||command.type==='kick'){

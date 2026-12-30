@@ -30,7 +30,7 @@ function read(row:unknown,storage?:Pick<ReturnType<typeof terrain>,'load'>,full=
  if(storage&&(typeof size!=='number'||!Number.isSafeInteger(size)||size<0))throw Error('Invalid chunk count');
  const raw=storage&&typeof size==='number'?storage.load(data['id'],data['raw'],size,full):data['raw'];
  const world=restore(raw);
- if(!('entities' in world)||world.revision!==data['p1'].sequence+data['p2'].sequence)throw Error('Invalid shared chronology');
+ if(!('entities' in world)||world.locomotion!==undefined||world.revision!==data['p1'].sequence+data['p2'].sequence)throw Error('Invalid shared chronology');
  const farmAt=data['farmAt'];
  if(farmAt!==undefined&&(typeof farmAt!=='number'||!Number.isSafeInteger(farmAt)||farmAt<0))throw Error('Invalid farm time');
  const prior=data['prior'];
@@ -77,6 +77,7 @@ function submit(state:RecordV1,runtime:Runtime,actor:ActorId,input:unknown){
     if('position' in command){
      if(tile===JSON.stringify(command.position))return 'conflict';
     }else{
+     if(command.type!=='move')return 'conflict';
      // Movement reads support, head clearance and the destination column.
      const q:unknown=JSON.parse(tile);
      if(!object(q)||(q['x']===p.x&&q['z']===p.z)||

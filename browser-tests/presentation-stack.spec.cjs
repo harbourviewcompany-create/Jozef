@@ -21,7 +21,7 @@ async function setArm(page,arm){
  },arm);
 }
 async function start(page,backend,profile){
- await page.goto(URL+'?'+(backend==='gpu'?'frontier=1&':'')+(profile?'profile=1':''));
+ await page.goto(URL+'?'+(backend==='gpu'?'frontier=1&':'frontier=0&')+(profile?'profile=1':''));
  if(backend==='gpu')await expect(page.locator('#frontier')).toHaveAttribute('data-rendered-revision','0');
  else{await page.locator('#explore').click();await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');}
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
