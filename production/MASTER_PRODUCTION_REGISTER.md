@@ -2072,3 +2072,44 @@ production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.
   Focused local software-GPU Chromium 3/3 passed on final source (23.5s):
   Adventure views, analog/settle/reload and streamed GPU pixel/pick
   equivalence. Native WebKit timing is not certified.
+
+## JW424 and original-feature completion reconciliation — 2026-12-30
+
+Commit ancestry is not feature completion. PR15–19 and PR22 exact heads are
+main ancestors; PR14/20/21/23/24 are already merged. Keep original capabilities
+and classify only the operational slices as implemented, never the full vision.
+PR25 is now certified and deployed (see preceding evidence); PR26 successor
+5e7e671298d9fad98376d1bee138391fdd6d39b9 is 7/8: push Browser 52851996961
+(job 163611697450) failed WebKit p95 JW310 43ms, JW384 48ms, JW400 47ms
+against 40ms. PR Browser 52852006962 passed. No merge or budget waiver.
+
+| Original commitment | Source/test evidence at reviewed baseline | Remaining completion gate |
+|---|---|---|
+| Immersive Classic/3D, keyboard, proportional touch, camera, joystick (#6/#8/#10/#17/#19/#21/#22) | canonical drive, gait, view switching, inversion, four cardinal/replay tests | native feel, sustained performance, co-op drive and interruption |
+| Quiet saves, offline and family recovery (#10/#12/#13/#14) | journal, checkpoint, offline shell, export/archive, recovery tests | verified actual device recovery, two-phone pairing, endurance; no family save supplied |
+| Trees, plants, tools and atmospheric biome (#14/#16/#20) | original GPU/Canvas decoration, visible tools, canonical height sampling | PR26 failure resolution, resident GPU regions, harvest/growth persistence, biome/shoreline/cave integration |
+| Founding Valley and West Road (#9/#15/#16) | mine/build commands, kiln/beacon, cottage/field/feast, mill/trade/football; chapter/recipe/placement tests | cohesive mobile chapter completion, contextual inventory/craft/build feedback and varied recipes (JW425) |
+| Family characters (#5/#21) | original distinct meshes, independent pose per actor, canonical fixed-point movement | JW424 grounding/animation; native visual evidence, companion behavior and optional likeness separate JW360 |
+| Civilizations, infrastructure, economy, technology | one cottage/crop, Rowan, market/mill and pitch; deterministic bounded farming | multiple citizens/settlements, jobs, production chains, tech progression, modern city management |
+| Sports, careers, skills | West Road football command and milestone | interactive sports, durable careers/skills and progression (JW360 independent) |
+| Shared solo/co-op world | canonical command authority, replay, co-op transport, secure pairing tests | native two-device access/reconnection, full shared continuous gameplay, endurance |
+| Original art/audio | procedural assets, rendering and resource tests | final cinematic assets, animations, audio, accessibility and measured budgets |
+
+JW424-01 (high): Adventure stance shoes previously rotated above ground
+simultaneously; now one shoe touches the local canonical foot plane for
+every tested stride phase and the other lifts. Distinct family proportions,
+bounded mesh ownership, unchanged physics and camera authority.
+JW424-02 (high): clock-driven swing continued during airborne and vertical
+movement, and heading reverted to legacy heading at rest. Confirmed travel
+distance drives the ground cycle; vertical movement uses climb/neutral swing,
+stationary heading persists, pauses and reduced motion clear stride state,
+and companion pose state is independent. No world modifications.
+Outstanding: hosted/browser/native evidence, actual foot planting on every
+terrain slope, companion behavior, and the remaining roadmap above.
+- Actual final local evidence: strict build and 343/343 tests passed, including
+  both silhouettes over 37 stride phases, distance-based gait, airborne
+  neutral, heading retention, independent companion, reduced motion and pause.
+  Three focused Chromium cases passed (7.8s): Adventure view/world identity,
+  joystick and reload, diagonal proportional drive and exact settled reload.
+  No native performance claim. This is a dependent source candidate, not a
+  preview release or completion of the original feature set.

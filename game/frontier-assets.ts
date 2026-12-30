@@ -198,8 +198,13 @@ export function adventureCharacterMesh(daddy:boolean,phase:number):FrontierMesh{
  const block=(x:number,y:number,z:number,w:number,h:number,d:number,color:Color)=>mesh.box(x,y,z,w,h,d,color,transform(0,0));
  for(const sign of [-1,1]){
   const a=sign*swing;
-  round(sign*.17,.37,0,.13,.34,.15,[.25,.28,.28],a,.66);
-  round(sign*.17,.12,.075,.17,.13,.23,leather,a,.66);
+  // The stance shoe remains planted at canonical foot Y. The swing shoe
+  // lifts only on its own half-cycle; the rounded leg follows the ankle.
+  const ankleY=.13+Math.max(0,a)*.20,ankleZ=a*.58;
+  const hipY=.66,dy=hipY-ankleY,dz=-ankleZ;
+  const legAngle=Math.atan2(dz,dy),legLength=Math.hypot(dy,dz);
+  round(sign*.17,(hipY+ankleY)/2,ankleZ/2,.13,legLength/2+.065,.15,[.25,.28,.28],legAngle);
+  round(sign*.17,ankleY,ankleZ+.075,.17,.13,.23,leather);
   round(sign*.39,.98,0,.15,.33,.17,coat,-a,1.24);
   round(sign*.42,.73,.03,.135,.145,.14,skin,-a,1.24);
  }

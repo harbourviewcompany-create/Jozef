@@ -878,3 +878,22 @@ edits and chunk crossings. Initial system Chromium launch failed because
 its binary was removed; official pinned Playwright headless shell used.
 Post-merge JW422 strict/kernel/Cloudflare 52851314688/52851314682/
 52851314771 passed; browser 52851314714 running at observation.
+
+## JW424 — original-feature review and grounded family animation (2026-12-30)
+
+Isolated successor of PR26 5e7e671298d9fad98376d1bee138391fdd6d39b9.
+Upstream exact-head 7/8, push Browser 52851996961 failed three unchanged
+WebKit p95 limits (43/48/47ms), PR Browser passes; leave upstream unchanged,
+no merge before its certified correction. Master register now maps original
+PR features and expanded world vision to source/test evidence and open gates.
+
+Fix both original characters' stance contacts: a stance shoe touches the
+canonical local foot plane, swing shoe lifts and rounded leg follows ankle.
+Continuous pose uses confirmed horizontal travel rather than elapsed clock
+for stride, neutral swing during vertical/falling motion and consistent
+heading after stopping. Independent actor state, reduced-motion and pause
+reset. No physics/save/protocol changes. Native/hosted quality remains open.
+Final npm test: 343/343 PASS; focused Playwright Chromium Adventure 3/3
+PASS (7.8s). Preserve PR26 separate certification. Next gate its measured
+browser corrections, then certify this candidate against the updated base.
+After JW424, JW425 contextual full Founding Valley loop remains next.
