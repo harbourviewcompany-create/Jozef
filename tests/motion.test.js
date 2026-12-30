@@ -112,3 +112,26 @@ test('receipt-aligned straight walking does not accumulate stale frame lag acros
  }
  assert.deepEqual(g.sample(p(40),120+40*190,false).visual,p(40));
 });
+
+test('partial joystick deflection moves continuously through its entire slower committed cadence',()=>{
+ const g=gait(),p=x=>({x,y:0,z:0}),duration=400;
+ g.sample(p(0),80,false);
+ for(let step=1;step<=8;step++){
+  const at=100+(step-1)*duration,anchor={from:p(step-1),to:p(step),at,duration};
+  for(const offset of [16,79,189,211,301,383]){
+   const pose=g.sample(p(step),at+offset,false,anchor);
+   assert.ok(Math.abs(pose.visual.x-(step-1+offset/duration))<1e-12);
+   assert.ok(pose.moving);
+  }
+ }
+ assert.deepEqual(g.sample(p(8),3300,false).visual,p(8));
+});
+test('perpendicular anchored flat steps evaluate prior segment at receipt instead of stale frame',()=>{
+ const g=gait(),a={x:0,y:0,z:0},b={x:1,y:0,z:0},c={x:1,y:0,z:1};
+ g.sample(a,80,false);
+ g.sample(b,116,false,{from:a,to:b,at:100});
+ g.sample(b,265,false);
+ const next=g.sample(c,306,false,{from:b,to:c,at:290});
+ assert.ok(Math.abs(next.visual.x-1)<1e-12);
+ assert.ok(Math.abs(next.visual.z-16/190)<1e-12);
+});

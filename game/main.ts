@@ -1,6 +1,8 @@
 import {RenderingResources} from './render-resources.js';
 import {RasterWorkerClient} from './raster-worker-client.js';
 import {createFrontierGPU} from './frontier-gpu.js';
+import {preferHardware3D} from './graphics-preference.js';
+import {firstPersonPosition} from './first-person-motion.js';
 import {createWorldRenderer} from './render.js';
 import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
@@ -95,7 +97,7 @@ if(!shared)try{
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
-type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position}|undefined};
+type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position;duration?:number|undefined}|undefined};
 const motion=committedMotion();
 const pendingView=pendingPresentation();
 const pending:PendingSave[]=[];
@@ -130,7 +132,7 @@ async function flush(announce=false){
     const before=committedWorld;
     if('entities' in committed){committedWorld=committed;if(before&&next.receipt)recordTerrainGesture(before,committed,actor,next.input);}
     const revision=next.receipt?.revision;
-    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock);
+    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock,next.motionAdmission?.duration);
     pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
@@ -163,7 +165,7 @@ function save(input:unknown=null,announce=false){
  }
  return flush(announce);
 }
-function command(c:Record<string,unknown>):CommandOutcome{
+function command(c:Record<string,unknown>,motionDuration?:number):CommandOutcome{
  placement.clear();
  function reject(reason:string):CommandOutcome{say(reason);return {status:'rejected',reason};}
  if(!inputMode.allowsGameplay())return {status:'rejected',reason:'Gameplay input unavailable'};
@@ -177,7 +179,7 @@ function command(c:Record<string,unknown>):CommandOutcome{
   // autonomous gravity may already have changed the actor's height. This
   // metadata cannot be consumed before the matching journal finalization.
   const from=walking&&c['type']==='move'?runtime.actorPosition(actor):undefined;
-  const motionAdmission=from?{epoch:motion.admission(),from}:undefined;
+  const motionAdmission=from?{epoch:motion.admission(),from,duration:motionDuration}:undefined;
   const prepared=runtime.dispatchPrepared(input);
   pendingView.begin(pending.length,input.revision,presented);
   pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision},motionAdmission});
@@ -209,8 +211,8 @@ const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);
 const frontierQuery=new URLSearchParams(location.search).get('frontier');
 const graphicsKey='jozef-detailed-graphics-v1';
-function preferredGraphics(){try{return localStorage.getItem(graphicsKey)==='true';}catch{return false;}}
-let frontierRequested=frontierQuery==='1'||(frontierQuery===null&&preferredGraphics());
+function storedGraphics(){try{return localStorage.getItem(graphicsKey);}catch{return null;}}
+let frontierRequested=preferHardware3D(frontierQuery,storedGraphics(),matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints);
 function rememberGraphics(enabled:boolean){try{localStorage.setItem(graphicsKey,String(enabled));}catch{/* Session preference remains available. */}}
 let rasterWorker:RasterWorkerClient|undefined;
 function prepareRasterWorker(){if(!frontierRequested){rasterWorker??=new RasterWorkerClient(renderingResources,()=>{dirty=true;});rasterWorker.warm();}return rasterWorker;}
@@ -219,7 +221,7 @@ const frontierCanvas=document.createElement('canvas');frontierCanvas.id='frontie
 frontierCanvas.setAttribute('aria-hidden','true');frontierCanvas.style.pointerEvents='none';
 canvas.after(frontierCanvas);
 let frontier:ReturnType<typeof createFrontierGPU>;
-let frontierThird=true;
+let frontierThird=frontierQuery==='1';
 let closed=false,presentationSuspended=false,canvasContextLost=false;
 const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
 frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
@@ -319,6 +321,7 @@ function cameraControls(){
  frontierCanvas.hidden=!cinematic;frontierView.hidden=!cinematic;canvas.style.opacity=cinematic?'0':'1';
  stage?.setBackingActive(!cinematic&&!presentationSuspended);
  document.body.classList.toggle('frontier-active',cinematic);
+ canvas.dataset['renderer']=cinematic?'webgl2':walking?'canvas-compatibility':'canvas-2d';
  if(!walking){eyes?.dispose();eyes=undefined;}
  aimButton.hidden=!walking||!!frontier&&frontierThird;
  profile?.change();
@@ -383,11 +386,12 @@ function draw(w=currentWorld()){
  if(frontier&&walking){
   const {width,height}=logicalSize(),ratio=Math.min(1,720/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
-  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,localPose,otherPose,reduced);
+  const pose=frontierThird?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
+  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced);
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
   updateAim(w,localPose.moving);
-  movementFrame(w.revision,localPose.visual);
+  movementFrame(w.revision,pose.visual);
   // A world revision alone cannot certify a newly resized/switched camera.
   // Publish the submitted projection only after successful GPU submission;
   // resize, loss, suspension and perspective invalidation retire it. This
@@ -408,10 +412,10 @@ const steps=movementSteps();
 function movementAllowed(now:number,continuous:boolean){
  return !document.hidden&&inputMode.allowsGameplay()&&(!continuous||now-lastMovement>=MOVE_INTERVAL);
 }
-function submitMovement(dx:number,dz:number,now:number){
+function submitMovement(dx:number,dz:number,now:number,duration?:number){
  lastMovement=now;
  const started=profile?performance.now():0;
- const outcome=command({type:'move',dx,dz});
+ const outcome=command({type:'move',dx,dz},duration);
  if(profile){
   profile.input(started);
   if(!walking)return;
@@ -424,13 +428,13 @@ function requestMovement(dx:number,dz:number,continuous=false,now=performance.no
  if(!movementAllowed(now,continuous)||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
  submitMovement(dx,dz,now);
 }
-function requestStickMovement(x:number,y:number,now:number){
+function requestStickMovement(x:number,y:number,now:number,duration:number){
  if(!movementAllowed(now,true))return;
  const vector=walking?screenToGround(x,y,frontierViewYaw(camera.yaw,!!frontier&&frontierThird)):view==='valley'?valleyToGround(x,y):{x,z:y};
  // Advance on admitted attempts, even if terrain blocks one axis, so a
  // diagonal can still attempt the other axis at the next legal cadence.
  const step=steps.next(vector.x,vector.z);
- if(step)submitMovement(step.dx,step.dz,now);
+ if(step)submitMovement(step.dx,step.dz,now,duration);
 }
 const cancelMovement=adventureInput(requestMovement,requestStickMovement,steps.reset);
 const shell=element('main',HTMLElement);

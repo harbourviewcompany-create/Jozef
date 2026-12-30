@@ -1,7 +1,7 @@
 import {radialIntent,repeatInterval,MOVE_INTERVAL} from './steering.js';
 
 // Single presentation input owner and repeat scheduler. World authority remains in the command gateway.
-export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?:number)=>void,stick:(x:number,y:number,at:number)=>void,resetStick:()=>void){
+export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?:number)=>void,stick:(x:number,y:number,at:number,duration:number)=>void,resetStick:()=>void){
  const pad=document.querySelector<HTMLButtonElement>('#joystick');
  if(!pad)throw Error('Missing joystick');
  type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number;strength:number;lastAttempt:number;box:DOMRect;captured:boolean};
@@ -24,7 +24,7 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?
   if(owner.element===pad){
    if(!owner.strength){timer=undefined;return;}
    if(now-current.lastAttempt<MOVE_INTERVAL){timer=window.setTimeout(repeat,Math.max(1,Math.ceil(current.lastAttempt+MOVE_INTERVAL-now)));return;}
-   current.lastAttempt=lastStickAttempt=now;stick(current.dx,current.dz,now);
+   current.lastAttempt=lastStickAttempt=now;stick(current.dx,current.dz,now,repeatInterval(current.strength));
    if(owner===current)scheduleStick(current);
   }else{
    if(owner.dx||owner.dz)move(owner.dx,owner.dz,true,now);
@@ -58,7 +58,7 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean,at?
   // commands on pointermove. Each scheduled step uses the current camera.
   if(!wasActive){
    const current=owner,now=performance.now();
-   if(now-lastStickAttempt>=MOVE_INTERVAL){current.lastAttempt=lastStickAttempt=now;stick(current.dx,current.dz,now);}
+   if(now-lastStickAttempt>=MOVE_INTERVAL){current.lastAttempt=lastStickAttempt=now;stick(current.dx,current.dz,now,repeatInterval(current.strength));}
    else{current.lastAttempt=lastStickAttempt;timer=window.setTimeout(repeat,Math.max(1,Math.ceil(lastStickAttempt+MOVE_INTERVAL-now)));return;}
    if(owner===current)scheduleStick(current);
   }else if(repeatInterval(priorStrength)!==repeatInterval(intent.strength))scheduleStick(owner);

@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 test('JW361 persistent independent look inversion and switchable detailed 3D',async({page},info)=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  const menu=page.locator('#hud-menu'),x=page.locator('#hud-invert-x'),y=page.locator('#hud-invert-y'),graphics=page.locator('#hud-graphics');
  await menu.click();

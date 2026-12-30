@@ -13,7 +13,7 @@ test('JW337 pending raster cannot admit stale terrain commands across resize, ex
   gate.release=()=>{gate.hold=false;const pending=gate.queue.splice(0);for(const q of pending)q.send();};
  });
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  const canvas=page.locator('#world');await expect(page.locator('#inventory')).toContainText('Earth 0');
  await page.locator('#explore').click();await expect(canvas).toHaveAttribute('aria-busy','true');
  await expect.poll(()=>page.evaluate(()=>window.__rasterGate.posted)).toBeGreaterThan(0);

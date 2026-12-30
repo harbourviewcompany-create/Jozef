@@ -8,7 +8,7 @@ async function enableDirections(page){
 const {test,expect}=require('@playwright/test');
 test('Founding Valley loads, mines, switches and restores',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
  const canvas=page.locator('#world');const b=await canvas.boundingBox();
  await canvas.click({position:await classicPoint(canvas,12,9)});
@@ -21,10 +21,10 @@ test('Founding Valley loads, mines, switches and restores',async({page})=>{
  expect(errors).toEqual([]);
 });
 
-test('IndexedDB retains prior checkpoint',async({page})=>{await page.goto('http://127.0.0.1:8080/');await enableDirections(page);await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');const result=await page.evaluate(async()=>{const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');const {Runtime}=await import('/packages/runtime/index.js');const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');const db=await openWorldDB(),r=new Runtime(createPhysicalWorld(17));const session=await openSession(db,'test',()=>r.save());r.start();r.advance(100);await session.commit(r.save());const a=await readCheckpoint(db,'test'),b=await readCheckpoint(db,'test:previous');db.close();return [a.clock,b.clock];});expect(result).toEqual([2,0]);});
+test('IndexedDB retains prior checkpoint',async({page})=>{await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');const result=await page.evaluate(async()=>{const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');const {Runtime}=await import('/packages/runtime/index.js');const {createPhysicalWorld}=await import('/packages/world-kernel/physical.js');const db=await openWorldDB(),r=new Runtime(createPhysicalWorld(17));const session=await openSession(db,'test',()=>r.save());r.start();r.advance(100);await session.commit(r.save());const a=await readCheckpoint(db,'test'),b=await readCheckpoint(db,'test:previous');db.close();return [a.clock,b.clock];});expect(result).toEqual([2,0]);});
 
 test('stale writers, aborted transactions and damaged saves preserve progress',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
  const result=await page.evaluate(async()=>{
   const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
@@ -72,7 +72,7 @@ test('stale writers, aborted transactions and damaged saves preserve progress',a
 });
 
 test('legacy migration, journal rotation and missing journal fail-safe',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
  const result=await page.evaluate(async()=>{
   const {openWorldDB,openSession,readCheckpoint}=await import('/packages/persistence/indexed.js');
@@ -106,7 +106,7 @@ test('legacy migration, journal rotation and missing journal fail-safe',async({p
 });
 
 test('First Light is playable through the canvas and survives a return visit',async({page},testInfo)=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#quest')).toContainText('First Light');
  await page.locator('#hud-menu').click();
  await expect(page.locator('#journal-progress')).toContainText('0/5');
@@ -149,7 +149,7 @@ test('First Light is playable through the canvas and survives a return visit',as
 });
 
 test('quick inventory equips a mined material, resumes and conserves the stock',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  const pack=page.locator('#inventory'),canvas=page.locator('#world');
  await expect(pack).toHaveText('Earth 0 · Stone 0');
  await pack.click();
@@ -183,7 +183,7 @@ test('quick inventory equips a mined material, resumes and conserves the stock',
 });
  
 test('optional placement review confirms or cancels without consuming an extra block',async({page},testInfo)=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  const pack=page.locator('#inventory'),canvas=page.locator('#world'),review=page.locator('#placement-review');
  await expect(pack).toHaveText('Earth 0 · Stone 0');
  await canvas.click({position:await classicPoint(canvas,13,8)});
@@ -222,7 +222,7 @@ test('optional placement review confirms or cancels without consuming an extra b
 });
 
 test('chapter selection stays bound across a partner advancing the displayed recipe',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');
+ await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth');
  const result=await page.evaluate(async()=>{
   const {createChapterJournal,resolveJournalSelection}=await import('/game/chapter-journal.js');
@@ -247,7 +247,7 @@ test('chapter selection stays bound across a partner advancing the displayed rec
 });
 
 test('a Valley surface edit changes Classic and can be rebuilt there',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  await page.locator('#view').click();
  const canvas=page.locator('#world');
@@ -265,7 +265,7 @@ test('a Valley surface edit changes Classic and can be rebuilt there',async({pag
 });
 
 test('escape a mining shaft before the beacon and keep the stone on reload',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  const canvas=page.locator('#world'),climb=page.locator('#climb');
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  for(let i=1;i<=4;i++){
@@ -296,7 +296,7 @@ test('an early frame timestamp cannot stop rendering after startup, resume or re
    callback(stamp);
   });
  });
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  for(let attempt=0;attempt<3;attempt++){
   if(attempt)await page.reload();await enableDirections(page);
   await expect(page.locator('#inventory')).toHaveText('Earth 0 · Stone 0');
@@ -309,7 +309,7 @@ test('an early frame timestamp cannot stop rendering after startup, resume or re
 
 test('build a home and a working field from mined resources, then bake and reload',async({page},testInfo)=>{
  test.setTimeout(125000);
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  const canvas=page.locator('#world');
  await expect(page.locator('#quest')).toContainText('First Light');
  async function mine(column,row){
@@ -389,7 +389,7 @@ test('build a home and a working field from mined resources, then bake and reloa
 
 test('first person mines and replaces a Classic tile, drag only rotates',async({page},testInfo)=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  const inventory=page.locator('#inventory'),canvas=page.locator('#world');
  await expect(inventory).toContainText('Earth 0');
  await page.locator('#explore').click();
@@ -423,7 +423,7 @@ test('first person mines and replaces a Classic tile, drag only rotates',async({
 });
 
 test('sound is opt-in and can be muted',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await page.locator('#hud-menu').click();
  const button=page.locator('#sound');
  await expect(page.locator('#inventory')).toContainText('Earth 0');
@@ -435,10 +435,10 @@ test('sound is opt-in and can be muted',async({page})=>{
 });
 
 test('local profile records camera work and canvas recovery without changing progress',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  await expect(page.locator('#profile')).toHaveCount(0);
- await page.goto('http://127.0.0.1:8080/?profile=1');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0&profile=1');await enableDirections(page);
  const canvas=page.locator('#world'),inventory=page.locator('#inventory');
  await expect(inventory).toContainText('Earth 0');
  const b=await canvas.boundingBox();
@@ -460,7 +460,7 @@ test('local profile records camera work and canvas recovery without changing pro
 });
 
 test('hold to walk repeats and stops on release',async({page})=>{
- await page.goto('http://127.0.0.1:8080/');await enableDirections(page);
+ await page.goto('http://127.0.0.1:8080/?frontier=0');await enableDirections(page);
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  const left=page.locator('[data-move="-1,0"]');
  await expect(left).toBeInViewport();

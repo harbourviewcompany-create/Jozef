@@ -28,7 +28,7 @@ async function press(page,x,y,measure=false){
 }
 async function start(page,gpu=false,third=false){
  await page.setViewportSize({width:390,height:844});
- await page.goto('http://127.0.0.1:8080/'+(gpu?'?frontier=1':''));
+ await page.goto('http://127.0.0.1:8080/'+(gpu?'?frontier=1':'?frontier=0'));
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  if(gpu){
   await expect(page.locator('#frontier')).toBeVisible();

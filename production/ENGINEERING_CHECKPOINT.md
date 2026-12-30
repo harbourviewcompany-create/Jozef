@@ -475,3 +475,53 @@ required. Preserve actual saves, protected preview, existing zero-cost services,
 main and unrelated branches. No merge or deployment authorized for this
 successor; production HOLD. Next: certify exact successor workflows, then obtain
 owner-authorized protected preview and actual iPhone play feedback.
+
+## JW384 — touch-first GPU exploration and continuous pressure cadence, 2026-12-29
+
+Owner feedback on the deployed JW383 build 66168e879b66e2d02066154c600d4699352259ad:
+movement still choppy/glitchy on iPhone; target is a fluid original block-world
+adventure. JW383 exact-head eight workflows passed (push 52651856779,
+52651856722, 52651856705, 52651856731; PR 52651862947, 52651862790,
+52651862691, 52651862655). Owner-authorized protected Vercel preview
+dpl_C9oAdMrh6tvUbUT3aP58JngXpfBR served exact SHA and game HTML HTTP 200.
+Native iPhone acceptance FAILED per owner despite those automated passes.
+
+JW384-01 renderer selection: ordinary touch-first 3D now selects existing
+WebGL2 retained terrain geometry, not the CPU per-pixel DDA raster path.
+Normal Walk 3D enters first person instead of orbit; explicit frontier=1
+diagnostic route retains its previous third-person entry, explicit frontier=0
+and persisted preference remain authoritative. Context creation failure
+retains existing compatibility fallback. Menu hardware selection is explicit.
+Active renderer exposed via data-renderer; visible build label and exact SHA
+now stamp the current milestone. First-person GPU uses same proved swept-eye
+clearance as the compatibility renderer; instrumentation reports actual
+submitted rather than unrestricted requested pose. No new terrain authority,
+mesh replacement, lower resolution, or modified release limits.
+
+JW384-02 motion continuity: at partial pressure a 400 ms repeat cadence
+previously animated a 190 ms step then remained stationary for 210 ms.
+Carry bounded 190–540 ms pressure cadence in transient movement admission
+metadata through exact durable receipt; no save or wire format change, no
+prediction. Match visual horizontal duration to that cadence, and evaluate
+prior flat segments at the confirmed perpendicular step's receipt rather than
+the stale displayed sample. Vertical physics and reverse safety retained.
+New tests against deployed parent reproduced both old failures; corrected
+locally with exact continuous displacement for eight successive 400 ms
+segments. Shared stream still has fixed default receipt timing and needs
+further investigation; simulation remains grid-authoritative (not full
+continuous collision physics).
+
+Verification: npm test strict types/build/boundaries and 289/289 tests PASS.
+Original local browser executable unavailable. Existing compatibility-path
+browser tests now select frontier=0 explicitly (all assertions/sample counts
+and performance gates retained). New default mobile WebKit test selects
+ordinary path, asserts WebGL2 first person, actual held pointer alternating
+movement, eight committed steps, no drift/errors, records every frame interval
+across six seconds and applies the unchanged JW354 preview/production limits.
+Browser test syntax passes; exact-head hosted execution REQUIRED. This route
+is a materially different rendering strategy, not physical iPhone performance
+certification. No merge/deploy without separate authorization. Native device
+acceptance remains OPEN/failed; production HOLD, zero-cost and existing saves
+preserved. Next investigate sustained GPU regional rebuild timings and native
+feedback; longer-term continuous collision/locomotion authority requires
+explicit deterministic versioned design before changing world protocol.

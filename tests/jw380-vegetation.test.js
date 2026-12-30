@@ -39,5 +39,5 @@ test('JW380 intervening terrain depth blocks all decorative pixels and bounded w
 });
 test('JW380 build identity is visible in the game menu and agrees with build provenance',()=>{
  const html=readFileSync('.typed-build/index.html','utf8'),meta=JSON.parse(readFileSync('.typed-build/gpu-certification-build.json','utf8'));
- assert.ok(html.includes('Living Valley · JW380 · '+(meta.declaredCommit?.slice(0,8)??'local build')));
+ assert.ok(html.includes('Living Valley · JW384 · '+(meta.declaredCommit?.slice(0,8)??'local build')));
 });
