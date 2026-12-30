@@ -547,3 +547,30 @@ boundaries and Node regression suite); browser spec syntax passed. The final
 11 added JW401 tests include aim/placement invalidation on same-cell fractional
 movement. Terrain reach also uses the actual continuous origin. Browser/native
 iPhone and shared protocol certification remain open.
+
+JW384/JW402-A renderer successor: 45f17f7644a34bb741227baa672686f2c2635614
+had 7/8 workflows passing; PR WebKit sustained p95 42 ms vs 40 ms.
+Direct region-row GPU indexing and bounded adaptive mobile backing now
+implemented, with independent Node byte equivalence and actual browser
+pixel/pick/held-input tests. Preserve thresholds and record all samples.
+Native iPhone and exact successor hosted browser certification remain open.
+No merge or deployment. Continue JW401 successor integration only after
+its in-flight workflows finish, then independent chunk-worker/GPU ownership.
+
+Final local strict build and npm test: 293/293 PASS. Both changed browser specs syntax PASS.
+
+JW401 prior bd1d87df871e6929a74ecdee97f6627633a1c3ed now 8/8 hosted
+workflows PASS, including actual joystick/reload/IndexedDB browser tests
+(see master register). JW384 predecessor 7/8, then new renderer correction
+fb412f4af8ba5d13f80f83e35337c7ad8c5d4743. Integrate corrected prerequisite
+on PR17 and select continuous motion by default in ordinary solo mobile
+GPU play on this isolated candidate; explicit opt-out and shared v2
+unchanged. Run ordinary URL browser certification against new exact head.
+JW402-A direct GPU packing and adaptive backing integrated; full worker
+chunk generation, independent GPU stores and persistence separation remain
+next. No PR merge or deployment.
+
+Final integrated local source: 305/305 tests PASS. Prior JW401 PR browser
+checkout 02df8b486ce80457ae3ecfaac883f594395ee49b exactly matches its
+source tree; both browser events report 301 passed. New successor must
+rerun all gates. Register retains exact prior evidence; no deployment.

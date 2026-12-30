@@ -33,7 +33,7 @@ test('JW384 ordinary touch preview enters hardware first-person and commits stee
  }finally{await page.mouse.up();}
  const frames=await page.evaluate(()=>{window.__jw384Frames.active=false;return window.__jw384Frames.frames;});
  const sorted=[...frames].sort((a,b)=>a-b),percentile=p=>sorted[Math.ceil(sorted.length*p)-1];
- const evidence={frames,p95:percentile(.95),p99:percentile(.99),metric:'continuous held-pointer animation frame intervals, not native scanout'};
+ const evidence={qualityPixels:await surface.getAttribute('data-quality-pixels'),frames,p95:percentile(.95),p99:percentile(.99),metric:'continuous held-pointer animation frame intervals, not native scanout'};
  await info.attach('JW384 held movement frame evidence',{body:JSON.stringify(evidence),contentType:'application/json'});
  expect(frames.length).toBeGreaterThanOrEqual(120);
  expect(evidence.p95).toBeLessThanOrEqual(tier==='production'?33.4:40);
@@ -42,6 +42,8 @@ test('JW384 ordinary touch preview enters hardware first-person and commits stee
  await expect.poll(async()=>Number(await surface.getAttribute('data-rendered-revision'))).toBeGreaterThanOrEqual(3);
  await expect(world).toHaveAttribute('data-renderer','webgl2');
  await expect(surface).toHaveAttribute('data-submitted-projection',/^first:/);
+ const quality=await surface.evaluate(canvas=>({pixels:Number(canvas.dataset.qualityPixels),size:Math.max(canvas.width,canvas.height)}));
+ expect([720,640,560]).toContain(quality.pixels);expect(quality.size).toBeLessThanOrEqual(quality.pixels);
  expect(await page.locator('#joystick').evaluate(e=>e.style.getPropertyValue('--jx'))).toBe('0px');
  expect(errors).toEqual([]);
 });

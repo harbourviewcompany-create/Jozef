@@ -1,3 +1,4 @@
+import {indexFrontierSpans,type MeshSpan,type IndexedFrontierMesh} from './frontier-buffers.js';
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {terrainDependencies} from '../packages/world-kernel/index.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
@@ -22,11 +23,11 @@ function partition(center:Position,radius:number):Bounds[]{
  * authority. One aggregate GPU upload keeps native draw count/order unchanged. */
 export class FrontierRegions{
  private readonly entries=new Map<string,Entry>();
- private disposed=false;private building=false;private rebuilds=0;private hits=0;
+ private disposed=false;private building=false;private rebuilds=0;private hits=0;private packedBuilds=0;private avoidedAssemblyBytes=0;private packedBytes=0;
  constructor(private readonly owner:RenderingResources){}
  private release(entry:Entry){entry.lease?.release();delete entry.lease;delete entry.region;}
  private retire(entry:Entry){this.release(entry);entry.graph.dispose();}
- withMesh<T>(world:PhysicalWorld,center:Position,radius:number,consume:(mesh:TerrainMesh)=>T):T{
+ private withRows<T>(world:PhysicalWorld,center:Position,radius:number,consume:(spans:readonly MeshSpan[],floats:number)=>T):T{
   if(this.disposed)throw Error('Frontier regions disposed');if(this.building)throw Error('Reentrant frontier regions');
   if(!Number.isSafeInteger(radius)||radius<1||radius>24||![center.x,center.y,center.z].every(Number.isSafeInteger))throw Error('Invalid frontier region center');
   this.building=true;
@@ -59,22 +60,40 @@ export class FrontierRegions{
     if(floats/3>MAX_TERRAIN_VERTICES)throw Error('Frontier terrain geometry budget exceeded');
     ordered.push(entry);
    }
-   // Admit the aggregate typed arrays while the entries coexist. Assemble x
-   // rows across z partitions to preserve every original triangle and tie.
+   const spans:MeshSpan[]=[];let emitted=0;
+   for(let x=center.x-radius;x<=center.x+radius;x++)for(const entry of ordered){
+    const {bounds:{min,max},region}=entry;if(x<min.x||x>max.x||!region)continue;
+    const row=x-min.x,start=region.rows[row]!,end=region.rows[row+1]!;
+    if(end>start){spans.push({mesh:region.mesh,start,end});emitted+=end-start;}
+   }
+   if(emitted!==floats)throw Error('Frontier region assembly mismatch');
+   return consume(spans,floats);
+  }finally{haloLease?.release();this.building=false;}
+ }
+ withMesh<T>(world:PhysicalWorld,center:Position,radius:number,consume:(mesh:TerrainMesh)=>T):T{
+  return this.withRows(world,center,radius,(spans,floats)=>{
    const scratch=this.owner.reserve(floats*12,'frontier aggregate staging mesh');
    try{
     const out={positions:new Float32Array(floats),normals:new Float32Array(floats),colors:new Float32Array(floats)};let offset=0;
-    for(let x=center.x-radius;x<=center.x+radius;x++)for(const entry of ordered){
-     const {bounds:{min,max},region}=entry;if(x<min.x||x>max.x||!region)continue;
-     const row=x-min.x,start=region.rows[row]!,end=region.rows[row+1]!;
-     for(const channel of ['positions','normals','colors'] as const)out[channel].set(region.mesh[channel].subarray(start,end),offset);
-     offset+=end-start;
-    }
-    if(offset!==floats)throw Error('Frontier region assembly mismatch');
+    for(const {mesh,start,end} of spans){for(const channel of ['positions','normals','colors'] as const)out[channel].set(mesh[channel].subarray(start,end),offset);offset+=end-start;}
     return consume(out);
    }finally{scratch.release();}
-  }finally{haloLease?.release();this.building=false;}
+  });
  }
- report(){let bytes=0;for(const e of this.entries.values())bytes+=e.lease?.bytes??0;return {regions:this.entries.size,rebuilds:this.rebuilds,hits:this.hits,bytes,disposed:this.disposed};}
+ withPackedMesh<T>(world:PhysicalWorld,center:Position,radius:number,consume:(packed:IndexedFrontierMesh)=>T):T{
+  return this.withRows(world,center,radius,(spans,floats)=>{
+   const count=floats/3;
+   // Reserve worst-case interleaved and index backing (including possible
+   // Uint32 -> Uint16 conversion) before allocation. Retain through upload.
+   const bytes=count*(36+(count<=65536?2:6));
+   const scratch=this.owner.reserve(bytes,'frontier streamed GPU packing');
+   this.packedBytes=bytes;
+   try{
+    const packed=indexFrontierSpans(spans,count,true);
+    const result=consume(packed);this.packedBuilds++;this.avoidedAssemblyBytes+=floats*12;return result;
+   }finally{this.packedBytes=0;scratch.release();}
+  });
+ }
+ report(){let bytes=0;for(const e of this.entries.values())bytes+=e.lease?.bytes??0;return {regions:this.entries.size,rebuilds:this.rebuilds,hits:this.hits,packedBuilds:this.packedBuilds,avoidedAssemblyBytes:this.avoidedAssemblyBytes,packedBytes:this.packedBytes,bytes,disposed:this.disposed};}
  dispose(){if(this.disposed)return;if(this.building)throw Error('Cannot dispose frontier regions during build');this.disposed=true;for(const e of this.entries.values())this.retire(e);this.entries.clear();}
 }

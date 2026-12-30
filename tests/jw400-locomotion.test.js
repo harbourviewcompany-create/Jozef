@@ -136,3 +136,14 @@ test('JW400 sub-block motion invalidates aim and placement even before crossing 
  assert.equal(placementCurrent(placement,after,'p1','dirt'),false);
  assert.equal(sameAim(aim,aimedTerrain(after,'p1','mine',view,hit).selection),false);
 });
+
+test('JW401 ordinary mobile solo uses certified continuous controls; explicit compatibility/shared gates win',async()=>{
+ const {preferContinuousLocomotion:prefer}=await import('../.typed-build/game/drive-intent.js');
+ assert.equal(prefer(null,null,false,true),true);
+ assert.equal(prefer(null,null,false,false),false);
+ assert.equal(prefer(null,'1',false,true),false);
+ assert.equal(prefer('1','1',false,false),true);
+ assert.equal(prefer('0',null,false,true),false);
+ assert.equal(prefer('1','0',false,true),false);
+ assert.equal(prefer('1','1',true,true),false);
+});

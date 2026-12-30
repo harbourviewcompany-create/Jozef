@@ -1636,3 +1636,63 @@ layer boundaries and typed build PASS. Aim/placement selection now invalidates
 on sub-block origin movement even without a revision/cell change; terrain reach
 uses actual origin, stale moving direct taps fail closed. Browser spec syntax
 checked; no claim of browser/native device success or full engine completion.
+
+### JW384 successor / JW402-A — sustained mobile renderer correction
+Prior exact head 45f17f7644a34bb741227baa672686f2c2635614 completed 7/8
+workflows: push browser 52735290599 PASS; PR browser 52735297119 FAIL
+(job 163214753757, JW384 held steering p95 = 42 ms; unchanged preview
+limit 40 ms). All six strict TS/kernel/Cloudflare runs PASS. Touch default
+admission was corrected but frame pacing was not certified.
+Source correction: near terrain cache supplies ordered borrowed region
+rows directly to the indexed GPU packing stream instead of allocating
+three full aggregate Float32 arrays and another tight vertex copy.
+Global vertex attributes, index order/width and culling bounds preserved.
+Scratch reserved before allocation and released on every path. GPU render
+path enabled; diagnostic reference remains available. Added exact browser
+pixel/terrain-pick comparison across edits, negative travel and orientation.
+Ordinary touch GPU gameplay uses bounded 720/640/560-pixel longest-side
+internal backing with 24 rendered-frame observations and sustained fast
+recovery hysteresis. Logical viewport, input, interaction authority and
+frame limits unchanged; this is an explicit visual-resolution tradeoff
+during sustained slow rendering, not a native-device performance claim.
+Held WebKit evidence retains every interval and records selected backing.
+Paired local Node meshing/packing test, 36 travel/edit cases against actual
+JW401 parent source: byte-equivalent packed attributes/indices/ranges 36/36;
+22,427,280 aggregate staging bytes avoided over sequence; p50 17.52->16.68
+ms, p95 86.55->63.02 ms, max 105.57->81.90 ms. Candidate included extra
+diagnostic copy; accounted owner peak rose 1,266,284->1,301,192 bytes because
+packed scratch now charged. No WebGL/browser/device timing inference.
+JW402-A does not yet implement worker scheduling or independent GPU chunks.
+Require exact successor browser evidence, do not merge/deploy. No recurring
+cost, legacy world state unchanged.
+
+Final local strict build and npm test: 293/293 PASS (four new JW402-A tests). Browser specs syntax PASS; hosted certification pending.
+
+### JW401 successor — browser-certified parent and ordinary mobile admission
+Prior exact JW401 head bd1d87df871e6929a74ecdee97f6627633a1c3ed: all
+eight hosted workflows PASS. Push browser 52736647447, PR browser
+52736673250; push/PR kernel 52736647517/52736673223; strict TS
+52736647958/52736673346; local Cloudflare 52736647535/52736673336.
+Prior two-body deterministic stress evidence: 4096 ticks, 2048 drive
+commands, 8192 collision assertions, 69 exact replay segment equivalences,
+all passed. Local Node Runtime.advance only p95 0.122565 ms, p99 2.014496 ms,
+max 5.134536 ms (all samples; not browser/native timing).
+Integrate JW384/JW402-A prerequisite fb412f4af8ba5d13f80f83e35337c7ad8c5d4743
+in isolated PR17. With previous browser evidence, ordinary mobile solo GPU
+play now selects continuous motion without query flags; explicit
+locomotion=0, frontier=0, diagnostic frontier=1 (unless explicit
+locomotion=1), desktop default, and shared v2 remain conservative.
+WebKit actual-pointer/reload test now enters via ordinary URL; Chromium
+retains explicit feature exercise. No assertions/performance limits reduced.
+New candidate requires fresh exact-head certification; prior native iPhone
+gate remains open. No authorized PR merge or deployment.
+
+Final integrated local verification: npm test 305/305 PASS; strict TS,
+boundaries, typed build and three browser spec syntax checks PASS.
+Previous JW401 browser evidence verified from job logs: 301 passed per
+push and PR browser run; both engines passed held joystick/reload and
+IndexedDB exact replay. PR synthetic checkout
+02df8b486ce80457ae3ecfaac883f594395ee49b tree
+2eb494463cc990c14beeb41b78d296a564d046d8 equals prior source tree.
+New ordinary mobile default and adaptive backing need fresh browser
+certification; physical device, worker and independent persistence gates open.

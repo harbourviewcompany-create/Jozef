@@ -18,3 +18,12 @@ export function driveCadence(){
   accepted(next:DriveVector,now:number){last=next;at=now;armed=!!(next.x||next.z);}
  };
 }
+
+// Default new motion for ordinary mobile solo GPU play after the isolated
+// JW401 browser certificate. Diagnostic graphics links stay fixed unless
+// explicitly opted in; shared v2 must not admit the new drive protocol.
+export function preferContinuousLocomotion(query:string|null,frontierQuery:string|null,shared:boolean,mobile:boolean):boolean{
+ if(shared||query==='0'||frontierQuery==='0')return false;
+ if(query==='1')return true;
+ return query===null&&frontierQuery===null&&mobile;
+}

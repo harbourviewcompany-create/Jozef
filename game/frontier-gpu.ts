@@ -16,7 +16,7 @@ import {FrontierCameraOcclusion} from './frontier-camera.js';
 import {FrontierOcclusion} from './frontier-occlusion.js';
 import {FrontierCompact,type IndexSpan} from './frontier-compact.js';
 import {opaqueBounds,separatesClearDepth,safeOpaquePrefix,type OpaqueBounds} from './frontier-depth.js';
-import {indexFrontierMesh,interleaveFrontierMesh,flatTriangleMaterial,frontierFrustum,visibleFrontierRuns,type MeshRange,type DrawRun,type FrontierFrustum} from './frontier-buffers.js';
+import {indexFrontierMesh,interleaveFrontierMesh,flatTriangleMaterial,frontierFrustum,visibleFrontierRuns,type IndexedFrontierMesh,type MeshRange,type DrawRun,type FrontierFrustum} from './frontier-buffers.js';
 
 const vertex=`#version 300 es
 precision highp float;
@@ -96,7 +96,7 @@ type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
 const SELF_HIDE_DISTANCE=1.6;
 const ORIGIN:Position={x:0,y:0,z:0};
-export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean;staticOcclusion?:boolean;refineStaticOcclusion?:boolean;compactStaticOcclusion?:boolean;cacheVerticalGenerations?:boolean}={}){
+export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean;staticOcclusion?:boolean;refineStaticOcclusion?:boolean;compactStaticOcclusion?:boolean;cacheVerticalGenerations?:boolean;streamRegionalPacking?:boolean}={}){
  canvas.width=0;canvas.height=0;
  const requestedOpaque=options.cacheSky?'reference':options.opaqueMode??'reference';
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power',stencil:requestedOpaque==='stencil-sky'});
@@ -202,9 +202,11 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  // Static mesh buffers carry modest, explicitly charged spare capacity, so
  // small terrain revisions can replace their contents without new GL objects.
  // A failed in-place write retires the damaged buffer; no stale frame is picked.
- function upload(mesh:TerrainMesh,indexed=false,previous?:BufferSet,proof=false){
-  if(shaderMode==='flat-material'&&!flatTriangleMaterial(mesh))throw Error('Flat-material shader requires constant triangle attributes');
-  const packed=indexed?indexFrontierMesh(mesh):undefined,data=packed?.vertices??interleaveFrontierMesh(mesh);
+ function upload(mesh:TerrainMesh|undefined,indexed=false,previous?:BufferSet,proof=false,prepared?:IndexedFrontierMesh){
+  if(shaderMode==='flat-material'&&(!mesh||!flatTriangleMaterial(mesh)))throw Error('Flat-material shader requires constant triangle attributes');
+  const packed=prepared??(indexed&&mesh?indexFrontierMesh(mesh):undefined);
+  if(!packed&&!mesh)throw Error('GPU upload missing mesh');
+  const data=packed?.vertices??interleaveFrontierMesh(mesh!);
   const indexSize=packed?.indices.byteLength??0,required=data.byteLength+indexSize;
   const bounds=proof?opaqueBounds(data,9):undefined;
   if(packed&&previous?.vao&&previous.indexBytes===packed.indices.BYTES_PER_ELEMENT&&data.byteLength<=(previous.vertexCapacity??0)&&indexSize<=(previous.indexCapacity??0)){
@@ -250,7 +252,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU buffer upload failed');
   }catch(error){if(set.vao)graphics.deleteVertexArray(set.vao);for(const b of set.buffers)graphics.deleteBuffer(b);set.lease.release();throw error;}
   finally{graphics.bindVertexArray(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);}
-  set.bytes=reserved;set.vertices=packed?.indices.length??mesh.positions.length/3;if(bounds)set.bounds=bounds;bytes+=reserved;peakBytes=Math.max(peakBytes,bytes);if(packed)staticUploads++;return set;
+  set.bytes=reserved;set.vertices=packed?.indices.length??data.length/9;if(bounds)set.bounds=bounds;bytes+=reserved;peakBytes=Math.max(peakBytes,bytes);if(packed)staticUploads++;return set;
  }
  type Draw={set:BufferSet;offset:Position;rotation:number;frustum?:FrontierFrustum;key?:readonly number[]};
  const pendingDraws:Draw[]=[];
@@ -446,7 +448,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   function rebuildGeometry(){
    graph.execute(['terrain','decor'],node=>{
     if(node==='terrain'){
-     const next=regions.withMesh(world,center,24,mesh=>upload(mesh,true,terrain,boundedSky));
+     const next=options.streamRegionalPacking&&shaderMode!=='flat-material'?regions.withPackedMesh(world,center,24,packed=>upload(undefined,true,terrain,boundedSky,packed)):regions.withMesh(world,center,24,mesh=>upload(mesh,true,terrain,boundedSky));
      if(next!==terrain)release(terrain);terrain=next;terrainRebuilds++;rebuilt=true;
     }else if(node==='decor'){
      // Publish bounds only after the exact corresponding mesh upload succeeds.

@@ -3,10 +3,12 @@ const {tier}=require('./performance-gate.cjs');
 test('JW400 real joystick drives fixed-point solo world; release and reload retain position',async({page},info)=>{
  test.setTimeout(90000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8080/?frontier=1&locomotion=1');
+ const ordinary=info.project.name==='webkit-mobile';
+ await page.goto('http://127.0.0.1:8080/'+(ordinary?'':'?frontier=1&locomotion=1'));
+ if(ordinary){await expect(page.locator('#inventory')).toContainText('Earth 0');await page.locator('#explore').click();}
  const canvas=page.locator('#world'),surface=page.locator('#frontier');
  await expect(surface).toBeVisible();
- await page.locator('#frontier-view').click();
+ if(!ordinary)await page.locator('#frontier-view').click();
  await expect(surface).toHaveAttribute('data-submitted-projection',/^first:/);
  await expect(page.locator('#jump')).toBeVisible();
  const b=await page.locator('#joystick').boundingBox();
@@ -27,7 +29,7 @@ test('JW400 real joystick drives fixed-point solo world; release and reload reta
  }finally{await page.mouse.up();}
  const samples=await page.evaluate(()=>{window.__jw400.active=false;return window.__jw400;});
  const sorted=[...samples.frames].sort((a,b)=>a-b),q=p=>sorted[Math.ceil(sorted.length*p)-1];
- await info.attach('JW400 held pointer evidence',{body:JSON.stringify({...samples,p95:q(.95),p99:q(.99)}),contentType:'application/json'});
+ await info.attach('JW400 held pointer evidence',{body:JSON.stringify({...samples,qualityPixels:await surface.getAttribute('data-quality-pixels'),p95:q(.95),p99:q(.99)}),contentType:'application/json'});
  expect(samples.frames.length).toBeGreaterThanOrEqual(120);
  expect(q(.95)).toBeLessThanOrEqual(tier==='production'?33.4:40);
  expect(q(.99)).toBeLessThanOrEqual(tier==='production'?50:83.3);
@@ -42,6 +44,7 @@ test('JW400 real joystick drives fixed-point solo world; release and reload reta
  await page.locator('#save').click();
  await expect(canvas).toHaveAttribute('data-save-state','saved');
  await page.reload();
+ if(ordinary){await expect(page.locator('#inventory')).toContainText('Earth 0');await page.locator('#explore').click();}
  await expect(surface).toBeVisible();
  await expect(canvas).toHaveAttribute('data-locomotion-position',stopped);
  await page.waitForTimeout(400);
