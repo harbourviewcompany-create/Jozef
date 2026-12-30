@@ -940,3 +940,14 @@ passes; PR26 and PR28 six each with browser pairs pending. Verify exact final
 head and main before merge; no deployment or production activation pending
 certification. Next: terrain-authoritative vegetation interaction, expanded
 crafting, construction animation, civilization progression.
+
+## JW427-A — rooted vegetation
+PR29 exact tree 03d3a179 completed local Chromium 6/6 (full chapter included).
+Hosted six non-browser pass; browser pair outstanding at observation.
+Dependent isolated slice: immutable canonical root support controls all
+vegetation projections, including GPU obstruction geometry. Canonical mine/
+build clears/restores root without extra persistence or inventory writes.
+npm test 348/348 and focused Chromium 9/9 PASS. Direct tree chopping,
+wood/forage inventory, regrowth simulation, broader recipes, construction
+presentation and civilization remain outstanding. No merge, no deployment;
+certify PR29 then retarget this slice on the integrated base. Production HOLD.

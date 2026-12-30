@@ -2204,3 +2204,29 @@ terrain slope, companion behavior, and the remaining roadmap above.
 - Next independent source: canonical interactive vegetation, expanded crafting,
   construction presentation and civilization progression; no assertion that
   existing scenery is harvestable or that original feature breadth is complete.
+
+## JW427-A — canonical rooted vegetation interaction (2026-12-30)
+- JW427-01 (high, implemented; local verification only): GPU trees and grass
+  previously moved to the next highest terrain after excavation or construction.
+  Added one canonical read-only root support query using original generated
+  surface identity, current soil and air above. Classic, isometric, CPU
+  explorer and GPU explorer projections now suppress unsupported roots;
+  preserve neighboring asset identity and consume unchanged deterministic
+  streams. Rock decoration unchanged. Obstruction bounds are emitted only
+  with actual surviving tree geometry. No separate foliage state or save
+  schema change: existing canonical terrain commands persist removal/restoration.
+- Base exact PR29 7dedd894ff69aaa530493ef634af0b647372cfa7, tree
+  03d3a179cd274b8530c0ca833e90daf1db17a50e. PR29 local Chromium 6/6
+  including full Founding Valley journey and checkpoint; hosted six
+  non-browser pass, browser pair 52863704496/52863708778 pending when observed.
+- Evidence: npm test 348/348; two new regressions exercise canonical mine/build,
+  legacy/generated and flat/chunk worlds, serialized reload, soil restoration,
+  burial, immutable prior state, stable neighboring mesh/obstruction geometry.
+  Focused Chromium 9/9: camera/picking, Adventure view cycling, input/reload,
+  no-WebGL, scheduler under blocked presentation, worker regional equivalence.
+- Remaining: actual wood/forage harvest, canonical plant identity across
+  rendering styles, timed regrowth and wood inventory/crafting; construction
+  animation and civilization expansion remain open. Root soil removal is not
+  direct tree chopping or independent plant simulation. Hosted WebKit and
+  physical iPhone gates unresolved; performance budgets and production HOLD
+  unchanged. Keep this dependent branch separate from PR29 certification.

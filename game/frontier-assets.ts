@@ -89,7 +89,7 @@ function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  * No river is invented: waterMesh is an explicit separate caller-authorized asset.
  */
 export type FrontierOccluderSink=(minX:number,minY:number,minZ:number,maxX:number,maxY:number,maxZ:number)=>void;
-export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink):FrontierMesh{
+export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink,rootSupported?:(x:number,z:number,ground:number)=>boolean):FrontierMesh{
  seedValue(seed);position(center);
  const mesh=new Mesh(),r=random(seed),baseX=Math.floor(center.x/16)*16,baseZ=Math.floor(center.z/16)*16;
  const report=(start:number)=>{
@@ -106,7 +106,8 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
   for(let i=0;i<5;i++){
    const x=cx*16+cell()*16,z=cz*16+cell()*16,h=3.2+cell()*4.6,variant=cell();
    if(Math.hypot(x,z)<8)continue;
-   const start=mesh.p.length;tree(mesh,x,height(x,z),z,h,variant);report(start);
+   const y=height(x,z);if(rootSupported&&!rootSupported(Math.floor(x),Math.floor(z),y))continue;
+   const start=mesh.p.length;tree(mesh,x,y,z,h,variant);report(start);
   }
   for(let i=0;i<2;i++){
    const x=cx*16+cell()*16,z=cz*16+cell()*16,size=.3+cell()*.65,color=tint(stone,.85+cell()*.3);
@@ -115,9 +116,11 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
   }
   for(let i=0;i<12;i++){
    const x=cx*16+cell()*16,z=cz*16+cell()*16,y=height(x,z),h=.15+cell()*.4,turn=cell()*Math.PI;
+   const supported=!rootSupported||rootSupported(Math.floor(x),Math.floor(z),y);
    for(let j=0;j<2;j++){
+    const color=tint(moss,.85+cell()*.4);if(!supported)continue;
     const a=turn+j*Math.PI/2,dx=Math.cos(a)*.13,dz=Math.sin(a)*.13;
-    mesh.triangle({x:x-dx,y,z:z-dz},{x:x+dx*.3,y:y+h,z:z+dz*.3},{x:x+dx,y,z:z+dz},tint(moss,.85+cell()*.4));
+    mesh.triangle({x:x-dx,y,z:z-dz},{x:x+dx*.3,y:y+h,z:z+dz*.3},{x:x+dx,y,z:z+dz},color);
    }
   }
  }

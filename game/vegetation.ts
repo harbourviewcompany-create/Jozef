@@ -1,7 +1,7 @@
 // Original decorative foliage. Seed + canonical column determines appearance,
 // not camera motion, clock, save revision or viewport. No simulation writes,
 // collision, resource grants or picking overrides are introduced.
-import {highestSolidY,voxel} from '../packages/world-kernel/index.js';
+import {highestSolidY,supportsRootedVegetation} from '../packages/world-kernel/index.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import type {camera} from '../packages/presentation/camera.js';
 export type Foliage={kind:'pine'|'birch'|'grass';height:number;variant:number};
@@ -47,7 +47,7 @@ type PlantColumn=Readonly<{plant:Foliage;ground:number}>;
 function sampleColumn(world:PhysicalWorld,x:number,z:number,minY:number,maxY:number):PlantColumn|undefined{
  const plant=vegetationAt(world.seed,x,z);if(!plant)return;
  const ground=highestSolidY(world,x,z,minY,maxY);
- if(ground===undefined||voxel(world,{x,y:ground,z})!=='dirt'||voxel(world,{x,y:ground+1,z})!==null)return;
+ if(ground===undefined||!supportsRootedVegetation(world,x,z,ground))return;
  return {plant,ground};
 }
 // One bounded integer-centred window, owned by the explorer. Reuse across

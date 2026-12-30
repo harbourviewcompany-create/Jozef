@@ -14,6 +14,14 @@ export function createFoundingWorld(seed=1):World{return {...createWorld(seed),g
 export function upgradeSpatial(world:State):State{if(world.version===2)return world;if(world.version!==1)throw Error('Unsupported world version');const {edits,...rest}=world;return {...rest,version:2,chunks:partition(edits)};}
 const legacyVoxel=(y:number):Voxel=>y<0?'stone':y===0?'dirt':null;
 export function voxel(world:TerrainReadModel,p:Position):Voxel{if(!valid(p))throw Error('Invalid position');if(world.generator!==undefined&&world.generator!==1)throw Error('Unsupported generator');if(world.version===2){const e=readEdit(world.chunks,p);if(e.present)return e.value;}else{const v=world.edits[key(p)];if(v!==undefined)return v;}return world.generator===1?generatedVoxel(world.seed,p.x,p.y,p.z):legacyVoxel(p.y);}
+// Original soil is the stable root of decorative vegetation. A terrain edit
+// can clear or bury that root, but cannot teleport the original plant up/down
+// a column. No new inventory item, mutable renderer state or save format.
+export function supportsRootedVegetation(world:TerrainReadModel,x:number,z:number,surfaceTop:number):boolean{
+ if(!valid({x,y:surfaceTop,z})||surfaceTop>=100000)return false;
+ const root=world.generator===1?elevation(world.seed,x,z):0;
+ return surfaceTop===root&&voxel(world,{x,y:root,z})==='dirt'&&voxel(world,{x,y:root+1,z})===null;
+}
 // A caller-owned bounded column query. Codes deliberately match the renderer's
 // halo representation: 0 is uninitialized, 1 air, 2 dirt, 3 stone.
 // Preserve explicit null edits and the legacy flat generator; compute the

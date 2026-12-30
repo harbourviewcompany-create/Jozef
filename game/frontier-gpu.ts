@@ -6,7 +6,7 @@ import {weather,writeRainClipVertices,MAX_RAIN_SEGMENTS} from './weather.js';
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import {camera} from '../packages/presentation/camera.js';
 import {OwnedRayPool} from './ray-pool.js';
-import {terrainDependencies} from '../packages/world-kernel/index.js';
+import {terrainDependencies,supportsRootedVegetation} from '../packages/world-kernel/index.js';
 import {FrontierGroundCache,FRONTIER_GROUND_BYTES} from './frontier-ground.js';
 import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/contracts.js';
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
@@ -462,7 +462,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
      try{
       if(!groundCache.report().bytes)makeRoom(FRONTIER_GROUND_BYTES);
       const next=groundCache.withGround(world,center,ground=>{
-       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined);
+       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined,(x,z,y)=>supportsRootedVegetation(world,x,z,y-1));
        // The diagnostic flat-material path still validates its contiguous
        // source. Ordinary rendering packs the two ordered spans directly.
        if(shaderMode==='flat-material')return upload(mergeTerrainMeshes(apron,vegetation),true,decor);

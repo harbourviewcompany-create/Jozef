@@ -114,3 +114,38 @@ test('JW423 immutable chunk edits invalidate only affected cached vegetation col
  }finally{cache.trim();}
  assert.equal(owner.report().bytes,0);
 });
+
+test('JW427 canonical mining clears original rooted foliage, building buries it and restoring soil restores it after reload',async()=>{
+ const {apply,supportsRootedVegetation}=await import('../.typed-build/packages/world-kernel/index.js');
+ const {elevation}=await import('../.typed-build/packages/world-kernel/geography.js');
+ for(const base of [createWorld(17),createFoundingWorld(17)]){
+  for(const w of [base,upgradeSpatial(base)]){
+   const x=9,z=-6,y=w.generator===1?elevation(w.seed,x,z):0,root={x,y,z};
+   const support=(world,top)=>supportsRootedVegetation(world,x,z,top);
+   assert.equal(support(w,y),true);
+   const mined=apply(w,{id:'root-mine',type:'mine',actor:'p1',revision:w.revision,position:root});
+   assert.equal(support(JSON.parse(JSON.stringify(mined)),y-1),false);
+   assert.equal(support(mined,y),false);
+   assert.equal(mined.players.p1.dirt,1);
+   const replaced=apply(mined,{id:'root-restore',type:'build',actor:'p1',revision:mined.revision,position:root,material:'dirt'});
+   assert.equal(support(JSON.parse(JSON.stringify(replaced)),y),true);
+   const stocked=apply(replaced,{id:'root-stock',type:'mine',actor:'p1',revision:replaced.revision,position:{x:x+1,y,z}});
+   const buried=apply(stocked,{id:'root-bury',type:'build',actor:'p1',revision:stocked.revision,position:{x,y:y+1,z},material:'dirt'});
+   assert.equal(support(buried,y+1),false);assert.equal(support(buried,y),false);
+   assert.equal(support(w,y),true);
+  }
+ }
+});
+
+test('JW427 root removal suppresses ornamental geometry and obstruction without moving other trees',()=>{
+ const seed=17,center={x:0,y:0,z:0},ground=()=>1;
+ const fullBoxes=[],clearedBoxes=[],roots=[];
+ const full=createFrontierDecor(seed,center,ground,(...box)=>fullBoxes.push(box),(x,z)=>{roots.push([x,z]);return true;});
+ const [rx,rz]=roots[0];
+ const cleared=createFrontierDecor(seed,center,ground,(...box)=>clearedBoxes.push(box),(x,z)=>x!==rx||z!==rz);
+ assert.ok(cleared.positions.length<full.positions.length);
+ assert.ok(clearedBoxes.length<fullBoxes.length);
+ let j=0;for(const box of fullBoxes)if(JSON.stringify(box)===JSON.stringify(clearedBoxes[j]))j++;
+ assert.equal(j,clearedBoxes.length);
+ assert.deepEqual(createFrontierDecor(seed,center,ground,undefined,()=>true),full);
+});
