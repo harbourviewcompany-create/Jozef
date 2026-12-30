@@ -19,7 +19,7 @@ export function voxel(world:TerrainReadModel,p:Position):Voxel{if(!valid(p))thro
 // procedural elevation once per column and address each vertical chunk once.
 export const MAX_VOXEL_COLUMN=64;
 export const VOXEL_AIR=1,VOXEL_DIRT=2,VOXEL_STONE=3;
-export function writeVoxelColumn(world:State,x:number,z:number,minY:number,maxY:number,out:Uint8Array,offset=0):void{
+export function writeVoxelColumn(world:TerrainReadModel,x:number,z:number,minY:number,maxY:number,out:Uint8Array,offset=0):void{
  const count=maxY-minY+1;
  if(!valid({x,y:minY,z})||!valid({x,y:maxY,z})||count<1||count>MAX_VOXEL_COLUMN||
     !Number.isSafeInteger(offset)||offset<0||offset>out.length-count)throw Error('Invalid voxel column');

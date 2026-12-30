@@ -1696,3 +1696,45 @@ IndexedDB exact replay. PR synthetic checkout
 2eb494463cc990c14beeb41b78d296a564d046d8 equals prior source tree.
 New ordinary mobile default and adaptive backing need fresh browser
 certification; physical device, worker and independent persistence gates open.
+
+### JW402-B — bounded ahead-of-travel region worker
+Dependency: PR17 16c278327d19836194ad9419afb51c252b67bd8d, base PR16
+fb412f4af8ba5d13f80f83e35337c7ad8c5d4743. At observation, both exact
+heads have six passing strict TS/kernel/Cloudflare push/PR workflows;
+four browser runs remain in flight (PR16 52739386006/52739395080,
+PR17 52739806770/52739813863). Preserve those heads; isolate this slice.
+Root cause: even with direct streamed GPU packing, regional voxel sampling
+and mesh generation occur synchronously when the player crosses a snapped
+8-block horizontal window. Engine now forecasts adjacent horizontal window
+from authoritative motion, requires repeated forecast, and prepares missing
+regions in a real module Worker while gameplay continues. Worker receives
+only intersecting canonical chunks plus a one-voxel halo; no full world,
+receipts, entities, duplicate terrain generator or authority. One in-flight
+job, at most four ready regions, 4096-vertex and 1024-edit caps, timeout,
+512 KiB foreground headroom plus accounted typed-array output/halo backing.
+Worker result accepted only with identical immutable halo dependency
+references and structural/row/backing bounds; ownership lease transferred
+to cache. Exact synchronous fallback for late, rejected, stale, dense,
+legacy, failed, or unavailable jobs. Old result discarded on edit/turn,
+memory priority, renderer disposal, context loss and resize. No movement
+prediction affects simulation or terrain picks; worker cannot publish a
+world or frame. Main ordinary GPU path enabled (diagnostic fixed paths
+unchanged unless explicit continuous mode). No changed frame limits.
+Local Node actual worker module test plus fake endpoint adversarial tests:
+near-halo invalidation, distant edit reuse, cancelled/late result, malformed
+result, admission/failure/timeout and disposal, memory zero on release.
+Controlled 12 horizontal transitions with actual worker allowed to warm in
+advance: 48/48 region jobs submitted/completed/consumed, packed geometry
+byte-equivalent 12/12. Render-preparation only p50 synchronous 11.2861 ms
+vs prewarmed 4.5046 ms, p95/max 88.6974 vs 35.8480 ms (12 samples).
+Worker warm wait itself p50 23.2785 ms, p95/max 163.3996 ms, intentionally
+excluded from foreground benchmark because scheduled ahead. Diagnostic
+copies included; owner peak 1,289,648 bytes for CPU region cache/worker
+benchmark only. This is not browser frame time or iPhone latency; first
+frame, vertical travel, GPU aggregate upload, decor rebuild, and missed
+prefetch still synchronous. Added actual Chromium/WebKit module-worker
+GPU pixel/pick/ownership equivalence test; hosted verification required.
+Remaining JW402: independent GPU chunk stores/uploads and vertical/decor
+scheduling. JW403 persistence remains open. No PR merge or deployment.
+
+Final local reviewed source: npm test 311/311 PASS; strict build, package boundaries and worker browser spec syntax PASS. Six new focused tests, including actual Node worker-thread transfer, pass.

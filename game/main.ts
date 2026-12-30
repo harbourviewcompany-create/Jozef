@@ -236,7 +236,7 @@ let closed=false,presentationSuspended=false,canvasContextLost=false;
 const frontierView=document.createElement('button');frontierView.id='frontier-view';frontierView.type='button';frontierView.textContent='First person';frontierView.hidden=true;
 frontierView.onclick=()=>{frontierThird=!frontierThird;frontier?.setThirdPerson(frontierThird);frontierView.textContent=frontierThird?'First person':'Third person';invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
 element('main',HTMLElement).append(frontierView);
-if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview});frontier?.setThirdPerson(frontierThird);}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
  delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
@@ -351,7 +351,7 @@ function prepareExplorer(first=false){
  if(first)frontierThird=false;
  if(frontierRequested&&!frontier){
   eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
-  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true});}
+  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview});}
   catch{frontier=undefined;}
   if(!frontier){frontierRequested=false;rememberGraphics(false);say('Detailed 3D unavailable — compatibility view retained.');}
  }

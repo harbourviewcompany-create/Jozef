@@ -1,5 +1,5 @@
 import {writeVoxelColumn,VOXEL_AIR,VOXEL_DIRT} from '../packages/world-kernel/index.js';
-import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
+import type {PhysicalWorld,Position,TerrainReadModel} from '../packages/world-kernel/contracts.js';
 export type TerrainMesh={positions:Float32Array;normals:Float32Array;colors:Float32Array};
 export const MAX_TERRAIN_VERTICES=180_000;
 // Exposed canonical voxel faces only; no second terrain generator or collision map.
@@ -10,9 +10,10 @@ export function frontierTerrain(world:PhysicalWorld,center:Position,radius=20):T
 }
 // Inclusive region; keep the original x/z/y/face ordering. Row offsets let the
 // regional cache interleave z tiles in exactly the same x-major triangle order.
-export function frontierTerrainRegion(world:PhysicalWorld,min:Position,max:Position,admit?:(bytes:number)=>void,sampling?:Uint8Array):TerrainRegion{
+export function frontierTerrainRegion(world:TerrainReadModel,min:Position,max:Position,admit?:(bytes:number)=>void,sampling?:Uint8Array,vertexLimit=MAX_TERRAIN_VERTICES):TerrainRegion{
  const sx=max.x-min.x+1,sy=max.y-min.y+1,sz=max.z-min.z+1;
  if(![min.x,min.y,min.z,max.x,max.y,max.z].every(Number.isSafeInteger)||sx<1||sx>49||sz<1||sz>49||sy<1||sy>25)throw Error('Invalid frontier terrain region');
+ if(!Number.isSafeInteger(vertexLimit)||vertexLimit<0||vertexLimit>MAX_TERRAIN_VERTICES)throw Error('Invalid terrain vertex limit');
  const positions:number[]=[],normals:number[]=[],colors:number[]=[],rows:number[]=[0];
  // Build-local canonical voxel halo; no duplicate simulation authority.
  const sideZ=sz+2,vertical=sy+2,originX=min.x-1,originY=min.y-1,originZ=min.z-1;
@@ -40,7 +41,7 @@ export function frontierTerrainRegion(world:PhysicalWorld,min:Position,max:Posit
   for(const face of faces){
    const [nx,ny,nz]=face.n;
    if(sampled[index+nx*xStride+nz*vertical+ny]!==VOXEL_AIR)continue;
-   if(positions.length/3+6>MAX_TERRAIN_VERTICES)throw Error('Frontier terrain geometry budget exceeded');
+   if(positions.length/3+6>vertexLimit)throw Error('Frontier terrain geometry budget exceeded');
    const grass=material===VOXEL_DIRT&&ny===1;
    const tone=.94+(((x*73+z*31+y*17)&15)/15)*.12;
    const color=grass?[.40,.49,.20]:material!==VOXEL_DIRT?[.38,.43,.43]:[.40,.28,.18];

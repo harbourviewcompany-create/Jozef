@@ -574,3 +574,17 @@ Final integrated local source: 305/305 tests PASS. Prior JW401 PR browser
 checkout 02df8b486ce80457ae3ecfaac883f594395ee49b exactly matches its
 source tree; both browser events report 301 passed. New successor must
 rerun all gates. Register retains exact prior evidence; no deployment.
+
+### JW402-B isolated worker slice
+Base: PR17 16c278327d19836194ad9419afb51c252b67bd8d. Both prerequisite
+heads have 6/8 hosted workflows PASS, browser runs in progress. Do not
+advance either head while certifying. Module-worker ahead-of-travel
+regional voxel extraction implemented and consumed by actual renderer only
+on exact immutable halo proof. Bounded memory/in-flight/cache, synchronous
+fallback, cancellation, release, no world/protocol/storage changes.
+Actual local worker plus adversarial coverage and 12-crossing byte parity
+benchmark recorded in master register. Test exact successor in both
+browsers and reconcile prerequisite results before integration. No
+native-device or whole-frame certification, no merge/deploy.
+
+Final local reviewed source: 311/311 tests PASS, browser spec syntax PASS. Hosted worker GPU verification remains pending.

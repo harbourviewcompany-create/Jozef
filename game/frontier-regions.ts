@@ -1,3 +1,4 @@
+import {FrontierRegionPrefetch} from './frontier-region-prefetch.js';
 import {indexFrontierSpans,type MeshSpan,type IndexedFrontierMesh} from './frontier-buffers.js';
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {terrainDependencies} from '../packages/world-kernel/index.js';
@@ -23,8 +24,21 @@ function partition(center:Position,radius:number):Bounds[]{
  * authority. One aggregate GPU upload keeps native draw count/order unchanged. */
 export class FrontierRegions{
  private readonly entries=new Map<string,Entry>();
- private disposed=false;private building=false;private rebuilds=0;private hits=0;private packedBuilds=0;private avoidedAssemblyBytes=0;private packedBytes=0;
- constructor(private readonly owner:RenderingResources){}
+ private disposed=false;private building=false;private rebuilds=0;private hits=0;private packedBuilds=0;private avoidedAssemblyBytes=0;private packedBytes=0;private nextKey:string|undefined;
+ constructor(private readonly owner:RenderingResources,private readonly prefetch?:FrontierRegionPrefetch){}
+ private reserve(bytes:number,label:string){
+  if(bytes>this.owner.limit-this.owner.report().bytes)this.prefetch?.trim();
+  return this.owner.reserve(bytes,label);
+ }
+ prepareNext(world:PhysicalWorld,center:Position|undefined){
+  if(this.disposed||!this.prefetch)return;
+  const key=center?['next',center.x,center.y,center.z].join(','):undefined;
+  if(key!==this.nextKey){this.nextKey=key;this.prefetch.prepare(world,[]);return;}
+  // Require a repeated forecast before spending worker time. A quickly
+  // changing direction or height cannot churn new workers every frame.
+  this.prefetch.prepare(world,center?partition(center,24).filter(b=>!this.entries.get(regionKey(b))?.region):[]);
+ }
+ trimPrefetch(){this.prefetch?.trim();}
  private release(entry:Entry){entry.lease?.release();delete entry.lease;delete entry.region;}
  private retire(entry:Entry){this.release(entry);entry.graph.dispose();}
  private withRows<T>(world:PhysicalWorld,center:Position,radius:number,consume:(spans:readonly MeshSpan[],floats:number)=>T):T{
@@ -47,10 +61,12 @@ export class FrontierRegions{
     if(!entry.graph.isDirty('geometry'))this.hits++;
     entry.graph.execute(['geometry'],node=>{
      if(node!=='geometry')return;
+     const cached=this.prefetch?.take(world,b);
+     if(cached){this.release(entry!);entry!.region=cached.region;entry!.lease=cached.lease;this.rebuilds++;return;}
      let lease:RenderingAllocation|undefined;
      try{
-      if(!halo){haloLease=this.owner.reserve(HALO_BYTES,'frontier column halo');halo=new Uint8Array(HALO_BYTES);}
-      const region=frontierTerrainRegion(world,min,max,bytes=>{lease=this.owner.reserve(bytes,'frontier regional mesh');},halo);
+      if(!halo){haloLease=this.reserve(HALO_BYTES,'frontier column halo');halo=new Uint8Array(HALO_BYTES);}
+      const region=frontierTerrainRegion(world,min,max,bytes=>{lease=this.reserve(bytes,'frontier regional mesh');},halo);
       if(!lease)throw Error('Missing regional allocation');
       this.release(entry!);entry!.region=region;entry!.lease=lease;this.rebuilds++;
      }catch(error){lease?.release();throw error;}
@@ -72,7 +88,7 @@ export class FrontierRegions{
  }
  withMesh<T>(world:PhysicalWorld,center:Position,radius:number,consume:(mesh:TerrainMesh)=>T):T{
   return this.withRows(world,center,radius,(spans,floats)=>{
-   const scratch=this.owner.reserve(floats*12,'frontier aggregate staging mesh');
+   const scratch=this.reserve(floats*12,'frontier aggregate staging mesh');
    try{
     const out={positions:new Float32Array(floats),normals:new Float32Array(floats),colors:new Float32Array(floats)};let offset=0;
     for(const {mesh,start,end} of spans){for(const channel of ['positions','normals','colors'] as const)out[channel].set(mesh[channel].subarray(start,end),offset);offset+=end-start;}
@@ -86,7 +102,7 @@ export class FrontierRegions{
    // Reserve worst-case interleaved and index backing (including possible
    // Uint32 -> Uint16 conversion) before allocation. Retain through upload.
    const bytes=count*(36+(count<=65536?2:6));
-   const scratch=this.owner.reserve(bytes,'frontier streamed GPU packing');
+   const scratch=this.reserve(bytes,'frontier streamed GPU packing');
    this.packedBytes=bytes;
    try{
     const packed=indexFrontierSpans(spans,count,true);
@@ -94,6 +110,6 @@ export class FrontierRegions{
    }finally{this.packedBytes=0;scratch.release();}
   });
  }
- report(){let bytes=0;for(const e of this.entries.values())bytes+=e.lease?.bytes??0;return {regions:this.entries.size,rebuilds:this.rebuilds,hits:this.hits,packedBuilds:this.packedBuilds,avoidedAssemblyBytes:this.avoidedAssemblyBytes,packedBytes:this.packedBytes,bytes,disposed:this.disposed};}
- dispose(){if(this.disposed)return;if(this.building)throw Error('Cannot dispose frontier regions during build');this.disposed=true;for(const e of this.entries.values())this.retire(e);this.entries.clear();}
+ report(){let bytes=0;for(const e of this.entries.values())bytes+=e.lease?.bytes??0;return {regions:this.entries.size,rebuilds:this.rebuilds,hits:this.hits,packedBuilds:this.packedBuilds,avoidedAssemblyBytes:this.avoidedAssemblyBytes,packedBytes:this.packedBytes,prefetch:this.prefetch?.report()??null,bytes,disposed:this.disposed};}
+ dispose(){if(this.disposed)return;if(this.building)throw Error('Cannot dispose frontier regions during build');this.disposed=true;this.prefetch?.dispose();for(const e of this.entries.values())this.retire(e);this.entries.clear();}
 }

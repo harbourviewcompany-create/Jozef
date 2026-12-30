@@ -1,3 +1,5 @@
+import {FrontierRegionPrefetch} from './frontier-region-prefetch.js';
+import {predictedRegionCenter} from './frontier-region-job.js';
 import type {Pose} from './motion.js';
 import {frontierViewYaw} from './steering.js';
 import {weather,writeRainClipVertices,MAX_RAIN_SEGMENTS} from './weather.js';
@@ -96,7 +98,7 @@ type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
 const SELF_HIDE_DISTANCE=1.6;
 const ORIGIN:Position={x:0,y:0,z:0};
-export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean;staticOcclusion?:boolean;refineStaticOcclusion?:boolean;compactStaticOcclusion?:boolean;cacheVerticalGenerations?:boolean;streamRegionalPacking?:boolean}={}){
+export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean;staticOcclusion?:boolean;refineStaticOcclusion?:boolean;compactStaticOcclusion?:boolean;cacheVerticalGenerations?:boolean;streamRegionalPacking?:boolean;prewarmRegions?:boolean}={}){
  canvas.width=0;canvas.height=0;
  const requestedOpaque=options.cacheSky?'reference':options.opaqueMode??'reference';
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power',stencil:requestedOpaque==='stencil-sky'});
@@ -120,14 +122,15 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  }
  const figures=new Map<string,Figure>();
  let figureUploads=0,drawCalls=0,submitted=0,available=0,staticUploads=0,staticReuses=0;
- const regions=new FrontierRegions(owner);
+ const regions=new FrontierRegions(owner,options.prewarmRegions&&options.streamRegionalPacking?new FrontierRegionPrefetch(owner):undefined);
+ let priorTravel:Position|undefined,travelX=0,travelZ=0;
  const newCameraOcclusion=()=>options.cameraObstruction===false?undefined:new FrontierCameraOcclusion(owner);
  let cameraOcclusion=newCameraOcclusion();
  type Generation={proof:FrontierGenerationKey;terrain:BufferSet;decor:BufferSet;camera:FrontierCameraOcclusion|undefined};
  let activeProof:FrontierGenerationKey|undefined,cold:Generation|undefined;
  let generationHits=0,generationStores=0,generationEvictions=0,generationRejected=0;
  function releaseCold(){if(!cold)return;const retired=cold;cold=undefined;release(retired.terrain);release(retired.decor);retired.camera?.dispose();generationEvictions++;}
- function makeRoom(required:number){if(compact&&(required>owner.limit-owner.report().bytes||bytes+compact.report().bytes+required>MAX_GPU_BYTES))compact.clear();if(cold&&required>owner.limit-owner.report().bytes)releaseCold();}
+ function makeRoom(required:number){if(required>owner.limit-owner.report().bytes)regions.trimPrefetch();if(compact&&(required>owner.limit-owner.report().bytes||bytes+compact.report().bytes+required>MAX_GPU_BYTES))compact.clear();if(cold&&required>owner.limit-owner.report().bytes)releaseCold();}
  function generationBytes(g:Generation){return g.terrain.bytes+g.decor.bytes+(g.camera?.report().bytes??0);}
  type Dependency='near-region'|'wide-region'|'terrain'|'decor'|'viewport'|'clock'|'weather-source'|'background'|'lighting'|'weather';
  const graph=new RenderingDependencies<Dependency>({'near-region':[],'wide-region':[],terrain:['near-region'],decor:['wide-region'],viewport:[],clock:[],'weather-source':[],background:['viewport'],lighting:['clock'],weather:['weather-source']});
@@ -451,6 +454,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
      const next=options.streamRegionalPacking&&shaderMode!=='flat-material'?regions.withPackedMesh(world,center,24,packed=>upload(undefined,true,terrain,boundedSky,packed)):regions.withMesh(world,center,24,mesh=>upload(mesh,true,terrain,boundedSky));
      if(next!==terrain)release(terrain);terrain=next;terrainRebuilds++;rebuilt=true;
     }else if(node==='decor'){
+     regions.trimPrefetch();
      // Publish bounds only after the exact corresponding mesh upload succeeds.
      const occlusion=cameraOcclusion;occlusion?.begin();
      try{
@@ -569,8 +573,15 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(canvas.dataset['renderedRevision']!==revision)canvas.dataset['renderedRevision']=revision;
   if(canvas.dataset['gpuBytes']!==size)canvas.dataset['gpuBytes']=size;
   if(!lastTarget||lastTarget.x!==target.x||lastTarget.y!==target.y||lastTarget.z!==target.z){canvas.dataset['target']=JSON.stringify(target);lastTarget={...target};}
+  if(options.prewarmRegions){
+   const velocity=world.locomotion?.[id]?.velocity;
+   if(velocity&&(velocity.x||velocity.z)){travelX=velocity.x;travelZ=velocity.z;}
+   else if(priorTravel&&(authoritative.x!==priorTravel.x||authoritative.z!==priorTravel.z)){travelX=authoritative.x-priorTravel.x;travelZ=authoritative.z-priorTravel.z;}
+   priorTravel=authoritative;
+   regions.prepareNext(world,predictedRegionCenter(center,travelX,travelZ));
+  }
  }
- function onLost(event:Event){compact?.clear();prefixPlan=undefined;event.preventDefault();lost=true;lens=undefined;rays.invalidate();cameraOcclusion?.abort();}
+ function onLost(event:Event){regions.trimPrefetch();compact?.clear();prefixPlan=undefined;event.preventDefault();lost=true;lens=undefined;rays.invalidate();cameraOcclusion?.abort();}
  function dispose(){prefixPlan=undefined;
   if(disposed)return;disposed=true;
   graphics.bindVertexArray(null);graphics.useProgram(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);
@@ -585,7 +596,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(canvas.width===width&&canvas.height===height&&backing.bytes>0)return;
   lens=undefined;rays.drop();staticOcclusion?.invalidate();compact?.clear();
   if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>960||height>960)throw Error('GPU viewport budget exceeded');
-  releaseCold();releaseSky();
+  regions.trimPrefetch();releaseCold();releaseSky();
   try{backing.resize(width*height*(stencilSky?12:8),()=>{canvas.width=0;canvas.height=0;canvas.width=width;canvas.height=height;});}
   catch(error){canvas.width=0;canvas.height=0;backing.resize(0,()=>{});throw error;}
  }
