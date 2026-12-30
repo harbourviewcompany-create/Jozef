@@ -12,7 +12,7 @@ export function gait(){
  let linearGround=false,duration=MOVE_INTERVAL;
  let verticalStarted=-Infinity,verticalFrom:number|undefined;
  let action:'idle'|'walk'|'climb'='idle';
- function sample(position:Position,now:number,reduced:boolean,anchor?:MotionAnchor){
+ function sample(position:Position,now:number,reduced:boolean,anchor?:MotionAnchor,fractional=false){
   const priorTime=lastTime;
   // A suspended or restarted presentation clock must not animate stale movement.
   if(!Number.isFinite(now)||now<lastTime||now-lastTime>1000){
@@ -22,7 +22,8 @@ export function gait(){
   if(last){
    const dx=position.x-last.x,dz=position.z-last.z;
    if(dx!==0)facing=Math.sign(dx);
-   if(Math.abs(dx)+Math.abs(dz)===1&&Math.abs(position.y-last.y)<=1){
+   const distance=Math.hypot(dx,dz);
+   if((Math.abs(dx)+Math.abs(dz)===1||(fractional||anchor?.fractional)&&distance>0&&distance<=1)&&Math.abs(position.y-last.y)<=1){
     action=position.y>last.y?'climb':'walk';
     // The first rendered frame may already be later than the durable receipt.
     // Start from that receipt only when it is between these samples and
@@ -36,7 +37,7 @@ export function gait(){
     // that receipt rather than inheriting an increasingly late frame sample.
     const continuing=flat&&linearGround&&anchored&&from&&
      dx*(last.x-from.x)+dz*(last.z-from.z)>0&&
-     (dx===0?last.x===from.x:last.z===from.z);
+     (anchor.fractional?Math.abs(dx*(last.z-from.z)-dz*(last.x-from.x))<1e-8:(dx===0?last.x===from.x:last.z===from.z));
     const previousBlend=Math.max(0,Math.min(1,(nextStart-started)/duration));
     const origin=displayed??last;
     from=continuing&&from?{x:from.x+(last.x-from.x)*previousBlend,y:origin.y,z:from.z+(last.z-from.z)*previousBlend}:origin;

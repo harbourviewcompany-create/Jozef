@@ -425,3 +425,22 @@ canonical locomotion remain work. See production/evidence/jw401-valley-adventure
 Next: certify exact hosted head, then native reference comparison; extend
 canonical locomotion and environment/interaction gameplay. No merge/deploy
 or production activation authorized in this candidate.
+
+## JW402 — canonical subcell locomotion foundation (2026-12-30)
+
+Stacked on PR21 remote 9ebc842691fb95f204c92ceba241de97686d17eb
+(tree b3b92549bcf82361faf797757672fad779f65203); main
+48f65f58065aecc68e92d9451c9c56ac2423c3c6. PR21 remains unchanged;
+six non-browser checks pass, browser checks in progress at observation.
+New canonical fixed-point walk command, swept body footprint (corner/wall
+and step/vertical clearance), analog pressure/diagonal displacement,
+snapshot/journal/replay, occupied-cell protection, receipt-aligned visual
+movement, compatibility with centered legacy positions. Solo Adventure
+GPU joystick only; shared client unchanged pending version/recovery tests.
+Local exact-source strict/build/boundaries, 284/284 tests, four adventure
+and four legacy focused Chromium software GPU browser cases; 2000 synthetic
+dispatchPrepared calls p95 0.559ms, no native GPU/IDB claim.
+See production/evidence/jw402-continuous-locomotion.md. Continuous vertical
+physics, terrain/decor grounding, mixed-version shared and owner physical
+iPhone comparison remain open. Next certify both lanes and extend environment
+and contextual interaction. No merge/deployment or production activation.

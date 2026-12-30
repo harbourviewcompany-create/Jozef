@@ -10,7 +10,7 @@ import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
-import {adventureLaunch,adventureResolution,committedWalkPresentation,type WalkPresentation} from './adventure-profile.js';
+import {adventureLaunch,adventureResolution,analogWalkVector,committedWalkPresentation,type WalkPresentation} from './adventure-profile.js';
 import {gait} from './motion.js';
 import {committedMotion} from './motion-commit.js';
 import {pendingPresentation} from './pending-presentation.js';
@@ -27,6 +27,7 @@ import {classicTileFromLogical} from '../packages/presentation/coordinates.js';
 import type {ActorId} from '../packages/world-kernel/contracts.js';
 import {Runtime} from '../packages/runtime/index.js';
 import {restore} from '../packages/runtime/snapshot.js';
+import {walkPosition,WALK_UNIT} from '../packages/world-kernel/subcell.js';
 import {createPhysicalWorld} from '../packages/world-kernel/physical.js';
 import {loadLocal} from '../packages/persistence/local.js';
 import {openWorldDB,openSession,classifyStorageFailure} from '../packages/persistence/indexed.js';
@@ -72,7 +73,7 @@ async function connectShared(){
  try{
   send=await join((id,state)=>{
    const peer=id==='p1'?'p2':'p1';
-   const prior=remote?.entities[peer].position,to=state.entities[peer].position;
+   const prior=remote?walkPosition(remote.entities[peer]):undefined,to=walkPosition(state.entities[peer]);
    if(prior&&(prior.x!==to.x||prior.y!==to.y||prior.z!==to.z)){
     const now=performance.now(),from=peerAt(now)??prior;
     travel=Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z)<=3?{from,to,started:now}:undefined;
@@ -91,7 +92,7 @@ if(!shared)try{
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
-type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position;walk?:WalkPresentation}|undefined};
+type PendingSave={raw:string;input:unknown;receipt?:{id:string;revision:number};motionAdmission?:{epoch:number;from:Position;walk?:WalkPresentation;fractional?:true}|undefined};
 const motion=committedMotion();
 const pendingView=pendingPresentation();
 const pending:PendingSave[]=[];
@@ -99,7 +100,7 @@ let activeBatch:PendingSave[]|undefined;
 function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
  canvas.dataset['committedCommand']=receipt.id;
  canvas.dataset['committedRevision']=String(receipt.revision);
- if(profile&&committedWorld)profile.movementCommitted(receipt.id,receipt.revision,committedWorld.entities[actor].position);
+ if(profile&&committedWorld)profile.movementCommitted(receipt.id,receipt.revision,walkPosition(committedWorld.entities[actor]));
 }
 let saving=false,failed=false,runtimeFailed=false,lastSave=0;
 let retryTimer:ReturnType<typeof setTimeout>|undefined,retryCount=0;
@@ -125,7 +126,7 @@ async function flush(announce=false){
     pendingView.retire();
     if('entities' in committed)committedWorld=committed;
     const revision=next.receipt?.revision;
-    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?.entities[actor].position,performance.now(),committedWorld?.clock,next.motionAdmission?.walk);
+    motion.publish(next.motionAdmission?.epoch,revision!==undefined&&revision===committedWorld?.revision?revision:-1,next.motionAdmission?.from,committedWorld?walkPosition(committedWorld.entities[actor]):undefined,performance.now(),committedWorld?.clock,next.motionAdmission?.walk,next.motionAdmission?.fractional);
     pending.shift();batch.shift();dirty=true;
     if(next.receipt)acknowledge(next.receipt);
    });
@@ -169,8 +170,8 @@ function command(c:Record<string,unknown>,walkPresentation?:WalkPresentation):Co
   // Read the exact synchronous command origin, not the older durable save:
   // autonomous gravity may already have changed the actor's height. This
   // metadata cannot be consumed before the matching journal finalization.
-  const from=walking&&c['type']==='move'?runtime.actorPosition(actor):undefined;
-  const motionAdmission=from?{epoch:motion.admission(),from,...(walkPresentation?{walk:walkPresentation}:{})}:undefined;
+  const from=walking&&(c['type']==='move'||c['type']==='walk')?runtime.actorPosition(actor):undefined;
+  const motionAdmission=from?{epoch:motion.admission(),from,...(walkPresentation?{walk:walkPresentation}:{}),...(c['type']==='walk'?{fractional:true as const}:{})}:undefined;
   const prepared=runtime.dispatchPrepared(input);
   pendingView.begin(pending.length,input.revision,presented);
   pending.push({raw:prepared.raw,input,receipt:{id:input.id,revision:prepared.revision},motionAdmission});
@@ -178,7 +179,7 @@ function command(c:Record<string,unknown>,walkPresentation?:WalkPresentation):Co
   // The pending view may be exactly the already submitted picture. Only a
   // changed selection needs a new draw before durable publication.
   if(pendingView.select(committedWorld)!==presentedWorld)dirty=true;
-  void flush(c['type']!=='move');
+  void flush(c['type']!=='move'&&c['type']!=='walk');
   return {status:'submitted',id:input.id,revision:prepared.revision};
  }catch(e){return reject(message(e));}
 }
@@ -311,8 +312,8 @@ function draw(w=currentWorld()){
  const now=performance.now(),reduced=reducedMotion.matches;
  const interpolatedPeer=peerAt(now);
  const peerPosition=reduced?undefined:interpolatedPeer;
- const anchor=motion.take(w.revision,w.entities[actor].position,w.clock);
- const poses={p1:actors.p1.sample(w.entities.p1.position,now,reduced,actor==='p1'?anchor:undefined),p2:actors.p2.sample(w.entities.p2.position,now,reduced,actor==='p2'?anchor:undefined)};
+ const anchor=motion.take(w.revision,walkPosition(w.entities[actor]),w.clock);
+ const poses={p1:actors.p1.sample(walkPosition(w.entities.p1),now,reduced,actor==='p1'?anchor:undefined,!!w.entities.p1.subcell||adventureMode),p2:actors.p2.sample(walkPosition(w.entities.p2),now,reduced,actor==='p2'?anchor:undefined,!!w.entities.p2.subcell||adventureMode)};
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  animating=localPose.moving||otherPose.moving;
  placement.refresh(w,actor,tool,localPose.moving);
@@ -368,16 +369,29 @@ function requestMovement(dx:number,dz:number,continuous=false){
  if(!movementAllowed(now,continuous)||!Number.isInteger(dx)||!Number.isInteger(dz)||Math.abs(dx)+Math.abs(dz)!==1)return;
  submitMovement(dx,dz,now);
 }
-function requestStickMovement(x:number,y:number,duration:number){
+function requestStickMovement(x:number,y:number,duration:number,strength?:number){
  const now=performance.now();
  if(!movementAllowed(now,true))return;
  const vector=walking?screenToGround(x,y,frontierViewYaw(camera.yaw,!!frontier&&frontierThird)):view==='valley'?valleyToGround(x,y):{x,z:y};
+ if(!shared&&adventureMode&&walking&&frontier&&strength!==undefined){
+  const displacement=analogWalkVector(vector.x,vector.z,strength);
+  if(!displacement)return;
+  lastMovement=now;
+  const started=performance.now(),origin=runtime.actorPosition(actor);
+  const outcome=command({type:'walk',...displacement},committedWalkPresentation(duration,vector.x,vector.z));
+  if(profile){
+   profile.input(started);
+   if(outcome.status==='submitted')profile.movementAccepted(outcome.id,outcome.revision,started,displacement.dx/WALK_UNIT,displacement.dz/WALK_UNIT,origin);
+   else if(outcome.status==='forwarded')profile.movementForwarded();else profile.movementRejected();
+  }
+  return;
+ }
  // Advance on admitted attempts, even if terrain blocks one axis, so a
  // diagonal can still attempt the other axis at the next legal cadence.
  const step=steps.next(vector.x,vector.z);
  if(step)submitMovement(step.dx,step.dz,now,adventureMode&&walking&&frontier?committedWalkPresentation(duration,vector.x,vector.z):undefined);
 }
-const cancelMovement=adventureInput(requestMovement,requestStickMovement,steps.reset,()=>adventureMode&&walking&&!!frontier);
+const cancelMovement=adventureInput(requestMovement,requestStickMovement,steps.reset,()=>adventureMode&&walking&&!!frontier,()=>!shared&&adventureMode&&walking&&!!frontier);
 const shell=element('main',HTMLElement);
 
 const inputMode=createInputMode({

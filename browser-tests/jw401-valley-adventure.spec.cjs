@@ -32,3 +32,25 @@ test('explicit no-WebGL profile remains playable through compatibility view',asy
  await page.goto(origin+'?play=valley');await expect(page.locator('#inventory')).toContainText('Earth 0');await expect(page.locator('#frontier')).toBeHidden();await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');
  await page.locator('#view').click();await expect(page.locator('#world')).toHaveAttribute('aria-label','Classic world view');
 });
+
+test('half-pressure adventure walk persists a fractional diagonal offset and stops on release',async({page})=>{
+ await launch(page);
+ const before=await world(page),b=await page.locator('#joystick').boundingBox();
+ // The base radius is derived from measured pad/thumb geometry. A small
+ // analog deflection must submit a fractional displacement, not a whole tile.
+ await page.mouse.move(b.x+b.width*.58,b.y+b.height*.61);
+ await page.mouse.down();
+ try{await expect.poll(async()=>(await world(page)).revision).toBeGreaterThan(before.revision);}
+ finally{await page.mouse.up();}
+ await expect(page.locator('#world')).toHaveAttribute('data-save-state','saved');
+ const committed=await world(page),p=committed.entities.p1;
+ const walkReceipts=Object.values(committed.receipts).map(JSON.parse).filter(v=>v[0]==='walk');
+ expect(walkReceipts.length).toBeGreaterThan(0);
+ expect(walkReceipts.every(v=>Math.hypot(v[2],v[3])<256&&Math.hypot(v[2],v[3])>0)).toBe(true);
+ expect(p.subcell).toBeDefined();
+ expect(Math.hypot(p.subcell.x,p.subcell.z)).toBeGreaterThan(0);
+ await page.waitForTimeout(500);
+ expect((await world(page)).revision).toBe(committed.revision);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);
+ expect((await world(page)).entities.p1).toEqual(p);
+});

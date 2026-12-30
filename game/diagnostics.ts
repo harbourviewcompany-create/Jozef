@@ -70,7 +70,7 @@ export function diagnostics(){
   },
   simulation(start:number){const elapsed=performance.now()-start;simulation.add(elapsed);endurance?.simulation(elapsed);trace?.simulation(elapsed);},
   input(start:number){input.add(performance.now()-start);},
-  movementAccepted(id:string,revision:number,started:number,dx:number,dz:number){movements.accept(id,revision,started,dx,dz);},
+  movementAccepted(id:string,revision:number,started:number,dx:number,dz:number,origin?:Position){movements.accept(id,revision,started,dx,dz,origin);},
   movementRejected(){movements.reject();},
   movementForwarded(){movements.forward();},
   movementCommitted(id:string,revision:number,position:Position){movements.commit(id,revision,performance.now(),position);},

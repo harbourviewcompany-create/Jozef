@@ -1,7 +1,7 @@
 import type {Position} from '../packages/world-kernel/contracts.js';
 import type {WalkPresentation} from './adventure-profile.js';
 
-export type MotionAnchor = Readonly<{from:Position;to:Position;at:number;gravityAdjusted?:true;walk?:WalkPresentation}>;
+export type MotionAnchor = Readonly<{from:Position;to:Position;at:number;gravityAdjusted?:true;walk?:WalkPresentation;fractional?:true}>;
 export const samePosition=(a:Position,b:Position)=>a.x===b.x&&a.y===b.y&&a.z===b.z;
 
 // Presentation-only authority. One exact durable publication may be used once.
@@ -13,11 +13,11 @@ export function committedMotion(){
  return {
   admission:()=>epoch,
   invalidate(){epoch++;next=undefined;},
-  publish(admission:number|undefined,revision:number,from:Position|undefined,to:Position|undefined,at:number,clock?:number,walk?:WalkPresentation){
+  publish(admission:number|undefined,revision:number,from:Position|undefined,to:Position|undefined,at:number,clock?:number,walk?:WalkPresentation,fractional=false){
    next=undefined;
    if(admission!==epoch||!from||!to||!Number.isFinite(at)||!Number.isSafeInteger(revision)||revision<0||
-    Math.abs(to.x-from.x)+Math.abs(to.z-from.z)!==1||Math.abs(to.y-from.y)>1)return;
-   next={revision,anchor:{from:{...from},to:{...to},at,...(walk?{walk:{...walk}}:{})},clock};
+    !(fractional?Math.hypot(to.x-from.x,to.z-from.z)>0&&Math.hypot(to.x-from.x,to.z-from.z)<=1:Math.abs(to.x-from.x)+Math.abs(to.z-from.z)===1)||Math.abs(to.y-from.y)>1)return;
+   next={revision,anchor:{from:{...from},to:{...to},at,...(walk?{walk:{...walk}}:{}),...(fractional?{fractional:true as const}:{})},clock};
   },
   take(revision:number,position:Position,clock?:number):MotionAnchor|undefined{
    const entry=next;next=undefined;

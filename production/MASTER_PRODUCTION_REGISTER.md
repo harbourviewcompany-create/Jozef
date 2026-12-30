@@ -1499,3 +1499,19 @@ Chromium phone-viewport browser cases pass. Native iPhone, hosted workflows,
 continuous authoritative locomotion, companion grounding and visual parity
 remain open. Evidence production/evidence/jw401-valley-adventure.md. Preserve
 all acceptance limits and production HOLD; do not claim full game completion.
+
+## JW402 — canonical subcell locomotion (2026-12-30)
+
+Dependent isolated successor of PR21 9ebc842691fb95f204c92ceba241de97686d17eb.
+Replaces cardinal quantization for solo Adventure GPU joystick with validated
+1/256-block canonical displacement, proportional pressure, bounded swept
+footprint, deterministic sliding, grounded step-up, offset-aware collision/
+placement/gravity, validated snapshots and deterministic replay. Same
+durable command journal; legacy centered state remains readable. 284/284
+local tests, 4 new-profile and 4 existing-control focused Chromium browser
+cases. 2000 synthetic prepared movement commands returned to exact origin;
+CPU admission/serialization p95 0.559ms (not actual IndexedDB or GPU).
+Shared client and legacy defaults unchanged; new journal cannot be read by
+older runtimes. Native iPhone/WK, hosted checks, mixed-version recovery,
+vertical physics and terrain grounding remain open. Evidence
+production/evidence/jw402-continuous-locomotion.md. Preserve production HOLD.

@@ -1,3 +1,4 @@
+import {occupiesColumn} from './subcell.js';
 import {voxel} from './index.js';
 import type {ActorId,EntityDirectory,EntityKind,PhysicalWorld,Position} from './contracts.js';
 
@@ -15,7 +16,7 @@ export function clearBody(w:PhysicalWorld,actor:ActorId,p:Position,height=bodies
   const e=entities[id];
   if(!e||id===actor||!bodies[e.kind].solid)continue;
   const q=e.position;
-  if(q.x===p.x&&q.z===p.z&&p.y<q.y+bodies[e.kind].height&&p.y+height>q.y)return false;
+  if(occupiesColumn(e,p.x,p.z)&&p.y<q.y+bodies[e.kind].height&&p.y+height>q.y)return false;
  }
  return true;
 }

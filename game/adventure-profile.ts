@@ -1,3 +1,4 @@
+import {WALK_UNIT,validWalkVector} from '../packages/world-kernel/subcell.js';
 import {MOVE_INTERVAL} from './steering.js';
 
 // The phone-tested Valley reference supplies interaction proportions and
@@ -34,4 +35,14 @@ export function adventureResolution(){
    return false;
   },
  };
+}
+
+// The pressure is speed, rather than a delay between whole cells. Fixed
+// cadence plus bounded integer displacement preserves true analog direction.
+export function analogWalkVector(x:number,z:number,strength:number){
+ const length=Math.hypot(x,z);
+ if(!Number.isFinite(length)||length===0||!Number.isFinite(strength)||strength<=0)return;
+ const speed=Math.min(1,strength)*WALK_UNIT;
+ const dx=Math.trunc(x/length*speed),dz=Math.trunc(z/length*speed);
+ return validWalkVector(dx,dz)?{dx,dz}:undefined;
 }

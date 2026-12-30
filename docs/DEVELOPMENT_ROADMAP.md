@@ -67,3 +67,18 @@ The remaining continuous collision/locomotion engine, smooth terrain and
 shorelines, fully grounded characters, contextual gathering/placement and
 settlement/career/sports integration extend the canonical architecture in
 dependency order. All preview/production release gates remain unchanged.
+
+### JW402 — continuous horizontal locomotion foundation (2026-12-30)
+
+Dependent on the JW401 gameplay-reference candidate; keep PR21's exact source
+unchanged while certification runs. The solo Adventure 3D joystick now drives
+fixed-point horizontal displacement, bounded swept-footprint collision, wall
+sliding and grounded step-up through the same canonical command/journal.
+Integer voxel addressing remains unchanged; older snapshots without subcells
+are still centered and replay through the existing path. Do not enable shared
+fractional movement until version compatibility, concurrency, host recovery
+and mobile evidence are certified. The next work is native comparison and
+grounding on stepped terrain, followed by contextual gathering and construction.
+Horizontal movement is subcell-precise but still command-sampled; full
+continuous-time vertical physics, decor collision, and rounded terrain remain
+open. No default, preview budget or production-release gate change.

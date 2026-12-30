@@ -1,3 +1,4 @@
+import {validSubcellAt} from '../world-kernel/subcell.js';
 import {additions,shotScores} from '../world-kernel/valley.js';
 import {marketSite} from '../world-kernel/trade.js';
 import {barley,plans,caravan,works} from '../world-kernel/content.js';
@@ -92,6 +93,7 @@ function validate(w:unknown):asserts w is State{
     const n=p[k];
     if(typeof n!=='number'||!Number.isSafeInteger(n)||Math.abs(n)>100000||(expected&&expected[k]!==n))throw Error('Invalid position');
    }
+   if(Object.hasOwn(e,'subcell')&&(kind!=='player'||!validSubcellAt(p['x'] as number,p['z'] as number,e['subcell'])))throw Error('Invalid subcell');
   }
  }
 

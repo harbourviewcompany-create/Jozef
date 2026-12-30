@@ -2,7 +2,7 @@ import {radialIntent,repeatInterval,MOVE_INTERVAL} from './steering.js';
 import {joystickTravel} from './adventure-profile.js';
 
 // Single presentation input owner and repeat scheduler. World authority remains in the command gateway.
-export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>void,stick:(x:number,y:number,duration:number)=>void,resetStick:()=>void,immersive:()=>boolean=()=>false){
+export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>void,stick:(x:number,y:number,duration:number,strength?:number)=>void,resetStick:()=>void,immersive:()=>boolean=()=>false,continuous:()=>boolean=()=>false){
  const pad=document.querySelector<HTMLButtonElement>('#joystick');
  if(!pad)throw Error('Missing joystick');
  type Owner={element:HTMLButtonElement;id:number;dx:number;dz:number;strength:number;lastAttempt:number;geometry?:{x:number;y:number;radius:number}};
@@ -12,17 +12,22 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
   pad!.style.setProperty('--jx','0px');pad!.style.setProperty('--jy','0px');
   if(prior?.element.hasPointerCapture(prior.id))prior.element.releasePointerCapture(prior.id);
  }
+ const interval=(current:Owner)=>current.geometry&&continuous()?MOVE_INTERVAL:repeatInterval(current.strength);
+ function emitStick(current:Owner){
+  if(current.geometry&&continuous())stick(current.dx,current.dz,MOVE_INTERVAL,current.strength);
+  else stick(current.dx,current.dz,repeatInterval(current.strength));
+ }
  function scheduleStick(current:Owner){
   window.clearTimeout(timer);
   // A stronger deflection can accelerate an existing hold, but never
   // exceed the canonical move cadence. Late callbacks never catch up.
-  timer=window.setTimeout(repeat,Math.max(1,Math.ceil(current.lastAttempt+repeatInterval(current.strength)-performance.now())));
+  timer=window.setTimeout(repeat,Math.max(1,Math.ceil(current.lastAttempt+interval(current)-performance.now())));
  }
  function repeat(){
   if(!owner||document.hidden||!owner.element.hasPointerCapture(owner.id)){stop();return;}
   if(owner.element===pad){
    if(!owner.strength){timer=undefined;return;}
-   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz,repeatInterval(owner.strength));
+   owner.lastAttempt=performance.now();emitStick(owner);
    scheduleStick(owner);
   }else{
    if(owner.dx||owner.dz)move(owner.dx,owner.dz,true);
@@ -61,9 +66,9 @@ export function adventureInput(move:(dx:number,dz:number,continuous?:boolean)=>v
   // Direction and pressure update continuously without submitting extra
   // commands on pointermove. Each scheduled step uses the current camera.
   if(!wasActive){
-   owner.lastAttempt=performance.now();stick(owner.dx,owner.dz,repeatInterval(owner.strength));
+   owner.lastAttempt=performance.now();emitStick(owner);
    scheduleStick(owner);
-  }else if(repeatInterval(priorStrength)!==repeatInterval(intent.strength))scheduleStick(owner);
+  }else if(!(owner.geometry&&continuous())&&repeatInterval(priorStrength)!==repeatInterval(intent.strength))scheduleStick(owner);
  }
  function bindEnd(element:HTMLButtonElement){
   for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)

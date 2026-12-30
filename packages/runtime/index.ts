@@ -5,7 +5,8 @@ import {founding} from '../world-kernel/founding.js';
 import {assertTerrainProtection} from './terrain-preflight.js';
 import {tick,nextTick,milliseconds,revision} from '../world-kernel/domain.js';
 import type {Tick,Revision} from '../world-kernel/domain.js';
-import {climb,move,stepPhysical} from '../world-kernel/physical.js';
+import {walkPosition} from '../world-kernel/subcell.js';
+import {climb,move,walk,stepPhysical} from '../world-kernel/physical.js';
 import {apply} from '../world-kernel/index.js';
 import {restore,encode} from './snapshot.js';
 import {PresentationSnapshots} from './presentation.js';
@@ -43,7 +44,7 @@ export class Runtime{
  // before dispatch. Unlike a checkpoint, this includes intervening physics.
  // It cannot grant authority or expose a mutable canonical position.
  actorPosition(actor:ActorId):Position|undefined{
-  return 'entities' in this.#world?{...this.#world.entities[actor].position}:undefined;
+  return 'entities' in this.#world?{...walkPosition(this.#world.entities[actor])}:undefined;
  }
  start():void{if(this.#phase==='closed')throw Error('Closed runtime');this.#phase='running';}
  suspend():void{if(this.#phase==='running'){this.#phase='suspended';this.#acc=0;}}
@@ -55,9 +56,9 @@ export class Runtime{
   catch(error){this.#world=previous;throw error;}
  }
  dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
-  if(command.type==='move'||command.type==='climb'){
+  if(command.type==='move'||command.type==='walk'||command.type==='climb'){
    if(!('entities' in this.#world))throw Error('Physical world required');
-   next=command.type==='climb'?climb(this.#world,command):move(this.#world,command);
+   next=command.type==='climb'?climb(this.#world,command):command.type==='walk'?walk(this.#world,command):move(this.#world,command);
   }else if(command.type==='mill'||command.type==='pitch'||command.type==='kick'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=volley(this.#world,command);
