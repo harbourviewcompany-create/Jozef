@@ -1475,3 +1475,14 @@ over-budget frames within 24. Same tiers, cooldown, input and release gates.
 398 local tests passed including blocked passage, restore, material return,
 occupied doorway and adaptive quality. Browser scenario syntax checked.
 Hosted performance, cooperation and device evidence pending. Production HOLD.
+
+### Valley farm and project navigation
+Parent #55 263a8311, six checks passed, both browser runs pending at inspection.
+#54 e1b87dfd passed eight workflows including 53039204671 and 53039207861.
+Rolling solo map follows the active project interaction site. Track existing
+village buildings separately. Forecast uses canonical grain, flour, crop
+progress and mill capacity. At overlapping market/mill range a funded mill
+can now be built using the existing playfield button. No new save state.
+399 local tests passed, including farm to pitch progression and overlap.
+New mobile browser test syntax checked. Hosted and device evidence pending.
+No changes to joystick, budgets or hosting. Production HOLD.

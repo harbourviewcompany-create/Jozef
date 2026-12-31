@@ -1,3 +1,6 @@
+import {works,barley} from '../packages/world-kernel/content.js';
+import {marketSite} from '../packages/world-kernel/trade.js';
+import {landmark} from '../packages/world-kernel/valley.js';
 import {site} from '../packages/world-kernel/founding.js';
 import {generatedElevation} from '../packages/world-kernel/geography.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
@@ -7,7 +10,7 @@ import {rockSlots} from '../packages/world-kernel/quarry.js';
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
 
 type Point={x:number;z:number};
-export type Pin=Point&{kind:'Tree'|'Stone'|'Beacon'|'Shelter';id:string};
+export type Pin=Point&{kind:'Tree'|'Stone'|'Beacon'|'Shelter'|'Market'|'Mill'|'Pitch'|'Field'|'Cottage';id:string};
 export const radius=24;
 export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
  const p=interactionOrigin(w,actor),pins:Pin[]=[];
@@ -27,6 +30,10 @@ export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
   for(const r of rockSlots(cell,x,z))add('Stone',r);
  }
  pins.push({...site(w.seed),kind:'Beacon',id:'home'});
+ for(const [id,kind] of [['cottage','Cottage'],['barley','Field'],['mira','Market'],['mill','Mill'],['pitch','Pitch']] as const){
+  const entity=w.entities[id];
+  if(entity)pins.push({...entity.position,id,kind});
+ }
  if(base)pins.push({...base,kind:'Shelter',id:'plan'});
  return pins.sort((a,b)=>distance(a)-distance(b));
 }
@@ -49,7 +56,7 @@ export function drawSurvey(canvas:HTMLCanvasElement,w:PhysicalWorld,actor:ActorI
  }
  for(const pin of [...pins].reverse()){
   const x=196+(pin.x-ox)*8,y=196+(pin.z-oz)*8;
-  c.fillStyle=pin.kind==='Tree'?'#b5de86':pin.kind==='Stone'?'#e9eef4':pin.kind==='Shelter'?'#ff9867':'#ffda76';
+  c.fillStyle=pin.kind==='Tree'?'#b5de86':pin.kind==='Stone'?'#e9eef4':pin.kind==='Shelter'?'#ff9867':pin.kind==='Beacon'?'#ffda76':'#bbacff';
   c.strokeStyle='#183934';c.lineWidth=2;c.beginPath();
   if(pin.kind==='Tree'){c.moveTo(x,y-8);c.lineTo(x+6,y+5);c.lineTo(x-6,y+5);c.closePath();}
   else if(pin.kind==='Stone')c.arc(x,y,6,0,Math.PI*2);
@@ -59,4 +66,23 @@ export function drawSurvey(canvas:HTMLCanvasElement,w:PhysicalWorld,actor:ActorI
  c.beginPath();c.arc(196+(p.x-ox)*8,196+(p.z-oz)*8,9,0,Math.PI*2);
  c.fillStyle='#35d9ff';c.fill();c.strokeStyle='white';c.stroke();
  c.fillStyle='#132d30';c.fillRect(8,8,40,38);c.fillStyle='white';c.font='bold 24px system-ui';c.fillText('N',18,36);
+}
+
+// Route to the interaction point, which can differ from the building footprint.
+export function projectPin(w:PhysicalWorld,actor:ActorId):Pin{
+ const village=w.settlement;
+ if(!village?.market)return {...site(w.seed),kind:'Beacon',id:'project'};
+ if(village.mill)return {...landmark(w.seed,'pitch'),kind:'Pitch',id:'project'};
+ if(w.players[actor].stone<works.mill.stone&&village.market.stone>0)
+  return {...marketSite(w.seed),kind:'Market',id:'project'};
+ return {...landmark(w.seed,'mill'),kind:'Mill',id:'project'};
+}
+
+export function farmForecast(w:PhysicalWorld){
+ const farm=w.settlement;
+ if(!farm||farm.plan==='cottage')return '';
+ const milling=farm.mill&&farm.mill.flour<works.mill.capacity;
+ const paused=!milling&&farm.grain===barley.capacity;
+ const stock='Barley '+farm.grain+'/'+barley.capacity+(farm.mill?' · Flour '+farm.mill.flour+'/'+works.mill.capacity:'');
+ return stock+' · '+(paused?'Storage full':Math.floor(100*farm.progress/barley.ticks)+'% grown · Next harvest → '+(milling?'flour':'barley'));
 }

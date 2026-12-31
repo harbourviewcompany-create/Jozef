@@ -42,7 +42,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  const dx=target.x-p.x,dz=target.z-p.z;
  const guide=valleyDirection(p,target);
  let objective=lit?'First Light · Your beacon shines. You can return from anywhere.':
-  !enough?(stage==='site'?(w.generator===2?'First Light · Select Mine and gather two earth for a kiln.':'First Light · Mine two brown earth blocks for a kiln.'):(w.generator===2?'Select Mine and collect a grey boulder to kindle the beacon.':'Find a blue stone below the earth to kindle the beacon.')):
+  !enough?(stage==='site'?(w.generator===2?'First Light · Select Mine and gather two earth for a kiln.':'First Light · Mine two brown earth blocks for a kiln.'):(w.generator===2?'Collect a grey boulder to kindle the beacon.':'Find a blue stone below the earth to kindle the beacon.')):
   !close?'Reach the gold marker · '+guide:'The valley is waiting for its first light.';
  const blockedKiln=stage==='site'&&close&&enough?kilnObstruction(w):undefined;
  if(blockedKiln)objective=blockedKiln==='foundation'?'Build a block under the gold marker.':'Clear the two spaces above the gold marker.';
@@ -107,7 +107,9 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
   const next=mill?goal:millSite;
   const guideWest=next.z!==p.z?'Return to the beacon, then follow the west road.':
     Math.abs(next.x-p.x)+' steps '+(next.x<p.x?'west':'east');
-  if(!atStall){
+  // The stall and mill interaction radii overlap. Keep the mill accessible
+  // when the player has the stone required for construction.
+  if(!atStall||(!mill&&stock.stone>=works.mill.stone&&nearby(p,millSite))){
    const canUse=mill?nearby(p,goal)&&(!!field||mill.flour>=works.pitch.flour):nearby(p,millSite)&&stock.stone>0;
    projectHidden=!canUse;
    if(!mill){

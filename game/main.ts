@@ -1,4 +1,4 @@
-import {survey,bearing,drawSurvey,type Pin} from './trail-map.js';
+import {projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
 import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
@@ -714,7 +714,13 @@ mapToggle.onclick=()=>{
   b.onclick=()=>{destination=target;overlay.close();dirty=true;};
   routes.append(b);
  }
- for(const kind of ['Stone','Tree','Beacon','Shelter'] as const){
+ const projectTarget=projectPin(w,actor);
+ route('Follow projects · '+projectTarget.kind,projectTarget);
+ const forecast=farmForecast(w);
+ if(forecast){
+  const note=document.createElement('p');note.style.gridColumn='1 / -1';note.textContent=forecast;routes.append(note);
+ }
+ for(const kind of ['Stone','Tree','Beacon','Shelter','Cottage','Field','Market','Mill','Pitch'] as const){
   const target=pins.find(pin=>pin.kind===kind);
   if(target)route('Track '+kind.toLowerCase()+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
  }
@@ -726,7 +732,9 @@ function updateBearing(w:PhysicalWorld){
  const visible=!!destination&&walking&&!!frontier;
  if(direction.hidden===visible)direction.hidden=!visible;
  if(visible&&destination){
-  const label=bearing(interactionOrigin(w,actor),destination,frontierViewYaw(camera.yaw,frontierThird));
+  const follow=destination.id==='project';
+  const target=follow?projectPin(w,actor):destination;
+  const label=bearing(interactionOrigin(w,actor),target,frontierViewYaw(camera.yaw,frontierThird));
   if(direction.textContent!==label)direction.textContent=label;
  }
 }

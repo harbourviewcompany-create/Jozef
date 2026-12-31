@@ -82,3 +82,37 @@ test('JW425 journal action admits only exact displayed project, costs, location,
  assert.deepEqual(resolve('take-shot'),{type:'kick'});
  assert.deepEqual(westRoadJournal(JSON.parse(JSON.stringify(w)),'p1'),westRoadJournal(w,'p1'));
 });
+
+import {survey,projectPin,farmForecast} from '../.typed-build/game/trail-map.js';
+import {createHud} from '../.typed-build/game/hud.js';
+test('Rolling project compass follows planting, trade, milling and sport with a live farm forecast',()=>{
+ let w=at(stock(createPhysicalWorld(17,2)),'p1',site(17));
+ const route=()=>projectPin(w,'p1').kind;
+ assert.equal(route(),'Beacon');
+ assert.equal(farmForecast(w),'');
+ for(const type of ['found','light'])w=apply(w,'p1',{type},founding);
+ for(const plan of ['cottage','field'])w=apply(w,'p1',{type:'settle',plan},settle);
+ assert.equal(route(),'Beacon');
+ assert.match(farmForecast(grow(w,80)),/50% grown.*barley/);
+ assert.match(farmForecast(grow(w,4000)),/Storage full/);
+ w=apply(grow(w,480),'p1',{type:'settle',plan:'feast'},settle);
+ w=apply(w,'p1',{type:'trade',offer:'invite'},trade);
+ w={...w,players:{...w.players,p1:{...w.players.p1,stone:0}}};
+ assert.equal(route(),'Market');
+ w=apply(grow(at(w,'p1',marketSite(17)),320),'p1',{type:'trade',offer:'buy'},trade);
+ assert.equal(route(),'Mill');
+ const mill=landmark(17,'mill');
+ w=at(w,'p1',{...mill,x:mill.x+1});
+ const controls={quest:{},inventory:{},action:{},climbButton:{},sell:{},project:{}};
+ let intent;
+ createHud(controls,c=>intent=c)(w,'p1');
+ assert.equal(controls.project.textContent,'Build mill');
+ controls.project.onclick();
+ assert.deepEqual(intent,{type:'mill'});
+ w=apply(w,'p1',intent,volley);
+ assert.match(farmForecast(w),/→ flour/);
+ assert.equal(route(),'Pitch');
+ w=apply(grow(at(w,'p1',landmark(17,'pitch')),320),'p1',{type:'pitch'},volley);
+ const kinds=survey(w,'p1').map(p=>p.kind);
+ for(const kind of ['Market','Cottage','Field','Mill','Pitch'])assert.ok(kinds.includes(kind),kind);
+});
