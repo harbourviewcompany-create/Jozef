@@ -1,3 +1,4 @@
+import {doorwayCut,shelterStep,shelterSite} from './shelter.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
@@ -271,6 +272,48 @@ gatherStone.onclick=e=>{
   gatherStone.hidden||gatherStone.disabled||!inputMode.allowsGameplay()||document.hidden||pending.length||failed||runtimeFailed)return;
  if(target.id===nearestCollectibleRock(w,actor))command({type:'collect-stone',rock:target.id});
 };
+const planSite=element('#shelter-site',HTMLButtonElement),buildPart=element('#shelter-step',HTMLButtonElement);
+planSite.hidden=!rollingValley;
+let baseSite:Position|undefined,partKey='',pressedPart='';
+planSite.onclick=()=>{
+ const w=currentWorld();
+ if(!rollingValley||shared||!overlay.isOpen||!w||pending.length||failed||runtimeFailed)return;
+ baseSite=baseSite?undefined:shelterSite(w,actor);
+ planSite.textContent=baseSite?'Stop shelter plan · keep blocks':'Plan 3×3 shelter here · entrance south';
+ placement.clear();clearAim();overlay.close();dirty=true;
+};
+function shelterAction(w:PhysicalWorld){
+ if(!baseSite||!rollingValley||shared)return;
+ if(tool==='mine'){
+  const position=doorwayCut(w,actor,baseSite);
+  if(!position)return;
+  return {label:'Mine south doorway · 1 block',position,key:JSON.stringify([actor,w.revision,tool,position])};
+ }
+ const step=shelterStep(w,actor,baseSite,tool);
+ const position=step.position;
+ return {...step,key:position?JSON.stringify([actor,w.revision,tool,position]):''};
+}
+function updateShelter(w:PhysicalWorld){
+ if(buildPart.hidden===!!baseSite)buildPart.hidden=!baseSite;
+ if(!baseSite)return;
+ const action=shelterAction(w);
+ partKey=action?.key??'';
+ const disabled=!partKey||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
+ if(buildPart.disabled!==disabled)buildPart.disabled=disabled;
+ const label=action?.label??'Shelter · select Earth or Stone';
+ if(buildPart.textContent!==label)buildPart.textContent=label;
+}
+buildPart.onpointerdown=e=>{if(e.isPrimary)pressedPart=partKey;};
+buildPart.onpointercancel=buildPart.onblur=()=>{pressedPart='';};
+buildPart.onclick=e=>{
+ const key=e.detail?pressedPart:partKey;pressedPart='';
+ const w=currentWorld();
+ if(!key||!w||buildPart.disabled||buildPart.hidden||document.hidden||pending.length||failed||runtimeFailed||!inputMode.allowsGameplay())return;
+ const action=shelterAction(w);
+ if(action?.position&&key===action.key){
+  clearAim();const size=logicalSize();terrainInteraction(w,action.position,{x:size.width/2,y:size.height/2});dirty=true;
+ }
+};
 const fieldCraft=element('#field-hatchet',HTMLButtonElement);
 let craftActor:ActorId|undefined;
 fieldCraft.onpointerdown=e=>{if(e.isPrimary)craftActor=actor;};
@@ -523,7 +566,7 @@ function draw(w=currentWorld()){
  placement.refresh(w,actor,tool,localPose.moving);
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
- if(rollingValley){updateWoodland(w);updateNearbyStone(w);}
+ if(rollingValley){updateWoodland(w);updateNearbyStone(w);if(baseSite||!buildPart.hidden)updateShelter(w);}
  if(lastConstructionWorld!==w||lastConstructionActor!==actor||shownTapMode!==adventureTapAim()){
   updateConstruction(w);updateJourney(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }

@@ -1430,3 +1430,17 @@ to scores, persistence, input, budget or hosting. Local npm test 392/392
 including all 100 keeper start ticks and both motion settings. Hosted,
 visual and device verification pending. PR49 WebKit misses remain open.
 Production HOLD. Modular placement and expanded equipment remain open.
+
+### JW443-A — guided shelter construction
+Base PR51 89f9533be1b4e5f6d8e021552f451bd2f67586a6. PR50 and PR51
+six nonbrowser checks each passed. Browser runs 53019261931, 53019266169,
+53019777613 and 53019781061 still running at inspection.
+Rolling solo journal anchors a temporary 3×3 plan at the player. Nine
+foundation cells, fourteen wall cells and nine roof cells use ordinary
+terrain, inventory and journal commands. Existing solids count. Explicit
+south doorway excavation handles seed 17 spawn. Restore keeps blocks,
+not the selected plan. Re-plan at centre for repair. No hinged door,
+settlement recognition, new save format, production or budget change.
+npm test 394/394 passed including mixed materials, partial restore, repair,
+walking through the entrance and floor preservation. New browser path
+syntax checked, hosted and native checks pending. Production HOLD.
