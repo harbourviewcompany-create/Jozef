@@ -979,3 +979,15 @@ WebKit and Chromium frame misses and WebKit restart pageerror remain open
 (JW429 in register). Main auto-deploy workflow requires care: no main push,
 deployment, gate waiver or production activation performed. Next: certify
 combined source then resume canonical harvesting and crafting.
+
+## JW430-A — natural Valley terrain foundation (2026-12-30 EST)
+Base PR34 c490c8850185bb94646076591491fe633fefce69 (6/8 hosted at inspection;
+browser pair pending). Owner approved latest Valley HTML concept as direction.
+Implemented canonical dual-grid Surface Nets, source-face triangle picking,
+bounded regional cache and packed GPU geometry path, preserving current
+default voxel renderer and world model. npm test 357/357; seven new tests.
+Synthetic construction slower than voxel baseline (see JW430 register).
+No native browser certification, renderer activation or deployment. Next B:
+matching worker results, active renderer and presented-generation picking,
+collision/footing, cutaway and mobile verification; then interactive vegetation,
+crafting, construction and civilization. Preserve production HOLD and all gates.

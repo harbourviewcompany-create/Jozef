@@ -155,3 +155,29 @@ canonical authority and reject stale selection. Before broadening recipes,
 implement stable harvestable object identity and world-owned resources with
 versioned replay/persistence compatibility. Then grow crafting, equipment,
 construction presentation and civilization in independently verified slices.
+
+### JW430 — latest Valley concept (owner-approved 2026-12-30 EST)
+
+This dependent lane supersedes the earlier block-appearance priority, without
+retiring existing gameplay or changing the release gates. PR34 certification
+remains independent. The uploaded Valley concept establishes the experiential
+target, not a second runtime.
+
+1. JW430-A: bounded seam-consistent dual-grid meshing derived from canonical
+   voxels, exact crossing ownership, source-face triangle picking, shared
+   regional cache and GPU packing. No active renderer switch until B.
+2. JW430-B: integrate the faceted renderer into actual Adventure; exact
+   presented-generation selection, authoritative terrain command admission,
+   collision/actor footing, cutaway and camera correctness; worker generation
+   identity and measured mobile performance. Preserve Classic and rollback
+   paths. Verify caves, excavation and placement before enabling by default.
+3. JW430-C: versioned canonical geography for the rolling valley, stream,
+   geology and biomes; persistent interactive vegetation and resources,
+   stable object identity, harvest/recovery and growing plants.
+4. Develop modular floor/wall/door/roof, terrain foundation and construction
+   tools with canonical shared costs, support, placement, dismantling,
+   animation and replay. Expand equipment and crafting production chains.
+5. Advance settlements, inhabitants, infrastructure, transport, agriculture,
+   economy and technology in the same world. Extend sports, careers and
+   character progression; preserve JW360 independent likeness work. Maintain
+   all prior roadmap milestones and certification obligations.

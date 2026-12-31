@@ -2304,3 +2304,45 @@ terrain slope, companion behavior, and the remaining roadmap above.
   investigate remaining WebKit pacing and restart error before merge;
   canonical harvestable tree identity/resources, crafting and construction remain
   incomplete. No native iPhone certification or production release. Zero-cost HOLD.
+
+## JW430-A — owner-approved Valley evolution: canonical Surface Nets (2026-12-30 EST)
+- JW430-01 (high, implemented engine component; not enabled in gameplay):
+  owner selected Valley 3D test(1).html SHA-256
+  c8dbb388a0a616a0ae139c533991b36bb3de562a5fda0297b60e4d2c0471dba8
+  as the new experiential reference while retaining all prior civilization,
+  technology, infrastructure, agriculture, sports, careers and skill ambitions.
+  Updated permanent contract and dependency roadmap. No prototype runtime
+  or embedded GLB/texture imported; provenance remains unverified.
+- Exact base PR34 c490c8850185bb94646076591491fe633fefce69, tree
+  658361b82c44b635d667893af533221f7307535f. PR34 at observation
+  6/8 hosted successes; browser push 52900328288 and PR 52900345346
+  still running. Do not disturb its certification or merge/deploy.
+- New dual-grid mesher projects canonical voxel-center signs, with one quad
+  per owned sign crossing, stable incident-cell vertices and one-cell halo,
+  deterministic face winding/soil colors, bounded typed scratch and final
+  admission, x-major rows and packed canonical solid/air face identifiers.
+  Surface triangle ray intersection returns exact source identity and point,
+  bounded to 8 visual units, not authorized command admission or collision.
+- Integrated as an explicit geometry mode of FrontierRegions; existing
+  immutable regional tokens, GPU packing, scratch/resource ownership,
+  edit-local invalidation and disposal retained. Default voxel mode unchanged;
+  reject mismatched voxel worker in surface mode. No active renderer switch,
+  no density state, new save version, gameplay rewards or simulated terrain.
+- Strict build and npm test 357/357 pass; seven new tests verify flat ground,
+  all three seams, generated/legacy, flat/chunk, serialized reload, real
+  canonical mining/restoration and stock conservation, adversarial edited
+  materials, admission release/rejection, regional cache/packed attribute
+  equivalence, remote vs local invalidation, and bounded triangle picking.
+- Node synthetic seed17 region 16x25x16, 21 measured runs after five warmups:
+  voxel median/p95 0.81/1.34 ms, 1,866 vertices and 67,244 result bytes;
+  surface 2.63/2.96 ms, 1,878 vertices and 72,684 result bytes (including
+  source-face mapping). This is regional CPU construction, not frame performance;
+  surface is currently slower. Local browser executables unavailable; no
+  native iPhone or visual certification. Existing preview budgets unchanged.
+- JW430-B (open): matching worker protocol, generation-safe ray selection
+  across regions, canonical collision/footing and camera compatibility,
+  underground cutaways, renderer integration and mobile evidence. Do not
+  claim full volumetric density sculpting from this voxel-derived projection.
+  Then canonical geography, persistent harvesting, crafting and modular
+  construction; preserve every previous progression milestone. Production HOLD,
+  zero recurring cost, no merge/deployment.

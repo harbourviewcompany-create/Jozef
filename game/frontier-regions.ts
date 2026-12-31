@@ -5,6 +5,7 @@ import {terrainDependencies} from '../packages/world-kernel/index.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import {frontierTerrainRegion,MAX_TERRAIN_VERTICES,type TerrainMesh,type TerrainRegion} from './frontier-terrain.js';
+import {valleySurfaceRegion} from './valley-surface-nets.js';
 const SIZE=16,MAX_REGIONS=16,HALO_BYTES=(SIZE+2)*(SIZE+2)*27;
 type Bounds={min:Position;max:Position};
 type Entry={bounds:Bounds;graph:RenderingDependencies<'source'|'geometry'>;region?:TerrainRegion;lease?:RenderingAllocation};
@@ -25,7 +26,11 @@ function partition(center:Position,radius:number):Bounds[]{
 export class FrontierRegions{
  private readonly entries=new Map<string,Entry>();
  private disposed=false;private building=false;private rebuilds=0;private hits=0;private packedBuilds=0;private avoidedAssemblyBytes=0;private packedBytes=0;private nextKey:string|undefined;
- constructor(private readonly owner:RenderingResources,private readonly prefetch?:FrontierRegionPrefetch,private readonly trimOther?:()=>void){}
+ constructor(private readonly owner:RenderingResources,private readonly prefetch?:FrontierRegionPrefetch,private readonly trimOther?:()=>void,private readonly geometry:'voxel'|'surface'='voxel'){
+  // The worker currently returns voxel geometry only. Never mix representations
+  // under an identical regional proof. Surface activation awaits pick/physics parity.
+  if(geometry==='surface'&&prefetch)throw Error('Surface regions require matching worker geometry');
+ }
  private reserve(bytes:number,label:string){
   if(bytes>this.owner.limit-this.owner.report().bytes){this.prefetch?.trim();this.trimOther?.();}
   return this.owner.reserve(bytes,label);
@@ -65,8 +70,16 @@ export class FrontierRegions{
      if(cached){this.release(entry!);entry!.region=cached.region;entry!.lease=cached.lease;this.rebuilds++;return;}
      let lease:RenderingAllocation|undefined;
      try{
-      if(!halo){haloLease=this.reserve(HALO_BYTES,'frontier column halo');halo=new Uint8Array(HALO_BYTES);}
-      const region=frontierTerrainRegion(world,min,max,bytes=>{lease=this.reserve(bytes,'frontier regional mesh');},halo);
+      const admit=(bytes:number)=>{lease=this.reserve(bytes,'frontier regional mesh');};
+      let region:TerrainRegion;
+      if(this.geometry==='surface'){
+       region=valleySurfaceRegion(world,min,max,bytes=>{
+        const scratch=this.reserve(bytes,'surface regional scratch');return ()=>scratch.release();
+       },admit);
+      }else{
+       if(!halo){haloLease=this.reserve(HALO_BYTES,'frontier column halo');halo=new Uint8Array(HALO_BYTES);}
+       region=frontierTerrainRegion(world,min,max,admit,halo);
+      }
       if(!lease)throw Error('Missing regional allocation');
       this.release(entry!);entry!.region=region;entry!.lease=lease;this.rebuilds++;
      }catch(error){lease?.release();throw error;}
