@@ -2694,3 +2694,13 @@ Tracking is session-only. No changes to saves, simulation, joystick or budgets.
 Local npm test passed 396 tests including depletion, restoration and yaw.
 The 390×844 browser scenario is syntax checked only. Hosted checks pending.
 Parent browser push 53020267239 failed, PR 53020271205 passed. Production HOLD.
+
+### JW443-B — stone pickup and camp repairs
+Stacked on #53 eeffef6a. Rolling solo previously gated both exact rock
+hits and nearby collection on Mine. Allow either pickup with a building
+material selected. Preserve range, root, depletion and stale input checks.
+The shelter centre is a device bookmark. Journal counts and readiness are
+recomputed from canonical blocks, including after mining and restoration.
+No settlement credit, food, survival effects or shared construction yet.
+397 local tests passed. Mobile browser specs syntax checked, hosted and
+iPhone evidence pending. No budget or infrastructure change. Production HOLD.

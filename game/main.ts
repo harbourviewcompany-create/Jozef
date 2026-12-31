@@ -1,5 +1,5 @@
 import {survey,bearing,drawSurvey,type Pin} from './trail-map.js';
-import {doorwayCut,shelterStep,shelterSite} from './shelter.js';
+import {readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
@@ -269,18 +269,35 @@ gatherStone.onpointercancel=gatherStone.onblur=()=>{pressedRock=undefined;};
 gatherStone.onclick=e=>{
  const target=e.detail>0?pressedRock:displayedRock;pressedRock=undefined;
  const w=currentWorld();
- if(!target||!w||shared||!rollingValley||!walking||tool!=='mine'||target.actor!==actor||
+ if(!target||!w||shared||!rollingValley||!walking||target.actor!==actor||
   gatherStone.hidden||gatherStone.disabled||!inputMode.allowsGameplay()||document.hidden||pending.length||failed||runtimeFailed)return;
  if(target.id===nearestCollectibleRock(w,actor))command({type:'collect-stone',rock:target.id});
 };
 const planSite=element('#shelter-site',HTMLButtonElement),buildPart=element('#shelter-step',HTMLButtonElement);
 planSite.hidden=!rollingValley;
 let baseSite:Position|undefined,partKey='',pressedPart='';
+const bookmarkKey=key+'-camp-v1';
+const report=document.createElement('p');
+report.hidden=true;report.id='camp-report';planSite.before(report);
+let temporary=false;
+if(rollingValley){
+ try{baseSite=readSite(localStorage.getItem(bookmarkKey));}catch{temporary=true;}
+}
+function showCamp(w:PhysicalWorld){
+ report.hidden=!baseSite;
+ report.textContent=baseSite?campReport(w,baseSite)+(temporary?' · Plan only available this session':''):'';
+ planSite.textContent=baseSite?'Stop shelter plan · keep blocks':'Plan 3×3 shelter here · entrance south';
+}
 planSite.onclick=()=>{
  const w=currentWorld();
  if(!rollingValley||shared||!overlay.isOpen||!w||pending.length||failed||runtimeFailed)return;
  baseSite=baseSite?undefined:shelterSite(w,actor);
- planSite.textContent=baseSite?'Stop shelter plan · keep blocks':'Plan 3×3 shelter here · entrance south';
+ try{
+  if(baseSite)localStorage.setItem(bookmarkKey,JSON.stringify(baseSite));
+  else localStorage.removeItem(bookmarkKey);
+  temporary=false;
+ }catch{temporary=true;}
+ showCamp(w);
  placement.clear();clearAim();overlay.close();dirty=true;
 };
 function shelterAction(w:PhysicalWorld){
@@ -332,7 +349,7 @@ function updateNearbyStone(w:PhysicalWorld){
  if(fieldCraft.hidden===craftable)fieldCraft.hidden=!craftable;
  const blocked=!craftable||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
  if(fieldCraft.disabled!==blocked)fieldCraft.disabled=blocked;
- const id=rollingValley&&walking&&!!frontier&&tool==='mine'&&!shared?nearestCollectibleRock(w,actor):undefined;
+ const id=rollingValley&&walking&&!!frontier&&!shared?nearestCollectibleRock(w,actor):undefined;
  displayedRock=id?{id,actor}:undefined;
  const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
  if(gatherStone.hidden===!!id)gatherStone.hidden=!id;
@@ -715,7 +732,7 @@ const overlay=createOverlay(shell,{
  onOpenChange:open=>{
   inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay');
   closeMap();
-  if(open){const w=currentWorld();if(w)updateJournal(w,actor);}
+  if(open){const w=currentWorld();if(w){updateJournal(w,actor);if(rollingValley)showCamp(w);}}
  },
  onPerspective:next=>{
   if(next==='adventure'){

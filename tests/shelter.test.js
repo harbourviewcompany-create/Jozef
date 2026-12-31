@@ -4,7 +4,7 @@ import {Runtime} from '../.typed-build/packages/runtime/index.js';
 import {restore} from '../.typed-build/packages/runtime/snapshot.js';
 import {createPhysicalWorld} from '../.typed-build/packages/world-kernel/physical.js';
 import {voxel} from '../.typed-build/packages/world-kernel/index.js';
-import {shelterSite,shelterPlan,shelterStep} from '../.typed-build/game/shelter.js';
+import {readSite,campReport,shelterSite,shelterPlan,shelterStep} from '../.typed-build/game/shelter.js';
 test('JW443 mixed shelter survives restore, keeps a walkable entrance and repairs a removed wall',()=>{
  const world=createPhysicalWorld(1,2),base=shelterSite(world,'p1');
  const parts=shelterPlan(base);
@@ -24,8 +24,10 @@ test('JW443 mixed shelter survives restore, keeps a walkable entrance and repair
  assert.ok(n>=14);assert.equal(built.players.p1.dirt+built.players.p1.stone,80-n);
  for(const part of parts)assert.ok(voxel(built,part.position));
  for(const y of [1,2])assert.equal(voxel(built,{...base,y:base.y+y,z:base.z+1}),null);
+ assert.match(campReport(built,base),/Camp ready.*Walls 14.*Roof 9/);
  const wall=parts[9].position;
  act({type:'mine',position:wall});
+ assert.match(campReport(r.snapshot(),base),/in progress.*Walls 13/);
  assert.deepEqual(shelterStep(r.snapshot(),'p1',base,'stone').position,wall);
  act({type:'build',position:wall,material:'stone'});
  act({type:'move',dx:0,dz:1});
@@ -42,4 +44,10 @@ test('JW443 seed 17 spawn requires an explicit doorway cut and never digs the fl
  assert.equal(doorwayCut(next,'p1',base),undefined);
  assert.equal(next.players.p1.dirt,1);
  assert.ok(shelterStep(next,'p1',base,'dirt').position);
+});
+
+test('camp bookmarks retain only valid coordinates',()=>{
+ const base={x:-7,y:0,z:44};
+ assert.deepEqual(readSite(JSON.stringify({...base,complete:true})),base);
+ for(const raw of [null,'null','{','{}',JSON.stringify({...base,x:100000}),JSON.stringify({...base,z:.2})])assert.equal(readSite(raw),undefined);
 });

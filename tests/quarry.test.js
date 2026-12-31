@@ -52,7 +52,12 @@ test('JW442-C exact rendered boulder triangles are targetable, terrain depth occ
  assert.equal(selected.label,'Collect stone');assert.equal(selected.rock,rock.id);
  assert.deepEqual(resolveAim(w,'p1','mine',lens,hit,selected),root);
  assert.equal(resolveAim(w,'p1','mine',lens,{position:root,adjacent:root},selected),undefined);
- assert.equal(aimedTerrain(w,'p1','dirt',lens,hit).label,'Select Mine to collect stone');
+ for(const tool of ['dirt','stone']){
+  const pickup=aimedTerrain(w,'p1',tool,lens,hit).selection;
+  assert.equal(pickup.rock,rock.id);
+  assert.deepEqual(resolveAim(w,'p1',tool,lens,hit,pickup),root);
+  assert.equal(resolveAim(w,'p1','mine',lens,hit,pickup),undefined);
+ }
  const r=new Runtime(w);r.start();r.dispatch({id:'stone1',actor:'p1',revision:0,type:'collect-stone',rock:rock.id});
  const after=r.snapshot(),remaining=[];
  const cleared=createFrontierDecor(w.seed,center,ground,undefined,undefined,undefined,id=>!Object.hasOwn(after.quarried,id),m=>remaining.push(m));

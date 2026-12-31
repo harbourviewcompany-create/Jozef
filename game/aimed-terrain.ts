@@ -22,7 +22,6 @@ export function aimedTerrain(w:PhysicalWorld,actor:ActorId,tool:TerrainTool,view
   }catch(error){return {label:error instanceof Error?error.message:'Tree unavailable'};}
  }
  if(hit.rock!==undefined){
-  if(tool!=='mine')return {label:'Select Mine to collect stone'};
   try{const position=validateStoneCollection(w,actor,hit.rock),label='Collect stone';
    return {label,selection:{actor,revision:w.revision,origin:{...interactionOrigin(w,actor)},view:{...view},tool,position,label,rock:hit.rock}};
   }catch(error){return {label:error instanceof Error?error.message:'Stone unavailable'};}

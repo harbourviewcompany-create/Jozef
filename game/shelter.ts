@@ -51,3 +51,25 @@ export function doorwayCut(w:PhysicalWorld,actor:ActorId,base:Position){
  }
  return undefined;
 }
+
+// A local bookmark only. Occupancy and progress always come from current terrain.
+export function readSite(raw:string|null):Position|undefined{
+ if(!raw||raw.length>128)return;
+ try{
+  const {x,y,z}=JSON.parse(raw);
+  if([x,y,z].every(Number.isSafeInteger)&&Math.max(Math.abs(x),Math.abs(z))<100000&&Math.abs(y)<100000)return {x,y,z};
+ }catch{/* Ignore broken device preferences. */}
+ return;
+}
+export function campReport(w:PhysicalWorld,base:Position){
+ const filled={Foundation:0,Wall:0,Roof:0};
+ try{
+  for(const {position,kind} of shelterPlan(base)){
+   if(voxel(w,position))filled[kind as keyof typeof filled]++;
+  }
+  const status=shelterStep(w,'p1',base,'dirt').label;
+  return [status.startsWith('Shelter complete')?'Camp ready · south entrance':'Camp in progress',
+   'Floor '+filled.Foundation+'/9 · Walls '+filled.Wall+'/14 · Roof '+filled.Roof+'/9',
+   /^(Clear|Fill|Repair|Choose)/.test(status)?status:''].filter(Boolean).join(' — ');
+ }catch{return 'Choose a site inside the valley';}
+}

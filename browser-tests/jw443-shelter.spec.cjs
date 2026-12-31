@@ -16,5 +16,13 @@ test('JW443 plan, excavate, place a wall and reload the durable terrain',async({
  const after=await saved(page);expect(after.players.p1.dirt).toBe(0);
  await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
  expect((await saved(page)).chunks).toEqual(after.chunks);
+ await expect(step).toBeVisible();
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#camp-report')).toContainText('Walls');
+ await page.locator('#shelter-site').click();
  await expect(step).toBeHidden();
+ await page.reload();
+ await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await expect(step).toBeHidden();
+ expect((await saved(page)).chunks).toEqual(after.chunks);
 });
