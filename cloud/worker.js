@@ -85,10 +85,11 @@ export class Valley extends DurableObject{
    if(!data||typeof data!=='object'||typeof data.code!=='string'||
       (!exporting&&(!actors.includes(data.actor)||!['invite','revoke'].includes(data.action))))return reply(400);
    const result=this.run(()=>{
-    if(!this.access.setupAllowed())return {status:429};
+    const client=request.headers.get('cf-connecting-ip')??'unknown';
+    if(!this.access.setupAllowed(client))return {status:429};
     const given=createHash('sha256').update(data.code).digest(),wanted=createHash('sha256').update(this.env.SETUP_CODE).digest();
-    if(!timingSafeEqual(given,wanted)){this.access.setupFailed();return {status:401};}
-    this.access.setupSucceeded();
+    if(!timingSafeEqual(given,wanted)){this.access.setupFailed(client);return {status:401};}
+    this.access.setupSucceeded(client);
     if(exporting)return exportWorld(this.ctx.storage.sql,data);
     if(data.action==='revoke'){this.access.revokeRecovery(data.actor);return {status:204};}
     return {status:200,invite:url.origin+'/shared#'+this.access.issueInvite(data.actor)};

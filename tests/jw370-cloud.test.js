@@ -78,7 +78,7 @@ test('Cloud route model: guess limit persists through restart and expires; origi
  for(let i=0;i<6;i++)assert.equal((await f.setup('p1','invite','bad')).status,401);
  f.restart();
  assert.equal((await f.setup('p1')).status,429);
- f.db.exec('UPDATE setup_attempts SET until=0');
+ f.db.exec('UPDATE setup_failures SET until=0');
  const link=await f.invite('p1');
  f.db.exec('UPDATE recovery_invites SET expires=0');
  assert.equal((await f.post('/pair',link)).status,401);
