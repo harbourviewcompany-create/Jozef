@@ -223,3 +223,11 @@ main>nav:not([aria-label]):has(#hotbar:not([hidden])){min-width:138px}
 #map-body p{font-size:12px;line-height:1.5;margin:0;color:#dce4c6}
 #routes{grid-template-columns:repeat(2,minmax(0,1fr))}
 #bearing{font:600 13px system-ui;color:#ffda76;font-variant-numeric:tabular-nums}
+
+/* Keep the two collection targets in one row on portrait phones. */
+.valley-adventure main>section:has(#gather-wood:not([hidden])){
+ background:linear-gradient(115deg,#102c2adb,#102c2abd);gap:4px;padding:5px 7px;
+}
+.valley-adventure main>section #gather-wood,
+.valley-adventure main>section #gather-stone{padding:4px 6px;font-size:11px}
+.valley-adventure main>nav #hotbar-wood{font-size:12px;padding-inline:3px}

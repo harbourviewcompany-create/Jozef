@@ -71,6 +71,45 @@ class Mesh {
  }
  finish():FrontierMesh{return {positions:new Float32Array(this.p),normals:new Float32Array(this.n),colors:new Float32Array(this.c)};}
 }
+// Alternating long and short branch tips break up the silhouette without
+// adding transparent foliage passes. Reused by the exact tree picker.
+function grove(mesh:Mesh,x:number,y:number,z:number,h:number,v:number){
+ const birch=v>.78,turn=v*31;
+ mesh.box(x,y,z,h*.066,h*.71,h*.066,birch?[.8,.71,.52]:[.26,.145,.096]);
+ if(birch){
+  for(let k=0;k<3;k++){
+   const a=turn+k*2.4,dx=Math.cos(a),dz=Math.sin(a),r=k===2?.203:.16;
+   const cx=x+h*dx*(k===2?.026:.124),cz=z+h*dz*(k===2?.026:.124);
+   const cy=y+h*(.53+k*.115);
+   const crown:Color=v>.91?[.82,.39+.15*k,.075]:[.34+.14*k,.53+.09*k,.089];
+   const rim=(i:number,upper:boolean)=>{
+    const angle=a+(i%5)*Math.PI*.4+(upper?.32:0),radius=r*h*(upper?.78:1);
+    return {x:cx+radius*Math.cos(angle),z:cz+radius*Math.sin(angle),y:cy+h*(upper?.125:-.025)};
+   };
+   for(let i=0;i<5;i++){
+    const b=rim(i,false),c=rim(i+1,false),d=rim(i,true),e=rim(i+1,true);
+    mesh.triangle(b,c,{x:cx,y:cy-h*.15,z:cz},tint(crown,.58));
+    mesh.quad(b,d,e,c,tint(crown,.77+.05*i));
+    mesh.triangle(d,{x:cx,y:cy+h*.24,z:cz},e,crown);
+   }
+  }
+ }else{
+  for(let k=0;k<3;k++){
+   const r=h*(.295-.065*k)*(.81+.23*v),cy=y+h*(.29+.19*k);
+   const shade:Color=v<.37?[.055,.265,.235]:[.105,.335,.204];
+   const peak={x:x+h*.035*Math.cos(turn),y:cy+h*.41,z:z+h*.035*Math.sin(turn)};
+   const tip=(i:number)=>{
+    const a=turn+k*1.7+(i%12)*Math.PI/6,f=i%2?.57:1;
+    return {x:x+r*f*Math.cos(a),z:z+r*f*Math.sin(a),y:cy+(i%2?.045:-.065)*h};
+   };
+   for(let i=0;i<12;i++){
+    const b=tip(i),c=tip(i+1);
+    mesh.triangle(b,peak,c,tint(shade,.72+k*.21+(i%2)*.15));
+    mesh.triangle(b,c,{x,y:cy-h*.08,z},tint(shade,.5+k*.13));
+   }
+  }
+ }
+}
 function tree(mesh:Mesh,x:number,y:number,z:number,h:number,variant:number){
  const birch=variant>.78;
  mesh.box(x,y,z,h*.075,h*.79,h*.075,birch?[.74,.71,.57]:bark);
@@ -82,7 +121,7 @@ function tree(mesh:Mesh,x:number,y:number,z:number,h:number,variant:number){
 }
 // Reconstruct only a ray candidate, using exactly the same Float32 vertices.
 export function treePickVertices(t:TreePick):Float32Array{
- const mesh=new Mesh();tree(mesh,t.x,t.y,t.z,t.h,t.variant);return new Float32Array(mesh.p);
+ const mesh=new Mesh();(t.grove?grove:tree)(mesh,t.x,t.y,t.z,t.h,t.variant);return new Float32Array(mesh.p);
 }
 function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  const top={x:x-size*.15,y:y+size,z:z+size*.12},bottom={x,y:y-size*.1,z};
@@ -98,7 +137,7 @@ function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  * No river is invented: waterMesh is an explicit separate caller-authorized asset.
  */
 export type FrontierOccluderSink=(minX:number,minY:number,minZ:number,maxX:number,maxY:number,maxZ:number)=>void;
-export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink,rootSupported?:(x:number,z:number,ground:number)=>boolean,treeVisible?:(id:string)=>boolean,rockVisible?:(id:string)=>boolean,rockSink?:(rock:RockMesh)=>void,treeSink?:(tree:TreePick)=>void):FrontierMesh{
+export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink,rootSupported?:(x:number,z:number,ground:number)=>boolean,treeVisible?:(id:string)=>boolean,rockVisible?:(id:string)=>boolean,rockSink?:(rock:RockMesh)=>void,treeSink?:(tree:TreePick)=>void,rich=false):FrontierMesh{
  seedValue(seed);position(center);
  const mesh=new Mesh(),r=random(seed),baseX=Math.floor(center.x/16)*16,baseZ=Math.floor(center.z/16)*16;
  const report=(start:number)=>{
@@ -115,8 +154,8 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
   for(const {id,x,z,h,variant} of treeSlots(cell,cx,cz)){
    if(Math.hypot(x,z)<8||treeVisible&&!treeVisible(id))continue;
    const y=height(x,z);if(rootSupported&&!rootSupported(Math.floor(x),Math.floor(z),y))continue;
-   const start=mesh.p.length;tree(mesh,x,y,z,h,variant);report(start);
-   if(treeSink)treeSink({id,x,y,z,h,variant});
+   const start=mesh.p.length;(rich?grove:tree)(mesh,x,y,z,h,variant);report(start);
+   if(treeSink)treeSink({id,x,y,z,h,variant,...(rich?{grove:true}:{})});
   }
   for(const {id,x,z,size,color} of rockSlots(cell,cx,cz)){
    if(Math.hypot(x,z)<8||rockVisible&&!rockVisible(id))continue;
@@ -128,6 +167,14 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
   for(let i=0;i<12;i++){
    const x=cx*16+cell()*16,z=cz*16+cell()*16,y=height(x,z),h=.15+cell()*.4,turn=cell()*Math.PI;
    const supported=!rootSupported||rootSupported(Math.floor(x),Math.floor(z),y);
+   if(rich&&supported&&h>.4){
+    const bloom:Color=turn<1?[.93,.57,.09]:turn<2?[.72,.48,.88]:[.99,.93,.68];
+    for(let i=-1;i<=1;i+=2){
+     const px=x+i*.13,pz=z+i*.067,py=y+h*(i===0?.85:.6);
+     mesh.triangle({x:px-.035,y,z:pz},{x:px,y:py,z:pz},{x:px+.035,y,z:pz},moss);
+     mesh.cone(px,py-.04,pz,.073,.085,bloom,4,turn);
+    }
+   }
    for(let j=0;j<2;j++){
     const color=tint(moss,.85+cell()*.4);if(!supported)continue;
     const a=turn+j*Math.PI/2,dx=Math.cos(a)*.13,dz=Math.sin(a)*.13;

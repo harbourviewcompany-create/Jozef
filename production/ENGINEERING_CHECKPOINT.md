@@ -1486,3 +1486,6 @@ can now be built using the existing playfield button. No new save state.
 399 local tests passed, including farm to pitch progression and overlap.
 New mobile browser test syntax checked. Hosted and device evidence pending.
 No changes to joystick, budgets or hosting. Production HOLD.
+
+### JW500 · Rolling Valley visual pass — 2026-12-31
+Stacked on #56 at 20670fd. Rolling meadow palette, alpine sky, layered conifers, amber and green birches, flowers and compact controls. Movement and world authority unchanged. Local npm test passed 400 tests including tree picking. Seed 17 spawn scenery measured 13,608 triangles against 24,000 budget. Compared matching camera offscreen GLES terrain and scenery renders. Browser and device verification pending, including touch targets, tree selection and frame pacing (preview p95 ≤40 ms, p99 ≤83.3 ms). No release until combined certification. Production HOLD.

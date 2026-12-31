@@ -1,7 +1,7 @@
 import type {Position} from '../packages/world-kernel/contracts.js';
 import {treePickVertices} from './frontier-assets.js';
 import {triangleDepth} from './rock-picking.js';
-export type TreePick=Readonly<{id:string;x:number;y:number;z:number;h:number;variant:number}>;
+export type TreePick=Readonly<{id:string;x:number;y:number;z:number;h:number;variant:number;grove?:boolean}>;
 // Conservative broad phase: original pines and birches fit these extents.
 // Only an exact rendered triangle may authorize a scene selection.
 function intersects(t:TreePick,o:Position,r:Position,limit:number,minDepth:number){

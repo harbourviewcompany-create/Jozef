@@ -57,6 +57,16 @@ void main(){
  vec3 fog=vec3(.59,.70,.69);float haze=1.-exp(-max(0.,vDepth-18.)*.014);
  pixel=vec4(mix(lit,fog,haze),1.);
 }`;
+const alpineSky=`#version 300 es
+precision highp float;in vec2 uv;out vec4 pixel;
+void main(){
+ float t=smoothstep(.35,1.,uv.y);
+ vec3 sky=mix(vec3(1.,.825,.59),vec3(.16,.45,.68),t);
+ vec2 p=(uv-vec2(.69,.685))*vec2(.58,1.);
+ float d=dot(p,p);
+ sky+=vec3(.54,.31,.10)/ (1.+d*94.);
+ pixel=vec4(mix(sky,vec3(1.,.99,.81),1.-smoothstep(.00069,.0008,d)),1.);
+}`;
 const skyVertex=`#version 300 es
 out vec2 uv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.-1.,.99999,1.);}`;
 const rainVertex=`#version 300 es
@@ -278,7 +288,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  let prefixPlan:{ranges:MeshRange[];key:readonly number[];end:number}|undefined;
  let surface:WebGLProgram,sky:WebGLProgram;
  let attributes:number[]=[];
- try{const source=shadersFor(shaderMode,prepass);surface=program(source.vertex,source.fragment);sky=program(skyVertex,skyFragment);}catch(error){dispose();throw error;}
+ try{const source=shadersFor(shaderMode,prepass);surface=program(source.vertex,source.fragment);sky=program(skyVertex,surfaceTerrain?alpineSky:skyFragment);}catch(error){dispose();throw error;}
  const uniform=(name:string)=>graphics.getUniformLocation(surface,name);
  const locations={eye:uniform('eye'),offset:uniform('offset'),angles:uniform('angles'),aspect:uniform('aspect'),time:uniform('time'),rotation:uniform('rotation'),cut:uniform('cut'),depthOnly:prepass?uniform('depthOnly'):null};
  attributes=['position','normal','color'].map(name=>graphics.getAttribLocation(surface,name));
@@ -477,7 +487,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
       if(!groundCache.report().bytes)makeRoom(FRONTIER_GROUND_BYTES);
       const nextRocks:RockMesh[]=[],nextTrees:TreePick[]=[];
       const next=groundCache.withGround(world,center,ground=>{
-       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined,(x,z,y)=>supportsRootedVegetation(world,x,z,y-1),world.generator===2?id=>!Object.hasOwn(world.woodland?.harvested??{},id):undefined,surfaceTerrain&&world.generator===2?id=>!Object.hasOwn(world.quarried??{},id):undefined,surfaceTerrain&&world.generator===2?rock=>nextRocks.push(rock):undefined,surfaceTerrain&&world.generator===2?tree=>nextTrees.push(tree):undefined);
+       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined,(x,z,y)=>supportsRootedVegetation(world,x,z,y-1),world.generator===2?id=>!Object.hasOwn(world.woodland?.harvested??{},id):undefined,surfaceTerrain&&world.generator===2?id=>!Object.hasOwn(world.quarried??{},id):undefined,surfaceTerrain&&world.generator===2?rock=>nextRocks.push(rock):undefined,surfaceTerrain&&world.generator===2?tree=>nextTrees.push(tree):undefined,surfaceTerrain&&world.generator===2);
        // The diagnostic flat-material path still validates its contiguous
        // source. Ordinary rendering packs the two ordered spans directly.
        if(shaderMode==='flat-material')return upload(mergeTerrainMeshes(apron,vegetation),true,decor);

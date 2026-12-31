@@ -96,6 +96,17 @@ export function valleySurfaceRegion(world:TerrainReadModel,min:Position,max:Posi
    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz);
    if(!len)throw Error('Degenerate dual surface triangle');
    const n:Point=[nx/len,ny/len,nz/len];
+   if(world.generator===2&&soil&&n[1]>.55){
+    // World-space washes computed at mesh creation, constant over each face.
+    const x=a[0],z=a[2],sun=.5+.26*Math.sin(x*.238+z*.131)+.22*Math.sin(z*.39-x*.106);
+    const light=.96+.04*Math.sin(x*2.17+z*4.73);
+    const red=(.133+.337*sun)*light,green=(.34+.219*sun)*light,blue=(.211-.112*sun)*light;
+    for(const p of [a,b,c]){
+     positions.set(p,write);normals.set(n,write);
+     colors[write++]=red;colors[write++]=green;colors[write++]=blue;
+    }
+    return;
+   }
    const color=soil?(n[1]>.55?[.35,.49,.19]:[.39,.27,.17]):[.42,.45,.44];
    for(const p of [a,b,c]){positions.set(p,write);normals.set(n,write);colors.set([color[0]!*tone,color[1]!*tone,color[2]!*tone],write);write+=3;}
   }

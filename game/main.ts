@@ -251,8 +251,8 @@ function updateWoodland(w:PhysicalWorld){
  const tree=id?canonicalTree(w.seed,id):undefined;
  const due=w.woodland?.version===2?w.woodland.nextRegrowth:null;
  const equipped=hasHatchet(w,actor),yieldText=equipped?'+2':'+1';
- const label=id==='renew'?'Renew forest growth':tree?'Chop nearby '+(tree.variant>.78?'birch':'pine')+' ('+yieldText+' wood)':due!==null?'Next tree regrows in '+Math.ceil((due-w.clock)/20)+'s':'Find a nearby tree';
- const short=id==='renew'?'Renew forest':tree?'Chop '+yieldText:due!==null?'Regrowing':'Find tree';
+ const label=id==='renew'?'Renew forest growth':tree?'Chop '+(tree.variant>.78?'birch':'pine')+' ('+yieldText+' wood)':due!==null?'Tree in '+Math.ceil((due-w.clock)/20)+'s':'Find a nearby tree';
+ const short=id==='renew'?'Renew forest':tree?'Chop '+yieldText:due!==null?Math.ceil((due-w.clock)/20)+'s':'Find tree';
  const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
  for(const [button,show,text] of [[gatherWood,visible,label],[hotbarWood,visible&&rollingValley,short]] as const){
   if(button.hidden===show)button.hidden=!show;

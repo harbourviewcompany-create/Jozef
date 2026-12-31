@@ -68,3 +68,19 @@ test('JW442-D confirmed boulder collection produces visible mining gesture witho
  assert.deepEqual(terrainGesture(world,r.snapshot(),'p1',c),{kind:'mine',material:'stone'});
  assert.equal(terrainGesture(world,world,'p1',c),undefined);
 });
+
+test('JW500 grove silhouettes retain submitted pick triangles and bounded geometry',()=>{
+ const center={x:0,y:1,z:0},trees=[];
+ const mesh=createFrontierDecor(17,center,()=>1,undefined,undefined,undefined,undefined,undefined,t=>trees.push(t),true);
+ assert.ok(mesh.positions.length/9<=24000);
+ for(const t of [trees.find(t=>t.variant>.78),trees.find(t=>t.variant<=.78)]){
+  assert.equal(t.grove,true);
+  const vertices=treePickVertices(t);
+  assert.ok(mesh.positions.some((v,i)=>i%9===0&&v===vertices[0]&&vertices.every((n,k)=>n===mesh.positions[i+k])));
+  for(let i=0;i<vertices.length;i+=3){
+   assert.ok(Math.abs(vertices[i]-t.x)<t.h*.4+.02);
+   assert.ok(Math.abs(vertices[i+2]-t.z)<t.h*.4+.02);
+   assert.ok(vertices[i+1]>=t.y-.02&&vertices[i+1]<=t.y+t.h*1.12+.02);
+  }
+ }
+});
