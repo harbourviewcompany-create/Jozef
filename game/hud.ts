@@ -145,7 +145,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  if(project.disabled!==projectDisabled)project.disabled=projectDisabled;
  if(project.textContent!==projectLabel)project.textContent=projectLabel;
  if(quest.textContent!==objective)quest.textContent=objective;
- const resources='Earth '+stock.dirt+' · Stone '+stock.stone+(village?' · Barley '+village.grain:'')+(mill?' · Flour '+mill.flour:'');
+ const resources='Earth '+stock.dirt+' · Stone '+stock.stone+(w.generator===2?' · Wood '+(w.woodland?.wood[actor]??0):'')+(village?' · Barley '+village.grain:'')+(mill?' · Flour '+mill.flour:'');
  if(inventory.textContent!==resources)inventory.textContent=resources;
 
  return {target,stage,lit,progress,feast,market,field,dx,dz};

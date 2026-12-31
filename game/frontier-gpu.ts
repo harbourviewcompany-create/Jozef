@@ -138,10 +138,10 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  function releaseCold(){if(!cold)return;const retired=cold;cold=undefined;release(retired.terrain);release(retired.decor);retired.camera?.dispose();generationEvictions++;}
  function makeRoom(required:number){if(required>owner.limit-owner.report().bytes){regions.trimPrefetch();groundCache.trim();}if(compact&&(required>owner.limit-owner.report().bytes||bytes+compact.report().bytes+required>MAX_GPU_BYTES))compact.clear();if(cold&&required>owner.limit-owner.report().bytes)releaseCold();}
  function generationBytes(g:Generation){return g.terrain.bytes+g.decor.bytes+(g.camera?.report().bytes??0);}
- type Dependency='near-region'|'wide-region'|'terrain'|'decor'|'viewport'|'clock'|'weather-source'|'background'|'lighting'|'weather';
- const graph=new RenderingDependencies<Dependency>({'near-region':[],'wide-region':[],terrain:['near-region'],decor:['wide-region'],viewport:[],clock:[],'weather-source':[],background:['viewport'],lighting:['clock'],weather:['weather-source']});
+ type Dependency='near-region'|'wide-region'|'woodland'|'terrain'|'decor'|'viewport'|'clock'|'weather-source'|'background'|'lighting'|'weather';
+ const graph=new RenderingDependencies<Dependency>({'near-region':[],'wide-region':[],woodland:[],terrain:['near-region'],decor:['wide-region','woodland'],viewport:[],clock:[],'weather-source':[],background:['viewport'],lighting:['clock'],weather:['weather-source']});
  const environmentTargets=['lighting','weather'] as const;
- let terrainRebuilds=0,decorRebuilds=0;
+ let terrainRebuilds=0,decorRebuilds=0,lastWoodland:PhysicalWorld['woodland'];
  type Lens=Pick<ReturnType<typeof camera>,'project'>&{cast:(x:number,y:number)=>{position:Position;adjacent:Position;depth:number}|undefined};
  let lens:(()=>Lens|undefined)|undefined;
  let lastRegion:{directory:object;proof:FrontierGenerationKey}|undefined;
@@ -454,6 +454,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    graph.observe('near-region',near);graph.observe('wide-region',wide);
    lastRegion={directory,proof:{key:regionKey,near,wide}};
   }
+  if(lastWoodland!==world.woodland){lastWoodland=world.woodland;graph.observe('woodland',[world.woodland?.harvested]);}
   const proof=lastRegion.proof;
   let rebuilt=false;
   if(graph.isDirty('terrain')||graph.isDirty('decor')){
@@ -469,7 +470,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
      try{
       if(!groundCache.report().bytes)makeRoom(FRONTIER_GROUND_BYTES);
       const next=groundCache.withGround(world,center,ground=>{
-       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined,(x,z,y)=>supportsRootedVegetation(world,x,z,y-1));
+       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined,(x,z,y)=>supportsRootedVegetation(world,x,z,y-1),world.generator===2?id=>!Object.hasOwn(world.woodland?.harvested??{},id):undefined);
        // The diagnostic flat-material path still validates its contiguous
        // source. Ordinary rendering packs the two ordered spans directly.
        if(shaderMode==='flat-material')return upload(mergeTerrainMeshes(apron,vegetation),true,decor);

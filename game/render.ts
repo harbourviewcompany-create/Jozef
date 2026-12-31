@@ -6,7 +6,7 @@ import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/cont
 import type {Pose} from './motion.js';
 import type {createHud} from './hud.js';
 import type {explorer} from './explore.js';
-import {vegetationAt,paintVegetation} from './vegetation.js';
+import {worldVegetationAt,paintVegetation} from './vegetation.js';
 import {supportsRootedVegetation} from '../packages/world-kernel/index.js';
 import {RenderingSurface} from './render-surface.js';
 export type Pick={x:number;y:number;position:Position};
@@ -52,7 +52,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
  paintScenery(height);
  if(view==='classic'){
   const {geometry:projection,entities}=projections.classic(w,actor,Math.ceil(width/32),Math.ceil(height/32));
-  terrain.paint(ctx,['classic',projections.revision('classic')],brush=>{
+  terrain.paint(ctx,['classic',projections.revision('classic'),w.woodland],brush=>{
   for(let r=0;r<projection.height;r++)for(let c=0;c<projection.width;c++){
    const m=projection.tiles[r]?.[c];
    if(!m)continue;
@@ -66,7 +66,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
     brush.fillStyle='#bacc6c';brush.fillRect(x,y,32,3);brush.fillRect(x+6+variant*7,y-4,3,5);
    }
    brush.strokeStyle='#142d352c';brush.strokeRect(x,y,32,32);
-   if(m==='dirt'&&!projection.tiles[r-1]?.[c]&&r>0){const plant=vegetationAt(w.seed,projection.x+c,projection.z);if(plant&&supportsRootedVegetation(w,projection.x+c,projection.z,projection.y-r))paintVegetation(brush,x+16,y,24,plant);}
+   if(m==='dirt'&&!projection.tiles[r-1]?.[c]&&r>0){const plant=worldVegetationAt(w,projection.x+c,projection.z);if(plant&&supportsRootedVegetation(w,projection.x+c,projection.z,projection.y-r))paintVegetation(brush,x+16,y,24,plant);}
   }
   });
   plans.paintInteraction(ctx,p.z===target.z,(target.x-projection.x)*32+16,(projection.y-target.y+1)*32,stage,reduced?0:w.clock);
@@ -77,7 +77,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
  }else{
   const v=projections.terrain(w,actor);
   const iso=(q:Position):[number,number]=>[width/2+(q.x-p.x-q.z+p.z)*19,height/2-2+(q.x-p.x+q.z-p.z)*10-(q.y-p.y)*20];
-  terrain.paint(ctx,['valley',projections.revision('valley')],brush=>{
+  terrain.paint(ctx,['valley',projections.revision('valley'),w.woodland],brush=>{
   const nextPicks:Pick[]=[];
   for(const b of v.orderedBlocks){
    const [x,y]=iso(b);
@@ -87,7 +87,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
    brush.fillStyle=b.material==='dirt'?['#839c55','#8da85e','#94aa67','#819b58','#8ba25a'][variation]!:'#7797ab';
    brush.beginPath();brush.moveTo(x,y-10);brush.lineTo(x+19,y);brush.lineTo(x,y+10);brush.lineTo(x-19,y);brush.closePath();brush.fill();
    brush.strokeStyle='#34544326';brush.stroke();
-   if(b.material==='dirt'){const plant=vegetationAt(w.seed,b.x,b.z);if(plant&&supportsRootedVegetation(w,b.x,b.z,b.y))paintVegetation(brush,x,y,17,plant);}
+   if(b.material==='dirt'){const plant=worldVegetationAt(w,b.x,b.z);if(plant&&supportsRootedVegetation(w,b.x,b.z,b.y))paintVegetation(brush,x,y,17,plant);}
    nextPicks.push({x,y,position:{x:b.x,y:b.y,z:b.z}});
   }
   valleyPicks=nextPicks;

@@ -1,3 +1,4 @@
+import {nearestHarvestTree,canonicalTree} from '../packages/world-kernel/woodland.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
 import {MobileFrameQuality} from './mobile-frame-quality.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
@@ -225,6 +226,26 @@ const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonEle
 const climbButton=element('#climb',HTMLButtonElement);
 const sell=element('#sell',HTMLButtonElement);
 const project=element('#project',HTMLButtonElement);
+const gatherWood=element('#gather-wood',HTMLButtonElement);
+let displayedTree:string|undefined,pressedTree:string|undefined;
+gatherWood.onpointerdown=e=>{if(e.isPrimary)pressedTree=displayedTree;};
+gatherWood.onpointercancel=gatherWood.onblur=()=>{pressedTree=undefined;};
+gatherWood.onclick=e=>{
+ const id=e.detail>0?pressedTree:displayedTree;pressedTree=undefined;
+ const w=currentWorld();
+ if(id&&w&&!gatherWood.disabled&&id===nearestHarvestTree(w,actor))command({type:'harvest',tree:id});
+};
+function updateWoodland(w:PhysicalWorld){
+ const visible=!shared&&w.generator===2;
+ const id=visible?nearestHarvestTree(w,actor):undefined;
+ displayedTree=id;
+ const tree=id?canonicalTree(w.seed,id):undefined;
+ const label=tree?'Chop nearby '+(tree.variant>.78?'birch':'pine')+' (+1 wood)':'Find a nearby tree';
+ if(gatherWood.hidden!==!visible)gatherWood.hidden=!visible;
+ const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
+ if(gatherWood.disabled!==disabled)gatherWood.disabled=disabled;
+ if(gatherWood.textContent!==label)gatherWood.textContent=label;
+}
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
@@ -436,6 +457,7 @@ function draw(w=currentWorld()){
  placement.refresh(w,actor,tool,localPose.moving);
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
+ if(rollingValley)updateWoodland(w);
  if(lastConstructionWorld!==w||lastConstructionActor!==actor||shownTapMode!==adventureTapAim()){
   updateConstruction(w);updateJourney(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }

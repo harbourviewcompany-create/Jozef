@@ -5,13 +5,21 @@ type State=World|PhysicalWorld;
 export class PresentationSnapshots {
  private readonly chunks=new WeakMap<ChunkEdits,ChunkEdits>();
  private readonly directories=new WeakMap<ChunkDirectory,ChunkDirectory>();
+ private readonly woodland=new WeakMap<NonNullable<PhysicalWorld['woodland']>,NonNullable<PhysicalWorld['woodland']>>();
+ private detachedWoodland(state:State){
+  if(!('entities' in state)||!state.woodland)return {};
+  const woodland=state.woodland;
+  let copy=this.woodland.get(woodland);
+  if(!copy){copy=Object.freeze({version:1,harvested:Object.freeze({...woodland.harvested}),wood:Object.freeze({...woodland.wood})});this.woodland.set(woodland,copy);}
+  return {woodland:copy};
+ }
  private readonly flat=new WeakMap<FlatEdits,FlatEdits>();
  copy(state:State):State {
   if(state.version===1){
    const {edits,...fields}=state;
    let copy=this.flat.get(edits);
    if(!copy){copy=Object.freeze({...edits});this.flat.set(edits,copy);}
-   return {...structuredClone(fields),edits:copy};
+   return {...structuredClone(fields),...this.detachedWoodland(state),edits:copy};
   }
   const {chunks,...fields}=state;
   let copy=this.directories.get(chunks);
@@ -26,6 +34,6 @@ export class PresentationSnapshots {
    copy=Object.freeze(entries);
    this.directories.set(chunks,copy);
   }
-  return {...structuredClone(fields),chunks:copy};
+  return {...structuredClone(fields),...this.detachedWoodland(state),chunks:copy};
  }
 }

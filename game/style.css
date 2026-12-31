@@ -33,8 +33,8 @@ main>section{grid-area:2/1/3/3;justify-self:start;align-self:start;width:max-con
 .frontier-active main>section{grid-column:1/2}
 main>section:has(button:not([hidden])){pointer-events:auto;touch-action:pan-y}
 #quest{flex:1 1 150px;min-width:0;max-width:100%;line-height:1.35}
-#action,#project,#sell,#climb{flex:0 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:6px 10px;border:1px solid var(--hud-line);border-radius:8px;font:600 12px/1.2 system-ui,sans-serif;touch-action:manipulation;overflow-wrap:anywhere;pointer-events:auto}
-#action,#project{background:var(--hud-accent);color:#243636}
+#action,#project,#sell,#climb,#gather-wood{flex:0 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:6px 10px;border:1px solid var(--hud-line);border-radius:8px;font:600 12px/1.2 system-ui,sans-serif;touch-action:manipulation;overflow-wrap:anywhere;pointer-events:auto}
+#action,#project,#gather-wood{background:var(--hud-accent);color:#243636}
 #climb,#sell{color:#fff;background:#416b56}
 section:has(#project:not([hidden])) #action{background:#305454;color:#ffe6b6}
 button:disabled{opacity:.55;transform:none}
@@ -196,3 +196,5 @@ main:has(#aim-action:not([hidden]))>nav:not([aria-label]) #mode{background:var(-
 #adventure-target{position:absolute;z-index:1;width:24px;height:24px;transform:translate(-50%,-50%);pointer-events:none;border:2px solid #f9dc98;border-radius:5px;box-shadow:0 0 0 1px #172e2e,0 0 0 4px #203c3a80}
 #adventure-target::after{content:"";position:absolute;width:4px;height:4px;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff6d4;border-radius:50%}
 .valley-adventure #mode{min-height:44px;font-size:12px;border-radius:10px}
+
+#gather-wood:disabled{background:var(--hud-bg);color:var(--hud-text);opacity:.85}

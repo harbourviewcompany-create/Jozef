@@ -1,3 +1,4 @@
+import {treeCellRandom,treeSlots} from '../packages/world-kernel/woodland.js';
 // The Living Frontier, asset library v1. Original procedural geometry; presentation
 // only. The caller owns typed arrays/GPU uploads and supplies canonical ground.
 export type FrontierMesh={positions:Float32Array;normals:Float32Array;colors:Float32Array};
@@ -89,7 +90,7 @@ function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  * No river is invented: waterMesh is an explicit separate caller-authorized asset.
  */
 export type FrontierOccluderSink=(minX:number,minY:number,minZ:number,maxX:number,maxY:number,maxZ:number)=>void;
-export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink,rootSupported?:(x:number,z:number,ground:number)=>boolean):FrontierMesh{
+export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink,rootSupported?:(x:number,z:number,ground:number)=>boolean,treeVisible?:(id:string)=>boolean):FrontierMesh{
  seedValue(seed);position(center);
  const mesh=new Mesh(),r=random(seed),baseX=Math.floor(center.x/16)*16,baseZ=Math.floor(center.z/16)*16;
  const report=(start:number)=>{
@@ -102,10 +103,9 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
  // Fixed 5×5 cells bound density and memory independently of travel distance.
  // Separate cell streams prevent one skipped asset from changing any neighbor.
  for(let cx=baseX/16-2;cx<=baseX/16+2;cx++)for(let cz=baseZ/16-2;cz<=baseZ/16+2;cz++){
-  const cell=random((seed|0)^Math.imul(cx,0x9e3779b1)^Math.imul(cz,0x85ebca77));
-  for(let i=0;i<5;i++){
-   const x=cx*16+cell()*16,z=cz*16+cell()*16,h=3.2+cell()*4.6,variant=cell();
-   if(Math.hypot(x,z)<8)continue;
+  const cell=treeCellRandom(seed,cx,cz);
+  for(const {id,x,z,h,variant} of treeSlots(cell,cx,cz)){
+   if(Math.hypot(x,z)<8||treeVisible&&!treeVisible(id))continue;
    const y=height(x,z);if(rootSupported&&!rootSupported(Math.floor(x),Math.floor(z),y))continue;
    const start=mesh.p.length;tree(mesh,x,y,z,h,variant);report(start);
   }

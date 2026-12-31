@@ -17,7 +17,7 @@ export function chapterJournal(w:PhysicalWorld,actor:ActorId){
  // All milestones are projections of the durable world, not a parallel quest save.
  const completed=chapterProgress(w);
  const milestones=names.map((name,index)=>({name,done:index<completed}));
- const inventory='Personal · Earth '+stock.dirt+' · Stone '+stock.stone+
+ const inventory='Personal · Earth '+stock.dirt+' · Stone '+stock.stone+(w.generator===2?' · Wood '+(w.woodland?.wood[actor]??0):'')+
   ' | Shared · Barley '+(village?.grain??0)+' · Flour '+(village?.mill?.flour??0);
  if(completed===5)return {completed,milestones,inventory,recipe:undefined};
  const id=ids[completed];

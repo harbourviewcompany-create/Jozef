@@ -2499,3 +2499,21 @@ terrain slope, companion behavior, and the remaining roadmap above.
   native iPhone or rolling-preview certification. Waterways, geology,
   caves, biomes and harvestable plants remain open. PR38 independent audit
   unresolved and auto Cloudflare on main not safe to trigger under HOLD.
+
+### JW441-A — first canonical woodland interaction (2026-12-31 EST)
+
+- Status: source implemented; 374/374 local tests pass; hosted exact-head
+  and native iPhone acceptance outstanding. Parent PR41 1adb1e6f; do not
+  modify prior candidate or activate production. PR41 six workflows pass,
+  two browser workflows pending when checked.
+- Acceptance: rolling solo tree identity by seed/cell/slot, nearby explicit
+  Chop action, one wood to actor, durable receipt and cleared tree; stable
+  render dependency, preserved original legacy forest. All three new
+  focused tests pass, nine exact legacy buffer comparisons matched;
+  browser test added, not yet run. See ENGINEERING_CHECKPOINT for evidence.
+- Limits/open: 2048 harvested trees, no regrowth or craft consumption yet;
+  CPU 2D column represents at most one co-located tree. Direct targeting,
+  other resource species, visible tools, full construction, settlement
+  civilization, technology, agriculture, transport, sports and careers
+  remain dependency-ordered. Shared transport not negotiated. No
+  production changes or infrastructure expenditure.

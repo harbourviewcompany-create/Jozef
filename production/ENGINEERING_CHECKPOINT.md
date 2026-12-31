@@ -1158,3 +1158,33 @@ v2 .051135/.082432/.1085/.282748 ms. CPU elevation cost only, not frame
 evidence. Rolling game browser test added with screenshot, movement,
 settled persistence and legacy save isolation; syntax passes, browsers not
 available locally. No rolling candidate deployment until hosted certification.
+
+## JW441-A — persistent tree harvest
+
+Isolated successor of PR41 1adb1e6ff44073ee65df6df16d1e3540d9343c94,
+tree 6cbe972f332fca009cd69b37b3bcdd6fe46b3b06. PR41 push/PR strict,
+kernel and Cloudflare local pass; browser runs 52979878271 and 52979908014
+still pending at last query. No production merge or deployment.
+
+The original GPU forest seed/cell/slot stream now defines canonical tree IDs.
+Rolling solo world can chop a nearby rooted tree via the actual HUD button;
+authority checks range, original soil/air, exact command ID/revision and
+previous harvest. One personal wood is granted and the tree is removed from
+GPU, raster and 2D projections, including reload and replay. Read-only
+detached woodland identity invalidates decor without invalidating terrain;
+shared protocol refuses the new command. Explicit bound: 2048 harvested
+trees per rolling world. Legacy worlds retain their exact inventory format.
+
+npm test 374/374; type/layer build passes; three focused woodland tests
+cover durable journal/replay, duplicate and conflicting receipts, malformed
+IDs, range, rooted soil, shared and legacy isolation, mesh disappearance,
+2D projection and invalid snapshot counts. Nine predecessor/new legacy
+mesh comparisons across three seeds and three centers are exactly equal;
+SHA256 of concatenated output buffers
+f969f7e04a860fe73869b50c351ece7546cb83c1828ed826dda94a038bd1f1e4.
+Browser integration added for real Chop click, HUD, screenshots and saved
+wood after reload; syntax passed, no local browser executables. The fixture
+starts near a tree; free exploration-to-chop and physical iPhone unproven.
+Regrowth, plants besides trees, direct scene picking, tool swing and wood
+consumption are still open; JW441 is not complete. Do not launch the
+successor before exact-head browser certification.

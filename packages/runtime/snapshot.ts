@@ -1,3 +1,4 @@
+import {canonicalTree,WOODLAND_LIMIT} from '../world-kernel/woodland.js';
 import {validateLocomotion} from '../world-kernel/locomotion.js';
 import {validSubcellAt} from '../world-kernel/subcell.js';
 import {additions,shotScores} from '../world-kernel/valley.js';
@@ -27,6 +28,14 @@ function validate(w:unknown):asserts w is State{
  const floor=w['receiptFloor']===undefined?0:w['receiptFloor'];
  if(!integer(floor)||floor>revision||(floor>0&&revision-floor<64))throw Error('Invalid receipt floor');
  if(Object.keys(receipts).length!==revision-floor)throw Error('Invalid revision history');for(const [k,v] of Object.entries(receipts))if(!/^[a-zA-Z0-9_-]{1,80}$/.test(k)||typeof v!=='string')throw Error('Invalid receipt');
+ const woodland=w['woodland'];
+ if(woodland!==undefined){
+  if(generator!==2||!integer(clock)||!record(entities)||!record(woodland)||woodland['version']!==1||!record(woodland['wood'])||!hasBothPlayers(woodland['wood'])||!record(woodland['harvested']))throw Error('Invalid woodland');
+  const entries=Object.entries(woodland['harvested']),counts={p1:0,p2:0};
+  if(entries.length<1||entries.length>WOODLAND_LIMIT||entries.length>revision)throw Error('Invalid woodland capacity');
+  for(const [id,who] of entries){if((who!=='p1'&&who!=='p2')||!canonicalTree(seed,id))throw Error('Invalid harvested tree');counts[who]++;}
+  if(woodland['wood']['p1']!==counts.p1||woodland['wood']['p2']!==counts.p2)throw Error('Invalid wood inventory');
+ }
  const beacon=w['beacon'];
  if(beacon!==undefined){
   const actor=(x:unknown)=>x==='p1'||x==='p2';
