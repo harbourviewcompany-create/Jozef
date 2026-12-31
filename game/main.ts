@@ -320,7 +320,7 @@ const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
 const tapMarker=element('#adventure-target',HTMLElement);
 const aimButton=element('#aim-action',HTMLButtonElement),journeyProgress=element('#journey-progress',HTMLElement),journeyGuide=element('#journey-guide',HTMLElement),reward=element('#gameplay-feedback',HTMLElement);
 let aimSelection:AimSelection|undefined,pressedAim:AimSelection|undefined,feedbackWorld:PhysicalWorld|undefined,feedbackActor:ActorId|undefined,feedbackTimer:number|undefined;
-let aimKey:string|undefined;
+let aimKey:string|undefined,aimHarvested:NonNullable<PhysicalWorld['woodland']>['harvested']|undefined;
 let tappedPoint:{x:number;y:number}|undefined,tapHint='Tap a block';
 const adventureTapAim=()=>adventureMode&&walking&&!!frontier&&frontierThird;
 const hand=createHeldTool(element('#held-tool',HTMLElement),element('#aim-reticle',HTMLElement));
@@ -369,6 +369,12 @@ function updateAim(w:PhysicalWorld,moving:boolean){
  const tap=adventureTapAim(),first=walking&&(!frontier||!frontierThird),visible=first||tap;
  if(aimButton.hidden===visible)aimButton.hidden=!visible;
  if(!visible||!inputMode.allowsGameplay()||moving||(!shared&&(pending.length||failed||runtimeFailed))){clearAim(moving?'Hold still to aim':tap?'Tap a block':'Aim at terrain');paintHand(w,first);return;}
+ // Regrowth changes the rendered forest without incrementing command revision.
+ // Invalidate the aimed result only on a changed harvested map, not each tick.
+ if(w.woodland?.harvested!==aimHarvested){
+  aimHarvested=w.woodland?.harvested;
+  if(tap&&aimSelection)clearAim('Tap a block');else aimKey=undefined;
+ }
  if(tap){
   paintHand(w,false);
   if(aimSelection&&!aimContextCurrent(w,actor,tool,aimView(),aimSelection))clearAim('Tap a block');
@@ -714,7 +720,7 @@ aimButton.onclick=e=>{
  if(adventureTapAim()&&(!presentedWorld||animating||w.revision!==presentedWorld.revision||!samePosition(interactionOrigin(w,actor),interactionOrigin(presentedWorld,actor)))){clearAim('Tap a block');dirty=true;return;}
  const lens=aimView(),point=adventureTapAim()?tappedPoint:{x:lens.width/2,y:lens.height/2};
  const position=point?resolveAim(w,actor,tool,lens,pointHit(point),selection):undefined;
- if(position&&point){clearAim();if(selection.rock!==undefined)command({type:'collect-stone',rock:selection.rock});else terrainInteraction(w,position,point);dirty=true;}
+ if(position&&point){clearAim();if(selection.tree!==undefined)command({type:hasHatchet(w,actor)?'chop-hatchet':'harvest-renewable',tree:selection.tree});else if(selection.rock!==undefined)command({type:'collect-stone',rock:selection.rock});else terrainInteraction(w,position,point);dirty=true;}
  else{clearAim(adventureTapAim()?'Tap a block':'Aim at terrain');dirty=true;}
  canvas.tabIndex=0;canvas.focus({preventScroll:true});
 };
@@ -740,12 +746,13 @@ canvas.addEventListener('pointerup',e=>{
    clearAim('Tap a block');
    if(!shared&&(pending.length||failed||runtimeFailed))return;
    const model=aimedTerrain(current,actor,tool,aimView(),hit);
-   aimSelection=model.selection;tapHint=hit?model.label:'Tap a block';
+   aimHarvested=current.woodland?.harvested;aimSelection=model.selection;tapHint=hit?model.label:'Tap a block';
    aimButton.textContent=tapHint;aimButton.disabled=!model.selection;
    if(model.selection){tappedPoint={...point};tapMarker.style.left=x/width*100+'%';tapMarker.style.top=y/height*100+'%';tapMarker.hidden=false;}
    dirty=true;return;
   }
-  if(hit?.rock!==undefined){const model=aimedTerrain(current,actor,tool,aimView(),hit);if(model.selection)command({type:'collect-stone',rock:hit.rock});else say(model.label);}
+  if(hit?.tree!==undefined){const model=aimedTerrain(current,actor,tool,aimView(),hit);if(model.selection)command({type:hasHatchet(current,actor)?'chop-hatchet':'harvest-renewable',tree:hit.tree});else say(model.label);}
+  else if(hit?.rock!==undefined){const model=aimedTerrain(current,actor,tool,aimView(),hit);if(model.selection)command({type:'collect-stone',rock:hit.rock});else say(model.label);}
   else if(hit)terrainInteraction(current,tool==='mine'?hit.position:hit.adjacent,point);
   return;
  }

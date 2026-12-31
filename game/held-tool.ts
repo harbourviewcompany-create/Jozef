@@ -10,6 +10,10 @@ export function terrainGesture(before:PhysicalWorld,after:PhysicalWorld,actor:Ac
  if(after.revision!==before.revision+1||before.version!==after.version||before.seed!==after.seed||before.generator!==after.generator||!action||typeof action!=='object')return;
  try{
   const command=decodeCommand({...action,actor,id:'presentation',revision:before.revision});
+  if(command.type==='collect-stone'){
+   if(Object.hasOwn(before.quarried??{},command.rock)||after.quarried?.[command.rock]!==actor||after.players[actor].stone-before.players[actor].stone!==1)return;
+   return {kind:'mine',material:'stone'};
+  }
   if(command.type!=='mine'&&command.type!=='build')return;
   const old=voxel(before,command.position),next=voxel(after,command.position);
   const material=command.type==='mine'?old:command.material;

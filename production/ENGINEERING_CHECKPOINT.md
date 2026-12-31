@@ -1365,3 +1365,17 @@ required before private preview; no merge or production activation. Prior PR46
 performance misses remain recorded. Next: confirm all combined exact-head
 checks, publish authorized protected private preview, then continue equipment
 and shelter dependency. Native phone verification remains outstanding.
+
+JW442-D isolated source successor to PR47 C1 c9f5b7c835ee184661a035d8558b63f1a95d038a
+(6 nonbrowser succeeded, browsers 52998952298/52998959754 running at last check).
+Direct tree triangle targeting shares existing validated renewable harvest
+and equipped hatchet action, with bounded descriptors and lazy exact Float32
+mesh reconstruction; occluding terrain/rock and view cut respected. No world
+schema changes. Clear stale aim on regrowth map identity even without revision.
+Confirmed collected boulder swing now uses existing mine gesture. Local npm
+test 389/389; browser syntax and real UI regression prepared. CPU ray-only
+benchmark 3600 rays each p95 0.006079ms rock-only vs 0.076586ms combined;
+native/frame proof still required. No change to joystick, costs or production
+HOLD. Certify PR47 independently, then certify tree successor before preview
+integration. Further plant interactions, crafting and JW443 modular construction
+remain outstanding.

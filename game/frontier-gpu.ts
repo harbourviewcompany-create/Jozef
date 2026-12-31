@@ -1,3 +1,4 @@
+import {pickTree,type TreePick} from './tree-picking.js';
 import {pickRock,type RockMesh} from './rock-picking.js';
 import {hasHatchet} from '../packages/world-kernel/woodland.js';
 import {FrontierRegionPrefetch} from './frontier-region-prefetch.js';
@@ -144,8 +145,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const graph=new RenderingDependencies<Dependency>({'near-region':[],'wide-region':[],woodland:[],terrain:['near-region'],decor:['wide-region','woodland'],viewport:[],clock:[],'weather-source':[],background:['viewport'],lighting:['clock'],weather:['weather-source']});
  const environmentTargets=['lighting','weather'] as const;
  let terrainRebuilds=0,decorRebuilds=0,lastWoodland:PhysicalWorld['woodland'],lastQuarry:PhysicalWorld['quarried'];
- let rockMeshes:RockMesh[]=[];
- type Lens=Pick<ReturnType<typeof camera>,'project'>&{cast:(x:number,y:number)=>{position:Position;adjacent:Position;depth:number;rock?:string}|undefined};
+ let rockMeshes:RockMesh[]=[],treePicks:TreePick[]=[];
+ type Lens=Pick<ReturnType<typeof camera>,'project'>&{cast:(x:number,y:number)=>{position:Position;adjacent:Position;depth:number;rock?:string;tree?:string}|undefined};
  let lens:(()=>Lens|undefined)|undefined;
  let lastRegion:{directory:object;proof:FrontierGenerationKey}|undefined;
  let lastTarget:Position|undefined;
@@ -472,15 +473,15 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
      const occlusion=cameraOcclusion;occlusion?.begin();
      try{
       if(!groundCache.report().bytes)makeRoom(FRONTIER_GROUND_BYTES);
-      const nextRocks:RockMesh[]=[];
+      const nextRocks:RockMesh[]=[],nextTrees:TreePick[]=[];
       const next=groundCache.withGround(world,center,ground=>{
-       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined,(x,z,y)=>supportsRootedVegetation(world,x,z,y-1),world.generator===2?id=>!Object.hasOwn(world.woodland?.harvested??{},id):undefined,surfaceTerrain&&world.generator===2?id=>!Object.hasOwn(world.quarried??{},id):undefined,surfaceTerrain&&world.generator===2?rock=>nextRocks.push(rock):undefined);
+       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined,(x,z,y)=>supportsRootedVegetation(world,x,z,y-1),world.generator===2?id=>!Object.hasOwn(world.woodland?.harvested??{},id):undefined,surfaceTerrain&&world.generator===2?id=>!Object.hasOwn(world.quarried??{},id):undefined,surfaceTerrain&&world.generator===2?rock=>nextRocks.push(rock):undefined,surfaceTerrain&&world.generator===2?tree=>nextTrees.push(tree):undefined);
        // The diagnostic flat-material path still validates its contiguous
        // source. Ordinary rendering packs the two ordered spans directly.
        if(shaderMode==='flat-material')return upload(mergeTerrainMeshes(apron,vegetation),true,decor);
        return upload(undefined,true,decor,false,indexFrontierDecor(apron,vegetation));
       });
-      prefixPlan=undefined;if(next!==decor)release(decor);decor=next;rockMeshes=nextRocks;occlusion?.commit();decorRebuilds++;rebuilt=true;
+      prefixPlan=undefined;if(next!==decor)release(decor);decor=next;rockMeshes=nextRocks;treePicks=nextTrees;occlusion?.commit();decorRebuilds++;rebuilt=true;
      }catch(error){groundCache.trim();occlusion?.abort();throw error;}
     }
    });
@@ -612,7 +613,9 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
     const ray=frontierSurfaceRay(viewYaw,pitchView,width,height,x,y);if(!ray)return;
     const hit=pick(presentedEye,ray);
     const length=Math.hypot(ray.x,ray.y,ray.z);
-    const rock=pickRock(rockMeshes,presentedEye,ray,hit?hit.distance/length:12/length,Math.max(.1,decorCut));if(rock)return rock;
+    const limit=hit?hit.distance/length:12/length,near=Math.max(.1,decorCut);
+    const rock=pickRock(rockMeshes,presentedEye,ray,limit,near);
+    const tree=pickTree(treePicks,presentedEye,ray,rock?.depth??limit,near);if(tree)return tree;if(rock)return rock;
     if(!hit)return;
     const {solid,outward}=hit;
     return {position:solid,adjacent:{x:solid.x+outward.x,y:solid.y+outward.y,z:solid.z+outward.z},depth:hit.distance/Math.hypot(ray.x,ray.y,ray.z)};
@@ -632,7 +635,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  }
  function onLost(event:Event){groundCache.trim();regions.trimPrefetch();compact?.clear();prefixPlan=undefined;event.preventDefault();lost=true;lens=undefined;rays.invalidate();cameraOcclusion?.abort();}
  function dispose(){prefixPlan=undefined;
-  if(disposed)return;disposed=true;rockMeshes=[];
+  if(disposed)return;disposed=true;rockMeshes=[];treePicks=[];
   graphics.bindVertexArray(null);graphics.useProgram(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);
   compact?.dispose();staticOcclusion?.dispose();releaseCold();release(terrain);release(decor);clearFigures();releaseSky();releaseRain();rays.dispose();regions.dispose();groundCache.trim();cameraOcclusion?.dispose();graph.dispose();
   for(const p of programs)graphics.deleteProgram(p);for(const s of shaders)graphics.deleteShader(s);

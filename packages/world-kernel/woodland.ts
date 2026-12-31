@@ -32,6 +32,14 @@ function reachable(w:PhysicalWorld,actor:ActorId,t:{id:string;x:number;z:number}
  if(w.woodland?.harvested[t.id]!==undefined||distance(w,actor,t)>4||Math.hypot(t.x,t.z)<8)return false;
  const r=root(w,t);return supportsRootedVegetation(w,r.x,r.z,r.y);
 }
+// Direct scene selection and the renewable reducer share this exact admission.
+export function validateTreeHarvest(w:PhysicalWorld,actor:ActorId,id:string){
+ if(w.generator!==2)throw Error('Wood harvesting requires Rolling Valley');
+ const tree=canonicalTree(w.seed,id);
+ if(!tree||!reachable(w,actor,tree))throw Error('Tree unavailable or out of reach');
+ if(Object.keys(w.woodland?.harvested??{}).length>=WOODLAND_LIMIT)throw Error('Woodland capacity exceeded');
+ return {tree,position:root(w,tree)};
+}
 export function nearestHarvestTree(w:PhysicalWorld,actor:ActorId):string|undefined{
  if(w.generator!==2||Object.keys(w.woodland?.harvested??{}).length>=WOODLAND_LIMIT)return;
  const p=interactionOrigin(w,actor);let best:string|undefined,min=Infinity;
@@ -95,9 +103,7 @@ export function renewableWoodland(w:PhysicalWorld,c:Extract<Command,{type:'harve
  }else{
   const bonus=c.type==='chop-hatchet';
   if(bonus&&!hasHatchet(w,c.actor))throw Error('Craft a stone hatchet first');
-  const tree=canonicalTree(w.seed,c.tree);
-  if(!tree||!reachable(w,c.actor,tree))throw Error('Tree unavailable or out of reach');
-  if(Object.keys(woodland.harvested).length>=WOODLAND_LIMIT)throw Error('Woodland capacity exceeded');
+  validateTreeHarvest(w,c.actor,c.tree);
   const due=tick(w.clock+REGROW_TICKS);
   woodland={...woodland,harvested:{...woodland.harvested,[c.tree]:c.actor},wood:{...woodland.wood,[c.actor]:resourceQuantity(woodland.wood[c.actor]+(bonus?2:1))},regrowAt:{...woodland.regrowAt,[c.tree]:due},nextRegrowth:woodland.nextRegrowth??due,...(bonus?{hatchets:{...woodland.hatchets,[c.actor]:resourceQuantity((woodland.hatchets?.[c.actor]??0)+1)}}:{})};
  }

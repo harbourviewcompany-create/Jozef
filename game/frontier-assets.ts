@@ -1,3 +1,4 @@
+import type {TreePick} from './tree-picking.js';
 import {rockSlots} from '../packages/world-kernel/quarry.js';
 import type {RockMesh} from './rock-picking.js';
 import {chopAngle} from './woodland-gesture.js';
@@ -79,6 +80,10 @@ function tree(mesh:Mesh,x:number,y:number,z:number,h:number,variant:number){
   mesh.box(x+h*.055,y+h*.53,z,h*.13,h*.035,h*.065,bark);
  }else for(let i=0;i<4;i++)mesh.cone(x,y+h*(.2+i*.165),z,h*(.29-i*.052),h*.4,tint(pine,.8+i*.1+variant*.18),7,variant);
 }
+// Reconstruct only a ray candidate, using exactly the same Float32 vertices.
+export function treePickVertices(t:TreePick):Float32Array{
+ const mesh=new Mesh();tree(mesh,t.x,t.y,t.z,t.h,t.variant);return new Float32Array(mesh.p);
+}
 function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  const top={x:x-size*.15,y:y+size,z:z+size*.12},bottom={x,y:y-size*.1,z};
  for(let i=0;i<6;i++){
@@ -93,7 +98,7 @@ function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  * No river is invented: waterMesh is an explicit separate caller-authorized asset.
  */
 export type FrontierOccluderSink=(minX:number,minY:number,minZ:number,maxX:number,maxY:number,maxZ:number)=>void;
-export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink,rootSupported?:(x:number,z:number,ground:number)=>boolean,treeVisible?:(id:string)=>boolean,rockVisible?:(id:string)=>boolean,rockSink?:(rock:RockMesh)=>void):FrontierMesh{
+export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink,rootSupported?:(x:number,z:number,ground:number)=>boolean,treeVisible?:(id:string)=>boolean,rockVisible?:(id:string)=>boolean,rockSink?:(rock:RockMesh)=>void,treeSink?:(tree:TreePick)=>void):FrontierMesh{
  seedValue(seed);position(center);
  const mesh=new Mesh(),r=random(seed),baseX=Math.floor(center.x/16)*16,baseZ=Math.floor(center.z/16)*16;
  const report=(start:number)=>{
@@ -111,6 +116,7 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
    if(Math.hypot(x,z)<8||treeVisible&&!treeVisible(id))continue;
    const y=height(x,z);if(rootSupported&&!rootSupported(Math.floor(x),Math.floor(z),y))continue;
    const start=mesh.p.length;tree(mesh,x,y,z,h,variant);report(start);
+   if(treeSink)treeSink({id,x,y,z,h,variant});
   }
   for(const {id,x,z,size,color} of rockSlots(cell,cx,cz)){
    if(Math.hypot(x,z)<8||rockVisible&&!rockVisible(id))continue;
