@@ -110,3 +110,23 @@ test('settlement clock assembles a cottage and barley regrows after harvest',()=
  inspect(buildingMesh('pitch',0,0,0),4000);
  assert.notDeepEqual(buildingMesh('pitch',0,0,0),buildingMesh('cottage',0,0,0));
 });
+
+import {pitchPiece} from '../.typed-build/game/frontier-assets.js';
+import {pitchMotion} from '../.typed-build/game/pitch-motion.js';
+import {flight,keeper,shotScores} from '../.typed-build/packages/world-kernel/valley.js';
+test('keeper and ball use canonical shot arrival, bounded geometry and actor-specific cooldown',()=>{
+ for(const piece of ['keeper','ball'])inspect(pitchPiece(piece),160);
+ for(let last=0;last<100;last++){
+  const score=Object.freeze({last});
+  for(const reduced of [true,false]){
+   const at=age=>pitchMotion(last+age,score,reduced);
+   assert.equal(at(flight-1).arrival,false);
+   assert.equal(at(flight).goal,shotScores(last));
+   assert.equal(at(19).ball.x< -1.86,shotScores(last));
+   assert.deepEqual(at(20).ball,pitchMotion(last+20,{},reduced).ball);
+   assert.deepEqual(at(7),pitchMotion(last+7,JSON.parse(JSON.stringify(score)),reduced));
+   if(!reduced)assert.equal(at(flight).keeperZ,keeper(last+flight)*.018);
+   else assert.deepEqual(at(7).ball,at(0).ball);
+  }
+ }
+});

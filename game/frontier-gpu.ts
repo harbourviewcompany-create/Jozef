@@ -1,3 +1,4 @@
+import {pitchMotion} from './pitch-motion.js';
 import {settlementStage} from './settlement-stage.js';
 import {pickTree,type TreePick} from './tree-picking.js';
 import {pickRock,type RockMesh} from './rock-picking.js';
@@ -19,7 +20,7 @@ import {FrontierRegions} from './frontier-regions.js';
 import {frontierSurfaceRay} from './frontier-surface-ray.js';
 import {surfaceFooting} from './frontier-surface-footing.js';
 import {adjacentVerticalGeneration,sameFrontierGeneration,frontierCapacityError,type FrontierGenerationKey} from './frontier-generation.js';
-import {createFrontierDecor,buildingMesh,characterMesh,adventureCharacterMesh} from './frontier-assets.js';
+import {createFrontierDecor,pitchPiece,buildingMesh,characterMesh,adventureCharacterMesh} from './frontier-assets.js';
 import {FrontierCameraOcclusion,originalFrontierEye,type FrontierArm} from './frontier-camera.js';
 import {FrontierOcclusion} from './frontier-occlusion.js';
 import {FrontierCompact,type IndexSpan} from './frontier-compact.js';
@@ -546,7 +547,10 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   // Bound deferred commands: a visible list above the figure pool limit
   // must use immediate original composition, never retain evicted buffers.
   const visible=Object.values(world.entities).filter(entity=>(entity.id!==id||thirdPerson)&&Math.hypot(entity.position.x-p.x,entity.position.z-p.z)<=28);
-  deferOpaque=prepass&&visible.length<=MAX_FIGURES;
+  const pitchScore=visible.some(e=>e.id==='pitch')?world.settlement?.mill?.pitch?.scores[id]:undefined;
+  const peerScore=pitchScore?world.settlement?.mill?.pitch?.scores[id==='p1'?'p2':'p1']:undefined;
+  const peerShot=peerScore?.last!==undefined&&world.clock>=peerScore.last&&world.clock-peerScore.last<20;
+  deferOpaque=prepass&&visible.length+(pitchScore?2:0)<=MAX_FIGURES;
   try{
   if(graph.isDirty('background'))graph.execute(['background'],node=>{if(node==='background'){graphics.viewport(0,0,width,height);backgroundUpdates++;}});
   beginOpaque();
@@ -570,6 +574,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const groundRay=surfaceTerrain?regions.surfacePicker(world,center,24):undefined;
   // Entity figures derive exclusively from canonical identities and positions.
   const visibleIds=new Set(visible.map(e=>String(e.id)));
+  if(pitchScore){visibleIds.add('pitch:keeper');visibleIds.add('pitch:ball');}
   for(const [key,entry] of figures)if(!visibleIds.has(key)){release(entry.mesh);figures.delete(key);}
   for(const entity of visible){
    // Do not generate or upload an unseen local silhouette during camera
@@ -589,6 +594,17 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    const kind=adventureFigures&&entity.kind==='player'?((hatchet?'adventure-player-hatchet':'adventure-player')+(strike?'-chop-'+strike:'')):entity.kind;
    const figure=figureFor(entity.id,kind,phase,()=>character?(adventureFigures&&entity.kind==='player'?adventureCharacterMesh(entity.id==='p1',phase,hatchet,strike):characterMesh(entity.id==='p1',phase)):buildingMesh(entity.id,0,0,0,entity.kind==='building'?phase:4));
    queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?(entity.kind==='player'?(pose?.heading??-Math.PI/2):-Math.PI/2):0);
+   if(entity.id==='pitch'&&pitchScore){
+    const {ball,keeperZ}=pitchMotion(world.clock,pitchScore,reduced);
+    queue(figureFor('pitch:keeper','keeper',0,()=>pitchPiece('keeper')),{x:q.x+.5-1.80,y:q.y+.07,z:q.z+.5+keeperZ});
+    const ballMesh=figureFor('pitch:ball','ball',0,()=>pitchPiece('ball'));
+    if(!peerShot||(pitchScore.last!==undefined&&world.clock-pitchScore.last<20))
+     queue(ballMesh,{x:q.x+.5+ball.x,y:q.y+ball.y,z:q.z+.5+ball.z});
+    if(peerShot&&peerScore){
+     const other=pitchMotion(world.clock,peerScore,reduced).ball;
+     queue(ballMesh,{x:q.x+.5+other.x,y:q.y+other.y,z:q.z+.5-other.z+.22*Math.max(0,(other.x+1.86)/1.21)});
+    }
+   }
   }
   endOpaque();paintRain();
   graphics.bindVertexArray(null);

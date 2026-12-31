@@ -289,3 +289,22 @@ export function waterMesh(x:number,y:number,z:number,width:number,length:number,
  }
  return mesh.finish();
 }
+
+// Separate rigid geometry keeps pitch and play equipment resident across ticks.
+export function pitchPiece(piece:'keeper'|'ball'):FrontierMesh{
+ const m=new Mesh(160);
+ if(piece==='ball'){
+  m.ellipsoid(0,0,0,.09,.09,.09,[.98,.92,.74]);
+  m.ellipsoid(0,.075,0,.044,.022,.044,[.15,.19,.24],undefined,5,2);
+ }else{
+  const jersey:Color=[.93,.38,.12];
+  for(const side of [-1,1]){
+   m.box(0,0,side*.067,.1,.19,.08,[.14,.19,.25]);
+   m.box(0,.31,side*.16,.09,.09,.16,jersey);
+   m.box(.01,.30,side*.25,.10,.11,.07,[.97,.90,.72]);
+  }
+  m.box(0,.16,0,.15,.27,.22,jersey);
+  m.ellipsoid(0,.52,0,.105,.115,.105,[.72,.48,.31]);
+ }
+ return m.finish();
+}

@@ -1418,3 +1418,15 @@ Browser recipe regression now exercises both entry points. Syntax checked.
 Hosted and native checks pending. Stages are presentation only. Independent
 structural placement, further equipment, husbandry and progression remain open.
 No infrastructure, world schema, joystick or performance budget changes.
+
+### JW442-G — 3D football feedback
+PR50 parent 23fc6722829557e6846fcf7cb48cccbfa9101346. Six nonbrowser
+checks passed. Browser 53019261931 and 53019266169 in progress at inspection.
+The existing pitch previously displayed no keeper or ball in 3D. Derive
+keeper position, shot arc and rebound from canonical clock, flight and
+shotScores, with actor-specific last kicks. Reuse two rigid meshes under
+the existing figure cap. Reduced motion snaps ball to outcome. No changes
+to scores, persistence, input, budget or hosting. Local npm test 392/392
+including all 100 keeper start ticks and both motion settings. Hosted,
+visual and device verification pending. PR49 WebKit misses remain open.
+Production HOLD. Modular placement and expanded equipment remain open.
