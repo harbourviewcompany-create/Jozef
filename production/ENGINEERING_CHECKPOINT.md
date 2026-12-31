@@ -1463,3 +1463,15 @@ recomputed from canonical blocks, including after mining and restoration.
 No settlement credit, food, survival effects or shared construction yet.
 397 local tests passed. Mobile browser specs syntax checked, hosted and
 iPhone evidence pending. No budget or infrastructure change. Production HOLD.
+
+### JW443-C — removable gate and mobile frame pressure
+Stacked on PR #54 e1b87dfd. A supported 3×3 shelter can close its lower
+south opening using one earth or stone block. Mine opens it and recovers
+that material. Occupancy, protection, reach, placement review and persistence
+use existing terrain rules. No hinge animation or settlement benefits yet.
+PR #53 WebKit runs 53037214307 and 53037217370 exceeded the preview frame
+budget. Detect sustained pressure after the first eight samples and four
+over-budget frames within 24. Same tiers, cooldown, input and release gates.
+398 local tests passed including blocked passage, restore, material return,
+occupied doorway and adaptive quality. Browser scenario syntax checked.
+Hosted performance, cooperation and device evidence pending. Production HOLD.

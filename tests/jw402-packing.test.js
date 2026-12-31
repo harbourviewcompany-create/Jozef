@@ -81,3 +81,14 @@ test('JW410 reacts to sustained severe mobile frame pressure early without chang
  for(let i=0;i<72;i++)stable.observe(i%8===0?70:16);
  assert.equal(stable.pixels,720);
 });
+
+test('mobile pressure arriving after warm-up and recurring costly frames reduce backing size',()=>{
+ const q=new MobileFrameQuality();
+ for(let i=0;i<9;i++)q.observe(16);
+ for(let i=0;i<5;i++)assert.equal(q.observe(45),false);
+ assert.equal(q.observe(45),true);
+ assert.equal(q.pixels,640);
+ const intermittent=new MobileFrameQuality();
+ for(let i=0;i<24;i++)intermittent.observe(i%6===0?44:16);
+ assert.equal(intermittent.pixels,640);
+});

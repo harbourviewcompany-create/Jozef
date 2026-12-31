@@ -1,5 +1,5 @@
 import {survey,bearing,drawSurvey,type Pin} from './trail-map.js';
-import {readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
+import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
@@ -302,6 +302,8 @@ planSite.onclick=()=>{
 };
 function shelterAction(w:PhysicalWorld){
  if(!baseSite||!rollingValley||shared)return;
+ const gate=gateAction(w,actor,baseSite,tool);
+ if(gate)return {...gate,key:gate.position?JSON.stringify([actor,w.revision,tool,gate.position,'gate']):''};
  if(tool==='mine'){
   const position=doorwayCut(w,actor,baseSite);
   if(!position)return;

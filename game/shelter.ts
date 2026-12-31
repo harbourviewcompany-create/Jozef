@@ -18,6 +18,38 @@ export function shelterPlan(base:Position){
  parts.push(centre);
  return parts;
 }
+// Only a finished, supported shell can use the lower entrance as a
+// removable barrier. The roof prevents stepping over the closed block.
+export function campEntrance(w:PhysicalWorld,base:Position){
+ const position={...base,y:base.y+1,z:base.z+1};
+ try{
+  if(voxel(w,{...position,y:base.y+2})||voxel(w,{...base,y:base.y+1})||voxel(w,{...base,y:base.y+2}))return;
+  for(const {position:p,kind} of shelterPlan(base)){
+   if(!voxel(w,p)||(kind==='Foundation'&&!voxel(w,{...p,y:p.y-1})))return;
+  }
+  return {position,material:voxel(w,position)};
+ }catch{return;}
+}
+export function gateAction(w:PhysicalWorld,actor:ActorId,base:Position,tool:Material|'mine'){
+ const entrance=campEntrance(w,base);
+ if(!entrance)return;
+ const {position,material}=entrance;
+ const blocked=(label:string)=>({label,position:undefined});
+ if(material){
+  if(tool!=='mine')return blocked('Gate closed · select Mine to open');
+  try{
+   assertTerrainProtection(w,position);
+   validateTerrainIntent(w,{type:'mine',actor,position});
+   return {label:'Open gate · recover '+(material==='dirt'?'earth':'stone'),position};
+  }catch{return blocked('Cannot open gate here');}
+ }
+ if(tool==='mine')return blocked('Gate open · select Earth or Stone to close');
+ const name=tool==='dirt'?'earth':'stone';
+ if(!w.players[actor][tool])return blocked('Gather '+name+' to close gate');
+ const check=placementReadiness(w,actor,position,tool);
+ if(!check.ready)return blocked(check.reason==='Occupied position'?'Step out of the doorway':check.reason);
+ return {label:'Close gate · 1 '+name,position};
+}
 export function shelterStep(w:PhysicalWorld,actor:ActorId,base:Position,material:Material){
  const parts=shelterPlan(base);
  const blocked=(label:string)=>({label,position:undefined});
@@ -67,8 +99,9 @@ export function campReport(w:PhysicalWorld,base:Position){
   for(const {position,kind} of shelterPlan(base)){
    if(voxel(w,position))filled[kind as keyof typeof filled]++;
   }
-  const status=shelterStep(w,'p1',base,'dirt').label;
-  return [status.startsWith('Shelter complete')?'Camp ready · south entrance':'Camp in progress',
+  const entrance=campEntrance(w,base);
+  const status=entrance?'':shelterStep(w,'p1',base,'dirt').label;
+  return [entrance?'Camp ready · south gate '+(entrance.material?'closed':'open'):'Camp in progress',
    'Floor '+filled.Foundation+'/9 · Walls '+filled.Wall+'/14 · Roof '+filled.Roof+'/9',
    /^(Clear|Fill|Repair|Choose)/.test(status)?status:''].filter(Boolean).join(' — ');
  }catch{return 'Choose a site inside the valley';}

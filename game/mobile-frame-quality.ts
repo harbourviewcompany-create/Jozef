@@ -12,11 +12,11 @@ export class MobileFrameQuality{
   // (8 severe samples plus a 16-frame cooldown after each resize).
   if(this.cooldown>0)this.cooldown--;
   else{this.count++;if(ms>25)this.slow++;if(ms>40)this.severe++;}
-  if(this.count===8&&this.severe>=6&&this.tier<MobileFrameQuality.tiers.length-1){this.tier++;this.count=this.slow=this.severe=this.fast=0;this.cooldown=16;this.transitions++;return true;}
+  if(this.count>=8&&this.severe>=6&&this.tier<MobileFrameQuality.tiers.length-1){this.tier++;this.count=this.slow=this.severe=this.fast=0;this.cooldown=16;this.transitions++;return true;}
   if(ms<=19)this.fast++;else this.fast=0;
   if(this.count>=24){
-   const slow=this.slow;this.count=this.slow=this.severe=0;
-   if(slow>=6&&this.tier<MobileFrameQuality.tiers.length-1){this.tier++;this.fast=0;this.cooldown=16;this.transitions++;return true;}
+   const slow=this.slow,severe=this.severe;this.count=this.slow=this.severe=0;
+   if((slow>=6||severe>=4)&&this.tier<MobileFrameQuality.tiers.length-1){this.tier++;this.fast=0;this.cooldown=16;this.transitions++;return true;}
   }
   // Recover quality only after sustained headroom, avoiding resize churn.
   if(this.fast>=180&&this.tier>0){this.tier--;this.fast=this.count=this.slow=this.severe=0;this.transitions++;return true;}
