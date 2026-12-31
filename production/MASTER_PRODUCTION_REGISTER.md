@@ -2579,3 +2579,24 @@ terrain slope, companion behavior, and the remaining roadmap above.
   no main merge, no deployment pending combined certification. HOLD.
 - Exact predecessor mesh comparison: 148/148 idle/walking equipped and
   unequipped poses unchanged, including positions, normals and colors.
+
+### JW442-B — direct hotbar / PR44 certified protected preview (2026-12-31 EST)
+
+- PR44 71d1782 8/8 hosted, each browser 343 passed, exact synthetic PR
+  checkout afd667d has zero file differences from head. Owner-authorized
+  exact protected preview READY dpl_GXuSWMKbPnW39NLqXrZq8etRss2V,
+  target null, authenticated HTML/main.js 200 and hatchet source verified.
+  SSO all, basic build; no main merge, production promotion or new costs.
+  See checkpoint for URL/run IDs. Native device certification outstanding.
+- PR45 dd012f5 7/8, PR browser 345 passed; push 3 legacy WebKit
+  performance failures (JW310, JW384/JW400 p95 51ms vs 40ms); new animation
+  browser cases passed in both engines on both events. No budget waiver
+  or causal claim. PR45 not deployed.
+- JW442-B rolling Valley direct mine/earth/stone hotbar, live counts,
+  selected/disabled affordances, keyboard shortcuts 1/2/3 while canvas
+  focused, quick wood action uses existing captured tree and canonical
+  admission. Legacy modes and world state/simulation/controls unchanged;
+  local equipment selection not persisted. 382 tests passed, browser
+  syntax verified and new real mine/place/reload and layout checks added,
+  hosted execution required. Direct scene tree targeting, expanded
+  equipment and construction/survival dependencies open.

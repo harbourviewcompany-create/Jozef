@@ -14,7 +14,7 @@ import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {createPlacementReview} from './placement-review.js';
 import {classicOutline,valleyOutline,perspectiveOutline} from './placement-outline.js';
-import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
+import {canEquip,nextTerrainTool,terrainToolView,hotbarSlots} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
 import {createHeldTool,terrainGesture,type TerrainGesture} from './held-tool.js';
 import {woodlandGesture,chopPhase,CHOP_MS,type ChopGesture} from './woodland-gesture.js';
@@ -227,28 +227,36 @@ const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonEle
 const climbButton=element('#climb',HTMLButtonElement);
 const sell=element('#sell',HTMLButtonElement);
 const project=element('#project',HTMLButtonElement);
-const gatherWood=element('#gather-wood',HTMLButtonElement);
-let displayedTree:string|undefined,pressedTree:string|undefined;
-gatherWood.onpointerdown=e=>{if(e.isPrimary)pressedTree=displayedTree;};
-gatherWood.onpointercancel=gatherWood.onblur=()=>{pressedTree=undefined;};
-gatherWood.onclick=e=>{
- const id=e.detail>0?pressedTree:displayedTree;pressedTree=undefined;
- const w=currentWorld();
- if(!w||gatherWood.disabled)return;
- if(id==='renew'&&w.woodland?.version===1)command({type:'renew-woodland'});
- else if(id&&id===nearestHarvestTree(w,actor))command({type:hasHatchet(w,actor)?'chop-hatchet':'harvest-renewable',tree:id});
-};
+const gatherWood=element('#gather-wood',HTMLButtonElement),hotbarWood=element('#hotbar-wood',HTMLButtonElement);
+let displayedTree:string|undefined;
+for(const button of [gatherWood,hotbarWood]){
+ let pressedTree:string|undefined;
+ button.onpointerdown=e=>{if(e.isPrimary)pressedTree=displayedTree;};
+ button.onpointercancel=button.onblur=()=>{pressedTree=undefined;};
+ button.onclick=e=>{
+  const id=e.detail>0?pressedTree:displayedTree;pressedTree=undefined;
+  const w=currentWorld();
+  if(!w||button.disabled||button.hidden||!inputMode.allowsGameplay()||pending.length||failed||runtimeFailed)return;
+  if(id==='renew'&&w.woodland?.version===1)command({type:'renew-woodland'});
+  else if(id&&id===nearestHarvestTree(w,actor))command({type:hasHatchet(w,actor)?'chop-hatchet':'harvest-renewable',tree:id});
+ };
+}
 function updateWoodland(w:PhysicalWorld){
  const visible=!shared&&w.generator===2;
  const id=visible?(w.woodland?.version===1?'renew':nearestHarvestTree(w,actor)):undefined;
  displayedTree=id;
  const tree=id?canonicalTree(w.seed,id):undefined;
  const due=w.woodland?.version===2?w.woodland.nextRegrowth:null;
- const label=id==='renew'?'Renew forest growth':tree?'Chop nearby '+(tree.variant>.78?'birch':'pine')+' (+'+(hasHatchet(w,actor)?2:1)+' wood)':due!==null?'Next tree regrows in '+Math.ceil((due-w.clock)/20)+'s':'Find a nearby tree';
- if(gatherWood.hidden!==!visible)gatherWood.hidden=!visible;
+ const equipped=hasHatchet(w,actor),yieldText=equipped?'+2':'+1';
+ const label=id==='renew'?'Renew forest growth':tree?'Chop nearby '+(tree.variant>.78?'birch':'pine')+' ('+yieldText+' wood)':due!==null?'Next tree regrows in '+Math.ceil((due-w.clock)/20)+'s':'Find a nearby tree';
+ const short=id==='renew'?'Renew forest':tree?'Chop '+yieldText:due!==null?'Regrowing':'Find tree';
  const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
- if(gatherWood.disabled!==disabled)gatherWood.disabled=disabled;
- if(gatherWood.textContent!==label)gatherWood.textContent=label;
+ for(const [button,show,text] of [[gatherWood,visible,label],[hotbarWood,visible&&rollingValley,short]] as const){
+  if(button.hidden===show)button.hidden=!show;
+  if(button.disabled!==disabled)button.disabled=disabled;
+  if(button.textContent!==text)button.textContent=text;
+ }
+ if(visible&&hotbarWood.getAttribute('aria-label')!==label)hotbarWood.setAttribute('aria-label',label);
 }
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
@@ -626,7 +634,10 @@ const overlay=createOverlay(shell,{
 });
 
 const toolButtons={mine:element('#hud-mine',HTMLButtonElement),dirt:element('#hud-earth',HTMLButtonElement),stone:element('#hud-stone',HTMLButtonElement)};
+const hotbar=element('#hotbar',HTMLElement);
+const hotbarButtons={mine:element('#hotbar-mine',HTMLButtonElement),dirt:element('#hotbar-earth',HTMLButtonElement),stone:element('#hotbar-stone',HTMLButtonElement)};
 const modeButton=element('#mode',HTMLButtonElement),toolNote=element('#hud-build-note',HTMLElement);
+hotbar.hidden=!rollingValley;modeButton.hidden=rollingValley;
 let shownTool:TerrainTool|undefined,shownEarth=-1,shownStone=-1,shownTapMode=false;
 function updateConstruction(w:PhysicalWorld){
  const stock=w.players[actor];
@@ -640,6 +651,13 @@ function updateConstruction(w:PhysicalWorld){
   if(button.textContent!==slot.label)button.textContent=slot.label;
   if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
  }
+ if(rollingValley)for(const slot of hotbarSlots(tool,stock)){
+  const button=hotbarButtons[slot.id],pressed=String(slot.selected);
+  if(button.disabled===slot.available)button.disabled=!slot.available;
+  if(button.textContent!==slot.short)button.textContent=slot.short;
+  if(button.getAttribute('aria-label')!==slot.label)button.setAttribute('aria-label',slot.label);
+  if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+ }
  const label=tap?'Tool: '+model.label:model.label,note=tap?'Tap a terrain block, then use the highlighted action.':model.note;
  if(modeButton.textContent!==label)modeButton.textContent=label;
  if(toolNote.textContent!==note)toolNote.textContent=note;
@@ -650,7 +668,15 @@ function selectTool(next:TerrainTool){
  placement.clear();clearAim();tool=next;updateConstruction(w);dirty=true;
  if(overlay.isInventoryShortcut)overlay.close();
 }
-for(const choice of ['mine','dirt','stone'] as const)toolButtons[choice].onclick=()=>selectTool(choice);
+for(const choice of ['mine','dirt','stone'] as const){
+ toolButtons[choice].onclick=()=>selectTool(choice);
+ hotbarButtons[choice].onclick=e=>{if(rollingValley&&inputMode.allowsGameplay()&&!hotbarButtons[choice].disabled){selectTool(choice);if(e.detail>0)canvas.focus({preventScroll:true});}};
+}
+window.addEventListener('keydown',e=>{
+ if(!rollingValley||e.target!==canvas||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||!inputMode.allowsGameplay())return;
+ const choice=e.code==='Digit1'?'mine':e.code==='Digit2'?'dirt':e.code==='Digit3'?'stone':undefined;
+ if(choice){e.preventDefault();selectTool(choice);}
+});
 modeButton.onclick=()=>{
  const w=currentWorld();
  if(w)selectTool(nextTerrainTool(tool,w.players[actor]));

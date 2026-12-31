@@ -208,3 +208,11 @@ main:has(#aim-action:not([hidden]))>nav:not([aria-label]) #mode{background:var(-
 .tool-hatchet b{width:58%;height:37%;left:19%;top:7%;background:linear-gradient(135deg,#c4cec8,#788584 55%,#43504f);clip-path:polygon(5% 15%,75% 0,100% 30%,90% 68%,5% 100%,0 55%)}
 #held-tool[data-chop-tool] .tool-pick,#held-tool[data-chop-tool] .tool-block{display:none}
 #held-tool[data-chop-tool="hatchet"] .tool-hatchet{display:block}
+
+/* Rolling Valley only: three direct tool slots in the existing action dock. */
+#hotbar{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:3px;min-width:0}
+main>nav:not([aria-label]) #hotbar button{font-size:11px;padding:3px 2px;min-width:44px;min-height:44px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#hotbar button[aria-pressed="true"]{background:var(--hud-accent);color:#243636;border-color:#f3d59a}
+#hotbar-wood:not(:disabled){background:var(--hud-accent);color:#243636}
+
+main>nav:not([aria-label]):has(#hotbar:not([hidden])){min-width:138px}

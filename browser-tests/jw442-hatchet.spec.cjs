@@ -33,7 +33,7 @@ test('JW442 actual journal hatchet recipe equips the character, charges wood and
  await info.attach('JW442 equipped Adventure character',{body:await page.screenshot(),contentType:'image/png'});
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.evaluate(()=>{window.thirdChop=false;const f=document.querySelector('#frontier');new MutationObserver(records=>{if(f.dataset.chopPhase||records.some(r=>r.oldValue))window.thirdChop=true;}).observe(f,{attributes:true,attributeFilter:['data-chop-phase'],attributeOldValue:true});});
- await chop.click();await expect(stock).toContainText('Wood 2');
+ const quick=page.locator('#hotbar-wood');await expect(quick).toHaveText('Chop +2');await expect(quick).toBeEnabled();await quick.click();await expect(stock).toContainText('Wood 2');
  await expect.poll(()=>page.evaluate(()=>window.thirdChop)).toBe(true);
  await expect(page.locator('#frontier')).not.toHaveAttribute('data-chop-phase',/./);
  await expect.poll(async()=>{const world=await saved(page);return world?.woodland?.hatchets?.p1;}).toBe(1);

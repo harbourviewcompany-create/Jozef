@@ -1295,3 +1295,49 @@ remain future dependent work. No new recurring costs.
 Exact predecessor build comparison: 148/148 idle/walking mesh pairs (two
 characters, with/without hatchet, 37 stride phases) byte-equivalent across
 positions, normals and colors; no new triangles in chopping phases.
+
+### JW442-B — direct equipment hotbar and certified preview (2026-12-31 EST)
+
+Remote main e02b797654d869ca02b7b424f1964bb335bb592d still has automatic
+Cloudflare production deployment; no main merge under HOLD. PR44 exact
+71d178248ee0aeb67cef012998c9e303bfb02a91 (tree a006096aa24469c3e37618034042a17d97d862ae)
+8/8 hosted checks: push strict 52987685095, kernel 52987685051,
+Cloudflare-local 52987685032, browser 52987685011; PR strict 52987705234,
+kernel 52987705251, Cloudflare-local 52987705342, browser 52987705250.
+Each browser run 343 passed including actual hatchet craft/chop/reload.
+PR synthetic checkout afd667dd74f6a8baf0270a050f1de939c9c80f3a has exact
+head/base parents and GitHub compare reports zero file differences vs head.
+
+Owner-authorized protected preview PR44 deployed at exact SHA, target null:
+dpl_GXuSWMKbPnW39NLqXrZq8etRss2V READY; existing project SSO all and
+basic build machine preserved. Authenticated launch HTML and main.js both
+HTTP 200, contain hatchet recipe and canonical chop command respectively.
+No production promotion or recurring service added. Native device play
+not observed; deployment origin is distinct from preceding preview.
+https://jozef-reborn-private-preview-ek4vta8jk-harbourview.vercel.app/?play=valley&terrain=surface&geography=rolling
+
+PR45 parent dd012f57b54eb0f5645bc67c808a724a79cc2103, tree
+7b3a60bcbe057e4de17c3b1f3e76b27abf60b912. 7/8 hosted; browser PR
+52988682040 all 345 passed. Browser push 52988662136 failed 3 legacy
+WebKit performance gates (JW310 fail, JW384 and JW400 p95 51ms vs 40ms);
+both real new hatchet animation tests passed in Chromium/WebKit on both
+events. No diagnosis of runner variance, no budget change, no deployment
+of PR45. PR44 is certified combined descendant of earlier PRs; PR43
+individual browser failures remain in history.
+
+JW442-B isolated code: direct compact mine/earth/stone hotbar replaces
+cyclic mode button only on explicit solo rolling Valley. Mirrors existing
+canonical stock, disabled zero stock, selected state and journal selection;
+numeric 1/2/3 shortcuts on game canvas. Quick context wood action shares
+the same captured tree identity and runtime command pathway as original
+gather control; checks latest nearest tree, gameplay mode, queue/failure
+and visibility. No world schema, inventory ownership, save, camera,
+locomotion or renderer change. Selection remains local presentation, not
+persistent equipment. Original button/legacy modes unchanged. 44px
+minimum slots with bounded dock width; portrait/landscape touch sizing
+and original-mode isolation browser regressions added, plus actual
+mine/select/place/reload and quick hatchet harvest. Local npm test 382/382,
+strict build and browser spec syntax pass; local browser unavailable.
+Hosted/browser/native layout certification pending. Further direct
+resource targeting, wider equipment, modular structures and survival
+simulation remain open. Production HOLD unchanged.
