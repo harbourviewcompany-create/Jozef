@@ -149,3 +149,21 @@ test('JW427 root removal suppresses ornamental geometry and obstruction without 
  assert.equal(j,clearedBoxes.length);
  assert.deepEqual(createFrontierDecor(seed,center,ground,undefined,()=>true),full);
 });
+
+test('JW429 root support matches scalar authority across chunk seams and every root/above override',async()=>{
+ const {supportsRootedVegetation}=await import('../.typed-build/packages/world-kernel/index.js');
+ const {elevation}=await import('../.typed-build/packages/world-kernel/geography.js');
+ for(const base of [createWorld(1),createFoundingWorld(17),createFoundingWorld(-73)]){
+  for(const x of [-100000,-17,-16,-1,0,15,16,100000])for(const z of [-17,0,16]){
+   const root=base.generator===1?elevation(base.seed,x,z):0;
+   for(const soil of [undefined,null,'dirt','stone'])for(const above of [undefined,null,'dirt','stone']){
+    const edits={};if(soil!==undefined)edits[[x,root,z]]=soil;if(above!==undefined)edits[[x,root+1,z]]=above;
+    const flat={...base,edits};
+    for(const w of [flat,upgradeSpatial(flat)])for(const y of [root-1,root,root+1]){
+     const expected=y===root&&voxel(w,{x,y:root,z})==='dirt'&&voxel(w,{x,y:root+1,z})===null;
+     assert.equal(supportsRootedVegetation(w,x,z,y),expected);
+    }
+   }
+  }
+ }
+});

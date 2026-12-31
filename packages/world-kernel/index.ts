@@ -20,7 +20,18 @@ export function voxel(world:TerrainReadModel,p:Position):Voxel{if(!valid(p))thro
 export function supportsRootedVegetation(world:TerrainReadModel,x:number,z:number,surfaceTop:number):boolean{
  if(!valid({x,y:surfaceTop,z})||surfaceTop>=100000)return false;
  const root=world.generator===1?elevation(world.seed,x,z):0;
- return surfaceTop===root&&voxel(world,{x,y:root,z})==='dirt'&&voxel(world,{x,y:root+1,z})===null;
+ if(surfaceTop!==root)return false;
+ if(world.generator!==undefined&&world.generator!==1)throw Error('Unsupported generator');
+ // The original root is always dirt and the cell above it is always air.
+ // Read overrides only; avoid recomputing procedural elevation for both voxels.
+ const edit=(y:number):Voxel|undefined=>{
+  if(world.version===2){const a=address({x,y,z});return world.chunks[a.chunk]?.[a.index];}
+  return world.edits[key({x,y,z})];
+ };
+ const soil=edit(root);
+ if(soil!==undefined&&soil!=='dirt')return false;
+ const above=edit(root+1);
+ return above===undefined||above===null;
 }
 // A caller-owned bounded column query. Codes deliberately match the renderer's
 // halo representation: 0 is uninitialized, 1 air, 2 dirt, 3 stone.

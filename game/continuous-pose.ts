@@ -24,7 +24,8 @@ export function continuousPose(actor:ActorId){
   // are legal. Use the same swept order during the confirmed transition.
   const stepped=s.version===2&&to.y>from.y&&to.y-from.y<=1024&&s.velocity.y===0;
   const q=stepped?{x:Math.round(from.x+(to.x-from.x)*Math.max(0,2*t-1)),y:Math.round(from.y+(to.y-from.y)*Math.min(1,2*t)),z:Math.round(from.z+(to.z-from.z)*Math.max(0,2*t-1))}:p;
-  const visual=visualPosition(t===1||clearFixed(w,actor,q)?q:s.position);
+  const confirmed=q.x===s.position.x&&q.y===s.position.y&&q.z===s.position.z;
+  const visual=visualPosition(t===1||confirmed||clearFixed(w,actor,q)?q:s.position);
   const v=s.velocity,moving=!!(v.x||v.y||v.z)||t<1&&(from.x!==to.x||from.y!==to.y||from.z!==to.z);
   const horizontal=displayed?Math.hypot(visual.x-displayed.x,visual.z-displayed.z):0;
   if(horizontal>0&&displayed)heading=Math.atan2(visual.x-displayed.x,visual.z-displayed.z);

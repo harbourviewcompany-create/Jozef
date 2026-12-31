@@ -2263,3 +2263,44 @@ terrain slope, companion behavior, and the remaining roadmap above.
   animation, civilization; this is terrain targeting only, not a new resource
   economy. Existing private preview remains unchanged until upstream and
   exact-head certification. Native iPhone behavior unverified. Production HOLD.
+
+## JW429 — combined certification recovery (2026-12-30 EST)
+- JW429-01 (high, integrated candidate; certification pending): preserve PR31
+  333206d1d8ace9a10deeafb5ca8f47e84a9107a5 and its PR26–30 ancestry,
+  current main e02b797654d869ca02b7b424f1964bb335bb592d and PR33
+  6cbbd39cf93728821dbaf7da463450a734e16552 as exact source ancestors.
+  Merges were clean. Combined initial npm test reproduced one failure:
+  PR33's intentional legacy beard depth fix conflicted with JW423's byte
+  oracle. Compared the former and current emitted geometry: 36 position
+  components, exclusively Z, +0.01; normals, colors and all other positions
+  identical. Preserved the other three original hash oracles and updated
+  only the corrected mesh digest. PR33's camera distance change retained.
+- JW429-02 (medium, implemented and locally verified): rooted vegetation
+  reads explicit edits directly after one authoritative elevation query,
+  without recalculating procedural terrain for the root and air above;
+  exhaustive root/above override equivalence test across legacy/generated,
+  flat/chunk, negative seams and world bounds. Continuous pose skips
+  collision queries when interpolated fixed position already equals the
+  confirmed fixed pose (both branches previously returned the same pose).
+  No altered simulation, persistence, budget or collision acceptance contract.
+- Local strict compilation and npm test 350/350 pass; git diff --check clean.
+  Synthetic Node CPU median over 42,500 unedited-root queries:
+  16.96 ms scalar reference versus 13.29 ms new query (15 paired batches;
+  scalar reference omits outer validation). Not native GPU, frame or iPhone
+  evidence. Local browser binaries unavailable; system Chromium launcher
+  fails because its executable is missing. No browser certification claim.
+- Hosted status at inspection: PR26, PR27 and PR30 each 8/8; PR28 7/8
+  (push 52862846604 WebKit p95 41/44 ms); PR29 6/8 (push 52863704496
+  WebKit frame and latency failures; PR 52863708778 WebKit abrupt host
+  restart access-control pageerror, despite correct revisions); PR31 7/8
+  (PR browser 52865267734 WebKit p95 44/45 ms); PR33 7/8 (push browser
+  52868965221 WebKit p95 44/52/50 and Chromium p99 83.40000000000055).
+  Preserve 40/83.3 preview and 33.4/50 production thresholds and error checks.
+- Main already contains merged PR32 Cloudflare main-push deployment workflow
+  (d248e118d57c18fac09b8f4c3a47f24df9ae843b); its browser checks failed.
+  This candidate leaves deployment workflow untouched, does not merge or
+  activate production; live deployment/protection status not established.
+- Next: final combined hosted exact-head push/PR browser and all other gates;
+  investigate remaining WebKit pacing and restart error before merge;
+  canonical harvestable tree identity/resources, crafting and construction remain
+  incomplete. No native iPhone certification or production release. Zero-cost HOLD.

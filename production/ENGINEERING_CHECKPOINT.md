@@ -964,3 +964,18 @@ stock conservation 1/1. PR26/27 eight hosted pass; PR28–30 still six each,
 browser jobs executing. Keep upstream exact heads stable; no merge/deploy
 before combined certification. Next resource identities/harvest, expanded
 crafting, construction animation and civilization. Production HOLD.
+
+## JW429 — combined recovery candidate (2026-12-30 EST)
+Reconciled exact PR31 333206d1d8ace9a10deeafb5ca8f47e84a9107a5 with
+main e02b797654d869ca02b7b424f1964bb335bb592d and PR33
+6cbbd39cf93728821dbaf7da463450a734e16552; retained all prior ancestry.
+Initial npm test had one expected-geometry failure; verified PR33 beard
+depth change precisely against predecessor and fixed the single stale hash.
+Removed redundant rooted plant generation and confirmed-pose collision
+work while keeping existing canonical results. Added scalar-equivalence
+regression. Final npm test 350/350, strict boundaries and diff check pass.
+Browser binaries unavailable locally. Hosted certification pending; previous
+WebKit and Chromium frame misses and WebKit restart pageerror remain open
+(JW429 in register). Main auto-deploy workflow requires care: no main push,
+deployment, gate waiver or production activation performed. Next: certify
+combined source then resume canonical harvesting and crafting.
