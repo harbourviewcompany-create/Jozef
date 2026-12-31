@@ -2730,3 +2730,5 @@ No changes to joystick, budgets or hosting. Production HOLD.
 
 ### JW500 · Rolling Valley visual pass — 2026-12-31
 Stacked on #56 at 20670fd. Rolling meadow palette, alpine sky, layered conifers, amber and green birches, flowers and compact controls. Movement and world authority unchanged. Local npm test passed 400 tests including tree picking. Seed 17 spawn scenery measured 13,608 triangles against 24,000 budget. Compared matching camera offscreen GLES terrain and scenery renders. Browser and device verification pending, including touch targets, tree selection and frame pacing (preview p95 ≤40 ms, p99 ≤83.3 ms). No release until combined certification. Production HOLD.
+
+JW500-B · #57 e30f5a3 on 20670fd missed WebKit preview p95 at 43 ms in JW400 and JW384 (53047365997 / 53047369506). Both use ordinary voxel entry. Start adaptive mobile voxel rendering at 560 to avoid early resize pressure, retaining staged recovery and unchanged surface resolution, controls and gates. npm test passed 401. Hosted rerun pending. Production HOLD.

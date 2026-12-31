@@ -92,3 +92,13 @@ test('mobile pressure arriving after warm-up and recurring costly frames reduce 
  for(let i=0;i<24;i++)intermittent.observe(i%6===0?44:16);
  assert.equal(intermittent.pixels,640);
 });
+test('Mobile voxel startup avoids backing changes under load and restores detail in stages',()=>{
+ const q=new MobileFrameQuality(2);
+ for(let i=0;i<100;i++)assert.equal(q.observe(43),false);
+ assert.equal(q.pixels,560);
+ for(const size of [640,720]){
+  for(let i=0;i<179;i++)assert.equal(q.observe(17),false);
+  assert.equal(q.observe(17),true);
+  assert.equal(q.pixels,size);
+ }
+});

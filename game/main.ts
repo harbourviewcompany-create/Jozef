@@ -373,7 +373,8 @@ function frontierOptions():NonNullable<Parameters<typeof createFrontierGPU>[2]>{
  {opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
 }
 const adaptiveGPU=(frontierQuery===null||continuousPreview||adventureMode)&&mobileGameplay;
-const gpuQuality=new MobileFrameQuality();let previousGPUFrame=false;
+// Start mobile voxel views at the lightest tier to avoid resizing during the first steering gesture.
+const gpuQuality=new MobileFrameQuality(adaptiveGPU&&!naturalTerrain?2:0);let previousGPUFrame=false;
 const graphicsKey='jozef-detailed-graphics-v1';
 function storedGraphics(){try{return localStorage.getItem(graphicsKey);}catch{return null;}}
 let frontierRequested=preferHardware3D(frontierQuery,adventureMode?'true':storedGraphics(),matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
