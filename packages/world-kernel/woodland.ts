@@ -59,6 +59,24 @@ export function harvestTree(w:PhysicalWorld,c:Extract<Command,{type:'harvest'}>)
 // Explicit command versioning keeps every historical version-1 replay exact.
 // Migration starts the same deterministic growth period for previous stumps.
 type Renewable=Extract<Woodland,{version:2}>;
+// The presence of an actor's counter means the stone hatchet is crafted and
+// automatically equipped for chopping. Its value is the lifetime bonus wood.
+export function hasHatchet(w:PhysicalWorld,actor:ActorId):boolean{
+ return w.woodland?.version===2&&w.woodland.hatchets?.[actor]!==undefined;
+}
+export function canCraftHatchet(w:PhysicalWorld,actor:ActorId):boolean{
+ return w.generator===2&&w.woodland?.version===2&&!hasHatchet(w,actor)&&w.woodland.wood[actor]>=1&&w.players[actor].stone>=1;
+}
+export function craftHatchet(w:PhysicalWorld,c:Extract<Command,{type:'craft-hatchet'}>):PhysicalWorld{
+ const fingerprint=JSON.stringify([c.actor,c.type,c.revision]);
+ if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fingerprint)throw Error('Command ID conflict');return w;}
+ if(c.revision!==w.revision)throw Error('Stale revision');
+ if(!canCraftHatchet(w,c.actor)||w.woodland?.version!==2)throw Error('Need 1 wood and 1 stone; hatchet must not already exist');
+ const stock=w.players[c.actor],woodland=w.woodland;
+ return {...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fingerprint},
+  players:{...w.players,[c.actor]:{...stock,stone:resourceQuantity(stock.stone-1)}},
+  woodland:{...woodland,wood:{...woodland.wood,[c.actor]:resourceQuantity(woodland.wood[c.actor]-1)},hatchets:{...woodland.hatchets,[c.actor]:resourceQuantity(0)}}};
+}
 function activate(w:PhysicalWorld):Renewable{
  const old=w.woodland;
  if(old?.version===2)return old;
@@ -66,20 +84,22 @@ function activate(w:PhysicalWorld):Renewable{
  const ids=Object.keys(harvested),due=ids.length?tick(w.clock+REGROW_TICKS):null;
  return {version:2,harvested,wood,regrowAt:due===null?{}:Object.fromEntries(ids.map(id=>[id,due])),nextRegrowth:due};
 }
-export function renewableWoodland(w:PhysicalWorld,c:Extract<Command,{type:'harvest-renewable'|'renew-woodland'}>):PhysicalWorld{
+export function renewableWoodland(w:PhysicalWorld,c:Extract<Command,{type:'harvest-renewable'|'renew-woodland'|'chop-hatchet'}>):PhysicalWorld{
  if(w.generator!==2)throw Error('Wood harvesting requires Rolling Valley');
- const fingerprint=JSON.stringify(c.type==='harvest-renewable'?[c.actor,c.type,c.tree,c.revision]:[c.actor,c.type,c.revision]);
+ const fingerprint=JSON.stringify(c.type!=='renew-woodland'?[c.actor,c.type,c.tree,c.revision]:[c.actor,c.type,c.revision]);
  if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fingerprint)throw Error('Command ID conflict');return w;}
  if(c.revision!==w.revision)throw Error('Stale revision');
  let woodland=activate(w);
  if(c.type==='renew-woodland'){
   if(w.woodland?.version!==1)throw Error('No legacy woodland to renew');
  }else{
+  const bonus=c.type==='chop-hatchet';
+  if(bonus&&!hasHatchet(w,c.actor))throw Error('Craft a stone hatchet first');
   const tree=canonicalTree(w.seed,c.tree);
   if(!tree||!reachable(w,c.actor,tree))throw Error('Tree unavailable or out of reach');
   if(Object.keys(woodland.harvested).length>=WOODLAND_LIMIT)throw Error('Woodland capacity exceeded');
   const due=tick(w.clock+REGROW_TICKS);
-  woodland={...woodland,harvested:{...woodland.harvested,[c.tree]:c.actor},wood:{...woodland.wood,[c.actor]:resourceQuantity(woodland.wood[c.actor]+1)},regrowAt:{...woodland.regrowAt,[c.tree]:due},nextRegrowth:woodland.nextRegrowth??due};
+  woodland={...woodland,harvested:{...woodland.harvested,[c.tree]:c.actor},wood:{...woodland.wood,[c.actor]:resourceQuantity(woodland.wood[c.actor]+(bonus?2:1))},regrowAt:{...woodland.regrowAt,[c.tree]:due},nextRegrowth:woodland.nextRegrowth??due,...(bonus?{hatchets:{...woodland.hatchets,[c.actor]:resourceQuantity((woodland.hatchets?.[c.actor]??0)+1)}}:{})};
  }
  return {...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fingerprint},woodland};
 }

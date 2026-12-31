@@ -1,3 +1,4 @@
+import {hasHatchet} from '../packages/world-kernel/woodland.js';
 import {FrontierRegionPrefetch} from './frontier-region-prefetch.js';
 import {predictedRegionCenter} from './frontier-region-job.js';
 import type {Pose} from './motion.js';
@@ -578,7 +579,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    // Discrete silhouette phases avoid rebuilding/uploading geometry for every
    // subpixel pose update; position and heading still submit continuously.
    const phase=adventureFigures&&entity.kind==='player'?Math.round(rawPhase*12)/12:rawPhase;
-   const figure=figureFor(entity.id,adventureFigures&&entity.kind==='player'?'adventure-player':entity.kind,phase,()=>character?(adventureFigures&&entity.kind==='player'?adventureCharacterMesh(entity.id==='p1',phase):characterMesh(entity.id==='p1',phase)):buildingMesh(entity.id,0,0,0));
+   const hatchet=adventureFigures&&entity.kind==='player'&&(entity.id==='p1'||entity.id==='p2')&&hasHatchet(world,entity.id==='p1'?'p1':'p2');
+   const figure=figureFor(entity.id,adventureFigures&&entity.kind==='player'?(hatchet?'adventure-player-hatchet':'adventure-player'):entity.kind,phase,()=>character?(adventureFigures&&entity.kind==='player'?adventureCharacterMesh(entity.id==='p1',phase,hatchet):characterMesh(entity.id==='p1',phase)):buildingMesh(entity.id,0,0,0));
    queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?(entity.kind==='player'?(pose?.heading??-Math.PI/2):-Math.PI/2):0);
   }
   endOpaque();paintRain();

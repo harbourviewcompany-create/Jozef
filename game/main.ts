@@ -1,4 +1,4 @@
-import {nearestHarvestTree,canonicalTree} from '../packages/world-kernel/woodland.js';
+import {nearestHarvestTree,canonicalTree,hasHatchet} from '../packages/world-kernel/woodland.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
 import {MobileFrameQuality} from './mobile-frame-quality.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
@@ -235,7 +235,7 @@ gatherWood.onclick=e=>{
  const w=currentWorld();
  if(!w||gatherWood.disabled)return;
  if(id==='renew'&&w.woodland?.version===1)command({type:'renew-woodland'});
- else if(id&&id===nearestHarvestTree(w,actor))command({type:'harvest-renewable',tree:id});
+ else if(id&&id===nearestHarvestTree(w,actor))command({type:hasHatchet(w,actor)?'chop-hatchet':'harvest-renewable',tree:id});
 };
 function updateWoodland(w:PhysicalWorld){
  const visible=!shared&&w.generator===2;
@@ -243,7 +243,7 @@ function updateWoodland(w:PhysicalWorld){
  displayedTree=id;
  const tree=id?canonicalTree(w.seed,id):undefined;
  const due=w.woodland?.version===2?w.woodland.nextRegrowth:null;
- const label=id==='renew'?'Renew forest growth':tree?'Chop nearby '+(tree.variant>.78?'birch':'pine')+' (+1 wood)':due!==null?'Next tree regrows in '+Math.ceil((due-w.clock)/20)+'s':'Find a nearby tree';
+ const label=id==='renew'?'Renew forest growth':tree?'Chop nearby '+(tree.variant>.78?'birch':'pine')+' (+'+(hasHatchet(w,actor)?2:1)+' wood)':due!==null?'Next tree regrows in '+Math.ceil((due-w.clock)/20)+'s':'Find a nearby tree';
  if(gatherWood.hidden!==!visible)gatherWood.hidden=!visible;
  const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
  if(gatherWood.disabled!==disabled)gatherWood.disabled=disabled;

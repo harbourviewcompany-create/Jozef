@@ -1231,3 +1231,34 @@ browser regrowth/save/re-harvest regression seeded 160 ticks before
 deadline; hosted CI required. New source not deployed. Other plant types,
 direct scene targeting, visible tools, and wood crafting consumption still
 open. JW442 remains dependent on completed JW441 gameplay.
+
+### JW442 — owner-accepted controls; first functional tool (2026-12-31 EST)
+
+Owner's real iPhone screenshots show rolling geography, wood inventory and
+terrain mining/placement; owner explicitly reports "movement and joystick
+feel good". Preserve PR42 accepted movement/joystick as the experiential
+baseline; not a full native certification. No input, locomotion, camera or
+simulation scheduling source changed for JW442.
+
+Exact predecessor PR43 4f45ac1c5657c19afff8805b94a2d6833e545ce8 (tree
+fbaa627853e9317cc3bcf91c4273c830b26bcbf5). Six hosted TypeScript/kernel/
+Cloudflare-local checks passed; PR browser 52984737901 failed legacy WebKit
+steering p95 43ms and held-pointer p95 41ms (40ms preview gate); new
+renewable forest browser test passed. Push browser 52984734411 outstanding
+at inspection. No threshold change or claims of a diagnosed cause.
+
+JW442 builds on the canonical regenerative forest: stone hatchet recipe
+in journal charges one wood and one stone, equips once per actor, and
+gives two wood for subsequent explicit chop commands. Preserves prior
+hand-harvest command semantics and actor isolation; canonical receipt,
+revision, snapshot validation, replay, and presentation ownership extended.
+Shared command admission remains closed. Adventure third-person character
+has a hand-attached original mesh, no changes to bare mesh across 74
+exact predecessor stride fixtures; equipped mesh 876 triangles (+36).
+Recipe and +2 wood feedback integrated with live inventory; real browser
+regression exercises recipe, chop, save and reload using canonical fixture.
+Local npm test 380/380; hosted browser evidence pending. Cost/yield are
+preview balancing choices. First-person held model, action animations,
+direct scene targeting, further plant types and recipes remain open.
+No merge or deployment until exact-head certification; PR42 protected
+preview remains the deployed baseline; no production activation or costs.

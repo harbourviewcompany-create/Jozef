@@ -206,7 +206,7 @@ export function characterMesh(daddy:boolean,phase:number):FrontierMesh{
 /** JW401: original rounded, readable family silhouettes for the adventure
  * profile. Compatible with the same canonical feet, heading and figure owner.
  * No character/model bytes from the standalone reference are copied. */
-export function adventureCharacterMesh(daddy:boolean,phase:number):FrontierMesh{
+export function adventureCharacterMesh(daddy:boolean,phase:number,hatchet=false):FrontierMesh{
  finite(phase);const mesh=new Mesh(1500),scale=daddy?1:.78;
  const coat:Color=daddy?[.17,.36,.49]:[.19,.52,.31],skin:Color=[.86,.65,.46],leather:Color=[.35,.21,.12],hair:Color=daddy?[.23,.19,.17]:[.46,.27,.12];
  const swing=Math.sin(phase)*.45;
@@ -224,6 +224,12 @@ export function adventureCharacterMesh(daddy:boolean,phase:number):FrontierMesh{
   round(sign*.17,ankleY,ankleZ+.075,.17,.13,.23,leather);
   round(sign*.39,.98,0,.15,.33,.17,coat,-a,1.24);
   round(sign*.42,.73,.03,.135,.145,.14,skin,-a,1.24);
+  if(sign===1&&hatchet){
+   const held=transform(-a,1.24);
+   mesh.box(.42,.35,.10,.075,.65,.075,leather,held);
+   mesh.box(.42,.31,.17,.18,.17,.24,[.55,.58,.57],held);
+   mesh.box(.42,.32,.285,.16,.12,.045,[.76,.79,.75],held);
+  }
  }
  round(0,.96,0,.38,.39,.26,coat);
  block(0,.66,0,.65,.095,.43,leather);block(0,.68,.23,.17,.07,.05,[.84,.66,.29]);

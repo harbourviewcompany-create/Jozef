@@ -1,3 +1,4 @@
+import {hasHatchet} from '../packages/world-kernel/woodland.js';
 import type {ActorId,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import {nearby,site} from '../packages/world-kernel/founding.js';
 import {plans} from '../packages/world-kernel/content.js';
@@ -32,6 +33,9 @@ export function gameplayFeedback(before:PhysicalWorld,after:PhysicalWorld,actor:
  if(!previous?.mill&&current?.mill)return 'Windmill built!';
  if(!previous?.mill?.pitch&&current?.mill?.pitch)return 'Football pitch opened!';
  if((current?.mill?.pitch?.scores[actor].attempts??0)>(previous?.mill?.pitch?.scores[actor].attempts??0))return 'Shot taken!';
+ if(!hasHatchet(before,actor)&&hasHatchet(after,actor))return 'Stone hatchet crafted!';
+ const wood=(after.woodland?.wood[actor]??0)-(before.woodland?.wood[actor]??0);
+ if(wood>0)return '+'+wood+' wood';
  const old=before.players[actor],next=after.players[actor];
  return (['dirt','stone'] as const).filter(m=>next[m]>old[m]).map(m=>'+'+(next[m]-old[m])+' '+(m==='dirt'?'earth':'stone')).join(' · ');
 }

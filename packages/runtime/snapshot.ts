@@ -36,9 +36,21 @@ function validate(w:unknown):asserts w is State{
   for(const [id,who] of entries){if((who!=='p1'&&who!=='p2')||!canonicalTree(seed,id))throw Error('Invalid harvested tree');counts[who]++;}
   const wood=woodland['wood'];
   if(woodland['version']===1){
-   if(wood['p1']!==counts.p1||wood['p2']!==counts.p2)throw Error('Invalid wood inventory');
+   if(woodland['hatchets']!==undefined||wood['p1']!==counts.p1||wood['p2']!==counts.p2)throw Error('Invalid wood inventory');
   }else{
-   if(!integer(wood['p1'])||!integer(wood['p2'])||wood['p1']<counts.p1||wood['p2']<counts.p2||wood['p1']+wood['p2']>revision||wood['p1']+wood['p2']<1)throw Error('Invalid wood inventory');
+   const hatchets=woodland['hatchets'];
+   if(hatchets!==undefined&&(!record(hatchets)||Object.keys(hatchets).length<1||Object.keys(hatchets).some(k=>(k!=='p1'&&k!=='p2')||!integer(hatchets[k]))))throw Error('Invalid hatchet inventory');
+   let harvests=0,crafts=0;
+   for(const actor of ['p1','p2'] as const){
+    const balance=wood[actor],bonus=record(hatchets)?hatchets[actor]:undefined;
+    if(!integer(balance))throw Error('Invalid wood inventory');
+    const spent=bonus===undefined?0:1;
+    if(bonus!==undefined&&!integer(bonus))throw Error('Invalid hatchet inventory');
+    const total=balance-(bonus??0)+spent;
+    if(!integer(total)||total<counts[actor]||(bonus!==undefined&&(total<1||bonus>total-1)))throw Error('Invalid wood inventory');
+    harvests+=total;crafts+=spent;
+   }
+   if(!Number.isSafeInteger(harvests+crafts)||harvests+crafts>revision||harvests<1)throw Error('Invalid wood inventory');
    const deadlines=woodland['regrowAt'];if(!record(deadlines)||Object.keys(deadlines).length!==entries.length)throw Error('Invalid woodland deadlines');
    let earliest:number|null=null;
    for(const [id] of entries){const due=deadlines[id];if(!integer(due)||due<=clock||due-clock>REGROW_TICKS)throw Error('Invalid woodland deadline');if(earliest===null||due<earliest)earliest=due;}

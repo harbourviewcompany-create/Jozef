@@ -198,3 +198,6 @@ main:has(#aim-action:not([hidden]))>nav:not([aria-label]) #mode{background:var(-
 .valley-adventure #mode{min-height:44px;font-size:12px;border-radius:10px}
 
 #gather-wood:disabled{background:var(--hud-bg);color:var(--hud-text);opacity:.85}
+
+#journal-hatchet{width:100%}
+#journal-hatchet:not(:disabled){background:var(--hud-accent);color:#243636}

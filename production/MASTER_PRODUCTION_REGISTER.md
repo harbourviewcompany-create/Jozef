@@ -2538,3 +2538,23 @@ terrain slope, companion behavior, and the remaining roadmap above.
 - Remaining: other plants, scene target selection, equipped tools,
   animation and wood recipes before civilization expansion. Production
   HOLD, shared protocol gate and preview/production budgets unchanged.
+
+### JW442 — stone hatchet and wood economy (2026-12-31 EST)
+
+- Actual owner iPhone feedback: movement and joystick feel good; rolling
+  landscape and wood inventory visible. Preserve approved control baseline.
+  This is qualitative owner acceptance, not full native-device certification.
+- PR43 exact 4f45ac1: six hosted checks successful, PR browser 52984737901
+  failed legacy WebKit frame p95 43/41ms (40ms gate); renewable forest
+  gameplay passed. Push browser 52984734411 pending at inspection.
+- JW442 implementation on isolated successor: canonical one-time hatchet
+  craft (wood 1, stone 1), persistent automatic equipment, explicit double
+  wood chop, historic hand yield unchanged, actor-isolated balances and
+  replay, shared gate unchanged. Visible Adventure third-person held tool,
+  no bare mesh differences in 74 exact fixtures; 876 equipped triangles.
+  No changes to input/locomotion/camera/scheduling. Local 380/380 tests
+  passed, added live browser recipe/chop/save/reload test awaiting CI.
+- First-person tool presentation, chopping/construction animation,
+  further plant interactions and a broader recipe/settlement loop remain
+  open. Cost/yield preview tuning, not final balance. No merged/deployed
+  JW442 claim. PR42 remains protected preview; zero-cost and production HOLD.

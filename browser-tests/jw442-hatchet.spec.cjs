@@ -1,0 +1,38 @@
+const {test,expect}=require('@playwright/test');
+const key='jozef-reborn-rolling-valley-v2',url='http://127.0.0.1:8080/?play=valley&terrain=surface&geography=rolling';
+async function saved(page){return page.evaluate(key=>new Promise((resolve,reject)=>{
+ const r=indexedDB.open('jozef-reborn',1);r.onerror=()=>reject(r.error);
+ r.onsuccess=()=>{const db=r.result,t=db.transaction('worlds','readonly'),g=t.objectStore('worlds').get(key);g.onerror=()=>reject(g.error);g.onsuccess=()=>resolve(g.result?JSON.parse(g.result):null);t.oncomplete=()=>db.close();};
+}),key);}
+test('JW442 actual journal hatchet recipe equips the character, charges wood and stone, doubles chop and reloads', async({page},info)=>{
+ test.setTimeout(60000);
+ const {createPhysicalWorld}=await import('../.typed-build/packages/world-kernel/physical.js');
+ const {canonicalTree,treeSlots,treeCellRandom,nearestHarvestTree,REGROW_TICKS}=await import('../.typed-build/packages/world-kernel/woodland.js');
+ const {generatedElevation}=await import('../.typed-build/packages/world-kernel/geography.js');
+ const {Runtime}=await import('../.typed-build/packages/runtime/index.js');
+ const w=createPhysicalWorld(17,2),tree=treeSlots(treeCellRandom(w.seed,1,1),1,1).find(t=>canonicalTree(w.seed,t.id));
+ const x=Math.floor(tree.x),z=Math.floor(tree.z),y=generatedElevation(w.seed,x,z,2)+1;
+ const fixture={...w,entities:{...w.entities,p1:{...w.entities.p1,position:{x,y,z}}}};
+ expect(nearestHarvestTree(fixture,'p1')).toBe(tree.id);
+ // Legitimate resource acquisition and settled regrowth establish the
+ // fixture; the crafting and subsequent harvest must use the actual UI.
+ const r=new Runtime(fixture);r.start();
+ r.dispatch({type:'harvest-renewable',id:'fixture-wood',actor:'p1',tree:tree.id,revision:0});
+ r.dispatch({type:'mine',id:'fixture-stone',actor:'p1',position:{x,y:y-4,z},revision:1});
+ for(let i=0;i<REGROW_TICKS;i++)r.advance(50);
+ await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key,raw:r.save()});
+ await page.setViewportSize({width:390,height:844});await page.goto(url);
+ await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ const stock=page.locator('#inventory'),recipe=page.locator('#journal-hatchet'),chop=page.locator('#gather-wood');
+ await expect(stock).toContainText('Stone 1 · Wood 1');
+ await page.locator('#hud-menu').click();await expect(recipe).toBeEnabled();
+ await info.attach('JW442 hatchet recipe',{body:await page.screenshot(),contentType:'image/png'});
+ await recipe.click();await expect(stock).toContainText('Stone 0 · Wood 0');
+ await expect(chop).toContainText('+2 wood');await expect(chop).toBeEnabled();
+ await expect.poll(async()=>{const world=await saved(page);return world?.woodland?.hatchets?.p1;}).toBe(0);
+ await info.attach('JW442 equipped Adventure character',{body:await page.screenshot(),contentType:'image/png'});
+ await chop.click();await expect(stock).toContainText('Wood 2');
+ await expect.poll(async()=>{const world=await saved(page);return world?.woodland?.hatchets?.p1;}).toBe(1);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');await expect(stock).toContainText('Wood 2');
+ await page.locator('#hud-menu').click();await expect(recipe).toContainText('Stone hatchet equipped');await expect(recipe).toBeDisabled();
+});
