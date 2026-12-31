@@ -5,7 +5,7 @@
  "compatibility_flags": ["nodejs_compat"],
  "alias": {"node:sqlite": "./cloud/sql.js", "node:fs": "./cloud/fs.js"},
  "build": {"command": "npm run build && node cloud/prepare.mjs"},
- "assets": {"directory": "cloud/public", "binding": "ASSETS", "run_worker_first": ["/shared", "/pair", "/sync", "/changes", "/setup"]},
+ "assets": {"directory": "cloud/public", "binding": "ASSETS", "run_worker_first": ["/shared", "/pair", "/sync", "/changes", "/setup", "/restore"]},
  "durable_objects": {"bindings": [{"name": "VALLEY", "class_name": "Valley"}]},
  "migrations": [{"tag": "v1", "new_sqlite_classes": ["Valley"]}],
  "observability": {"enabled": true}

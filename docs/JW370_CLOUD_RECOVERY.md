@@ -40,3 +40,11 @@ Synthetic route-model export/restore passed. Native Cloudflare runtime, storage
 integrity semantics, actual family-save export, automated independent backup,
 native iPhone and production certification remain OPEN. No R2 binding or
 recurring infrastructure is introduced.
+
+## Restoring a backup to Cloudflare
+This replaces the live world. Take a fresh export first and ask players to close the game.
+
+1. `gpg --decrypt family-DATE.valley.gpg > family.valley`
+2. `npm ci && npm run build`
+3. With `VALLEY_SETUP_CODE` set: `node tools/cloud-restore.mjs https://YOUR-ORIGIN family.valley --replace`
+4. Players reload. Delete the decrypted file.

@@ -38,7 +38,8 @@ function fixture(t){
   assert.match(response.headers.get('set-cookie'),/Max-Age=15552000; Secure/);
   return response.headers.get('set-cookie').split(';')[0];
  };
- return {db,post,setup,invite,pair,interruptNextCommand(){interrupt=true;},restart(){worker.sleep();worker=new Valley(ctx,{SETUP_CODE:code});}};
+ const route=(archive,secret)=>worker.fetch(new Request(origin+'/restore',{method:'POST',headers:{origin,'content-type':'application/json','x-setup-code':secret},body:JSON.stringify(archive)}));
+ return {db,post,route,setup,invite,pair,interruptNextCommand(){interrupt=true;},restart(){worker.sleep();worker=new Valley(ctx,{SETUP_CODE:code});}};
 }
 test('Cloud route model: expired player recovers independently, old links remain unusable',async t=>{
  const f=fixture(t);
@@ -145,4 +146,28 @@ test('Cloud route model: discarded acknowledgement, peer progress, restart and b
   assert.equal(result.frame.fields.revision,count+1);
  }
  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM chronicle').get().n,count+1);
+});
+
+test('a backup restores over the live cloud world; a damaged one changes nothing',async t=>{
+ const f=fixture(t),cookie=await f.pair(await f.invite('p1'));
+ const start=await (await f.post('/sync',null,cookie)).json();
+ const command={version:2,world:start.world,expectedActor:'p1',revision:0,sequence:1,action:{type:'move',dx:-1,dz:0}};
+ const {portableExport}=await import('../.typed-build/server/world.js');
+ const exported=async()=>{
+  const call=async fields=>(await f.post('/setup',{code,...fields})).json();
+  const first=await call({action:'export-start'}),pin=first.row.checksum;
+  const rows=await call({action:'export-page',pin,kind:'terrain',after:''});
+  const log=first.history?await call({action:'export-page',pin,kind:'history',after:0}):[];
+  return portableExport(first.row,rows,log,first.terrain,first.history);
+ };
+ const {body,checksum}=await exported();
+ assert.equal((await (await f.post('/sync',command,cookie)).json()).result,'accepted');
+ const restore=(archive,secret=code)=>f.route(archive,secret);
+ assert.equal((await restore({body,checksum},'bad')).status,401);
+ assert.equal((await restore({body,checksum:'0'.repeat(64)})).status,422);
+ assert.equal((await (await f.post('/sync',null,cookie)).json()).sequence,1);
+ assert.equal((await restore({body,checksum})).status,200);
+ const after=await (await f.post('/sync',null,cookie)).json();
+ assert.equal(after.world,start.world);
+ assert.equal(after.sequence,0);
 });
