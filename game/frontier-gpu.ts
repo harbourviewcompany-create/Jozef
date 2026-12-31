@@ -96,7 +96,7 @@ export const MAX_GPU_BYTES=16*1024*1024;
 type BufferSet={buffers:WebGLBuffer[];vertices:number;bytes:number;lease?:RenderingAllocation;vao?:WebGLVertexArrayObject;indexBytes?:number;vertexCapacity?:number;indexCapacity?:number;ranges?:MeshRange[];bounds?:OpaqueBounds;visibility?:{key:readonly number[];runs:DrawRun[]}};
 type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
-const SELF_HIDE_DISTANCE=1.6;
+const SELF_HIDE_DISTANCE=2.8;
 const ORIGIN:Position={x:0,y:0,z:0};
 export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean;staticOcclusion?:boolean;refineStaticOcclusion?:boolean;compactStaticOcclusion?:boolean;cacheVerticalGenerations?:boolean;streamRegionalPacking?:boolean;prewarmRegions?:boolean}={}){
  canvas.width=0;canvas.height=0;
