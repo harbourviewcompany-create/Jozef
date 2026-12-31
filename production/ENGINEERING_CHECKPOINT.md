@@ -1262,3 +1262,36 @@ preview balancing choices. First-person held model, action animations,
 direct scene targeting, further plant types and recipes remain open.
 No merge or deployment until exact-head certification; PR42 protected
 preview remains the deployed baseline; no production activation or costs.
+
+### JW442-A — confirmed woodcutting action presentation (2026-12-31 EST)
+
+Owner approved open-world survival-to-civilization direction, using ARK
+only as a genre reference. Roadmap and game production contract updated
+without discarding earlier civilization, farming, technology, sports,
+careers or character goals. Reuse approved movement and terrain; no input
+or locomotion source edits. Exact PR44 parent 71d178248ee0aeb67cef012998c9e303bfb02a91
+tree a006096aa24469c3e37618034042a17d97d862ae. Six hosted strict/kernel/
+Cloudflare-local checks green; browsers 52987685011 and 52987705250
+pending as inspected. PR43 both browser workflows failed; prior hosted
+preview remains PR42. No merge, deployment, budget waiver or production.
+
+Added canonical transition-derived woodcutting presentation: exactly one
+confirmed harvest revision, specific tree, actor, inventory delta and
+equipped bonus validated; no animation for rejected, duplicate, other
+actor or stale outcomes. Third-person original character right-arm
+articulation, eight bounded phases over 440ms, fixed triangle counts,
+planted feet and independent gait. First-person tool uses existing
+independent hand surface (temporary hatchet/bare hand on chop; returns
+to terrain tool), no extra GPU world redraw from that surface. Existing
+input-mode/visibility retirement and reduced motion retained. Animation
+is presentation only, not persisted or used for resource admission.
+Local focused four tests and full npm test 381/381; 96 pose combinations
+check arm-only change, topology and bounds. Added hosted real action
+browser observation for third-person and first-person; not exercised
+locally (browser executables unavailable). Current action trigger remains
+nearby-tree button, no direct tree targeting yet. Hotbar, modular building,
+survival health/stamina/hunger, wildlife, crops and civilization expansion
+remain future dependent work. No new recurring costs.
+Exact predecessor build comparison: 148/148 idle/walking mesh pairs (two
+characters, with/without hatchet, 37 stride phases) byte-equivalent across
+positions, normals and colors; no new triangles in chopping phases.

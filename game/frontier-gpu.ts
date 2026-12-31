@@ -437,7 +437,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  }
  let thirdPerson=true,selfHidden=false,decorCut=0,surfaceFootingAdjustments=0;
  let armStyle:FrontierArm='standard',adventureFigures=false;
- function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose,reduced=false){
+ function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose,reduced=false,chop=0){
   surfaceFootingAdjustments=0;let adjustedFeet=0;
   lens=undefined;rays.invalidate();drawCalls=submitted=available=depthDrawCalls=0;pendingDraws.length=0;
   if(disposed||lost)throw Error('Frontier GPU unavailable');
@@ -580,7 +580,9 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    // subpixel pose update; position and heading still submit continuously.
    const phase=adventureFigures&&entity.kind==='player'?Math.round(rawPhase*12)/12:rawPhase;
    const hatchet=adventureFigures&&entity.kind==='player'&&(entity.id==='p1'||entity.id==='p2')&&hasHatchet(world,entity.id==='p1'?'p1':'p2');
-   const figure=figureFor(entity.id,adventureFigures&&entity.kind==='player'?(hatchet?'adventure-player-hatchet':'adventure-player'):entity.kind,phase,()=>character?(adventureFigures&&entity.kind==='player'?adventureCharacterMesh(entity.id==='p1',phase,hatchet):characterMesh(entity.id==='p1',phase)):buildingMesh(entity.id,0,0,0));
+   const strike=adventureFigures&&entity.id===id?chop:0;
+   const kind=adventureFigures&&entity.kind==='player'?((hatchet?'adventure-player-hatchet':'adventure-player')+(strike?'-chop-'+strike:'')):entity.kind;
+   const figure=figureFor(entity.id,kind,phase,()=>character?(adventureFigures&&entity.kind==='player'?adventureCharacterMesh(entity.id==='p1',phase,hatchet,strike):characterMesh(entity.id==='p1',phase)):buildingMesh(entity.id,0,0,0));
    queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?(entity.kind==='player'?(pose?.heading??-Math.PI/2):-Math.PI/2):0);
   }
   endOpaque();paintRain();

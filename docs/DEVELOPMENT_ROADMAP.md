@@ -208,3 +208,22 @@ selection preserves previous saves; no silent geography migration.
 
 Do not retire earlier release, world-preservation, synchronization or
 performance obligations, or enable production by implication.
+
+### Owner-approved survival-to-civilization direction (2026-12-31 EST)
+
+Use original open-world survival conventions (exploration, discovery, resource
+gathering, equipped tools, freeform shelter and animal husbandry) as the early
+game before the existing civilization progression. ARK: Survival Evolved is
+a genre reference, not an asset, interface, map, creature or game to reproduce.
+Keep the Founding Valley's own identity, the approved rolling landscape and
+responsive iPhone controls. Make survival difficulty adjustable and cooperative
+play family-friendly; no change to movement, forced death or loss of progress
+without an exercised design and recovery path.
+
+Within JW442 finish context-sensitive equipped-tool actions and a usable
+inventory/hotbar. Connect optional health, stamina, hunger and recovery to
+canonical food/rest and survival simulation before enabling survival penalties.
+JW443 expands modular shelter, then JW444 connects agriculture, wildlife,
+domestication and mounts, followed by the existing JW445–450 civilization,
+infrastructure, industry, technology, sports, careers and character skills.
+These are dependent playable milestones, not claims of delivered systems.

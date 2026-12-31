@@ -1,3 +1,4 @@
+import {chopAngle} from './woodland-gesture.js';
 import {treeCellRandom,treeSlots} from '../packages/world-kernel/woodland.js';
 // The Living Frontier, asset library v1. Original procedural geometry; presentation
 // only. The caller owns typed arrays/GPU uploads and supplies canonical ground.
@@ -206,7 +207,7 @@ export function characterMesh(daddy:boolean,phase:number):FrontierMesh{
 /** JW401: original rounded, readable family silhouettes for the adventure
  * profile. Compatible with the same canonical feet, heading and figure owner.
  * No character/model bytes from the standalone reference are copied. */
-export function adventureCharacterMesh(daddy:boolean,phase:number,hatchet=false):FrontierMesh{
+export function adventureCharacterMesh(daddy:boolean,phase:number,hatchet=false,chop=0):FrontierMesh{
  finite(phase);const mesh=new Mesh(1500),scale=daddy?1:.78;
  const coat:Color=daddy?[.17,.36,.49]:[.19,.52,.31],skin:Color=[.86,.65,.46],leather:Color=[.35,.21,.12],hair:Color=daddy?[.23,.19,.17]:[.46,.27,.12];
  const swing=Math.sin(phase)*.45;
@@ -222,10 +223,11 @@ export function adventureCharacterMesh(daddy:boolean,phase:number,hatchet=false)
   const legAngle=Math.atan2(dz,dy),legLength=Math.hypot(dy,dz);
   round(sign*.17,(hipY+ankleY)/2,ankleZ/2,.13,legLength/2+.065,.15,[.25,.28,.28],legAngle);
   round(sign*.17,ankleY,ankleZ+.075,.17,.13,.23,leather);
-  round(sign*.39,.98,0,.15,.33,.17,coat,-a,1.24);
-  round(sign*.42,.73,.03,.135,.145,.14,skin,-a,1.24);
+  const arm=sign===1&&chop!==0?-chopAngle(chop):-a;
+  round(sign*.39,.98,0,.15,.33,.17,coat,arm,1.24);
+  round(sign*.42,.73,.03,.135,.145,.14,skin,arm,1.24);
   if(sign===1&&hatchet){
-   const held=transform(-a,1.24);
+   const held=transform(arm,1.24);
    mesh.box(.42,.35,.10,.075,.65,.075,leather,held);
    mesh.box(.42,.31,.17,.18,.17,.24,[.55,.58,.57],held);
    mesh.box(.42,.32,.285,.16,.12,.045,[.76,.79,.75],held);

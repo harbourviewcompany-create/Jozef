@@ -63,3 +63,32 @@ test('JW442 visible Adventure hatchet keeps planted foot and bounded determinist
   assert.ok(Math.abs(low)<1e-6);
  }
 });
+
+test('JW442-A only committed harvests produce bounded chopping poses, never a rejected or mismatched action',async()=>{
+ const {woodlandGesture,chopPhase,chopAngle,CHOP_MS}=await import('../.typed-build/game/woodland-gesture.js');
+ const {r,tree}=resources();const before=r.snapshot();r.dispatch(craft);const equipped=r.snapshot();
+ const chop={type:'chop-hatchet',id:'chop-animation',actor:'p1',tree:tree.id,revision:3};
+ r.dispatch(chop);const after=r.snapshot();
+ assert.deepEqual(woodlandGesture(equipped,after,'p1',chop),{kind:'chop',hatchet:true});
+ assert.equal(woodlandGesture(equipped,equipped,'p1',chop),undefined);
+ assert.equal(woodlandGesture(equipped,after,'p2',chop),undefined);
+ assert.equal(woodlandGesture(equipped,after,'p1',{...chop,tree:'not-a-tree'}),undefined);
+ assert.equal(woodlandGesture(before,equipped,'p1',craft),undefined);
+ const hand=fixture(),handBefore=hand.r.snapshot(),harvest={type:'harvest-renewable',id:'hand-animation',actor:'p1',tree:hand.tree.id,revision:0};
+ hand.r.dispatch(harvest);assert.deepEqual(woodlandGesture(handBefore,hand.r.snapshot(),'p1',harvest),{kind:'chop',hatchet:false});
+ assert.equal(chopPhase(-1),0);assert.equal(chopPhase(NaN),0);assert.equal(chopPhase(CHOP_MS),0);
+ assert.equal(chopAngle(100),0);
+ for(let phase=0;phase<8;phase++){
+  assert.equal(chopPhase(CHOP_MS*phase/8),phase);
+  for(const daddy of [true,false])for(const hatchet of [true,false])for(const gait of [-1,0,1]){
+   const idle=adventureCharacterMesh(daddy,gait,hatchet),strike=adventureCharacterMesh(daddy,gait,hatchet,phase);
+   assert.equal(strike.positions.length,idle.positions.length);
+   if(phase===0)assert.deepEqual(strike,idle);
+   else assert.notDeepEqual(strike.positions,idle.positions);
+   // First 2 leg/boot meshes and lower bound stay unchanged: action is an arm-only articulation.
+   assert.deepEqual(strike.positions.slice(0,1080),idle.positions.slice(0,1080));
+   let low=Infinity;for(let i=1;i<strike.positions.length;i+=3)low=Math.min(low,strike.positions[i]);
+   assert.ok(Math.abs(low)<1e-6);
+  }
+ }
+});

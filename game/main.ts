@@ -17,6 +17,7 @@ import {classicOutline,valleyOutline,perspectiveOutline} from './placement-outli
 import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
 import {createHeldTool,terrainGesture,type TerrainGesture} from './held-tool.js';
+import {woodlandGesture,chopPhase,CHOP_MS,type ChopGesture} from './woodland-gesture.js';
 import {aimedTerrain,resolveAim,sameAim,aimContextCurrent,type AimSelection} from './aimed-terrain.js';
 import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './journey.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
@@ -315,19 +316,21 @@ let aimKey:string|undefined;
 let tappedPoint:{x:number;y:number}|undefined,tapHint='Tap a block';
 const adventureTapAim=()=>adventureMode&&walking&&!!frontier&&frontierThird;
 const hand=createHeldTool(element('#held-tool',HTMLElement),element('#aim-reticle',HTMLElement));
-let queuedGesture:{gesture:TerrainGesture;actor:ActorId;revision:number}|undefined;
+let queuedGesture:{gesture:TerrainGesture|ChopGesture;actor:ActorId;revision:number}|undefined;
+let activeChop:{actor:ActorId;start:number}|undefined;
 function recordTerrainGesture(before:PhysicalWorld,after:PhysicalWorld,id:ActorId,action:unknown){
- if(!walking||frontier&&frontierThird||document.hidden||!inputMode.allowsGameplay())return;
- const gesture=terrainGesture(before,after,id,action);if(gesture)queuedGesture={gesture,actor:id,revision:after.revision};
+ if(!walking||document.hidden||!inputMode.allowsGameplay())return;
+ const gesture=woodlandGesture(before,after,id,action)??(!(frontier&&frontierThird)?terrainGesture(before,after,id,action):undefined);
+ if(gesture)queuedGesture={gesture,actor:id,revision:after.revision};
 }
-function retireHand(){queuedGesture=undefined;hand.present(false,tool,false);hand.cancel();}
+function retireHand(){queuedGesture=undefined;activeChop=undefined;delete frontierCanvas.dataset['chopPhase'];hand.present(false,tool,false);hand.cancel();}
 function paintHand(w:PhysicalWorld,visible:boolean){
  hand.present(visible&&inputMode.allowsGameplay(),tool,!!aimSelection);
  const queued=queuedGesture;
  if(queued&&w.revision>=queued.revision){
   queuedGesture=undefined;
   if(visible&&inputMode.allowsGameplay()&&queued.actor===actor&&w.revision===queued.revision&&
-    (queued.gesture.kind==='mine'?tool==='mine':tool===queued.gesture.material))hand.play(queued.gesture,reducedMotion.matches);
+    (queued.gesture.kind==='chop'||(queued.gesture.kind==='mine'?tool==='mine':tool===queued.gesture.material)))hand.play(queued.gesture,reducedMotion.matches);
  }
 }
 function clearAim(label='Aim at terrain'){
@@ -456,7 +459,17 @@ function draw(w=currentWorld()){
  const poses={p1:continuousPoses.p1(w,now,reduced,actors.p1.sample(walkPosition(w.entities.p1),now,reduced,actor==='p1'?anchor:undefined,!!w.entities.p1.subcell)),p2:continuousPoses.p2(w,now,reduced,actors.p2.sample(walkPosition(w.entities.p2),now,reduced,actor==='p2'?anchor:undefined,!!w.entities.p2.subcell))};
  if(w.locomotion?.[actor])canvas.dataset['locomotionPosition']=JSON.stringify(w.locomotion[actor]!.position);else delete canvas.dataset['locomotionPosition'];
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
- animating=localPose.moving||otherPose.moving;
+ if(frontier&&frontierThird&&adventureMode){
+  const queued=queuedGesture;
+  if(queued&&queued.gesture.kind==='chop'&&w.revision>=queued.revision){
+   queuedGesture=undefined;
+   if(w.revision===queued.revision&&queued.actor===actor&&inputMode.allowsGameplay()&&!reduced)
+    activeChop={actor,start:now};
+  }
+ }
+ if(activeChop&&(activeChop.actor!==actor||now-activeChop.start>=CHOP_MS||!inputMode.allowsGameplay()||reduced||!walking||!frontierThird))activeChop=undefined;
+ const strike=activeChop?chopPhase(now-activeChop.start):0;
+ animating=localPose.moving||otherPose.moving||!!activeChop;
  placement.refresh(w,actor,tool,localPose.moving);
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
@@ -470,7 +483,9 @@ function draw(w=currentWorld()){
   const {width,height}=logicalSize(),ratio=Math.min(1,(adaptiveGPU?gpuQuality.pixels:720)/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
   const pose=frontierThird||w.locomotion?.[actor]?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
-  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced);
+  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced,strike);
+  if(strike){const phase=String(strike);if(frontierCanvas.dataset['chopPhase']!==phase)frontierCanvas.dataset['chopPhase']=phase;}
+  else if(frontierCanvas.dataset['chopPhase']!==undefined)delete frontierCanvas.dataset['chopPhase'];
   if(frontierCanvas.dataset['terrainGeometry']!==terrainGeometry)frontierCanvas.dataset['terrainGeometry']=terrainGeometry;
   if(naturalTerrain){const label=rollingValley?'Rolling Valley trial · active':'Natural terrain trial · active';if(terrainLabel.textContent!==label)terrainLabel.textContent=label;}
   profile?.rendererEnd();

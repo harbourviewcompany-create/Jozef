@@ -201,3 +201,10 @@ main:has(#aim-action:not([hidden]))>nav:not([aria-label]) #mode{background:var(-
 
 #journal-hatchet{width:100%}
 #journal-hatchet:not(:disabled){background:var(--hud-accent);color:#243636}
+
+/* Independent original first-person woodcutting surface; no world redraw. */
+#held-tool .tool-hatchet{display:none;inset:0;transform:rotate(20deg);transform-origin:65% 85%}
+.tool-hatchet i{width:12%;height:88%;left:60%;top:6%;border-radius:4px;background:linear-gradient(90deg,#583c26,#ae7947 60%,#d3a368)}
+.tool-hatchet b{width:58%;height:37%;left:19%;top:7%;background:linear-gradient(135deg,#c4cec8,#788584 55%,#43504f);clip-path:polygon(5% 15%,75% 0,100% 30%,90% 68%,5% 100%,0 55%)}
+#held-tool[data-chop-tool] .tool-pick,#held-tool[data-chop-tool] .tool-block{display:none}
+#held-tool[data-chop-tool="hatchet"] .tool-hatchet{display:block}

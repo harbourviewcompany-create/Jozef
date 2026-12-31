@@ -2558,3 +2558,24 @@ terrain slope, companion behavior, and the remaining roadmap above.
   further plant interactions and a broader recipe/settlement loop remain
   open. Cost/yield preview tuning, not final balance. No merged/deployed
   JW442 claim. PR42 remains protected preview; zero-cost and production HOLD.
+
+### JW442-A — survival direction and real harvesting presentation (2026-12-31 EST)
+
+- Owner approved original survival-to-civilization progression, genre
+  reference only; roadmap and production contract updated. Preserve
+  owner-accepted movement and joystick. PR44 exact 71d1782 six hosted
+  checks passed, both browser workflows in progress; PR43 browser failures
+  remain open. PR42 remains deployed protected preview.
+- Added validated confirmed woodcutting transitions and bounded original
+  third-person arm motion (eight phases, 440ms; no gait/collision changes)
+  with temporary first-person held hatchet/bare-hand animation. No world
+  authority, resource debit, physics or persisted animation change.
+  381 local tests passed; focused 4/4 with 96 mesh pose cases, no triangle
+  count increase, unchanged planted feet; browser tests added for durable
+  confirmed actions in both views, not run locally. Reduced motion and UI
+  retirement retained; no full native certification yet.
+- Direct targeting/hotbar, modular construction, survival and wildlife
+  remain open. 440ms is preview presentation tuning. No new paid service,
+  no main merge, no deployment pending combined certification. HOLD.
+- Exact predecessor mesh comparison: 148/148 idle/walking equipped and
+  unequipped poses unchanged, including positions, normals and colors.

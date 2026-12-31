@@ -135,3 +135,16 @@ relabel an existing save or make a new renderer its own simulation.
 Explicit separate trial world identity protects the prior save until a
 deliberate new-world or migration policy is agreed. Production HOLD,
 zero-cost infrastructure, protected preview and performance budgets remain.
+
+### Survival-to-civilization experience (owner approved 2026-12-31 EST)
+
+Develop the Founding Valley as an original open-world survival and civilization
+adventure, drawing on genre-level survival exploration and discovery while
+keeping original world design, visual identity and systems. Preserve the owner-
+approved responsive iPhone movement and joystick behaviour. Build resource
+interactions, held tools, crafting, freeform construction, adjustable survival
+systems, wildlife and domestication into the canonical world, then sustain
+progression through agriculture, settlements, industry, transport, technology,
+sports, careers and character development. The roadmap remains dependency
+authority. Family-friendly difficulty, zero-cost infrastructure, existing
+release gates, private preview certification and production HOLD remain intact.
