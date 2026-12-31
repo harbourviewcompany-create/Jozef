@@ -62,7 +62,7 @@ for(const gpu of [false,true])test('JW346 trusted joystick to directed renderer 
   expect(attribution.firstFrameDirected).toBeGreaterThanOrEqual(0);
   expect(attribution.firstFrameDirected).toBeLessThanOrEqual(m.samples);
   for(const t of [attribution.commitToFirstP95,attribution.firstToDirectedP95,attribution.commitToDirectedP95])expect(Number.isFinite(t)&&t>=0).toBe(true);
-  expect(m.budget.status).toBe('pass');
+  require('./performance-gate.cjs').frameBudget(m.budget.status==='pass','movement latency budget '+JSON.stringify(m.budget));
   expect(p95).toBeLessThanOrEqual(100);
   expect(errors).toEqual([]);
  }finally{

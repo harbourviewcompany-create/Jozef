@@ -1,0 +1,32 @@
+name: backup-cloud-world
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup-cloud-world
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - name: Export, encrypt and test restore
+        env:
+          VALLEY_URL: ${{ vars.JOZEF_URL }}
+          VALLEY_SETUP_CODE: ${{ secrets.JOZEF_SETUP_CODE }}
+          BACKUP_PASSPHRASE: ${{ secrets.JOZEF_BACKUP_PASSPHRASE }}
+        run: bash tools/backup-cloud.sh backup-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: family-world-encrypted
+          path: backup-out/*.gpg
+          if-no-files-found: error
+          retention-days: 90
