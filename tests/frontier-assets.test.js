@@ -88,3 +88,25 @@ test('JW423 exact asset emission retains predecessor Float32 bytes across cell s
   [buildingMesh('market',0,0,0),'430805175c1c97dee3d2d15b67a43ea7212f48f4972130b89ed70b98f3bed302']
  ])assert.equal(digest(mesh),expected);
 });
+
+import {settlementStage} from '../.typed-build/game/settlement-stage.js';
+test('settlement clock assembles a cottage and barley regrows after harvest',()=>{
+ const world={clock:100,settlement:{founded:100,plan:'cottage',grain:0,progress:0}};
+ let size=0,height=0;
+ for(let i=0;i<=4;i++){
+  world.clock=100+i*5;
+  const phase=settlementStage(world,'cottage',false);
+  assert.equal(phase,i);
+  const house=buildingMesh('cottage',0,0,0,phase);inspect(house,4000);
+  assert.ok(house.positions.length>size);size=house.positions.length;
+  world.settlement.progress=i*32;
+  const crop=buildingMesh('barley',0,0,0,settlementStage(world,'barley',false));inspect(crop,4000);
+  const h=Math.max(...crop.positions.filter((_,j)=>j%3===1));assert.ok(h>height);height=h;
+ }
+ world.clock=100;assert.equal(settlementStage(world,'cottage',true),4);
+ world.settlement.progress=0;assert.equal(settlementStage(world,'barley',false),0);
+ world.settlement.grain=24;assert.equal(settlementStage(world,'barley',false),4);
+ assert.deepEqual(buildingMesh('barley',0,0,0),buildingMesh('field',0,0,0));
+ inspect(buildingMesh('pitch',0,0,0),4000);
+ assert.notDeepEqual(buildingMesh('pitch',0,0,0),buildingMesh('cottage',0,0,0));
+});

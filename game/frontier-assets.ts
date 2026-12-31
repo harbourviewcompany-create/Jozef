@@ -159,14 +159,27 @@ function roofMesh(mesh:Mesh,x:number,y:number,z:number,w:number,d:number){
 }
 /** Canonical building visual; caller must supply the entity's actual identity
  * and position. This function never creates a building in the simulation. */
-export function buildingMesh(kind:string,x:number,y:number,z:number):FrontierMesh{
+export function buildingMesh(kind:string,x:number,y:number,z:number,stage=4):FrontierMesh{
+ if(!Number.isInteger(stage)||stage<0||stage>4)throw Error('Invalid building stage');
  finite(x,y,z);const mesh=new Mesh(4000);
- if(kind==='farm'||kind==='field'){
+ if(kind==='pitch'){
+  const line:Color=[.94,.92,.78];
+  mesh.box(x,y,z,4,.05,2.6,[.19,.43,.22]);
+  for(const side of [-1,1]){
+   mesh.box(x,y+.05,z+side*1.2,3.8,.016,.04,line);
+   const gx=x+side*1.86;
+   mesh.box(gx,y+.05,z,.04,.016,2.4,line);
+   for(const end of [-1,1])mesh.box(gx,y+.06,z+end*.55,.06,.76,.06,line);
+   mesh.box(gx,y+.82,z,.06,.06,1.16,line);
+  }
+  mesh.box(x,y+.05,z,.04,.016,2.4,line);
+ }else if(kind==='farm'||kind==='field'||kind==='barley'){
+  const growth=kind==='barley'?.2+stage*.2:1;
   mesh.box(x,y,z,2.8,.08,2.4,[.26,.18,.11]);
   for(let row=0;row<4;row++)for(let col=0;col<6;col++){
    const px=x-1.1+col*.44,pz=z-.85+row*.56;
-   mesh.box(px,y+.08,pz,.04,.42,.04,leaf);
-   mesh.cone(px,y+.26,pz,.11,.25,[.75,.67,.30],4);
+   mesh.box(px,y+.08,pz,.04,.42*growth,.04,leaf);
+   mesh.cone(px,y+.08+.18*growth,pz,.11*growth,.25*growth,stage<3?leaf:[.75,.67,.30],4);
   }
  }else if(kind==='kiln'||kind==='beacon'){
   mesh.box(x,y,z,1.2,1.1,1.2,stone);mesh.box(x,y+1.1,z,.7,1.1,.7,tint(stone,.82));
@@ -177,11 +190,16 @@ export function buildingMesh(kind:string,x:number,y:number,z:number):FrontierMes
   mesh.box(x,y+.6,z,2.2,.15,1.5,timber);roofMesh(mesh,x,y+1.7,z,2.5,1.8);
   for(let i=0;i<4;i++)mesh.box(x-.75+i*.5,y+.75,z,.32,.26,.4,i%2?moss:[.74,.46,.2]);
  }else{
-  mesh.box(x,y,z,2.7,.32,2.3,stone);mesh.box(x,y+.32,z,2.4,1.65,2.0,plaster);
+  mesh.box(x,y,z,2.7,.32,2.3,stone);
+  if(kind==='cottage'&&stage===0)return mesh.finish();
+  mesh.box(x,y+.32,z,2.4,1.65,2.0,plaster);
   for(const dx of [-1.17,1.17])for(const dz of [-.97,.97])mesh.box(x+dx,y+.3,z+dz,.16,1.7,.16,timber);
+  if(kind==='cottage'&&stage===1)return mesh.finish();
   for(let level=0;level<5;level++)mesh.box(x,y+.4+level*.3,z+1.012,2.4,.065,.04,timber);
+  if(kind==='cottage'&&stage===2)return mesh.finish();
   mesh.box(x,y+.32,z+1.045,.6,1.1,.06,[.27,.19,.13]);
   for(const dx of [-.76,.76]){mesh.box(x+dx,y+1.05,z+1.045,.42,.5,.05,[.94,.69,.3]);mesh.box(x+dx,y+1.05,z+1.08,.035,.5,.025,timber);}
+  if(kind==='cottage'&&stage===3)return mesh.finish();
   roofMesh(mesh,x,y+1.97,z,2.95,2.55);mesh.box(x+.72,y+2.2,z-.4,.36,.85,.4,stone);
   mesh.box(x,y+.05,z+1.25,1.1,.16,.55,timber);
   if(kind==='mill'){

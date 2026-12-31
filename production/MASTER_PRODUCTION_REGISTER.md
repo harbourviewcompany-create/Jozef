@@ -2643,3 +2643,19 @@ terrain slope, companion behavior, and the remaining roadmap above.
   unsupported diagnosis. PR48 push browser 53000594127 green, all six
   nonbrowser runs green, PR browser 53000598762 pending. Preserve original
   PR heads and certification evidence. No production activation.
+
+### JW442-F — field crafting and settlement presentation
+Parent PR49 a672d10a48266cca13e855842954d44a9a0bbab2. Browser runs
+53003577560 and 53003558033 each passed 356/358 including direct and nearby
+stone, tree and hatchet interactions. JW384/JW400 mobile WebKit p95 pairs
+41/44 and 52/46 ms exceed 40 ms. Preserve 40/83.3 preview gates. Six other
+checks passed. No preview promotion or production activation.
+Rolling solo field craft reuses the journal hatchet intent and durable command.
+GPU cottage assembles across 20 saved ticks with reduced motion bypass.
+Canonical barley and pitch IDs formerly fell through to house geometry.
+Show five crop stages, full granary maturity, harvest reset and pitch goals.
+Local npm test passed 391/391, including geometry and clock regressions.
+Browser recipe regression now exercises both entry points. Syntax checked.
+Hosted and native checks pending. Stages are presentation only. Independent
+structural placement, further equipment, husbandry and progression remain open.
+No infrastructure, world schema, joystick or performance budget changes.

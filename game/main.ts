@@ -1,5 +1,5 @@
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
-import {nearestHarvestTree,canonicalTree,hasHatchet} from '../packages/world-kernel/woodland.js';
+import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
 import {MobileFrameQuality} from './mobile-frame-quality.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
@@ -271,7 +271,23 @@ gatherStone.onclick=e=>{
   gatherStone.hidden||gatherStone.disabled||!inputMode.allowsGameplay()||document.hidden||pending.length||failed||runtimeFailed)return;
  if(target.id===nearestCollectibleRock(w,actor))command({type:'collect-stone',rock:target.id});
 };
+const fieldCraft=element('#field-hatchet',HTMLButtonElement);
+let craftActor:ActorId|undefined;
+fieldCraft.onpointerdown=e=>{if(e.isPrimary)craftActor=actor;};
+fieldCraft.onpointercancel=fieldCraft.onblur=()=>{craftActor=undefined;};
+fieldCraft.onclick=e=>{
+ const selected=e.detail>0?craftActor:actor;craftActor=undefined;
+ const w=currentWorld();
+ if(!w||selected!==actor||!rollingValley||shared||fieldCraft.hidden||fieldCraft.disabled||
+    !inputMode.allowsGameplay()||document.hidden||pending.length||failed||runtimeFailed)return;
+ const intent=resolveJournalSelection(w,actor,{actor,id:'hatchet'});
+ if(intent)command(intent);
+};
 function updateNearbyStone(w:PhysicalWorld){
+ const craftable=walking&&!!frontier&&!shared&&canCraftHatchet(w,actor);
+ if(fieldCraft.hidden===craftable)fieldCraft.hidden=!craftable;
+ const blocked=!craftable||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
+ if(fieldCraft.disabled!==blocked)fieldCraft.disabled=blocked;
  const id=rollingValley&&walking&&!!frontier&&tool==='mine'&&!shared?nearestCollectibleRock(w,actor):undefined;
  displayedRock=id?{id,actor}:undefined;
  const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();

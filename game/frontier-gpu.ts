@@ -1,3 +1,4 @@
+import {settlementStage} from './settlement-stage.js';
 import {pickTree,type TreePick} from './tree-picking.js';
 import {pickRock,type RockMesh} from './rock-picking.js';
 import {hasHatchet} from '../packages/world-kernel/woodland.js';
@@ -582,11 +583,11 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    const rawPhase=character?(entity.kind==='player'?Math.asin(Math.max(-1,Math.min(1,pose?.swing??0))):world.clock*.2):0;
    // Discrete silhouette phases avoid rebuilding/uploading geometry for every
    // subpixel pose update; position and heading still submit continuously.
-   const phase=adventureFigures&&entity.kind==='player'?Math.round(rawPhase*12)/12:rawPhase;
+   const phase=entity.kind==='building'?settlementStage(world,entity.id,reduced):adventureFigures&&entity.kind==='player'?Math.round(rawPhase*12)/12:rawPhase;
    const hatchet=adventureFigures&&entity.kind==='player'&&(entity.id==='p1'||entity.id==='p2')&&hasHatchet(world,entity.id==='p1'?'p1':'p2');
    const strike=adventureFigures&&entity.id===id?chop:0;
    const kind=adventureFigures&&entity.kind==='player'?((hatchet?'adventure-player-hatchet':'adventure-player')+(strike?'-chop-'+strike:'')):entity.kind;
-   const figure=figureFor(entity.id,kind,phase,()=>character?(adventureFigures&&entity.kind==='player'?adventureCharacterMesh(entity.id==='p1',phase,hatchet,strike):characterMesh(entity.id==='p1',phase)):buildingMesh(entity.id,0,0,0));
+   const figure=figureFor(entity.id,kind,phase,()=>character?(adventureFigures&&entity.kind==='player'?adventureCharacterMesh(entity.id==='p1',phase,hatchet,strike):characterMesh(entity.id==='p1',phase)):buildingMesh(entity.id,0,0,0,entity.kind==='building'?phase:4));
    queue(figure,{x:q.x+.5,y:q.y,z:q.z+.5},character?(entity.kind==='player'?(pose?.heading??-Math.PI/2):-Math.PI/2):0);
   }
   endOpaque();paintRain();

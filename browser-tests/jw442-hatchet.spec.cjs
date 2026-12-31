@@ -4,7 +4,7 @@ async function saved(page){return page.evaluate(key=>new Promise((resolve,reject
  const r=indexedDB.open('jozef-reborn',1);r.onerror=()=>reject(r.error);
  r.onsuccess=()=>{const db=r.result,t=db.transaction('worlds','readonly'),g=t.objectStore('worlds').get(key);g.onerror=()=>reject(g.error);g.onsuccess=()=>resolve(g.result?JSON.parse(g.result):null);t.oncomplete=()=>db.close();};
 }),key);}
-test('JW442 actual journal hatchet recipe equips the character, charges wood and stone, doubles chop and reloads', async({page},info)=>{
+for(const field of [false,true])test('JW442 actual '+(field?'field':'journal')+' hatchet recipe equips the character, charges wood and stone, doubles chop and reloads', async({page},info)=>{
  test.setTimeout(60000);
  const {createPhysicalWorld}=await import('../.typed-build/packages/world-kernel/physical.js');
  const {canonicalTree,treeSlots,treeCellRandom,nearestHarvestTree,REGROW_TICKS}=await import('../.typed-build/packages/world-kernel/woodland.js');
@@ -25,9 +25,11 @@ test('JW442 actual journal hatchet recipe equips the character, charges wood and
  await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
  const stock=page.locator('#inventory'),recipe=page.locator('#journal-hatchet'),chop=page.locator('#gather-wood');
  await expect(stock).toContainText('Stone 1 · Wood 1');
- await page.locator('#hud-menu').click();await expect(recipe).toBeEnabled();
+ const craft=field?page.locator('#field-hatchet'):recipe;
+ if(!field)await page.locator('#hud-menu').click();
+ await expect(craft).toBeEnabled();
  await info.attach('JW442 hatchet recipe',{body:await page.screenshot(),contentType:'image/png'});
- await recipe.click();await expect(stock).toContainText('Stone 0 · Wood 0');
+ await craft.click();await expect(stock).toContainText('Stone 0 · Wood 0');
  await expect(chop).toContainText('+2 wood');await expect(chop).toBeEnabled();
  await expect.poll(async()=>{const world=await saved(page);return world?.woodland?.hatchets?.p1;}).toBe(0);
  await info.attach('JW442 equipped Adventure character',{body:await page.screenshot(),contentType:'image/png'});
