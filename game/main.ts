@@ -1,3 +1,4 @@
+import {survey,bearing,drawSurvey,type Pin} from './trail-map.js';
 import {doorwayCut,shelterStep,shelterSite} from './shelter.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
@@ -566,7 +567,7 @@ function draw(w=currentWorld()){
  placement.refresh(w,actor,tool,localPose.moving);
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
- if(rollingValley){updateWoodland(w);updateNearbyStone(w);if(baseSite||!buildPart.hidden)updateShelter(w);}
+ if(rollingValley){updateBearing(w);updateWoodland(w);updateNearbyStone(w);if(baseSite||!buildPart.hidden)updateShelter(w);}
  if(lastConstructionWorld!==w||lastConstructionActor!==actor||shownTapMode!==adventureTapAim()){
   updateConstruction(w);updateJourney(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
@@ -676,9 +677,44 @@ const updateJournal=createChapterJournal(element('#hud-panel',HTMLElement),selec
  // Resume through the same input gate and route through durable command admission.
  overlay.close();command(intent);
 });
+const trail=element('#trail',HTMLElement),mapToggle=element('#map-toggle',HTMLButtonElement);
+const mapBody=element('#map-body',HTMLElement),routes=element('#routes',HTMLElement),direction=element('#bearing',HTMLElement);
+let destination:Pin|undefined;
+trail.hidden=!rollingValley;
+function closeMap(){mapBody.hidden=true;mapToggle.setAttribute('aria-expanded','false');}
+mapToggle.onclick=()=>{
+ if(!rollingValley||!overlay.isOpen)return;
+ if(!mapBody.hidden){closeMap();return;}
+ const w=currentWorld();if(!w)return;
+ mapBody.hidden=false;mapToggle.setAttribute('aria-expanded','true');
+ const pins=survey(w,actor,baseSite),origin=interactionOrigin(w,actor);
+ drawSurvey(element('#trail-map',HTMLCanvasElement),w,actor,pins);
+ routes.replaceChildren();
+ function route(label:string,target?:Pin){
+  const b=document.createElement('button');b.type='button';b.textContent=label;
+  b.onclick=()=>{destination=target;overlay.close();dirty=true;};
+  routes.append(b);
+ }
+ for(const kind of ['Stone','Tree','Beacon','Shelter'] as const){
+  const target=pins.find(pin=>pin.kind===kind);
+  if(target)route('Track '+kind.toLowerCase()+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
+ }
+ if(destination)route('Stop tracking');
+};
+function updateBearing(w:PhysicalWorld){
+ const q=destination;
+ if(q&&((q.kind==='Shelter'&&!baseSite)||(q.kind==='Stone'&&Object.hasOwn(w.quarried??{},q.id))||(q.kind==='Tree'&&Object.hasOwn(w.woodland?.harvested??{},q.id))))destination=undefined;
+ const visible=!!destination&&walking&&!!frontier;
+ if(direction.hidden===visible)direction.hidden=!visible;
+ if(visible&&destination){
+  const label=bearing(interactionOrigin(w,actor),destination,frontierViewYaw(camera.yaw,frontierThird));
+  if(direction.textContent!==label)direction.textContent=label;
+ }
+}
 const overlay=createOverlay(shell,{
  onOpenChange:open=>{
   inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay');
+  closeMap();
   if(open){const w=currentWorld();if(w)updateJournal(w,actor);}
  },
  onPerspective:next=>{

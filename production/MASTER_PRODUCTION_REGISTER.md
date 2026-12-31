@@ -2685,3 +2685,12 @@ settlement recognition, new save format, production or budget change.
 npm test 394/394 passed including mixed materials, partial restore, repair,
 walking through the entrance and floor preservation. New browser path
 syntax checked, hosted and native checks pending. Production HOLD.
+
+## Rolling Valley trail map — engineering/valley-trail-map
+Stacked on PR #52 at 82508c22. Open Menu → Valley map in Rolling solo.
+The generated relief shows nearby rooted trees and surface stone. Track
+the nearest of either, the beacon or a selected shelter plan in 3D.
+Tracking is session-only. No changes to saves, simulation, joystick or budgets.
+Local npm test passed 396 tests including depletion, restoration and yaw.
+The 390×844 browser scenario is syntax checked only. Hosted checks pending.
+Parent browser push 53020267239 failed, PR 53020271205 passed. Production HOLD.

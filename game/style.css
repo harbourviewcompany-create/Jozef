@@ -218,3 +218,8 @@ main>nav:not([aria-label]) #hotbar button{font-size:11px;padding:3px 2px;min-wid
 main>nav:not([aria-label]):has(#hotbar:not([hidden])){min-width:138px}
 
 #shelter-site{width:100%;min-height:44px}
+#trail,#map-body,#routes{display:grid;gap:6px;min-width:0}
+#trail-map{display:block;width:100%;height:auto;border-radius:10px}
+#map-body p{font-size:12px;line-height:1.5;margin:0;color:#dce4c6}
+#routes{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bearing{font:600 13px system-ui;color:#ffda76;font-variant-numeric:tabular-nums}

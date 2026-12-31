@@ -1,0 +1,62 @@
+import {site} from '../packages/world-kernel/founding.js';
+import {generatedElevation} from '../packages/world-kernel/geography.js';
+import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
+import {supportsRootedVegetation} from '../packages/world-kernel/index.js';
+import {treeCellRandom,treeSlots} from '../packages/world-kernel/woodland.js';
+import {rockSlots} from '../packages/world-kernel/quarry.js';
+import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
+
+type Point={x:number;z:number};
+export type Pin=Point&{kind:'Tree'|'Stone'|'Beacon'|'Shelter';id:string};
+export const radius=24;
+export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
+ const p=interactionOrigin(w,actor),pins:Pin[]=[];
+ const distance=(a:Point)=>Math.hypot(a.x-p.x,a.z-p.z);
+ if(w.generator!==2)return pins;
+ function add(kind:'Tree'|'Stone',node:Point&{id:string}){
+  if(distance(node)>radius||Math.hypot(node.x,node.z)<8)return;
+  if(Object.hasOwn((kind==='Tree'?w.woodland?.harvested:w.quarried)??{},node.id))return;
+  const x=Math.floor(node.x),z=Math.floor(node.z);
+  if(supportsRootedVegetation(w,x,z,generatedElevation(w.seed,x,z,2)))pins.push({kind,id:node.id,x,z});
+ }
+ // Four cells per axis at most. Consume the same random draws as the renderer.
+ for(let x=Math.max(-6250,Math.floor((p.x-radius)/16));x<=Math.min(6249,Math.floor((p.x+radius)/16));x++)
+ for(let z=Math.max(-6250,Math.floor((p.z-radius)/16));z<=Math.min(6249,Math.floor((p.z+radius)/16));z++){
+  const cell=treeCellRandom(w.seed,x,z);
+  for(const t of treeSlots(cell,x,z))add('Tree',t);
+  for(const r of rockSlots(cell,x,z))add('Stone',r);
+ }
+ pins.push({...site(w.seed),kind:'Beacon',id:'home'});
+ if(base)pins.push({...base,kind:'Shelter',id:'plan'});
+ return pins.sort((a,b)=>distance(a)-distance(b));
+}
+export function bearing(p:Point,q:Pin,yaw:number){
+ const x=q.x-p.x,z=q.z-p.z,d=Math.hypot(x,z);
+ if(d<.75)return q.kind+' · here';
+ const a=Math.atan2(x*Math.sin(yaw)-z*Math.cos(yaw),-x*Math.cos(yaw)-z*Math.sin(yaw));
+ return ['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(a*4/Math.PI)+8)%8]+' '+q.kind+' · '+Math.round(d)+' blocks';
+}
+export function drawSurvey(canvas:HTMLCanvasElement,w:PhysicalWorld,actor:ActorId,pins:Pin[]){
+ const c=canvas.getContext('2d');if(!c)return;
+ const p=interactionOrigin(w,actor);
+ const ox=Math.round(p.x),oz=Math.round(p.z);
+ const height=(x:number,z:number)=>generatedElevation(w.seed,Math.min(100000,Math.max(-100000,x)),Math.min(100000,Math.max(-100000,z)),2);
+ const h=height(ox,oz);
+ for(let z=-24;z<=24;z++)for(let x=-24;x<=24;x++){
+  const y=height(ox+x,oz+z);
+  c.fillStyle='hsl(147 26% '+Math.max(18,Math.min(52,33+(y-h)*2))+'%)';
+  c.fillRect((x+24)*8,(z+24)*8,8,8);
+ }
+ for(const pin of [...pins].reverse()){
+  const x=196+(pin.x-ox)*8,y=196+(pin.z-oz)*8;
+  c.fillStyle=pin.kind==='Tree'?'#b5de86':pin.kind==='Stone'?'#e9eef4':pin.kind==='Shelter'?'#ff9867':'#ffda76';
+  c.strokeStyle='#183934';c.lineWidth=2;c.beginPath();
+  if(pin.kind==='Tree'){c.moveTo(x,y-8);c.lineTo(x+6,y+5);c.lineTo(x-6,y+5);c.closePath();}
+  else if(pin.kind==='Stone')c.arc(x,y,6,0,Math.PI*2);
+  else c.rect(x-8,y-8,16,16);
+  c.fill();c.stroke();
+ }
+ c.beginPath();c.arc(196+(p.x-ox)*8,196+(p.z-oz)*8,9,0,Math.PI*2);
+ c.fillStyle='#35d9ff';c.fill();c.strokeStyle='white';c.stroke();
+ c.fillStyle='#132d30';c.fillRect(8,8,40,38);c.fillStyle='white';c.font='bold 24px system-ui';c.fillText('N',18,36);
+}
