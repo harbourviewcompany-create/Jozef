@@ -130,6 +130,7 @@ export function surfaceFace(region:SurfaceRegion,triangle:number):SurfaceFace|un
  return {solid:{x:region.sources[i]!,y:region.sources[i+1]!,z:region.sources[i+2]!},outward:{x:a[0]*sign,y:a[1]*sign,z:a[2]*sign}};
 }
 
+export const SURFACE_RAY_LIMIT=12;
 export type SurfaceHit=SurfaceFace&{point:Position;distance:number;triangle:number};
 /** Read-only, bounded triangle picking against exactly the emitted mesh.
  * The caller still must prove the presented region generation and submit the
@@ -138,7 +139,7 @@ export type SurfaceHit=SurfaceFace&{point:Position;distance:number;triangle:numb
 export function pickValleySurface(region:SurfaceRegion,origin:Position,direction:Position,maxDistance=8):SurfaceHit|undefined{
  const length=Math.hypot(direction.x,direction.y,direction.z);
  if(![origin.x,origin.y,origin.z,direction.x,direction.y,direction.z,maxDistance].every(Number.isFinite)||
-  !Number.isFinite(length)||length<1e-9||maxDistance<=0||maxDistance>8)return;
+  !Number.isFinite(length)||length<1e-9||maxDistance<=0||maxDistance>SURFACE_RAY_LIMIT)return;
  const x=direction.x/length,y=direction.y/length,z=direction.z/length;
  const vertices=region.mesh.positions;
  if(vertices.length%18!==0||vertices.length/3>SURFACE_REGION_VERTEX_LIMIT||region.sources.length!==vertices.length/18*4)return;

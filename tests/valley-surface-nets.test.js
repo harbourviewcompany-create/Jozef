@@ -130,3 +130,48 @@ test('JW431 optimized dual-cell emission preserves all 256 predecessor corner ma
  // Frozen from PR35 exact 32cc9354 before optimization, including source identities.
  assert.equal(h.digest('hex'),'d8ab54c1628ebb2aa2d01a12f0ce057f05c66ef4f67bb2bd283af455844d087d');
 });
+
+test('JW432 presented surface picks across region seams and rejects failed, stale and disposed generations',async()=>{
+ const {FrontierRegions}=await import('../.typed-build/game/frontier-regions.js');
+ const {RenderingResources}=await import('../.typed-build/game/render-resources.js');
+ const {createPhysicalWorld}=await import('../.typed-build/packages/world-kernel/physical.js');
+ const {writeEdit}=await import('../.typed-build/packages/world-kernel/spatial.js');
+ const owner=new RenderingResources(),cache=new FrontierRegions(owner,undefined,undefined,'surface');
+ const w={...createPhysicalWorld(17),generator:undefined,chunks:{}},center=p(0,1,0),r=16;
+ try{
+  assert.equal(cache.surfacePicker(w,center,r),undefined);
+  cache.withPackedMesh(w,center,r,()=>{});
+  const pick=cache.surfacePicker(w,center,r);assert.ok(pick);
+  for(const x of [-15.5,-.5,.5,15.5]){
+   const hit=pick(p(x,4,.5),p(0,-1,0));assert.ok(hit);assert.equal(hit.distance,3);
+   assert.deepEqual(hit.solid,p(Math.floor(x),0,0));
+  }
+  assert.equal(pick(p(.5,4,.5),p(0,-1,0),2.9),undefined);
+  const mine=p(0,0,0),edited={...w,chunks:writeEdit(w.chunks,mine,null)};
+  assert.equal(cache.surfacePicker(edited,center,r),undefined);
+  const distant={...w,chunks:writeEdit(w.chunks,p(80,0,80),null)};
+  assert.ok(cache.surfacePicker(distant,center,r));
+  assert.equal(cache.surfacePicker(w,p(1,1,0),r),undefined);
+  assert.throws(()=>cache.withMesh(edited,center,r,()=>{throw Error('upload failed');}),/upload failed/);
+  assert.equal(pick(p(.5,4,.5),p(0,-1,0)),undefined);
+  assert.equal(cache.surfacePicker(edited,center,r),undefined);
+  cache.withMesh(edited,center,r,()=>{});
+  const next=cache.surfacePicker(edited,center,r);assert.ok(next);
+  const newHit=next(p(.5,4,.5),p(0,-1,0));assert.ok(newHit);assert.ok(newHit.point.y<1);
+  assert.notDeepEqual(newHit.solid,mine);
+  cache.dispose();assert.equal(next(p(.5,4,.5),p(0,-1,0)),undefined);
+ }finally{cache.dispose();}
+ assert.equal(owner.report().bytes,0);
+});
+test('JW432 surface ray uses the inverse of actual GPU projection at arbitrary pitch and viewport',async()=>{
+ const {frontierSurfaceRay}=await import('../.typed-build/game/frontier-surface-ray.js');
+ for(const yaw of [0,1.3,-2.6])for(const pitch of [-.5,0,.8])for(const [w,h] of [[390,720],[960,540]])for(const [x,y] of [[0,0],[w/2,h/2],[w*.81,h*.87]]){
+  const ray=frontierSurfaceRay(yaw,pitch,w,h,x,y);assert.ok(ray);
+  const along=-ray.x*Math.cos(yaw)-ray.z*Math.sin(yaw),depth=along*Math.cos(pitch)-ray.y*Math.sin(pitch);
+  const up=along*Math.sin(pitch)+ray.y*Math.cos(pitch),right=ray.x*Math.sin(yaw)-ray.z*Math.cos(yaw);
+  assert.ok(Math.abs(depth-1)<1e-10);
+  assert.ok(Math.abs(w/2+right*1.856617647/(w/h)*w/2/depth-x)<1e-9);
+  assert.ok(Math.abs(h/2-up*1.856617647*h/2/depth-y)<1e-9);
+ }
+ assert.equal(frontierSurfaceRay(0,0,390,720,-1,0),undefined);
+});

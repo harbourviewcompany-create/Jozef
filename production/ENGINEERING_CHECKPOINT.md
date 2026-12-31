@@ -1003,3 +1003,15 @@ observation; preserve their heads. Default Adventure renderer stays voxel
 until live surface picking, physics/footing, camera/cutaway and mobile gates
 are verified. AGENTS.md now establishes reference-driven source engineering
 and evidence cadence. No merge/deploy, production HOLD.
+
+## JW432 — presented Surface Nets selection (2026-12-31 EST)
+Exact base PR36 bef534b7e7f35c60750bdd282e6c4f5ec0c63e6d.
+PR34 6/8, PR35 and PR36 7/8 hosted; latest browser failures WebKit
+p95 42–47 ms vs 40 ms. Implemented generation-checked regional surface
+picking and actual opt-in internal WebGL terrain renderer with exact camera
+inverse, canonical face validation, failed-consumer/resize/perspective
+retirement and matching worker. npm test 362/362; new GPU browser test
+syntax passes but execution pending hosted CI. Player-facing mode not
+enabled. Next: actual browser evidence, collision/footing and camera parity,
+cutaway, gameplay command integration and measured frame pacing; no
+production activation or budget change.

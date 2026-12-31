@@ -12,6 +12,7 @@ import type {PhysicalWorld,ActorId,Position} from '../packages/world-kernel/cont
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {frontierApron,mergeTerrainMeshes,type TerrainMesh} from './frontier-terrain.js';
 import {FrontierRegions} from './frontier-regions.js';
+import {frontierSurfaceRay} from './frontier-surface-ray.js';
 import {adjacentVerticalGeneration,sameFrontierGeneration,frontierCapacityError,type FrontierGenerationKey} from './frontier-generation.js';
 import {createFrontierDecor,buildingMesh,characterMesh,adventureCharacterMesh} from './frontier-assets.js';
 import {FrontierCameraOcclusion,originalFrontierEye,type FrontierArm} from './frontier-camera.js';
@@ -98,7 +99,7 @@ type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
 const SELF_HIDE_DISTANCE=2.8;
 const ORIGIN:Position={x:0,y:0,z:0};
-export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean;staticOcclusion?:boolean;refineStaticOcclusion?:boolean;compactStaticOcclusion?:boolean;cacheVerticalGenerations?:boolean;streamRegionalPacking?:boolean;prewarmRegions?:boolean}={}){
+export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean;staticOcclusion?:boolean;refineStaticOcclusion?:boolean;compactStaticOcclusion?:boolean;cacheVerticalGenerations?:boolean;streamRegionalPacking?:boolean;prewarmRegions?:boolean;terrainGeometry?:'voxel'|'surface'}={}){
  canvas.width=0;canvas.height=0;
  const requestedOpaque=options.cacheSky?'reference':options.opaqueMode??'reference';
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power',stencil:requestedOpaque==='stencil-sky'});
@@ -123,7 +124,10 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const figures=new Map<string,Figure>();
  let figureUploads=0,drawCalls=0,submitted=0,available=0,staticUploads=0,staticReuses=0;
  const groundCache=new FrontierGroundCache(owner);
- const regions=new FrontierRegions(owner,options.prewarmRegions&&options.streamRegionalPacking?new FrontierRegionPrefetch(owner):undefined,()=>groundCache.trim());
+ const terrainGeometry=options.terrainGeometry??'voxel',surfaceTerrain=terrainGeometry==='surface';
+ // Experimental renderer option is intentionally not exposed in gameplay.
+ // The inactive vertical GPU generation has no matching CPU picking cache.
+ const regions=new FrontierRegions(owner,options.prewarmRegions&&options.streamRegionalPacking?new FrontierRegionPrefetch(owner,undefined,undefined,terrainGeometry):undefined,()=>groundCache.trim(),terrainGeometry);
  let priorTravel:Position|undefined,travelX=0,travelZ=0;
  const newCameraOcclusion=()=>options.cameraObstruction===false?undefined:new FrontierCameraOcclusion(owner);
  let cameraOcclusion=newCameraOcclusion();
@@ -137,7 +141,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  const graph=new RenderingDependencies<Dependency>({'near-region':[],'wide-region':[],terrain:['near-region'],decor:['wide-region'],viewport:[],clock:[],'weather-source':[],background:['viewport'],lighting:['clock'],weather:['weather-source']});
  const environmentTargets=['lighting','weather'] as const;
  let terrainRebuilds=0,decorRebuilds=0;
- let lens:(()=>ReturnType<typeof camera>|undefined)|undefined;
+ type Lens=Pick<ReturnType<typeof camera>,'project'>&{cast:(x:number,y:number)=>{position:Position;adjacent:Position;depth:number}|undefined};
+ let lens:(()=>Lens|undefined)|undefined;
  let lastRegion:{directory:object;proof:FrontierGenerationKey}|undefined;
  let lastTarget:Position|undefined;
  let viewPlan:{eye:Position;yaw:number;pitch:number;aspect:number;key:readonly number[];frustum:FrontierFrustum}|undefined;
@@ -483,7 +488,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
     graph.execute(['terrain','decor'],()=>{});generationHits++;
    }else{
     releaseCold();
-    const prior=activeProof&&options.cacheVerticalGenerations&&adjacentVerticalGeneration(activeProof,proof)&&
+    const prior=activeProof&&!surfaceTerrain&&options.cacheVerticalGenerations&&adjacentVerticalGeneration(activeProof,proof)&&
       graph.isDirty('terrain')&&graph.isDirty('decor')?{proof:activeProof,terrain,decor,camera:cameraOcclusion}:undefined;
     // Optional caching always yields to the existing aggregate resource budget.
     // Keep at most one inactive pair and require its estimated footprint to fit
@@ -580,8 +585,21 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const presentedEye=viewPlan.eye;
   // The 32^3 ray sample cache is needed only if the player actually picks.
   // Capture exactly the successfully presented terrain and camera.
-  let nextLens:ReturnType<typeof camera>|undefined;
-  lens=()=>{if(nextLens)return nextLens;const samples=rays.tryGet();if(!samples)return;return nextLens=camera(world,{x:presentedEye.x-.5,y:presentedEye.y-1.62,z:presentedEye.z-.5},viewYaw,pitchView,width,height,samples);};
+  let nextLens:Lens|undefined;
+  lens=()=>{
+   if(nextLens)return nextLens;
+   const samples=rays.tryGet();if(!samples)return;
+   const original=camera(world,{x:presentedEye.x-.5,y:presentedEye.y-1.62,z:presentedEye.z-.5},viewYaw,pitchView,width,height,samples);
+   if(!surfaceTerrain)return nextLens=original;
+   const pick=regions.surfacePicker(world,center,24);
+   if(!pick)return;
+   return nextLens={project:original.project,cast:(x,y)=>{
+    const ray=frontierSurfaceRay(viewYaw,pitchView,width,height,x,y);if(!ray)return;
+    const hit=pick(presentedEye,ray);if(!hit)return;
+    const {solid,outward}=hit;
+    return {position:solid,adjacent:{x:solid.x+outward.x,y:solid.y+outward.y,z:solid.z+outward.z},depth:hit.distance/Math.hypot(ray.x,ray.y,ray.z)};
+   }};
+  };
   const revision=String(world.revision),size=String(bytes+(compact?.report().bytes??0));
   if(canvas.dataset['renderedRevision']!==revision)canvas.dataset['renderedRevision']=revision;
   if(canvas.dataset['gpuBytes']!==size)canvas.dataset['gpuBytes']=size;

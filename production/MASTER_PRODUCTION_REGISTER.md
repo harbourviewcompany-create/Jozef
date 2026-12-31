@@ -2386,3 +2386,40 @@ terrain slope, companion behavior, and the remaining roadmap above.
   Preserve previous chapter, interactive vegetation, modular construction,
   agriculture, tech, civilization, sports, careers and skill milestones.
   Zero cost; production HOLD; no merge/deploy.
+
+## JW432 — presented surface geometry and canonical selection (2026-12-31 EST)
+- JW432-01 (high, implemented experimental renderer path; browser pending):
+  exact predecessor PR36 bef534b7e7f35c60750bdd282e6c4f5ec0c63e6d,
+  tree 861a405c51f0a981c7a80b9c21c344dcc49636bd. Main unchanged
+  e02b797654d869ca02b7b424f1964bb335bb592d. Do not disturb existing PR heads.
+- Revalidated completed hosted certification: PR34 6/8 (push browser
+  52900328288 WebKit JW384 p95 43 ms, PR browser 52900345346 JW384
+  47 ms and JW400 45 ms); PR35 7/8 (push 52901366613 JW384 42 ms,
+  PR browser 52901385014 success); PR36 7/8 (push 52902303030
+  JW400 44 ms, PR browser 52902321396 success). All reported against
+  unchanged 40 ms preview p95, no certification override. Prior restart
+  failures did not recur in these logs; native and production remain open.
+- FrontierRegions now seals surface assembly only after successful consumer
+  completion; binds exact immutable terrain dependencies, center, radius,
+  selected region keys and cache generation. Ray queries reject stale,
+  mismatched, failed, disposed or unassembled states. Bounded slab tests
+  skip unrelated region geometry, then nearest actual mesh triangle preserves
+  canonical solid and adjacent air identity, rechecked via canonical voxel
+  reads. Read-only visual ray limit extended to existing 12-unit camera
+  range; no change to command reach, inventory, world or persistence.
+- Actual WebGL renderer has an explicit internal terrainGeometry surface
+  option, matching worker, packed mesh and exact shader-inverse screen ray.
+  Cold vertical GPU reuse disabled in surface mode until matching CPU cache
+  ownership is implemented. Successful frame only exposes the matching
+  surface lens; resize, context loss and perspective changes retire lens.
+  Existing voxel renderer and player-facing game launch remain unchanged.
+- Local strict build and npm test 362/362 pass, two added tests for cross-seam
+  selection, generation/failed-upload/disposal invalidation and inverse
+  projection at multiple yaw/pitch/viewport combinations. New hosted browser
+  case checks actual GPU surface selection, edit and view retirement;
+  syntax verified locally, not executed (browser binaries unavailable).
+- Remaining before player activation: actual browser/visual certification,
+  collision/actor footing, camera and underground cutaway parity, correct
+  decoration occlusion and edit admission through existing gameplay; address
+  WebKit frame-budget failures. No merge/deployment or native iPhone claim.
+  Preserve zero recurring cost, production HOLD and all prior progression.
