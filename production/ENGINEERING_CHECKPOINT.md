@@ -1086,3 +1086,31 @@ Do not treat a passing individual test or one event as full certification.
 Keep budgets, production HOLD and latest experimental surface disabled.
 Next: resolve measured frame pacing and certify combined exact head before
 upgrading this preview; preserve all branches and independent audit.
+
+## JW434 — visible natural terrain Adventure trial (2026-12-31 EST)
+
+Owner iPhone screenshot shows journal "Living Valley · JW384 · 08dbc4ed"
+and the original stepped terrain. This confirms the latest certified
+Vercel deployment is actually loaded, not a stale cache. Inspected both
+game/main.ts GPU construction paths: neither selected the surface option.
+The newer geometry was only exercised by an internal renderer browser test.
+
+On evidence successor 2ced6cc4baca2cb5921f2e45b184ed34ae857b37 (PR39
+ancestry), expose explicit solo Adventure trial ?play=valley&terrain=surface
+via a shared GPU option constructor for initial and resumed/recovered
+renderer. Default/compatibility/shared launches retain voxel rendering.
+Use conservative reference composition for trial, retain canonical command
+mapping, clear presented geometry indicator on invalidation/retirement.
+Journal reports the actual successfully presented geometry trial; build
+identity is the exact source SHA instead of a misleading fixed JW384 label.
+
+Local npm test 367/367, strict build, boundaries, browser spec syntax and
+diff check passed. New tests verify explicit opt-in and exact camera-ray
+selection from seed 17 start through consumed regional mesh, canonical mine,
+stale-revision rejection, placement, material accounting and resource
+disposal. Extended actual Adventure browser test to exercise both geometry
+modes with real taps, menu/camera invalidation, mine, save/reload, place,
+and capture screenshot. Browser executable unavailable locally; hosted
+Chromium/WebKit results pending. This is not full collision/cutaway parity
+or a native-device performance certification. Do not activate default or
+deploy before certification. Existing live preview stays on PR30.

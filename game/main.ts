@@ -20,7 +20,7 @@ import {aimedTerrain,resolveAim,sameAim,aimContextCurrent,type AimSelection} fro
 import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './journey.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
-import {adventureLaunch} from './adventure-profile.js';
+import {adventureLaunch,adventureTerrain} from './adventure-profile.js';
 import {gait} from './motion.js';
 import {committedMotion,samePosition} from './motion-commit.js';
 import {pendingPresentation} from './pending-presentation.js';
@@ -227,7 +227,17 @@ const updateHud=createHud({quest,action,climbButton,sell,project,inventory:eleme
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);
-const frontierQuery=new URLSearchParams(location.search).get('frontier');
+const frontierQuery=params.get('frontier');
+const terrainGeometry=adventureTerrain(location.search,shared);
+const naturalTerrain=terrainGeometry==='surface';
+const terrainLabel=element('#hud-terrain-style',HTMLElement);
+terrainLabel.hidden=!naturalTerrain;
+// New geometry uses the reference compositor until optimized composition is
+// independently qualified. All other URLs retain the certified voxel options.
+function frontierOptions():NonNullable<Parameters<typeof createFrontierGPU>[2]>{
+ return naturalTerrain?{terrainGeometry,streamRegionalPacking:true,prewarmRegions:true}:
+ {opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
+}
 const adaptiveGPU=(frontierQuery===null||continuousPreview||adventureMode)&&mobileGameplay;
 const gpuQuality=new MobileFrameQuality();let previousGPUFrame=false;
 const graphicsKey='jozef-detailed-graphics-v1';
@@ -256,10 +266,11 @@ frontierView.onclick=()=>{
  syncFrontierPerspective();if(adventureMode)cameraControls();else invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});
 };
 element('main',HTMLElement).append(frontierView);
-if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview});syncFrontierPerspective();}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,frontierOptions());syncFrontierPerspective();}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
- delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
+ delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];delete frontierCanvas.dataset['terrainGeometry'];
+ if(naturalTerrain)terrainLabel.textContent='Natural terrain trial · not currently presented';
  if(presentationSuspended||closed||!wasActive)return;
  profile?.loss();walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');
 }
@@ -354,7 +365,8 @@ function invalidatePresentation(){
  projection=undefined;
  picks=[];
  presentedWorld=undefined;
- delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
+ delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];delete frontierCanvas.dataset['terrainGeometry'];
+ if(naturalTerrain)terrainLabel.textContent='Natural terrain trial · not currently presented';
  dirty=true;
 }
 function cameraControls(){
@@ -383,7 +395,7 @@ function prepareExplorer(first=false){
  if(first){frontierThird=false;overlook=false;}
  if(frontierRequested&&!frontier){
   eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
-  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview});}
+  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,frontierOptions());}
   catch{frontier=undefined;}
   if(!frontier){frontierRequested=false;rememberGraphics(false);say('Detailed 3D unavailable — compatibility view retained.');}
  }
@@ -432,6 +444,8 @@ function draw(w=currentWorld()){
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
   const pose=frontierThird||w.locomotion?.[actor]?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced);
+  if(frontierCanvas.dataset['terrainGeometry']!==terrainGeometry)frontierCanvas.dataset['terrainGeometry']=terrainGeometry;
+  if(naturalTerrain&&terrainLabel.textContent!=='Natural terrain trial · active')terrainLabel.textContent='Natural terrain trial · active';
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
   updateAim(w,localPose.moving);

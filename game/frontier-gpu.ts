@@ -126,7 +126,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  let figureUploads=0,drawCalls=0,submitted=0,available=0,staticUploads=0,staticReuses=0;
  const groundCache=new FrontierGroundCache(owner);
  const terrainGeometry=options.terrainGeometry??'voxel',surfaceTerrain=terrainGeometry==='surface';
- // Experimental renderer option is intentionally not exposed in gameplay.
+ // Surface mode is opt-in; the ordinary gameplay renderer stays voxel-based.
  // The inactive vertical GPU generation has no matching CPU picking cache.
  const regions=new FrontierRegions(owner,options.prewarmRegions&&options.streamRegionalPacking?new FrontierRegionPrefetch(owner,undefined,undefined,terrainGeometry):undefined,()=>groundCache.trim(),terrainGeometry);
  let priorTravel:Position|undefined,travelX=0,travelZ=0;

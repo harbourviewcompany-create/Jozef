@@ -2462,3 +2462,21 @@ terrain slope, companion behavior, and the remaining roadmap above.
   failed WebKit 43/42 ms p95 (40 ms budget); PR38 also 7/8 and separate.
   Latest experimental work is not deployed. Native iPhone gameplay
   still outstanding; preserve all remaining roadmap and release gates.
+
+### JW434 | Visible natural-terrain Adventure trial | source integrated, certification pending
+
+- Owner screenshot at deployed 08dbc4ed confirms older block terrain, not
+  a cache problem. Root cause: both game GPU factories omitted the new
+  terrainGeometry option. Internal GPU evidence did not mean game exposure.
+- Explicit solo Adventure surface trial uses the real input, action gateway,
+  rendering, save and inventory. Conservative reference compositor; ordinary
+  launches and shared/compatibility remain unchanged. Current renderer
+  indicator and actual source build SHA replace ambiguous milestone label.
+- 367/367 local tests pass, source-boundary and strict build pass. Exact
+  regional camera ray selects and mines canonical earth, rejects stale
+  command selection, places material and releases all rendering resources.
+  Full actual game browser test with screenshot added for hosted CI.
+- Preserve production HOLD, preview budgets, independent PR38 and PR39
+  certification. Latest renderer is still a trial; camera/collision/cutaway
+  parity, mobile performance, visual geography, expanded vegetation,
+  construction and civilization remain open. Do not claim deployed.

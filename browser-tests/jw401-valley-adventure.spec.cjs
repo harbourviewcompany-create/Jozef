@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const origin='http://127.0.0.1:8080/';
 async function world(page){return page.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open('jozef-reborn',1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result,t=db.transaction('worlds','readonly'),g=t.objectStore('worlds').get('jozef-reborn-world-v2');g.onerror=()=>reject(g.error);g.onsuccess=()=>resolve(JSON.parse(g.result));t.oncomplete=()=>db.close();};}));}
-async function launch(page){await page.setViewportSize({width:390,height:844});await page.goto(origin+'?play=valley');await expect(page.locator('#inventory')).toContainText('Earth 0');await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);}
+async function launch(page,terrain=''){await page.setViewportSize({width:390,height:844});await page.goto(origin+'?play=valley'+terrain);await expect(page.locator('#inventory')).toContainText('Earth 0');await expect(page.locator('#frontier')).toHaveAttribute('data-submitted-projection',/^third:/);}
 
 test('Valley adventure opens in third person, cycles views, then returns to the same canonical world',async({page})=>{
  await launch(page);const before=await world(page);
@@ -103,8 +103,10 @@ test('JW422 Adventure simulation and settled checkpoint continue with presentati
  await expect(page.locator('#world')).toHaveAttribute('data-locomotion-position',JSON.stringify((await world(page)).locomotion.p1.position));
 });
 
-test('JW428 third-person Adventure selects a real block before mining, cancels stale aim and persists the reward',async({page})=>{
- await launch(page);
+for(const terrain of ['voxel','surface'])test('JW428/JW434 '+terrain+' Adventure selects real terrain, cancels stale aim and persists mine/place',async({page},info)=>{
+ await launch(page,terrain==='surface'?'&terrain=surface':'');
+ await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry',terrain);
+ if(terrain==='surface')await info.attach('Natural terrain actual gameplay',{body:await page.screenshot(),contentType:'image/png'});
  const canvas=page.locator('#world'),aim=page.locator('#aim-action'),marker=page.locator('#adventure-target'),pack=page.locator('#inventory');
  await expect(aim).toHaveText('Tap a block');await expect(aim).toBeDisabled();await expect(page.locator('#mode')).toHaveText('Tool: Mine');
  const before=await world(page),box=await canvas.boundingBox();
@@ -120,7 +122,7 @@ test('JW428 third-person Adventure selects a real block before mining, cancels s
  await select();await expect(marker).toBeVisible();await expect(aim).toHaveText(/^Mine (earth|stone)$/);
  expect((await world(page)).revision).toBe(before.revision);
  // Opening the menu must retire both the marker and capability to act.
- await page.locator('#hud-menu').click();await expect(marker).toBeHidden();await expect(aim).toBeDisabled();
+ await page.locator('#hud-menu').click();if(terrain==='surface')await expect(page.locator('#hud-terrain-style')).toContainText('Natural terrain trial');await expect(marker).toBeHidden();await expect(aim).toBeDisabled();
  await page.locator('#hud-close').click();await expect(aim).toHaveText('Tap a block');
  await select();
  // A camera gesture cancels the selection without an attempted mining command.

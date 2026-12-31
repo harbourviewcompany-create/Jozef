@@ -4,7 +4,8 @@ test('JW380 normal non-WebGL first-person view has visible foreground while back
  await page.goto('http://127.0.0.1:8080/?frontier=0');
  await expect(page.locator('#inventory')).toContainText('Earth 0');
  await page.locator('#hud-menu').click();
- await expect(page.locator('#hud-build-id')).toContainText('JW384');
+ const meta=await page.evaluate(async()=>await (await fetch('/gpu-certification-build.json')).json());
+ await expect(page.locator('#hud-build-id')).toHaveText('Living Valley · '+(meta.declaredCommit?.slice(0,8)??'local build'));
  await page.locator('#hud-first').click();
  await expect(page.locator('#world')).toHaveAttribute('aria-label','First-person world');
  await page.keyboard.press('ArrowLeft');
