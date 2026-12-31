@@ -13,13 +13,20 @@ export class PresentationSnapshots {
   if(!copy){const common={harvested:Object.freeze({...woodland.harvested}),wood:Object.freeze({...woodland.wood})};copy=woodland.version===1?Object.freeze({version:1,...common}):Object.freeze({version:2,...common,regrowAt:Object.freeze({...woodland.regrowAt}),nextRegrowth:woodland.nextRegrowth,...(woodland.hatchets?{hatchets:Object.freeze({...woodland.hatchets})}:{})});this.woodland.set(woodland,copy);}
   return {woodland:copy};
  }
+ private readonly quarry=new WeakMap<NonNullable<PhysicalWorld['quarried']>,NonNullable<PhysicalWorld['quarried']>>();
+ private detachedQuarry(state:State){
+  if(!('entities' in state)||!state.quarried)return {};
+  let copy=this.quarry.get(state.quarried);
+  if(!copy){copy=Object.freeze({...state.quarried});this.quarry.set(state.quarried,copy);}
+  return {quarried:copy};
+ }
  private readonly flat=new WeakMap<FlatEdits,FlatEdits>();
  copy(state:State):State {
   if(state.version===1){
    const {edits,...fields}=state;
    let copy=this.flat.get(edits);
    if(!copy){copy=Object.freeze({...edits});this.flat.set(edits,copy);}
-   return {...structuredClone(fields),...this.detachedWoodland(state),edits:copy};
+   return {...structuredClone(fields),...this.detachedWoodland(state),...this.detachedQuarry(state),edits:copy};
   }
   const {chunks,...fields}=state;
   let copy=this.directories.get(chunks);
@@ -34,6 +41,6 @@ export class PresentationSnapshots {
    copy=Object.freeze(entries);
    this.directories.set(chunks,copy);
   }
-  return {...structuredClone(fields),...this.detachedWoodland(state),chunks:copy};
+  return {...structuredClone(fields),...this.detachedWoodland(state),...this.detachedQuarry(state),chunks:copy};
  }
 }

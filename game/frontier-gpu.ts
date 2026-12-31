@@ -1,3 +1,4 @@
+import {pickRock,type RockMesh} from './rock-picking.js';
 import {hasHatchet} from '../packages/world-kernel/woodland.js';
 import {FrontierRegionPrefetch} from './frontier-region-prefetch.js';
 import {predictedRegionCenter} from './frontier-region-job.js';
@@ -142,8 +143,9 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  type Dependency='near-region'|'wide-region'|'woodland'|'terrain'|'decor'|'viewport'|'clock'|'weather-source'|'background'|'lighting'|'weather';
  const graph=new RenderingDependencies<Dependency>({'near-region':[],'wide-region':[],woodland:[],terrain:['near-region'],decor:['wide-region','woodland'],viewport:[],clock:[],'weather-source':[],background:['viewport'],lighting:['clock'],weather:['weather-source']});
  const environmentTargets=['lighting','weather'] as const;
- let terrainRebuilds=0,decorRebuilds=0,lastWoodland:PhysicalWorld['woodland'];
- type Lens=Pick<ReturnType<typeof camera>,'project'>&{cast:(x:number,y:number)=>{position:Position;adjacent:Position;depth:number}|undefined};
+ let terrainRebuilds=0,decorRebuilds=0,lastWoodland:PhysicalWorld['woodland'],lastQuarry:PhysicalWorld['quarried'];
+ let rockMeshes:RockMesh[]=[];
+ type Lens=Pick<ReturnType<typeof camera>,'project'>&{cast:(x:number,y:number)=>{position:Position;adjacent:Position;depth:number;rock?:string}|undefined};
  let lens:(()=>Lens|undefined)|undefined;
  let lastRegion:{directory:object;proof:FrontierGenerationKey}|undefined;
  let lastTarget:Position|undefined;
@@ -455,7 +457,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    graph.observe('near-region',near);graph.observe('wide-region',wide);
    lastRegion={directory,proof:{key:regionKey,near,wide}};
   }
-  if(lastWoodland!==world.woodland){lastWoodland=world.woodland;graph.observe('woodland',[world.woodland?.harvested]);}
+  if(lastWoodland!==world.woodland||lastQuarry!==world.quarried){lastWoodland=world.woodland;lastQuarry=world.quarried;graph.observe('woodland',[world.woodland?.harvested,world.quarried]);}
   const proof=lastRegion.proof;
   let rebuilt=false;
   if(graph.isDirty('terrain')||graph.isDirty('decor')){
@@ -470,14 +472,15 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
      const occlusion=cameraOcclusion;occlusion?.begin();
      try{
       if(!groundCache.report().bytes)makeRoom(FRONTIER_GROUND_BYTES);
+      const nextRocks:RockMesh[]=[];
       const next=groundCache.withGround(world,center,ground=>{
-       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined,(x,z,y)=>supportsRootedVegetation(world,x,z,y-1),world.generator===2?id=>!Object.hasOwn(world.woodland?.harvested??{},id):undefined);
+       const apron=frontierApron(center,ground),vegetation=createFrontierDecor(world.seed,center,ground,occlusion?(...box)=>occlusion.append(...box):undefined,(x,z,y)=>supportsRootedVegetation(world,x,z,y-1),world.generator===2?id=>!Object.hasOwn(world.woodland?.harvested??{},id):undefined,surfaceTerrain&&world.generator===2?id=>!Object.hasOwn(world.quarried??{},id):undefined,surfaceTerrain&&world.generator===2?rock=>nextRocks.push(rock):undefined);
        // The diagnostic flat-material path still validates its contiguous
        // source. Ordinary rendering packs the two ordered spans directly.
        if(shaderMode==='flat-material')return upload(mergeTerrainMeshes(apron,vegetation),true,decor);
        return upload(undefined,true,decor,false,indexFrontierDecor(apron,vegetation));
       });
-      prefixPlan=undefined;if(next!==decor)release(decor);decor=next;occlusion?.commit();decorRebuilds++;rebuilt=true;
+      prefixPlan=undefined;if(next!==decor)release(decor);decor=next;rockMeshes=nextRocks;occlusion?.commit();decorRebuilds++;rebuilt=true;
      }catch(error){groundCache.trim();occlusion?.abort();throw error;}
     }
    });
@@ -607,7 +610,10 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    if(!pick)return;
    return nextLens={project:original.project,cast:(x,y)=>{
     const ray=frontierSurfaceRay(viewYaw,pitchView,width,height,x,y);if(!ray)return;
-    const hit=pick(presentedEye,ray);if(!hit)return;
+    const hit=pick(presentedEye,ray);
+    const length=Math.hypot(ray.x,ray.y,ray.z);
+    const rock=pickRock(rockMeshes,presentedEye,ray,hit?hit.distance/length:12/length,Math.max(.1,decorCut));if(rock)return rock;
+    if(!hit)return;
     const {solid,outward}=hit;
     return {position:solid,adjacent:{x:solid.x+outward.x,y:solid.y+outward.y,z:solid.z+outward.z},depth:hit.distance/Math.hypot(ray.x,ray.y,ray.z)};
    }};
@@ -626,7 +632,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  }
  function onLost(event:Event){groundCache.trim();regions.trimPrefetch();compact?.clear();prefixPlan=undefined;event.preventDefault();lost=true;lens=undefined;rays.invalidate();cameraOcclusion?.abort();}
  function dispose(){prefixPlan=undefined;
-  if(disposed)return;disposed=true;
+  if(disposed)return;disposed=true;rockMeshes=[];
   graphics.bindVertexArray(null);graphics.useProgram(null);graphics.bindBuffer(graphics.ARRAY_BUFFER,null);
   compact?.dispose();staticOcclusion?.dispose();releaseCold();release(terrain);release(decor);clearFigures();releaseSky();releaseRain();rays.dispose();regions.dispose();groundCache.trim();cameraOcclusion?.dispose();graph.dispose();
   for(const p of programs)graphics.deleteProgram(p);for(const s of shaders)graphics.deleteShader(s);

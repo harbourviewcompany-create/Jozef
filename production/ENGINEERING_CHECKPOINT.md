@@ -1341,3 +1341,14 @@ strict build and browser spec syntax pass; local browser unavailable.
 Hosted/browser/native layout certification pending. Further direct
 resource targeting, wider equipment, modular structures and survival
 simulation remain open. Production HOLD unchanged.
+
+JW442-C: owner reported visible boulders noninteractive on native Safari.
+Source audit identified decorative-only boulders, now connected to deterministic
+canonical rock identities, personal stone inventory, one-time depletion and
+journal replay. Uses exact presented triangles and terrain depth; mine mode
+required. Bounded to 50 rendered identities and 2048 canonical collected IDs.
+Local 385 regression tests passed before final near-clip guard; hosted actual
+reticle regression and native verification pending. Shared protocol remains
+unchanged and rejects this new command. Existing movement and performance
+budgets retained. Production HOLD. Next: certify this successor alongside PR46,
+then integrate certified private preview and continue modular shelter.

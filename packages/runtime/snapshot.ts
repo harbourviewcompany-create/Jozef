@@ -1,3 +1,4 @@
+import {canonicalRock,QUARRY_LIMIT} from '../world-kernel/quarry.js';
 import {canonicalTree,WOODLAND_LIMIT,REGROW_TICKS} from '../world-kernel/woodland.js';
 import {validateLocomotion} from '../world-kernel/locomotion.js';
 import {validSubcellAt} from '../world-kernel/subcell.js';
@@ -28,6 +29,13 @@ function validate(w:unknown):asserts w is State{
  const floor=w['receiptFloor']===undefined?0:w['receiptFloor'];
  if(!integer(floor)||floor>revision||(floor>0&&revision-floor<64))throw Error('Invalid receipt floor');
  if(Object.keys(receipts).length!==revision-floor)throw Error('Invalid revision history');for(const [k,v] of Object.entries(receipts))if(!/^[a-zA-Z0-9_-]{1,80}$/.test(k)||typeof v!=='string')throw Error('Invalid receipt');
+ const quarried=w['quarried'];
+ if(quarried!==undefined){
+  if(generator!==2||!integer(clock)||!record(entities)||!record(quarried))throw Error('Invalid quarry');
+  const entries=Object.entries(quarried);
+  if(!entries.length||entries.length>QUARRY_LIMIT||entries.length>revision)throw Error('Invalid quarry capacity');
+  for(const [id,who] of entries)if((who!=='p1'&&who!=='p2')||!canonicalRock(seed,id))throw Error('Invalid quarried stone');
+ }
  const woodland=w['woodland'];
  if(woodland!==undefined){
   if(generator!==2||!integer(clock)||!record(entities)||!record(woodland)||(woodland['version']!==1&&woodland['version']!==2)||!record(woodland['wood'])||!hasBothPlayers(woodland['wood'])||!record(woodland['harvested']))throw Error('Invalid woodland');

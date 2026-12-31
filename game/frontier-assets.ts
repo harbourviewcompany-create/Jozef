@@ -1,3 +1,5 @@
+import {rockSlots} from '../packages/world-kernel/quarry.js';
+import type {RockMesh} from './rock-picking.js';
 import {chopAngle} from './woodland-gesture.js';
 import {treeCellRandom,treeSlots} from '../packages/world-kernel/woodland.js';
 // The Living Frontier, asset library v1. Original procedural geometry; presentation
@@ -91,7 +93,7 @@ function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  * No river is invented: waterMesh is an explicit separate caller-authorized asset.
  */
 export type FrontierOccluderSink=(minX:number,minY:number,minZ:number,maxX:number,maxY:number,maxZ:number)=>void;
-export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink,rootSupported?:(x:number,z:number,ground:number)=>boolean,treeVisible?:(id:string)=>boolean):FrontierMesh{
+export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:number)=>number,occluder?:FrontierOccluderSink,rootSupported?:(x:number,z:number,ground:number)=>boolean,treeVisible?:(id:string)=>boolean,rockVisible?:(id:string)=>boolean,rockSink?:(rock:RockMesh)=>void):FrontierMesh{
  seedValue(seed);position(center);
  const mesh=new Mesh(),r=random(seed),baseX=Math.floor(center.x/16)*16,baseZ=Math.floor(center.z/16)*16;
  const report=(start:number)=>{
@@ -110,10 +112,12 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
    const y=height(x,z);if(rootSupported&&!rootSupported(Math.floor(x),Math.floor(z),y))continue;
    const start=mesh.p.length;tree(mesh,x,y,z,h,variant);report(start);
   }
-  for(let i=0;i<2;i++){
-   const x=cx*16+cell()*16,z=cz*16+cell()*16,size=.3+cell()*.65,color=tint(stone,.85+cell()*.3);
-   if(Math.hypot(x,z)<8)continue;
-   const start=mesh.p.length;boulder(mesh,x,height(x,z),z,size,color);report(start);
+  for(const {id,x,z,size,color} of rockSlots(cell,cx,cz)){
+   if(Math.hypot(x,z)<8||rockVisible&&!rockVisible(id))continue;
+   const y=height(x,z);
+   if(rockVisible&&rootSupported&&!rootSupported(Math.floor(x),Math.floor(z),y))continue;
+   const start=mesh.p.length;boulder(mesh,x,y,z,size,tint(stone,color));report(start);
+   if(rockSink)rockSink({id,position:{x:Math.floor(x),y:y-1,z:Math.floor(z)},vertices:new Float32Array(mesh.p.slice(start))});
   }
   for(let i=0;i<12;i++){
    const x=cx*16+cell()*16,z=cz*16+cell()*16,y=height(x,z),h=.15+cell()*.4,turn=cell()*Math.PI;

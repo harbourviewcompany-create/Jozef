@@ -1,3 +1,4 @@
+import {collectStone} from '../world-kernel/quarry.js';
 import {harvestTree,renewableWoodland,craftHatchet} from '../world-kernel/woodland.js';
 import {drive} from '../world-kernel/locomotion.js';
 import {volley} from '../world-kernel/valley.js';
@@ -64,7 +65,10 @@ export class Runtime{
   catch(error){this.#world=previous;throw error;}
  }
  dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
-  if(command.type==='harvest'){
+  if(command.type==='collect-stone'){
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=collectStone(this.#world,command);
+  }else if(command.type==='harvest'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=harvestTree(this.#world,command);
   }else if(command.type==='craft-hatchet'){

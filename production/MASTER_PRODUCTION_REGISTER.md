@@ -2600,3 +2600,10 @@ terrain slope, companion behavior, and the remaining roadmap above.
   syntax verified and new real mine/place/reload and layout checks added,
   hosted execution required. Direct scene tree targeting, expanded
   equipment and construction/survival dependencies open.
+
+### JW442-C — visible stone collection (2026-12-31)
+
+- Owner's iPhone Safari evidence at 10:54: visible grey boulder under reticle did not collect stone; terrain mining credited earth instead. Build mode reported invalid action. Root cause reproduced in source: original deterministic boulder geometry had no canonical identity/command and was absent from surface picking.
+- Isolated successor to PR #46 exact head `d0a93351958cf86af7a297dbf73af1f0186758cf`: original cell RNG and triangle geometry preserved; bounded stable rock identities, canonical reach/root validation, idempotent personal stone credit, permanent depletion, snapshot validation, replay and detached presentation. No terrain excavation when collecting a boulder. Inside Rolling Valley surface view, pick actual submitted rock triangles ahead of terrain; both reticle and Adventure tap confirm through existing command journal. Build tool shows explicit switch-to-Mine guidance instead of placing through the rock.
+- Deployment scope: solo Rolling Valley only; shared protocol v2 explicitly rejects new command until authorized protocol integration. Finite bounded surface deposits (2048 collected IDs); no regrowth, no pickaxe requirement in this slice. Legacy world generation and controls remain intact. No new dependencies or costs.
+- Acceptance: local 385-test suite passed before final near-clip guard; browser regression authored for real reticle-to-collection, inventory, unchanged terrain and reload. Exact-head hosted Chromium/WebKit, real iPhone stone interaction and performance evidence remain required. No merge/production deployment claimed. PR #46 at last check six nonbrowser runs succeeded, two browser runs in progress (52993895057/52993917070). Production HOLD.
