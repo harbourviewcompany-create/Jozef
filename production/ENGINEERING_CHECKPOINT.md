@@ -1188,3 +1188,46 @@ starts near a tree; free exploration-to-chop and physical iPhone unproven.
 Regrowth, plants besides trees, direct scene picking, tool swing and wood
 consumption are still open; JW441 is not complete. Do not launch the
 successor before exact-head browser certification.
+
+## JW441-A certified preview / JW441-B renewable woodland
+
+PR42 exact head 08c9c5c38c4af7064fdb67d92ce301cdc5adadc5,
+tree c8e6e7510822832ab4bbb56a1249f0a63026b3d1, base PR41
+1adb1e6ff44073ee65df6df16d1e3540d9343c94.
+Push strict 52980865157, kernel 52980865259, Cloudflare-local
+52980865211, browser 52980865221 all success. PR strict 52980881602,
+kernel 52980881657, Cloudflare-local 52980881655, browser 52980881663
+all success. PR checkout f3d7c77a5838d0afd7fd0be3cd506a84f4362145
+is explicitly a synthetic merge with identical tree and exact parent pair.
+Browser push and PR each 339 passed; JW440 rolling movement/reload and
+JW441 real Chop/reload both pass in Chromium and mobile WebKit.
+PR41 push browser passed; PR browser 52979908014 failed six cases,
+including legacy performance p95 60 and 43ms against 40ms. Do not label
+PR41 independently certified; its combined descendant PR42 meets the gates.
+
+Owner-authorized protected static preview deployed exact PR42 commit on
+existing project, target null, deployment dpl_HaqhsNA3WFQCD2Cedi47ieEddnqM
+READY; SHA confirmed by provider. Existing all-deployment SSO enabled,
+basic build machine, no additional service or paid infrastructure.
+Authenticated launch HTML and game/main.js returned HTTP 200 and contain
+the actual harvest control/command. Native iPhone interaction not observed.
+https://jozef-reborn-private-preview-eo064uwoo-harbourview.vercel.app/?play=valley&terrain=surface&geography=rolling
+No main merge, Cloudflare production or Vercel promotion; HOLD intact.
+
+JW441-B isolated successor: renewable tree harvest with 600 canonical
+50ms simulation ticks (30s active play) to regrow. Woodland v2 persists
+one deadline per active harvested tree, plus earliest deadline; idle
+simulation path O(1), maturity scan bounded by existing 2048 limit;
+wood retained and terrain root checks still authoritative. Explicit new
+harvest command and renewal action preserve original v1 replay and save
+semantics; shared protocol refuses both. Versioned presentation snapshots
+detach deadline data and reuse immutable woodland references until change.
+No elapsed wall time or offline growth. For pilot balancing, 30 seconds is
+an engineering choice, not final design tuning. npm test 377/377; six
+focused woodland tests pass (3 new) including exact deadline, duplicate
+receipt after regrowth, saved/replayed equivalence, legacy conversion,
+staggered deadlines, restored mesh and excavated root refusal. Added real
+browser regrowth/save/re-harvest regression seeded 160 ticks before
+deadline; hosted CI required. New source not deployed. Other plant types,
+direct scene targeting, visible tools, and wood crafting consumption still
+open. JW442 remains dependent on completed JW441 gameplay.

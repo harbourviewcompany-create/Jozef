@@ -1,4 +1,4 @@
-import {harvestTree} from '../world-kernel/woodland.js';
+import {harvestTree,renewableWoodland} from '../world-kernel/woodland.js';
 import {drive} from '../world-kernel/locomotion.js';
 import {volley} from '../world-kernel/valley.js';
 import {trade} from '../world-kernel/trade.js';
@@ -67,6 +67,9 @@ export class Runtime{
   if(command.type==='harvest'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=harvestTree(this.#world,command);
+  }else if(command.type==='harvest-renewable'||command.type==='renew-woodland'){
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=renewableWoodland(this.#world,command);
   }else if(command.type==='drive'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=drive(this.#world,command);

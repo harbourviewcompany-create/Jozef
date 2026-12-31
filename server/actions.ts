@@ -9,7 +9,7 @@ export function playerCommand(value:unknown,actor:ActorId,sequence:number,revisi
  const command=decodeCommand({...value,id:actor+'_'+sequence,actor,revision});
  // JW400 shared transport must negotiate the new protocol before admission.
  if(command.type==='drive')throw Error('Continuous locomotion is not admitted by shared protocol v2');
- if(command.type==='harvest')throw Error('Wood harvesting is not admitted by shared protocol v2');
+ if(command.type==='harvest'||command.type==='harvest-renewable'||command.type==='renew-woodland')throw Error('Wood harvesting is not admitted by shared protocol v2');
  const keys=Object.keys(command).filter(k=>k!=='actor'&&k!=='id'&&k!=='revision');
  if(Object.keys(value).sort().join('|')!==keys.sort().join('|'))throw Error('Unexpected action fields');
  return command;

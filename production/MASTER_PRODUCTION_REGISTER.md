@@ -2517,3 +2517,24 @@ terrain slope, companion behavior, and the remaining roadmap above.
   civilization, technology, agriculture, transport, sports and careers
   remain dependency-ordered. Shared transport not negotiated. No
   production changes or infrastructure expenditure.
+
+### JW441-A certification / JW441-B renewable forests (2026-12-31 EST)
+
+- PR42 head 08c9c5c (tree c8e6e75): all 8 hosted workflows passed,
+  including each 339 browser tests; push and synthetic PR merge
+  f3d7c77 have identical source trees. Chromium/mobile WebKit real rolling
+  traversal and tree chop/reload passed. PR41 alone remains 7/8 (6
+  browser failures including p95 60/43ms); combined successor passed.
+- Certified protected Vercel preview READY dpl_HaqhsNA3WFQCD2Cedi47ieEddnqM
+  target null, exact SHA, authenticated HTML/main.js 200. Existing SSO and
+  basic compute retained. Native iPhone not certified. No main merge,
+  production activation or new recurring costs. See checkpoint for URL
+  and workflow IDs.
+- JW441-B successor: v2 timed woodland lifecycle, explicit v1 conversion,
+  durable deadlines, no wood loss, bounded idle and maturity scan; same
+  authoritative root support, receipt and projections. 377 local tests
+  pass; browser regression added, awaiting hosted certification. 30s
+  active-simulation regrowth is preview tuning, not final balance.
+- Remaining: other plants, scene target selection, equipped tools,
+  animation and wood recipes before civilization expansion. Production
+  HOLD, shared protocol gate and preview/production budgets unchanged.

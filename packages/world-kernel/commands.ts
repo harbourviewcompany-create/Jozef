@@ -7,7 +7,8 @@ const record=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='obje
 function position(v:unknown):Position{if(!record(v))throw Error('Invalid position');const {x,y,z}=v;if(typeof x!=='number'||typeof y!=='number'||typeof z!=='number'||![x,y,z].every(n=>Number.isSafeInteger(n)&&Math.abs(n)<=100000))throw Error('Invalid position');return {x:blockCoordinate(x),y:blockCoordinate(y),z:blockCoordinate(z)};}
 export function decodeCommand(v:unknown):Command{if(!record(v))throw Error('Invalid command');const {id,actor,revision,type}=v;if(typeof id!=='string'||! /^[a-zA-Z0-9_-]{1,80}$/.test(id)||(actor!=='p1'&&actor!=='p2')||typeof revision!=='number'||!Number.isSafeInteger(revision)||revision<0)throw Error('Invalid command');const base={id:commandId(id),actor,revision:worldRevision(revision)} as const;
  switch(type){
- case 'harvest':{const tree=v['tree'];if(typeof tree!=='string'||tree.length>24||!treeAddress(tree))throw Error('Invalid tree');return {...base,type,tree};}
+ case 'renew-woodland':return {...base,type};
+ case 'harvest':case 'harvest-renewable':{const tree=v['tree'];if(typeof tree!=='string'||tree.length>24||!treeAddress(tree))throw Error('Invalid tree');return {...base,type,tree};}
  case 'drive':{const {x,z,jump,step}=v;if((step!==undefined&&step!==true)||typeof x!=='number'||typeof z!=='number'||typeof jump!=='boolean'||!validIntent(x,z))throw Error('Invalid locomotion intent');return {...base,type,x,z,jump,...(step===true?{step:true as const}:{})};}
  case 'trade':{
   const offer=v['offer'];

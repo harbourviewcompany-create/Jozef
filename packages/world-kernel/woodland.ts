@@ -1,9 +1,11 @@
-import type {ActorId,Command,PhysicalWorld,Position} from './contracts.js';
-import {nextRevision,resourceQuantity} from './domain.js';
+import type {ActorId,Command,PhysicalWorld,Position,Woodland} from './contracts.js';
+import {nextRevision,resourceQuantity,tick} from './domain.js';
 import {generatedElevation} from './geography.js';
 import {supportsRootedVegetation} from './index.js';
 import {interactionOrigin} from './locomotion.js';
 export const WOODLAND_LIMIT=2048;
+// 30 seconds of active canonical simulation (not wall time).
+export const REGROW_TICKS=600;
 export function woodlandRandom(seed:number){let n=seed|0;return ()=>{n=Math.imul(n+0x6d2b79f5,1);let t=n;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 export function treeCellRandom(seed:number,cx:number,cz:number){return woodlandRandom((seed|0)^Math.imul(cx,0x9e3779b1)^Math.imul(cz,0x85ebca77));}
 export function treeSlots(cell:()=>number,cx:number,cz:number){
@@ -45,10 +47,51 @@ export function harvestTree(w:PhysicalWorld,c:Extract<Command,{type:'harvest'}>)
  const fingerprint=JSON.stringify([c.actor,c.type,c.tree,c.revision]);
  if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fingerprint)throw Error('Command ID conflict');return w;}
  if(c.revision!==w.revision)throw Error('Stale revision');
+ if(w.woodland?.version===2)throw Error('Legacy harvest requires woodland version 1');
  const tree=canonicalTree(w.seed,c.tree);
  if(!tree||!reachable(w,c.actor,tree))throw Error('Tree unavailable or out of reach');
  const old=w.woodland,harvested=old?.harvested??{};
  if(Object.keys(harvested).length>=WOODLAND_LIMIT)throw Error('Woodland capacity exceeded');
  const wood=old?.wood??{p1:resourceQuantity(0),p2:resourceQuantity(0)};
  return {...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fingerprint},woodland:{version:1,harvested:{...harvested,[c.tree]:c.actor},wood:{...wood,[c.actor]:resourceQuantity(wood[c.actor]+1)}}};
+}
+
+// Explicit command versioning keeps every historical version-1 replay exact.
+// Migration starts the same deterministic growth period for previous stumps.
+type Renewable=Extract<Woodland,{version:2}>;
+function activate(w:PhysicalWorld):Renewable{
+ const old=w.woodland;
+ if(old?.version===2)return old;
+ const harvested=old?.harvested??{},wood=old?.wood??{p1:resourceQuantity(0),p2:resourceQuantity(0)};
+ const ids=Object.keys(harvested),due=ids.length?tick(w.clock+REGROW_TICKS):null;
+ return {version:2,harvested,wood,regrowAt:due===null?{}:Object.fromEntries(ids.map(id=>[id,due])),nextRegrowth:due};
+}
+export function renewableWoodland(w:PhysicalWorld,c:Extract<Command,{type:'harvest-renewable'|'renew-woodland'}>):PhysicalWorld{
+ if(w.generator!==2)throw Error('Wood harvesting requires Rolling Valley');
+ const fingerprint=JSON.stringify(c.type==='harvest-renewable'?[c.actor,c.type,c.tree,c.revision]:[c.actor,c.type,c.revision]);
+ if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fingerprint)throw Error('Command ID conflict');return w;}
+ if(c.revision!==w.revision)throw Error('Stale revision');
+ let woodland=activate(w);
+ if(c.type==='renew-woodland'){
+  if(w.woodland?.version!==1)throw Error('No legacy woodland to renew');
+ }else{
+  const tree=canonicalTree(w.seed,c.tree);
+  if(!tree||!reachable(w,c.actor,tree))throw Error('Tree unavailable or out of reach');
+  if(Object.keys(woodland.harvested).length>=WOODLAND_LIMIT)throw Error('Woodland capacity exceeded');
+  const due=tick(w.clock+REGROW_TICKS);
+  woodland={...woodland,harvested:{...woodland.harvested,[c.tree]:c.actor},wood:{...woodland.wood,[c.actor]:resourceQuantity(woodland.wood[c.actor]+1)},regrowAt:{...woodland.regrowAt,[c.tree]:due},nextRegrowth:woodland.nextRegrowth??due};
+ }
+ return {...w,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fingerprint},woodland};
+}
+// Constant-time idle path; scan only the bounded active set when its earliest
+// deadline is reached. Terrain still decides whether a mature tree is visible.
+export function regrowWoodland(w:PhysicalWorld):PhysicalWorld{
+ const old=w.woodland;
+ if(old?.version!==2||old.nextRegrowth===null||w.clock<old.nextRegrowth)return w;
+ const harvested={...old.harvested},regrowAt={...old.regrowAt};let nextRegrowth:Renewable['nextRegrowth']=null;
+ for(const [id,due] of Object.entries(regrowAt)){
+  if(due<=w.clock){delete harvested[id];delete regrowAt[id];}
+  else if(nextRegrowth===null||due<nextRegrowth)nextRegrowth=due;
+ }
+ return {...w,woodland:{...old,harvested,regrowAt,nextRegrowth}};
 }

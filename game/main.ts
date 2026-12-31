@@ -233,14 +233,17 @@ gatherWood.onpointercancel=gatherWood.onblur=()=>{pressedTree=undefined;};
 gatherWood.onclick=e=>{
  const id=e.detail>0?pressedTree:displayedTree;pressedTree=undefined;
  const w=currentWorld();
- if(id&&w&&!gatherWood.disabled&&id===nearestHarvestTree(w,actor))command({type:'harvest',tree:id});
+ if(!w||gatherWood.disabled)return;
+ if(id==='renew'&&w.woodland?.version===1)command({type:'renew-woodland'});
+ else if(id&&id===nearestHarvestTree(w,actor))command({type:'harvest-renewable',tree:id});
 };
 function updateWoodland(w:PhysicalWorld){
  const visible=!shared&&w.generator===2;
- const id=visible?nearestHarvestTree(w,actor):undefined;
+ const id=visible?(w.woodland?.version===1?'renew':nearestHarvestTree(w,actor)):undefined;
  displayedTree=id;
  const tree=id?canonicalTree(w.seed,id):undefined;
- const label=tree?'Chop nearby '+(tree.variant>.78?'birch':'pine')+' (+1 wood)':'Find a nearby tree';
+ const due=w.woodland?.version===2?w.woodland.nextRegrowth:null;
+ const label=id==='renew'?'Renew forest growth':tree?'Chop nearby '+(tree.variant>.78?'birch':'pine')+' (+1 wood)':due!==null?'Next tree regrows in '+Math.ceil((due-w.clock)/20)+'s':'Find a nearby tree';
  if(gatherWood.hidden!==!visible)gatherWood.hidden=!visible;
  const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
  if(gatherWood.disabled!==disabled)gatherWood.disabled=disabled;

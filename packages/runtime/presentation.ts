@@ -10,7 +10,7 @@ export class PresentationSnapshots {
   if(!('entities' in state)||!state.woodland)return {};
   const woodland=state.woodland;
   let copy=this.woodland.get(woodland);
-  if(!copy){copy=Object.freeze({version:1,harvested:Object.freeze({...woodland.harvested}),wood:Object.freeze({...woodland.wood})});this.woodland.set(woodland,copy);}
+  if(!copy){const common={harvested:Object.freeze({...woodland.harvested}),wood:Object.freeze({...woodland.wood})};copy=woodland.version===1?Object.freeze({version:1,...common}):Object.freeze({version:2,...common,regrowAt:Object.freeze({...woodland.regrowAt}),nextRegrowth:woodland.nextRegrowth});this.woodland.set(woodland,copy);}
   return {woodland:copy};
  }
  private readonly flat=new WeakMap<FlatEdits,FlatEdits>();
