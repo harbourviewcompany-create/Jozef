@@ -2448,3 +2448,17 @@ terrain slope, companion behavior, and the remaining roadmap above.
   actual command admission and frame pacing before default activation;
   roadmap retains vegetation, crafting, construction, civilization,
   agriculture, technology, careers, sports and character progression.
+
+### JW433-R | Certified private preview deployment | deployed (preview only)
+
+- Deployed exact PR30 source 08dbc4eda99fab0012538c63c420d62563d61f3b
+  (includes PR26–29), tree f388ad77855fef483bc46ec38386ec0482d17e76,
+  eight hosted workflow successes, 327 browser passes on each event.
+- Vercel private preview dpl_2FQ4AYPcJjZ4ZB1drrKvKsno5vNM READY,
+  protected game page and compiled engine HTTP 200; exact SHA verified.
+  See checkpoint for URL and full workflow evidence. No production
+  promotion, source merge, Cloudflare deployment or new paid resource.
+- PR39 footing passes both browser engines, but complete push browser
+  failed WebKit 43/42 ms p95 (40 ms budget); PR38 also 7/8 and separate.
+  Latest experimental work is not deployed. Native iPhone gameplay
+  still outstanding; preserve all remaining roadmap and release gates.

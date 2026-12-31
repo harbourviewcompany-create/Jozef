@@ -1053,3 +1053,36 @@ cutaway and camera parity, rooted decoration/terrain alignment, real game
 command integration, WebKit frame pacing and full hosted/native acceptance.
 Do not activate surface mode in the player-facing game. Production HOLD,
 zero additional recurring cost, no merge/deployment.
+
+## Certified private preview deployment — 2026-12-31 EST
+
+Owner requested deployment of everything built so far. Latest eligible unified
+source is PR30 08dbc4eda99fab0012538c63c420d62563d61f3b, tree
+f388ad77855fef483bc46ec38386ec0482d17e76; exact PR26/27/28/29 ancestry
+included. PR30 push workflows 52864087254/52864087247/52864087336/52864087315
+and PR workflows 52864092757/52864092738/52864092788/52864092742 all passed.
+Browser jobs 163652735096 and 163652753825 each reported 327 passed;
+PR event checked synthetic merge 686eba8 into PR29. PR30 is an ancestor
+of PR39. Current main e02b797654d869ca02b7b424f1964bb335bb592d differs
+from PR30's main base 0d95582 only by the auto-Cloudflare deploy workflow;
+merging would trigger that workflow and create a distinct source tree.
+Deploy directly from certified PR30 without merging or touching main.
+
+Vercel Hobby existing private-preview project prj_BzrDKH29CYug0ASlN8e2roQh2C5N,
+deployment dpl_2FQ4AYPcJjZ4ZB1drrKvKsno5vNM READY, target null (preview),
+exact source SHA verified in provider metadata, SSO protection all deployments.
+URL https://jozef-reborn-private-preview-eikayhktv-harbourview.vercel.app/?play=valley
+Authenticated fetch of game page and compiled game/main.js each returned HTTP
+200. Native iPhone hands-on gameplay not exercised; no production promotion,
+Cloudflare deploy, security configuration change, paid resource or source merge.
+
+PR39 c3fb1b4608340b17f501bc7dea210770c36129ef is 7/8: push browser
+52956296221/job 163958014336, 331 passed, 2 failed at WebKit p95 43/42 ms
+vs 40 ms; new JW433 GPU footing test passed both Chromium and WebKit.
+PR38 independent security audit current head 5f853988f46904eac5833a3c97a5f8ce03ecf636
+7/8; push browser 52955834687/job 163956462879 failed 3 assertions, including
+p95 48/46 ms. PR37 6/8, PR36 and PR35 7/8, PR34 6/8, PR31 7/8.
+Do not treat a passing individual test or one event as full certification.
+Keep budgets, production HOLD and latest experimental surface disabled.
+Next: resolve measured frame pacing and certify combined exact head before
+upgrading this preview; preserve all branches and independent audit.
