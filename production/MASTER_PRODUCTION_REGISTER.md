@@ -2621,3 +2621,25 @@ terrain slope, companion behavior, and the remaining roadmap above.
 - Local strict build and 389/389 tests: exact submitted tree vertex run, occlusion/clip, bounded candidates, non-nearest exact selection, depletion/regrowth without revision, stale retarget and committed rock gesture. Browser test authored for real reticle/trunk, exact harvested ID, wood inventory, unchanged terrain, reload. Syntax verified; hosted execution/native certification pending.
 - Local Node CPU comparison on seed17, 120 tree/48 rock descriptors, 3600 rays each after warm-up: rock-only p50/p95/p99 0.004747/0.006079/0.009594ms; combined 0.027461/0.076586/0.157137ms. Different hit counts intentional (30/1265). Not full renderer/frame or native evidence.
 - Solo Rolling Valley surface mode only; existing shared protocol gate unchanged. No paid dependencies, no production activation. Pending final combined browser gates; retain owner-approved movement, preview budgets, and existing historic failures.
+
+### JW442-E — nearby stone accessibility and truthful geography guidance
+- Status: implemented and local strict/kernel verified; hosted browser and
+  physical iPhone verification pending. Base PR48 head
+  49d673e68ee1cd24b600860716c827667821c8e5, exact base tree
+  5cad58b263662342dfe5b6a7bb922b4954ce605e.
+- Owner evidence: iPhone screenshots of visible stones returning invalid
+  action; C/D direct geometry targeting remains intact. Add a bounded
+  nearest reachable stone fallback, same canonical source and command
+  authority, captured identity and current revalidation. Incompatible
+  build mode never harvests; no added world schema, infrastructure,
+  locomotion, save or production changes. Correct rolling world quest text.
+- Verification: 390/390 local npm test (including actor isolation, depletion,
+  unsupported roots, and legacy scope); browser spec syntax and diff check.
+  New actual browser click, durable save/reload and tool-mode regression.
+- PR47 C1 push 52998952298 failed JW384/JW400 WebKit p95 47/48ms against
+  40ms; p99 64/66ms, 153/150 samples, both 560px adaptive backing. 349
+  passed; HUD regressions corrected. Separate JW324 attribution showed
+  sustained intervals mostly outside callback. No budget reduction or
+  unsupported diagnosis. PR48 push browser 53000594127 green, all six
+  nonbrowser runs green, PR browser 53000598762 pending. Preserve original
+  PR heads and certification evidence. No production activation.

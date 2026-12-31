@@ -1,3 +1,4 @@
+import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet} from '../packages/world-kernel/woodland.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
 import {MobileFrameQuality} from './mobile-frame-quality.js';
@@ -258,6 +259,25 @@ function updateWoodland(w:PhysicalWorld){
  }
  if(visible&&hotbarWood.getAttribute('aria-label')!==label)hotbarWood.setAttribute('aria-label',label);
 }
+// Accessible nearby-resource fallback for a reachable rendered boulder.
+const gatherStone=element('#gather-stone',HTMLButtonElement);
+let displayedRock:{id:string;actor:ActorId}|undefined,pressedRock:typeof displayedRock;
+gatherStone.onpointerdown=e=>{if(e.isPrimary)pressedRock=displayedRock;};
+gatherStone.onpointercancel=gatherStone.onblur=()=>{pressedRock=undefined;};
+gatherStone.onclick=e=>{
+ const target=e.detail>0?pressedRock:displayedRock;pressedRock=undefined;
+ const w=currentWorld();
+ if(!target||!w||shared||!rollingValley||!walking||tool!=='mine'||target.actor!==actor||
+  gatherStone.hidden||gatherStone.disabled||!inputMode.allowsGameplay()||document.hidden||pending.length||failed||runtimeFailed)return;
+ if(target.id===nearestCollectibleRock(w,actor))command({type:'collect-stone',rock:target.id});
+};
+function updateNearbyStone(w:PhysicalWorld){
+ const id=rollingValley&&walking&&!!frontier&&tool==='mine'&&!shared?nearestCollectibleRock(w,actor):undefined;
+ displayedRock=id?{id,actor}:undefined;
+ const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
+ if(gatherStone.hidden===!!id)gatherStone.hidden=!id;
+ if(gatherStone.disabled!==disabled)gatherStone.disabled=disabled;
+}
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
@@ -487,7 +507,7 @@ function draw(w=currentWorld()){
  placement.refresh(w,actor,tool,localPose.moving);
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
- if(rollingValley)updateWoodland(w);
+ if(rollingValley){updateWoodland(w);updateNearbyStone(w);}
  if(lastConstructionWorld!==w||lastConstructionActor!==actor||shownTapMode!==adventureTapAim()){
   updateConstruction(w);updateJourney(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }

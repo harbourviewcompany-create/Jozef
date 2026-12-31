@@ -23,14 +23,33 @@ export function canonicalRock(seed:number,id:string){
 export function rockRoot(w:PhysicalWorld,rock:{x:number;z:number}):Position{
  const x=Math.floor(rock.x),z=Math.floor(rock.z);return {x,y:generatedElevation(w.seed,x,z,2),z};
 }
+function distance(p:Position,root:Position){return Math.abs(p.x-root.x)+Math.abs(p.z-root.z)+Math.abs(p.y-root.y-1);}
 export function validateStoneCollection(w:PhysicalWorld,actor:ActorId,id:string):Position{
  if(w.generator!==2)throw Error('Stone collection requires Rolling Valley');
  const rock=canonicalRock(w.seed,id);if(!rock||Object.hasOwn(w.quarried??{},id))throw Error('Stone already collected or unavailable');
  const root=rockRoot(w,rock),p=interactionOrigin(w,actor);
- if(Math.abs(p.x-root.x)+Math.abs(p.z-root.z)+Math.abs(p.y-root.y-1)>4)throw Error('Stone out of reach');
+ if(distance(p,root)>4)throw Error('Stone out of reach');
  if(!supportsRootedVegetation(w,root.x,root.z,root.y))throw Error('Stone unavailable');
  if(Object.keys(w.quarried??{}).length>=QUARRY_LIMIT)throw Error('Quarry capacity exceeded');
  return root;
+}
+// Same deterministic regional stream and reach rule as exact scene picking.
+// Bounded to at most four cells/eight candidates; never enumerate the world.
+export function nearestCollectibleRock(w:PhysicalWorld,actor:ActorId):string|undefined{
+ if(w.generator!==2||Object.keys(w.quarried??{}).length>=QUARRY_LIMIT)return;
+ const p=interactionOrigin(w,actor);let best:string|undefined,min=Infinity;
+ for(let cx=Math.max(-6250,Math.floor((p.x-4)/16));cx<=Math.min(6249,Math.floor((p.x+4)/16));cx++)
+ for(let cz=Math.max(-6250,Math.floor((p.z-4)/16));cz<=Math.min(6249,Math.floor((p.z+4)/16));cz++){
+  const cell=treeCellRandom(w.seed,cx,cz);treeSlots(cell,cx,cz);
+  for(const rock of rockSlots(cell,cx,cz)){
+   if(Math.hypot(rock.x,rock.z)<8||Object.hasOwn(w.quarried??{},rock.id))continue;
+   const root=rockRoot(w,rock),d=distance(p,root);
+   if(d>4||d>min||d===min&&best!==undefined&&rock.id>=best)continue;
+   if(!supportsRootedVegetation(w,root.x,root.z,root.y))continue;
+   min=d;best=rock.id;
+  }
+ }
+ return best;
 }
 export function collectStone(w:PhysicalWorld,c:Extract<Command,{type:'collect-stone'}>):PhysicalWorld{
  const fingerprint=JSON.stringify([c.actor,c.type,c.rock,c.revision]);

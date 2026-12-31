@@ -4,7 +4,7 @@ import {Runtime} from '../.typed-build/packages/runtime/index.js';
 import {encode,restore} from '../.typed-build/packages/runtime/snapshot.js';
 import {event,replay} from '../.typed-build/packages/runtime/replay.js';
 import {createPhysicalWorld} from '../.typed-build/packages/world-kernel/physical.js';
-import {canonicalRock,rockRoot,validateStoneCollection} from '../.typed-build/packages/world-kernel/quarry.js';
+import {canonicalRock,rockRoot,validateStoneCollection,nearestCollectibleRock} from '../.typed-build/packages/world-kernel/quarry.js';
 import {generatedElevation} from '../.typed-build/packages/world-kernel/geography.js';
 import {createFrontierDecor} from '../.typed-build/game/frontier-assets.js';
 import {pickRock} from '../.typed-build/game/rock-picking.js';
@@ -59,4 +59,16 @@ test('JW442-C exact rendered boulder triangles are targetable, terrain depth occ
  assert.equal(before.positions.length-cleared.positions.length,108);
  assert.equal(remaining.some(m=>m.id===rock.id),false);
  assert.throws(()=>validateStoneCollection(after,'p1',rock.id),/already collected/);
+});
+
+test('JW442-E nearby stone finds the same canonical rock, rejects exhaustion, unsupported roots and remote actors',()=>{
+ const {w,rock,root}=fixture();
+ assert.equal(nearestCollectibleRock(w,'p1'),rock.id);
+ assert.equal(nearestCollectibleRock(w,'p2'),undefined);
+ assert.equal(nearestCollectibleRock(createPhysicalWorld(17),'p1'),undefined);
+ const r=new Runtime(w);r.start();
+ r.dispatch({id:'deplete',actor:'p1',revision:0,type:'collect-stone',rock:rock.id});
+ assert.notEqual(nearestCollectibleRock(r.snapshot(),'p1'),rock.id);
+ const cut=new Runtime(w);cut.start();cut.dispatch({id:'cut',actor:'p1',revision:0,type:'mine',position:root});
+ assert.notEqual(nearestCollectibleRock(cut.snapshot(),'p1'),rock.id);
 });

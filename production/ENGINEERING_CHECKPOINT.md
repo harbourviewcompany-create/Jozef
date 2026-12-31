@@ -1379,3 +1379,26 @@ native/frame proof still required. No change to joystick, costs or production
 HOLD. Certify PR47 independently, then certify tree successor before preview
 integration. Further plant interactions, crafting and JW443 modular construction
 remain outstanding.
+
+JW442-E isolated accessibility and stone discovery successor to PR48
+49d673e68ee1cd24b600860716c827667821c8e5 (exact tree
+5cad58b263662342dfe5b6a7bb922b4954ce605e). PR47 C1 browser push
+52998952298: 349 passed, 2 failed (JW384 p95 47ms, JW400 p95 48ms;
+both 560px floor, p99 64/66ms respectively; 153/150 raw samples).
+The corrected hidden HUD audit passed. PR48 browser push 53000594127
+now succeeded; PR browser 53000598762 still running at checkpoint.
+All six PR48 nonbrowser checks succeeded. Do not infer a native GPU or
+compositor root cause: separate JW324 legacy trace showed recurring 2–4ms
+callbacks and 32–40ms unattributed intervals; no budget/tier change.
+New source: bounded canonical nearby rock lookup, contextual action only
+on Rolling Valley walking 3D with Mine and a reachable available rock.
+Capture exact displayed actor/rock on press, revalidate current nearest,
+mode, visibility and queue; same durable collect-stone command as scene
+aim. No grants, no remote/legacy protocol change, no movement changes.
+Rolling world quest instructions now describe earth gathering and grey
+boulders, not old stepped terrain and buried stone. npm test 390/390;
+browser spec syntax and diff check pass. Added actual nearby click,
+inventory, depletion, reload and mode isolation browser regression.
+Browser/native proof pending, production HOLD; no deployment this slice.
+Next certify PR48 exact combined head, then JW442-E; retain construction
+JW443, agriculture and civilization sequence unchanged.

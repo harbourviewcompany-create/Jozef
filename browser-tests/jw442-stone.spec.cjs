@@ -36,3 +36,24 @@ test('JW442-C first-person visible boulder is collected as stone without digging
  await page.reload();await expect(page.locator('#inventory')).toContainText('Stone 1');
  expect((await saved(page)).quarried[rock.id]).toBe('p1');
 });
+
+test('JW442-E nearby stone action collects a reachable boulder without a precision camera gesture',async({page},info)=>{
+ const {createPhysicalWorld}=await import('../.typed-build/packages/world-kernel/physical.js');
+ const {canonicalRock,rockRoot,nearestCollectibleRock}=await import('../.typed-build/packages/world-kernel/quarry.js');
+ const world=createPhysicalWorld(17,2),rock=canonicalRock(world.seed,'1,1,0'),root=rockRoot(world,rock);
+ const fixture={...world,entities:{...world.entities,p1:{...world.entities.p1,position:{...root,y:root.y+1}}}};
+ expect(nearestCollectibleRock(fixture,'p1')).toBe(rock.id);
+ await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key,raw:JSON.stringify(fixture)});
+ await page.setViewportSize({width:390,height:844});await page.goto(url);
+ const button=page.locator('#gather-stone');
+ await expect(button).toBeVisible();await expect(button).toBeEnabled();
+ const bounds=await button.boundingBox();expect(bounds.width).toBeGreaterThanOrEqual(44);expect(bounds.height).toBeGreaterThanOrEqual(44);
+ await button.click();
+ await expect(page.locator('#inventory')).toContainText('Stone 1');
+ await expect.poll(async()=>(await saved(page))?.quarried?.[rock.id]).toBe('p1');
+ const after=await saved(page);expect(after.players.p1.dirt).toBe(0);expect(after.chunks).toEqual(fixture.chunks);
+ await page.reload();await expect(page.locator('#inventory')).toContainText('Stone 1');
+ expect((await saved(page)).quarried[rock.id]).toBe('p1');
+ await page.locator('#hotbar-stone').click();await expect(button).toBeHidden();
+ await info.attach('Nearby stone shortcut after collection',{body:await page.screenshot(),contentType:'image/png'});
+});
