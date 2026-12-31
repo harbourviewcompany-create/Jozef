@@ -1352,3 +1352,16 @@ reticle regression and native verification pending. Shared protocol remains
 unchanged and rejects this new command. Existing movement and performance
 budgets retained. Production HOLD. Next: certify this successor alongside PR46,
 then integrate certified private preview and continue modular shelter.
+
+JW442-C1: received exact PR47 head 5cd420946a548f6a9ef181eeb4a6a1e0d1b88d9b
+CI: 6 nonbrowser checks succeeded; both browser runs 341 passed/10 failed.
+Stone, hatchet, hotbar and performance tests passed in both Chromium and mobile
+WebKit on both events. All failures were JW327 auditing intentionally hidden
+legacy hotbar children as zero-size touch targets. Correct semantic hidden
+ancestor detection, explicitly verify legacy children hidden and actual mode
+audited, preserve all visible assertions. Local final npm test 385/385,
+browser syntax passed. No runtime change. Exact successor hosted certification
+required before private preview; no merge or production activation. Prior PR46
+performance misses remain recorded. Next: confirm all combined exact-head
+checks, publish authorized protected private preview, then continue equipment
+and shelter dependency. Native phone verification remains outstanding.

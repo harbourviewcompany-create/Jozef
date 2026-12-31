@@ -36,7 +36,12 @@ async function audit(page,{gpu=false,long=false}={}){
  const evidence=await page.evaluate(({gpu,long})=>{
   const main=document.querySelector('main'),inventory=document.querySelector('#inventory'),quest=document.querySelector('#quest');
   if(long){inventory.textContent='Earth 999 · Stone 999 · Barley 999 · Flour 999';quest.textContent='Meet Mira by the striped cart · Return to the beacon, then follow the west road to open the football pitch.';}
-  const visible=e=>e&&!e.hidden&&getComputedStyle(e).display!=='none',rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+  // The hotbar is deliberately hidden as a group in legacy mode. A child
+  // still has its own computed display and hidden=false, even when its
+  // ancestor has the semantic hidden attribute. Do not treat those controls
+  // as visible, but continue checking the size of every declared-visible
+  // control (including accidental zero-sized visible controls).
+  const visible=e=>e&&!e.closest('[hidden]')&&getComputedStyle(e).display!=='none',rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
   const items=['header','section','#hud-menu','#frontier-view','#status','nav[aria-label="Movement"]','nav:not([aria-label])'].map(s=>[s,main.querySelector(s)]).filter(([,e])=>visible(e));
   const bounds=Object.fromEntries(items.map(([s,e])=>[s,rect(e)]));
   const overlap=(a,b)=>a&&b&&Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5;
@@ -58,7 +63,12 @@ for(const size of [{width:320,height:568},{width:390,height:641},{width:390,heig
  test('JW327 clear touch regions in Classic and Valley '+size.width+'x'+size.height,async({page},info)=>{
   await page.setViewportSize(size);await page.goto(url);await expect(page.locator('#inventory')).toContainText('Earth');
   const world=page.locator('#world'),before=await world.getAttribute('data-accepted-command');
-  const initial=await audit(page);await page.locator('#hud-menu').click();
+  await expect(page.locator('#hotbar')).toBeHidden();
+  for(const id of ['hotbar-mine','hotbar-earth','hotbar-stone'])await expect(page.locator('#'+id)).toBeHidden();
+  const initial=await audit(page);
+  expect(initial.buttons.some(b=>b.id==='mode')).toBe(true);
+  expect(initial.buttons.some(b=>['hotbar-mine','hotbar-earth','hotbar-stone'].includes(b.id))).toBe(false);
+  await page.locator('#hud-menu').click();
   await expect(page.locator('#sound')).toBeVisible();await page.locator('#hud-access').click();await page.locator('#hud-close').click();await audit(page,{long:true});
   await page.locator('#view').click();await expect(world).toHaveAttribute('aria-label','Valley view');const valley=await audit(page);await page.screenshot({path:info.outputPath('valley-hud.png')});await info.attach('hud-layout',{body:JSON.stringify({initial,valley},null,2),contentType:'application/json'});
   await page.locator('#hud-menu').click();await page.locator('#hud-classic').click();await audit(page);
