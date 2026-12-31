@@ -19,7 +19,7 @@ function validate(w:unknown):asserts w is State{
  if(!record(w))throw Error('Invalid snapshot');
  const {version,seed,revision,players,receipts,generator,clock,entities}=w;
  if((version!==1&&version!==2)||typeof seed!=='number'||!Number.isSafeInteger(seed)||!integer(revision)||!record(players)||!record(receipts))throw Error('Invalid snapshot');
- if(generator!==undefined&&generator!==1)throw Error('Unsupported generator');
+ if(generator!==undefined&&generator!==1&&generator!==2)throw Error('Unsupported generator');
  if(!hasBothPlayers(players))throw Error('Invalid players');
  for(const p of Object.values(players))if(!record(p)||Object.keys(p).sort().join(',')!=='dirt,stone'||!integer(p['dirt'])||!integer(p['stone']))throw Error('Invalid inventory');
  if(version===2){const chunks=w['chunks'];if(Object.hasOwn(w,'edits')||!record(chunks))throw Error('Invalid chunk directory');for(const [k,chunk] of Object.entries(chunks)){const [x,y,z]=coords(k,6250);if(!record(chunk))throw Error('Invalid chunk');for(const [i,v] of Object.entries(chunk)){const n=Number(i);if(!Number.isSafeInteger(n)||String(n)!==i||n<0||n>=4096||!material(v))throw Error('Invalid chunk edit');if([x*16+n%16,y*16+Math.floor(n/16)%16,z*16+Math.floor(n/256)].some(a=>Math.abs(a)>100000))throw Error('Invalid chunk position');}}}

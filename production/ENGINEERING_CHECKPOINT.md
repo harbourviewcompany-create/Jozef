@@ -1114,3 +1114,47 @@ and capture screenshot. Browser executable unavailable locally; hosted
 Chromium/WebKit results pending. This is not full collision/cutaway parity
 or a native-device performance certification. Do not activate default or
 deploy before certification. Existing live preview stays on PR30.
+
+## JW440 — rolling geography and traversal (2026-12-31 EST)
+
+PR40 exact ecc9e1159518769236e396b13eb2aa6d2fbca3b6, tree
+1f2e72ba5708529cd761650bb7aafefdba347c53 passed all eight hosted workflows:
+push 52974691055/52974690992/52974690998/52974691003; PR
+52974708428/52974708482/52974708431/52974708415. Push browser job
+164018931322 and PR job 164018991551 each 335 passed. Both Chromium and
+WebKit actual surface Adventure mine/save/reload/place tests passed; PR
+synthetic merge 7c95741 into PR39. PR26–37,39 ancestry incorporated in
+certified source; PR38 independent head 5f85398 still 7/8 (push browser
+52955834687 failed), secret/URL preconditions remain. Main e02b797 ancestor
+but auto Cloudflare workflow on main still exists: no source merge here
+because it would trigger unreviewed cloud deployment; do not bypass HOLD.
+
+Exact certified PR40 Vercel preview deployment dpl_4WNUny3bFyWNBZCxrdCzoLnXxYBM
+READY, target null, existing all-deployment SSO protection and Hobby project.
+Provider SHA matches; protected game page and main.js HTTP 200.
+https://jozef-reborn-private-preview-n5jncrxm8-harbourview.vercel.app/?play=valley&terrain=surface
+This is the faceted renderer, not new geography. Physical iPhone untested.
+
+JW440 generator 2: seeded fixed-point smoothstep basin/rolling relief,
+quantize once, preserve exact generator 1 and flat worlds as well as
+z=-2..2 authored road to retain every chapter site. Scalar voxel, bounded
+columns, highest support, vegetation, region worker and snapshot use the
+same canonical generated elevation. Explicit solo surface + geography=rolling
+trial opens separate new-world key, rejects wrong saved generator, defaults
+and shared world remain unchanged. No water/caves/biomes added in this slice.
+
+Seed 17, [-48,48]^2: changed 7985/9409 columns; old range -2..4, rolling
+-5..6, same road. Legacy grid digest
+ece2d127e6ab3ae621352c6727b5d2d3630be2675904e469794f654a52875c2e,
+rolling digest 3cf9f6d30151b68c03514c317644225955e8cad46d975e973d7bff3e32ccc1df.
+Four seeds (17,1,42,-73) sampled: outside transition |z|>31, adjacent height
+delta <=1; near old corridor maximum 2 (already possible in v1).
+Seed17 actual locomotion traversed >40 blocks each in 4 directions,
+225 fixed ticks per direction; clear canonical body at each tick and exact
+save/restore. npm test 371/371, strict build and architecture boundaries pass.
+500 alternating Node samples per generator, 256 columns each, 200 warmup:
+v1 p50/p95/p99/max .011577/.020701/.048802/.163301 ms;
+v2 .051135/.082432/.1085/.282748 ms. CPU elevation cost only, not frame
+evidence. Rolling game browser test added with screenshot, movement,
+settled persistence and legacy save isolation; syntax passes, browsers not
+available locally. No rolling candidate deployment until hosted certification.

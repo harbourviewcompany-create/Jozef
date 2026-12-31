@@ -7,9 +7,9 @@ import {createFoundingWorld,upgradeSpatial,voxel} from './index.js';
 import {grow} from './settlement.js';
 import {entity} from './entities.js';
 import {schedule} from './schedule.js';
-import type {ActorId,Entity,PhysicalWorld,Position,Command} from './contracts.js';
+import type {ActorId,Entity,PhysicalWorld,Position,Command,TerrainGenerator} from './contracts.js';
 const actors=['p1','p2'] as const;
-export function createPhysicalWorld(seed=1):PhysicalWorld{const w=upgradeSpatial(createFoundingWorld(seed));function spawn(id:ActorId,x:number):Entity{let y=32;while(voxel(w,{x,y:y-1,z:0})===null)y--;return entity(id,'player',{x,y,z:0});}return {...w,entities:{p1:spawn('p1',0),p2:spawn('p2',2)},clock:tick(0)};}
+export function createPhysicalWorld(seed=1,generator:TerrainGenerator=1):PhysicalWorld{const w=upgradeSpatial(createFoundingWorld(seed,generator));function spawn(id:ActorId,x:number):Entity{let y=32;while(voxel(w,{x,y:y-1,z:0})===null)y--;return entity(id,'player',{x,y,z:0});}return {...w,entities:{p1:spawn('p1',0),p2:spawn('p2',2)},clock:tick(0)};}
 export function validatePhysical(w:PhysicalWorld):void{
  if(!Number.isSafeInteger(w.clock)||w.clock<0||!w.entities)throw Error('Invalid physical state');
  for(const id of actors){

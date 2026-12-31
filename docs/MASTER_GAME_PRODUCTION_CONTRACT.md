@@ -120,3 +120,18 @@ that falsely represents canonical collision or resources. Version any future
 geography/density or command change explicitly. Follow the roadmap for
 harvesting, crafting, construction, agriculture and civilization expansion.
 Keep zero-cost infrastructure, existing performance gates and production HOLD.
+
+### JW440 — Master Living Civilization & Gameplay
+
+Owner-authorized direction: prioritize visible, completed gameplay over
+isolated subsystem work. Follow the canonical dependency order in
+DEVELOPMENT_ROADMAP.md through JW450, retaining original world, resource,
+crafting, settlement, career, sport and progression ambitions. For each
+slice test via real Adventure entry and player interactions, attach visual
+evidence from that entry where possible, publish exact tested source and
+deploy only certified previews within existing owner authorization.
+Version any new geography in the canonical world authority. Do not
+relabel an existing save or make a new renderer its own simulation.
+Explicit separate trial world identity protects the prior save until a
+deliberate new-world or migration policy is agreed. Production HOLD,
+zero-cost infrastructure, protected preview and performance budgets remain.

@@ -20,7 +20,7 @@ import {aimedTerrain,resolveAim,sameAim,aimContextCurrent,type AimSelection} fro
 import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './journey.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
-import {adventureLaunch,adventureTerrain} from './adventure-profile.js';
+import {adventureLaunch,adventureTerrain,rollingValleyLaunch} from './adventure-profile.js';
 import {gait} from './motion.js';
 import {committedMotion,samePosition} from './motion-commit.js';
 import {pendingPresentation} from './pending-presentation.js';
@@ -66,7 +66,8 @@ function peerAt(now:number):Position|undefined{
  if(t>=1){travel=undefined;return to;}
  return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t};
 }
-const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
+const rollingValley=rollingValleyLaunch(location.search,shared);
+const key=rollingValley?'jozef-reborn-rolling-valley-v2':'jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const placement=createPlacementReview(element('main',HTMLElement),confirmPlacement);
 let reviewPlacement=false;
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
@@ -106,7 +107,8 @@ async function connectShared(){
 }
 if(!shared)try{
  const db=await openWorldDB();
- session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17)).save());
+ session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17,rollingValley?2:1)).save());
+ if(rollingValley&&session.world.generator!==2)throw Error('Rolling Valley save identity mismatch');
  runtime=new Runtime(session.world);
  if('entities' in session.world)committedWorld=session.world;
  runtime.start();
@@ -270,7 +272,7 @@ if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingR
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
  delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];delete frontierCanvas.dataset['terrainGeometry'];
- if(naturalTerrain)terrainLabel.textContent='Natural terrain trial · not currently presented';
+ if(naturalTerrain)terrainLabel.textContent=(rollingValley?'Rolling Valley trial':'Natural terrain trial')+' · not currently presented';
  if(presentationSuspended||closed||!wasActive)return;
  profile?.loss();walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');
 }
@@ -366,7 +368,7 @@ function invalidatePresentation(){
  picks=[];
  presentedWorld=undefined;
  delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];delete frontierCanvas.dataset['terrainGeometry'];
- if(naturalTerrain)terrainLabel.textContent='Natural terrain trial · not currently presented';
+ if(naturalTerrain)terrainLabel.textContent=(rollingValley?'Rolling Valley trial':'Natural terrain trial')+' · not currently presented';
  dirty=true;
 }
 function cameraControls(){
@@ -445,7 +447,7 @@ function draw(w=currentWorld()){
   const pose=frontierThird||w.locomotion?.[actor]?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced);
   if(frontierCanvas.dataset['terrainGeometry']!==terrainGeometry)frontierCanvas.dataset['terrainGeometry']=terrainGeometry;
-  if(naturalTerrain&&terrainLabel.textContent!=='Natural terrain trial · active')terrainLabel.textContent='Natural terrain trial · active';
+  if(naturalTerrain){const label=rollingValley?'Rolling Valley trial · active':'Natural terrain trial · active';if(terrainLabel.textContent!==label)terrainLabel.textContent=label;}
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
   updateAim(w,localPose.moving);

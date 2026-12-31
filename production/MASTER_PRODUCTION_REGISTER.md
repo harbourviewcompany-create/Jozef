@@ -2480,3 +2480,22 @@ terrain slope, companion behavior, and the remaining roadmap above.
   certification. Latest renderer is still a trial; camera/collision/cutaway
   parity, mobile performance, visual geography, expanded vegetation,
   construction and civilization remain open. Do not claim deployed.
+
+### JW440 | Rolling world and visible playable preview | implementation + predecessor certified
+
+- User-authorized JW440–450 contract retained in roadmap. PR40 exact
+  ecc9e115 8/8 hosted workflows (335 browser passes each); actual surface
+  mine/place/reload verified in both engines. Vercel protected preview
+  dpl_4WNUny3bFyWNBZCxrdCzoLnXxYBM READY, live page and JS HTTP 200.
+- New versioned canonical geography 2 uses fixed-point smooth rolling
+  basin/relief; authored road, sites, old generator, edits and saves retained.
+  7985/9409 seed17 columns differ; 4 input directions >40-block fixed-point
+  traversal, 225 ticks each, no body overlap and exact save/restore.
+  Worker region and scalar/column/root support equivalence proven.
+- Explicit rolling preview creates separate new-world save key; no
+  silent migration or default/shared launch change. 371/371 local tests
+  pass. New real-browser screenshot/movement/reload case pending hosted.
+- Do not claim complete natural geography, camera/collision parity,
+  native iPhone or rolling-preview certification. Waterways, geology,
+  caves, biomes and harvestable plants remain open. PR38 independent audit
+  unresolved and auto Cloudflare on main not safe to trigger under HOLD.

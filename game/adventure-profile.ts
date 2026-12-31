@@ -11,6 +11,10 @@ export function adventureTerrain(query:string,shared:boolean):'voxel'|'surface'{
  const p=new URLSearchParams(query);
  return !shared&&p.get('play')==='valley'&&p.get('terrain')==='surface'&&p.get('frontier')!=='0'?'surface':'voxel';
 }
+// Explicit new-world preview only; never relabel a historical save.
+export function rollingValleyLaunch(query:string,shared:boolean):boolean{
+ return adventureTerrain(query,shared)==='surface'&&new URLSearchParams(query).get('geography')==='rolling';
+}
 export function joystickTravel(padWidth:number,padHeight:number,thumbWidth:number,thumbHeight:number){
  const radius=(Math.min(padWidth,padHeight)-Math.max(thumbWidth,thumbHeight))/2-4;
  return Number.isFinite(radius)?Math.max(1,Math.min(96,radius)):24;

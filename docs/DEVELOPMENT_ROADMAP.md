@@ -181,3 +181,30 @@ target, not a second runtime.
    economy and technology in the same world. Extend sports, careers and
    character progression; preserve JW360 independent likeness work. Maintain
    all prior roadmap milestones and certification obligations.
+
+### JW440–JW450 — Living Civilization (owner-authorized 2026-12-31 EST)
+
+Continue the JW430 dependency sequence as one world and one actual game.
+Deliver incremental, visibly playable private previews after exact-head
+certification; internal engine tests alone do not establish gameplay delivery.
+The first JW440 candidate is rolling geography and continuous traversal.
+Keep surface render, physical collision/cutaway/camera parity and mobile
+performance gates open until directly proven. Explicit preview world
+selection preserves previous saves; no silent geography migration.
+
+| Stage | Playable acceptance |
+|---|---|
+| JW440 | Seeded rolling terrain, visible surface rendering, responsive movement and canonical excavation/placement; verify complete browser and iPhone flow. |
+| JW441 | Persistent plant/resource identity, actual harvest, removal and regrowth; canonical receipts and world edits. |
+| JW442 | Usable equipped tools, animations, recipes and equipment progression in the same inventory. |
+| JW443 | Modular foundations, walls, roofs, doors, support and construction/dismantle feedback. |
+| JW444 | Crop growth, farming, food production and animal husbandry. |
+| JW445 | Autonomous inhabitants, homes, work, and growing settlements. |
+| JW446 | Trade, employment, local economy and careers. |
+| JW447 | Technology, industry, transport and infrastructure. |
+| JW448 | Playable sports, skills, participation and competitions. |
+| JW449 | Persistent character skills, equipment, career progression and optional likeness (JW360 separate scope). |
+| JW450 | Integrated civilization adventure, verified continuity and private cooperative gameplay. |
+
+Do not retire earlier release, world-preservation, synchronization or
+performance obligations, or enable production by implication.
