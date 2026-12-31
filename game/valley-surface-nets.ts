@@ -5,6 +5,21 @@ import type {TerrainRegion} from './frontier-terrain.js';
 const corners=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]] as const;
 const edges=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]] as const;
 const axes=[[1,0,0],[0,1,0],[0,0,1]] as const;
+// Fixed 256-case lookup, generated with the original edge order and Float64
+// arithmetic. It is terrain-independent and never holds world data.
+const dualOffsets=(()=>{
+ const table=new Float64Array(256*3);
+ for(let mask=1;mask<255;mask++){
+  let x=0,y=0,z=0,n=0;
+  for(const [a,b] of edges){
+   if(((mask>>a)&1)===((mask>>b)&1))continue;
+   const u=corners[a]!,v=corners[b]!;
+   x+=(u[0]+v[0])/2;y+=(u[1]+v[1])/2;z+=(u[2]+v[2])/2;n++;
+  }
+  table[mask*3]=x/n;table[mask*3+1]=y/n;table[mask*3+2]=z/n;
+ }
+ return table;
+})();
 export const SURFACE_REGION_VERTEX_LIMIT=45000;
 export type SurfaceFace={solid:Position;outward:Position};
 export type SurfaceRegion=TerrainRegion&{
@@ -42,24 +57,30 @@ export function valleySurfaceRegion(world:TerrainReadModel,min:Position,max:Posi
    writeVoxelColumn(world,x,z,oy,max.y+1,field,sample(x,oy,z));
   const material=(x:number,y:number,z:number)=>field[sample(x,y,z)]!;
   const solid=(x:number,y:number,z:number)=>material(x,y,z)!==VOXEL_AIR;
-  for(let x=ox;x<=max.x;x++)for(let z=oz;z<=max.z;z++)for(let y=oy;y<=max.y;y++){
-   let mask=0;
-   for(let i=0;i<8;i++){const c=corners[i]!;if(solid(x+c[0],y+c[1],z+c[2]))mask|=1<<i;}
-   if(mask===0||mask===255)continue;
-   let px=0,py=0,pz=0,n=0;
-   for(const [a,b] of edges){
-    if(((mask>>a)&1)===((mask>>b)&1))continue;
-    const u=corners[a]!,v=corners[b]!;
-    px+=(u[0]+v[0])/2;py+=(u[1]+v[1])/2;pz+=(u[2]+v[2])/2;n++;
+  const xStride=nz*ny,zStride=ny,diag=xStride+zStride;
+  // Eight fixed-stride loads instead of repeatedly translating coordinates.
+  // Carry the lower plane mask to the next Y cell (four shared corners).
+  const plane=(i:number)=>(field[i]!==VOXEL_AIR?1:0)|(field[i+xStride]!==VOXEL_AIR?2:0)|
+   (field[i+zStride]!==VOXEL_AIR?16:0)|(field[i+diag]!==VOXEL_AIR?32:0);
+  for(let x=ox;x<=max.x;x++)for(let z=oz;z<=max.z;z++){
+   let offset=sample(x,oy,z),lower=plane(offset),i=cell(x,oy,z);
+   for(let y=oy;y<=max.y;y++,i++,offset++){
+    const upper=plane(offset+1),mask=lower|(upper<<2);lower=upper;
+    if(mask===0||mask===255)continue;
+    present[i]=1;const d=mask*3;
+    dual[i*3]=x+.5+dualOffsets[d]!;dual[i*3+1]=y+.5+dualOffsets[d+1]!;dual[i*3+2]=z+.5+dualOffsets[d+2]!;
    }
-   const i=cell(x,y,z);present[i]=1;
-   dual[i*3]=x+.5+px/n;dual[i*3+1]=y+.5+py/n;dual[i*3+2]=z+.5+pz/n;
   }
   // Count owned crossings first to admit final backing before allocation.
   let quads=0;
-  for(let x=min.x;x<=max.x;x++)for(let z=min.z;z<=max.z;z++)for(let y=min.y;y<=max.y;y++){
-   const s=solid(x,y,z);
-   for(const a of axes)if(s!==solid(x+a[0],y+a[1],z+a[2]))quads++;
+  for(let x=min.x;x<=max.x;x++)for(let z=min.z;z<=max.z;z++){
+   let i=sample(x,min.y,z);
+   for(let y=min.y;y<=max.y;y++,i++){
+    const s=field[i]===VOXEL_AIR;
+    if(s!==(field[i+xStride]===VOXEL_AIR))quads++;
+    if(s!==(field[i+1]===VOXEL_AIR))quads++;
+    if(s!==(field[i+zStride]===VOXEL_AIR))quads++;
+   }
   }
   if(quads*6>vertexLimit)throw Error('Surface terrain geometry budget exceeded');
   const floats=quads*18;

@@ -118,3 +118,15 @@ test('JW430 surface triangle picking returns the canonical source face rather th
  assert.ok(next);assert.ok(next.point.y<1);assert.notDeepEqual(next.solid,hit.solid);
  assert.notEqual(voxel(mined,next.solid),null);
 });
+
+test('JW431 optimized dual-cell emission preserves all 256 predecessor corner masks at negative seams and world bounds',async()=>{
+ const {createHash}=await import('node:crypto'),h=createHash('sha256');
+ for(const [ox,oy,oz] of [[-17,-1,15],[99996,0,-99997]])for(let mask=0;mask<256;mask++){
+  const edits={};
+  for(let i=0;i<8;i++)edits[[ox+(i&1),oy+((i>>1)&1),oz+((i>>2)&1)]]=mask>>i&1?i%2?'dirt':'stone':null;
+  const w=upgradeSpatial({...createWorld(17),edits}),r=valleySurfaceRegion(w,p(ox-1,oy-1,oz-1),p(ox+1,oy+1,oz+1));
+  for(const a of [r.mesh.positions,r.mesh.normals,r.mesh.colors,r.rows,r.sources])h.update(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));
+ }
+ // Frozen from PR35 exact 32cc9354 before optimization, including source identities.
+ assert.equal(h.digest('hex'),'d8ab54c1628ebb2aa2d01a12f0ce057f05c66ef4f67bb2bd283af455844d087d');
+});

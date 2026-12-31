@@ -27,9 +27,8 @@ export class FrontierRegions{
  private readonly entries=new Map<string,Entry>();
  private disposed=false;private building=false;private rebuilds=0;private hits=0;private packedBuilds=0;private avoidedAssemblyBytes=0;private packedBytes=0;private nextKey:string|undefined;
  constructor(private readonly owner:RenderingResources,private readonly prefetch?:FrontierRegionPrefetch,private readonly trimOther?:()=>void,private readonly geometry:'voxel'|'surface'='voxel'){
-  // The worker currently returns voxel geometry only. Never mix representations
-  // under an identical regional proof. Surface activation awaits pick/physics parity.
-  if(geometry==='surface'&&prefetch)throw Error('Surface regions require matching worker geometry');
+  // Never mix representations under an identical regional proof.
+  if(prefetch&&prefetch.geometry!==geometry)throw Error('Frontier regions require matching worker geometry');
  }
  private reserve(bytes:number,label:string){
   if(bytes>this.owner.limit-this.owner.report().bytes){this.prefetch?.trim();this.trimOther?.();}

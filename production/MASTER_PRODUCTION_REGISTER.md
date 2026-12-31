@@ -2346,3 +2346,43 @@ terrain slope, companion behavior, and the remaining roadmap above.
   Then canonical geography, persistent harvesting, crafting and modular
   construction; preserve every previous progression milestone. Production HOLD,
   zero recurring cost, no merge/deployment.
+
+## JW431 — reference-driven performance and matching surface worker (2026-12-30 EST)
+- JW431-01 (high, implemented; hosted certification pending): owner requested
+  exceptional engineering capability. Added permanent evidence-driven
+  execution cadence to AGENTS.md and reusable tools/benchmark-valley-surface.mjs
+  for actual before/after CPU construction evidence, raw timings and digests.
+  No budget, production or release gate altered.
+- Base exact PR35 32cc9354e0e0bdabe2e38b216a9592a49456d423, tree
+  f08413b5f34689e20e94e428bcf635fd3f066ce7. PR34 and PR35 6/8 hosted
+  successes at inspection; browser pairs 52900328288/52900345346 and
+  52901366613/52901385014 still running. Keep both exact heads unchanged.
+- JW431-02 (high): eliminated redundant dual-cell edge enumeration and
+  coordinate translations with a fixed 256-case Float64 lookup, rolling
+  four-corner plane mask and direct-stride crossing count. Frozen exact
+  predecessor digest across all 256 masks at two coordinate offsets
+  (negative seams and near world bound) matches positions, normals, colors,
+  x rows and canonical source IDs. Three representative benchmark geometry
+  digests also exactly match previous implementation.
+- Node v24.24.0 synthetic CPU construction, 31 samples/8 warmups per fixture
+  (separate before/after runs, not browser frames):
+  spawn median 2.369 -> 0.949 ms, p95 3.572 -> 1.133;
+  negative seam median 1.596 -> 0.728, p95 1.786 -> 0.969;
+  edited volume median 1.669 -> 0.852, p95 1.976 -> 0.981.
+  About 49–60% median reduction. Raw timing script reproducible, host
+  variability remains; no claim of native iPhone or end-to-end speedup.
+- JW431-03 (high): explicit surface worker job/result identity and complete
+  typed source-map transfer, separate worst-case scratch/result admission,
+  malformed source row/coordinate/normal/alias rejection, immutable halo
+  invalidation and synchronous fallback. Voxel worker remains default; no
+  changed world or save enum. Actual Node worker executing browser module
+  entry transfers byte-equivalent mesh/source map; stale result rejected,
+  ownership reaches zero. Surface source mapping still requires authoritative
+  command reach and presented generation checks in the active renderer.
+- Strict build and npm test 360/360 pass; three added regression tests.
+  Existing rendering default unchanged. No native/browser result yet for
+  this tree. JW430-B continues with live generation-safe region ray targeting,
+  collision/footing, camera and cutaway, then actual iPhone preview.
+  Preserve previous chapter, interactive vegetation, modular construction,
+  agriculture, tech, civilization, sports, careers and skill milestones.
+  Zero cost; production HOLD; no merge/deploy.

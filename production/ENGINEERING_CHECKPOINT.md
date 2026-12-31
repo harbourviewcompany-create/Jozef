@@ -991,3 +991,15 @@ No native browser certification, renderer activation or deployment. Next B:
 matching worker results, active renderer and presented-generation picking,
 collision/footing, cutaway and mobile verification; then interactive vegetation,
 crafting, construction and civilization. Preserve production HOLD and all gates.
+
+## JW431 — optimized Valley surface extraction and worker (2026-12-30 EST)
+Exact base PR35 32cc9354e0e0bdabe2e38b216a9592a49456d423. Added fixed
+256-case mesher lookup and direct-stride sampling, predecessor byte oracle,
+reproducible benchmarking and matching surface worker protocol/resource
+ownership. Three synthetic fixture digests identical, median CPU build time
+49–60% lower. npm test 360/360, strict compile and independent actual Node
+worker module transfer confirmed. PR34/35 browser certification pending at
+observation; preserve their heads. Default Adventure renderer stays voxel
+until live surface picking, physics/footing, camera/cutaway and mobile gates
+are verified. AGENTS.md now establishes reference-driven source engineering
+and evidence cadence. No merge/deploy, production HOLD.
