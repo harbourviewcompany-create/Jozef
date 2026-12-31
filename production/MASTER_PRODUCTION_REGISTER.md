@@ -2423,3 +2423,28 @@ terrain slope, companion behavior, and the remaining roadmap above.
   decoration occlusion and edit admission through existing gameplay; address
   WebKit frame-budget failures. No merge/deployment or native iPhone claim.
   Preserve zero recurring cost, production HOLD and all prior progression.
+
+### JW433 | Surface character footing | implemented, certification pending
+
+- Severity: high for natural-terrain visual/canonical agreement; scope is
+  draw-only grounding, not a new collision model. Predecessor PR37
+  1f4d3809ef52ab58adae8dbaa0ec049cc89f60c7 draws voxel-height feet on
+  sloping facets; a controlled adjacent-stone fixture gives a rendered
+  height of 1.100000023841858 versus canonical 1.
+- Implemented bounded same-cell upward-face projection in experimental GPU
+  surface mode, generation-checked by existing region ownership; reject
+  airborne/interpolated vertical poses, missing support, mismatched face
+  and upper-body obstruction. Preserve both players' canonical coordinates.
+- Acceptance evidence: three new kernel/presentation cases including
+  actual triangle raise/lower and adverse cases, npm test 365/365,
+  browser test added (hosted pending). CPU probe benchmark 500 samples,
+  p95 0.037735 ms, owner releases all region bytes. See checkpoint for
+  full evidence and comparison digests.
+- PR37 actual GPU surface-selection case passed Chromium and WebKit; full
+  browser push/PR failed 45–50 ms WebKit p95 versus 40 ms. No budget
+  relaxation. PR38 is independent, not integrated. Rendered footing is not
+  full collision parity or native iPhone certification; keep JW430-B open.
+- Next: certified camera and underground presentation/collision parity,
+  actual command admission and frame pacing before default activation;
+  roadmap retains vegetation, crafting, construction, civilization,
+  agriculture, technology, careers, sports and character progression.

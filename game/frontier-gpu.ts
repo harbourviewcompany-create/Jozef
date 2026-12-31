@@ -13,6 +13,7 @@ import {RenderingDependencies} from '../packages/presentation/dependencies.js';
 import {frontierApron,mergeTerrainMeshes,type TerrainMesh} from './frontier-terrain.js';
 import {FrontierRegions} from './frontier-regions.js';
 import {frontierSurfaceRay} from './frontier-surface-ray.js';
+import {surfaceFooting} from './frontier-surface-footing.js';
 import {adjacentVerticalGeneration,sameFrontierGeneration,frontierCapacityError,type FrontierGenerationKey} from './frontier-generation.js';
 import {createFrontierDecor,buildingMesh,characterMesh,adventureCharacterMesh} from './frontier-assets.js';
 import {FrontierCameraOcclusion,originalFrontierEye,type FrontierArm} from './frontier-camera.js';
@@ -433,9 +434,10 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   else{graphics.clearColor(.53,.68,.69,1);graphics.clear(graphics.COLOR_BUFFER_BIT|graphics.DEPTH_BUFFER_BIT);}
   graphics.useProgram(sky);graphics.drawArrays(graphics.TRIANGLES,0,3);
  }
- let thirdPerson=true,selfHidden=false,decorCut=0;
+ let thirdPerson=true,selfHidden=false,decorCut=0,surfaceFootingAdjustments=0;
  let armStyle:FrontierArm='standard',adventureFigures=false;
  function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose,reduced=false){
+  surfaceFootingAdjustments=0;let adjustedFeet=0;
   lens=undefined;rays.invalidate();drawCalls=submitted=available=depthDrawCalls=0;pendingDraws.length=0;
   if(disposed||lost)throw Error('Frontier GPU unavailable');
   const authoritative=world.entities[id].position;
@@ -557,6 +559,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const {key:visibilityKey,frustum}=viewPlan;
   if(boundedSky){const prefix=paintSpatialPrefix(frustum,visibilityKey);paint(decor,ORIGIN,0,frustum,visibilityKey,prefix);}
   else{queue(terrain,undefined,0,frustum,visibilityKey);queue(decor,undefined,0,frustum,visibilityKey);}
+  // Surface footing is draw-only and borrows the same consumed generation.
+  const groundRay=surfaceTerrain?regions.surfacePicker(world,center,24):undefined;
   // Entity figures derive exclusively from canonical identities and positions.
   const visibleIds=new Set(visible.map(e=>String(e.id)));
   for(const [key,entry] of figures)if(!visibleIds.has(key)){release(entry.mesh);figures.delete(key);}
@@ -565,7 +569,9 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
    // retraction. Keep any existing owned figure for a later visible frame.
    if(entity.id===id&&selfHidden)continue;
    const pose=entity.id===id?localPose:peerPose;
-   const q=entity.kind==='player'?(pose?.visual??entity.position):entity.position;
+   const original=entity.kind==='player'?(pose?.visual??entity.position):entity.position;
+   const q=groundRay&&entity.kind==='player'&&(entity.id==='p1'||entity.id==='p2')?surfaceFooting(world,entity.id==='p1'?'p1':'p2',original,groundRay):original;
+   if(q!==original)adjustedFeet++;
    const character=entity.kind==='player'||entity.kind==='citizen';
    const rawPhase=character?(entity.kind==='player'?Math.asin(Math.max(-1,Math.min(1,pose?.swing??0))):world.clock*.2):0;
    // Discrete silhouette phases avoid rebuilding/uploading geometry for every
@@ -577,6 +583,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   endOpaque();paintRain();
   graphics.bindVertexArray(null);
   if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU frame submission failed');
+  surfaceFootingAdjustments=adjustedFeet;
   }catch(error){
    graphics.disable(graphics.STENCIL_TEST);graphics.disable(graphics.BLEND);graphics.stencilMask(0xff);graphics.colorMask(true,true,true,true);graphics.depthMask(true);graphics.depthFunc(graphics.LEQUAL);if(boundedSky)graphics.depthRange(0,1);
    if(prepass){graphics.useProgram(surface);graphics.uniform1i(locations.depthOnly,0);}
@@ -655,5 +662,5 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.cast(x,y),project:(q:Position)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.project(q),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;staticOcclusion?.invalidate();compact?.clear();lens=undefined;rays.invalidate();cameraOcclusion?.invalidate();}},
   setAdventureFigures(value:boolean){if(adventureFigures!==value){adventureFigures=value;clearFigures();}},
   setArmStyle(value:FrontierArm){if(armStyle!==value){armStyle=value;staticOcclusion?.invalidate();compact?.clear();lens=undefined;rays.invalidate();cameraOcclusion?.invalidate();}},
-  report(){return {compactOcclusion:compact?.report(),staticOcclusion:staticOcclusion?.report(),verticalGenerations:{hits:generationHits,stores:generationStores,evictions:generationEvictions,rejected:generationRejected,retained:cold?1:0,bytes:cold?generationBytes(cold):0},drawUniformWrites,provedColorClearOmissions,selfHidden,decorCut,bytes:bytes+(compact?.report().bytes??0),peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,extendedFrames,extendedPrefixIndices,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),groundColumns:groundCache.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
+  report(){return {surfaceFootingAdjustments,compactOcclusion:compact?.report(),staticOcclusion:staticOcclusion?.report(),verticalGenerations:{hits:generationHits,stores:generationStores,evictions:generationEvictions,rejected:generationRejected,retained:cold?1:0,bytes:cold?generationBytes(cold):0},drawUniformWrites,provedColorClearOmissions,selfHidden,decorCut,bytes:bytes+(compact?.report().bytes??0),peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,extendedFrames,extendedPrefixIndices,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),groundColumns:groundCache.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
 }

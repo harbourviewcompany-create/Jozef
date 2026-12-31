@@ -1015,3 +1015,41 @@ syntax passes but execution pending hosted CI. Player-facing mode not
 enabled. Next: actual browser evidence, collision/footing and camera parity,
 cutaway, gameplay command integration and measured frame pacing; no
 production activation or budget change.
+
+## JW433 — conservative surface character footing (2026-12-31 EST)
+
+Predecessor PR #37 head 1f4d3809ef52ab58adae8dbaa0ec049cc89f60c7,
+tree c81fb76df53a3839fe8cd0a09b572db6909315f2, main observed at
+e02b797654d869ca02b7b424f1964bb335bb592d. PR37 has six successful
+checks, two browser failures (not certified): push 52951247003/job
+163941174210 WebKit JW384 50 ms and JW400 48 ms p95; PR 52951264794/job
+163941232311 JW384 50 ms and JW400 45 ms p95. JW432 actual experimental
+surface selection passed both Chromium and WebKit in PR run. PR #38 is a
+separate backup/auth/deploy-gate audit candidate (head
+68177f5109dbc94073cb1183ca0d4a0e526676d6); do not absorb it here.
+
+JW433 binds grounded drawing to the consumed regional triangle generation.
+For a supported player at the canonical foot plane, project no more than
+0.5 block vertically onto an upward source face in the same support cell.
+Reject absent/replaced support, invalid/out-of-range pose, non-upward face,
+airborne/vertically interpolated pose, stale source identity and obstructed
+upward correction. No simulation, camera, velocity, resource, replay,
+command reach, persistence or default terrain change.
+
+Local full npm test 365/365, strict TypeScript/build/boundaries passed;
+new hosted GPU regression syntax checked, execution pending. Native iPhone
+not exercised. Bench fixture: flat seed 17, adjacent stone at (1,1,0),
+regional radius 24, player foot (0,1,0), 100 warmup + 500 measured samples
+per branch, Node system clock. Baseline identity foot Y=1; candidate
+Y=1.100000023841858. Candidate regional proof plus probe p50/p95/p99/max
+0.02032/0.037735/0.069282/0.195779 ms (baseline
+0.000100/0.000161/0.000360/0.015853 ms); cached regions 558808 bytes,
+owner 0 bytes after disposal. CPU microbenchmark only; not frame evidence.
+Output SHA256 baseline eff61dcb986ffa6ff079710a12297d32dea967de2608bbba99fde01f4056b4c0,
+candidate 9989874baf0153f33624ecc1dfd9d881880dc3357d933809e0773c176ad6231f.
+
+Still open: physical collision equivalence at slopes, ledges and overhangs,
+cutaway and camera parity, rooted decoration/terrain alignment, real game
+command integration, WebKit frame pacing and full hosted/native acceptance.
+Do not activate surface mode in the player-facing game. Production HOLD,
+zero additional recurring cost, no merge/deployment.
