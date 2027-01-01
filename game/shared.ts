@@ -155,6 +155,11 @@ export async function join(update:(actor:ActorId,world:PhysicalWorld)=>void,say:
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden)suspend();else resume();
  });
+ // WebKit reports requests torn down by a reload as page errors, so stop them
+ // before navigation starts. The timer covers a navigation that never happens.
+ window.addEventListener('beforeunload',()=>{
+  suspend();window.setTimeout(()=>{if(suspended&&!document.hidden)resume();},3000);
+ });
  window.addEventListener('pagehide',suspend);
  window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
  window.addEventListener('offline',()=>{
