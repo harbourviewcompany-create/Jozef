@@ -69,3 +69,29 @@ test('JW423 exact direct apron and streamed decor packing preserve every byte an
   assert.deepEqual(next.vertices,old.vertices);assert.deepEqual(next.indices,old.indices);assert.deepEqual(next.ranges,old.ranges);
  }
 });
+
+test('JW525 frustum plane preparation matches exact ordered reference runs across camera and region boundaries',()=>{
+ const reference=(ranges,frustum)=>{
+  const runs=[],[ex,ey,ez]=frustum.eye;
+  for(const range of ranges){
+   const [cx,cy,cz]=range.center,[hx,hy,hz]=range.half,dx=cx-ex,dy=cy-ey,dz=cz-ez;
+   const margin=.1+Math.max(Math.abs(cx),Math.abs(cy),Math.abs(cz),Math.abs(ex),Math.abs(ey),Math.abs(ez))*.00002;
+   if(frustum.planes.some(([x,y,z,w])=>x*dx+y*dy+z*dz+w+Math.abs(x)*hx+Math.abs(y)*hy+Math.abs(z)*hz < -margin*Math.max(1,Math.abs(x)+Math.abs(y)+Math.abs(z))))continue;
+   const previous=runs.at(-1);
+   if(previous&&range.first-(previous.first+previous.count)<=384)previous.count=range.first+range.count-previous.first;
+   else runs.push({first:range.first,count:range.count});
+  }
+  return runs;
+ };
+ for(const seed of [17,231,9001]){
+  const w=createPhysicalWorld(seed),base=w.entities.p1.position;
+  for(const center of [base,{x:-100,y:0,z:99},{x:98000,y:12,z:-97000}]){
+   const mesh=indexFrontierMesh(frontierTerrain(w,center,24));
+   for(let i=0;i<48;i++){
+    const yaw=i*Math.PI/24,pitch=(i%9-4)*.19,aspect=i%2?.59:1.7;
+    const frustum=frontierFrustum([center.x+.5+i*.13,center.y+1.62,center.z+.5-i*.21],yaw,pitch,aspect);
+    assert.deepEqual(visibleFrontierRuns(mesh.ranges,frustum),reference(mesh.ranges,frustum));
+   }
+  }
+ }
+});

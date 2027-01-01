@@ -421,7 +421,7 @@ terrainLabel.hidden=!naturalTerrain;
 // independently qualified. All other URLs retain the certified voxel options.
 function frontierOptions():NonNullable<Parameters<typeof createFrontierGPU>[2]>{
  return naturalTerrain?{terrainGeometry,streamRegionalPacking:true,prewarmRegions:true}:
- {shaderMode:'fog-day',opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
+ {shaderMode:'fog-day',opaqueMode:'extended-depth-sky',earlyOpaqueDepth:true,omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
 }
 const adaptiveGPU=(frontierQuery===null||continuousPreview||adventureMode)&&mobileGameplay;
 // Start adaptive mobile voxel views at 560; only repeated preview-budget
