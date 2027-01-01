@@ -131,3 +131,25 @@ test('renderer-local immutable projections retain exact geometry identity and re
  assert.notEqual(a.classic(rt.presentationSnapshot(),'p1').geometry,first.geometry);assert.ok(a.revision('classic')>rev);
  a.dispose();a.dispose();assert.throws(()=>a.classic(w,'p1'),/disposed/);assert.doesNotThrow(()=>b.terrain(w,'p1'));b.dispose();
 });
+
+test('JW520 presentation detaches large resource ledgers once and skips redundant general deep clone',()=>{
+ const w=createPhysicalWorld(17,2),woodland={version:1,wood:{p1:2,p2:0},harvested:{'1,1,0':'p1','1,1,1':'p1'}},
+  quarried={'1,1,0':'p1'},source={...w,woodland,quarried};
+ const copies=new PresentationSnapshots(),seen=[];
+ // Observe only the fields passed into the underlying general deep copy.
+ const clone=globalThis.structuredClone;
+ let a,b,c;
+ try{
+  globalThis.structuredClone=(value,...options)=>{seen.push(value);return clone(value,...options);};
+  a=copies.copy(source);b=copies.copy({...source,clock:1});
+  c=copies.copy({...source,quarried:{...quarried,'1,1,1':'p2'}});
+ }finally{globalThis.structuredClone=clone;}
+ assert.equal(seen.length,3);
+ assert.ok(seen.every(v=>!('woodland' in v)&&!('quarried' in v)&&!('survival' in v)));
+ assert.deepEqual(a,source);assert.equal(a.woodland,b.woodland);assert.equal(a.quarried,b.quarried);
+ assert.notEqual(a.woodland,woodland);assert.notEqual(a.quarried,quarried);
+ assert.equal(c.woodland,a.woodland);assert.notEqual(c.quarried,a.quarried);
+ assert.throws(()=>{a.woodland.harvested['1,1,0']='p2';},TypeError);
+ assert.throws(()=>{a.quarried['1,1,0']='p2';},TypeError);
+ assert.equal(quarried['1,1,0'],'p1');
+});

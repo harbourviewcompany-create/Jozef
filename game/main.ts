@@ -2,6 +2,7 @@ import {createFieldSurvival,kitchenSurvival,type SurvivalIntent} from './surviva
 import {phoneHud} from "./phone-hud.js";
 import {createTrailTracker,projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
 import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
+import {createNearbyResources} from './nearby-resources.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
 import {soloBackup} from './backup.js';
@@ -249,9 +250,10 @@ for(const button of [gatherWood,hotbarWood]){
   else if(id&&id===nearestHarvestTree(w,actor))command({type:hasHatchet(w,actor)?'chop-hatchet':'harvest-renewable',tree:id});
  };
 }
+const nearbyResources=createNearbyResources();
 function updateWoodland(w:PhysicalWorld){
  const visible=!shared&&w.generator===2;
- const id=visible?(w.woodland?.version===1?'renew':nearestHarvestTree(w,actor)):undefined;
+ const id=visible?(w.woodland?.version===1?'renew':nearbyResources.tree(w,actor)):undefined;
  displayedTree=id;
  const tree=id?canonicalTree(w.seed,id):undefined;
  const due=w.woodland?.version===2?w.woodland.nextRegrowth:null;
@@ -356,7 +358,7 @@ function updateNearbyStone(w:PhysicalWorld){
  if(fieldCraft.hidden===craftable)fieldCraft.hidden=!craftable;
  const blocked=!craftable||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
  if(fieldCraft.disabled!==blocked)fieldCraft.disabled=blocked;
- const id=rollingValley&&walking&&!!frontier&&!shared?nearestCollectibleRock(w,actor):undefined;
+ const id=rollingValley&&walking&&!!frontier&&!shared?nearbyResources.rock(w,actor):undefined;
  displayedRock=id?{id,actor}:undefined;
  const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
  if(gatherStone.hidden===!!id)gatherStone.hidden=!id;
@@ -365,7 +367,7 @@ function updateNearbyStone(w:PhysicalWorld){
 const survivalButton=element('#survival-action',HTMLButtonElement),survivalJournal=element('#survival-journal',HTMLElement);
 const fieldSurvival=createFieldSurvival();
 let displayedSurvival:SurvivalIntent|undefined,pressedSurvival:SurvivalIntent|undefined;
-function sameSurvival(a:SurvivalIntent|undefined,b:SurvivalIntent|undefined){return !!a&&!!b&&a.type===b.type&&('node' in a?'node' in b&&a.node===b.node:'recipe' in b&&a.recipe===b.recipe);}
+function sameSurvival(a:SurvivalIntent|undefined,b:SurvivalIntent|undefined){return !!a&&!!b&&a.type===b.type&&('node' in a?'node' in b&&a.node===b.node:'crop' in a?'crop' in b&&a.crop===b.crop:'recipe' in b&&a.recipe===b.recipe);}
 function survivalBusy(){return !!pending.length||failed||runtimeFailed||document.hidden;}
 survivalButton.onpointerdown=e=>{if(e.isPrimary)pressedSurvival=displayedSurvival;};
 survivalButton.onpointercancel=survivalButton.onblur=()=>{pressedSurvival=undefined;};
@@ -410,7 +412,7 @@ terrainLabel.hidden=!naturalTerrain;
 // independently qualified. All other URLs retain the certified voxel options.
 function frontierOptions():NonNullable<Parameters<typeof createFrontierGPU>[2]>{
  return naturalTerrain?{terrainGeometry,streamRegionalPacking:true,prewarmRegions:true}:
- {...(adaptiveGPU?{shaderMode:'fog-day' as const}:{}),opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
+ {shaderMode:'fog-day',opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
 }
 const adaptiveGPU=(frontierQuery===null||continuousPreview||adventureMode)&&mobileGameplay;
 // Start adaptive mobile voxel views at 560; only repeated preview-budget
@@ -612,7 +614,9 @@ function draw(w=currentWorld()){
  const peerPosition=reduced?undefined:interpolatedPeer;
  const anchor=motion.take(w.revision,walkPosition(w.entities[actor]),w.clock);
  const poses={p1:continuousPoses.p1(w,now,reduced,actors.p1.sample(walkPosition(w.entities.p1),now,reduced,actor==='p1'?anchor:undefined,!!w.entities.p1.subcell)),p2:continuousPoses.p2(w,now,reduced,actors.p2.sample(walkPosition(w.entities.p2),now,reduced,actor==='p2'?anchor:undefined,!!w.entities.p2.subcell))};
- if(w.locomotion?.[actor])canvas.dataset['locomotionPosition']=JSON.stringify(w.locomotion[actor]!.position);else delete canvas.dataset['locomotionPosition'];
+ const locomotionPosition=w.locomotion?.[actor]?.position;
+ if(locomotionPosition){const value=JSON.stringify(locomotionPosition);if(canvas.dataset['locomotionPosition']!==value)canvas.dataset['locomotionPosition']=value;}
+ else if(canvas.dataset['locomotionPosition']!==undefined)delete canvas.dataset['locomotionPosition'];
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
  if(frontier&&frontierThird&&adventureMode){
   const queued=queuedGesture;

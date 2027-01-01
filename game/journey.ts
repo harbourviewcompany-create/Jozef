@@ -48,6 +48,11 @@ export function gameplayFeedback(before:PhysicalWorld,after:PhysicalWorld,actor:
   if(b.goats>a.goats)return 'Goat domesticated!';
   if((after.survival?.feeds??0)>(before.survival?.feeds??0))return 'Goat fed · milk in 12s';
  }
+ if(previous&&current&&current.harvests>previous.harvests){
+  const grain=current.grain-previous.grain,flour=(current.mill?.flour??0)-(previous.mill?.flour??0);
+  if(grain>0)return 'Barley harvested · +'+grain+' shared barley';
+  if(flour>0)return 'Barley milled · +'+flour+' shared flour';
+ }
  const old=before.players[actor],next=after.players[actor];
  return (['dirt','stone'] as const).filter(m=>next[m]>old[m]).map(m=>'+'+(next[m]-old[m])+' '+(m==='dirt'?'earth':'stone')).join(' · ');
 }

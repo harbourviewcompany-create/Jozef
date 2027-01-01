@@ -29,14 +29,18 @@ export class PresentationSnapshots {
  }
  private readonly flat=new WeakMap<FlatEdits,FlatEdits>();
  copy(state:State):State {
-  const survival=this.detachedSurvival(state);
-  // Do not deep-clone the bounded but potentially large forage ledger every frame.
-  if('entities' in state&&state.survival){const {survival:_,...rest}=state;state=rest;}
+  // The detached ledgers below were previously cloned a second time in
+  // structuredClone(fields), then discarded. The directories can contain
+  // thousands of entries. Remove all three before the general clone.
+  const ledgers={...this.detachedSurvival(state),...this.detachedWoodland(state),...this.detachedQuarry(state)};
+  if('entities' in state){
+   const {survival:_,woodland:__,quarried:___,...rest}=state;state=rest;
+  }
   if(state.version===1){
    const {edits,...fields}=state;
    let copy=this.flat.get(edits);
    if(!copy){copy=Object.freeze({...edits});this.flat.set(edits,copy);}
-   return {...structuredClone(fields),...this.detachedWoodland(state),...this.detachedQuarry(state),...survival,edits:copy};
+   return {...structuredClone(fields),...ledgers,edits:copy};
   }
   const {chunks,...fields}=state;
   let copy=this.directories.get(chunks);
@@ -51,6 +55,6 @@ export class PresentationSnapshots {
    copy=Object.freeze(entries);
    this.directories.set(chunks,copy);
   }
-  return {...structuredClone(fields),...this.detachedWoodland(state),...this.detachedQuarry(state),...survival,chunks:copy};
+  return {...structuredClone(fields),...ledgers,chunks:copy};
  }
 }

@@ -4,7 +4,7 @@ import {harvestTree,renewableWoodland,craftHatchet} from '../world-kernel/woodla
 import {drive} from '../world-kernel/locomotion.js';
 import {volley} from '../world-kernel/valley.js';
 import {trade} from '../world-kernel/trade.js';
-import {settle} from '../world-kernel/settlement.js';
+import {settle,harvestBarley} from '../world-kernel/settlement.js';
 import {founding} from '../world-kernel/founding.js';
 import {assertTerrainProtection} from './terrain-preflight.js';
 import {tick,nextTick,milliseconds,revision} from '../world-kernel/domain.js';
@@ -69,6 +69,9 @@ export class Runtime{
   if(command.type==='forage'||command.type==='eat-food'||command.type==='cook-food'||command.type==='tame-goat'||command.type==='feed-goat'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=survivalAction(this.#world,command);
+  }else if(command.type==='harvest-barley'){
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=harvestBarley(this.#world,command);
   }else if(command.type==='collect-stone'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=collectStone(this.#world,command);

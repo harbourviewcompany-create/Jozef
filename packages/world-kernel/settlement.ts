@@ -1,6 +1,7 @@
 import {barley,plans,works} from './content.js';
 import {entity} from './entities.js';
 import {nextRevision,resourceQuantity,tick} from './domain.js';
+import {interactionOrigin} from './locomotion.js';
 import {site,nearby} from './founding.js';
 import {elevation} from './geography.js';
 import {voxel} from './index.js';
@@ -78,4 +79,32 @@ export function grow(w:PhysicalWorld,ticks:number):PhysicalWorld{
  const position=farmerPosition(w.seed,settlement);
  if(w.entities['rowan']?.position.x===position.x)return {...w,settlement};
  return {...w,settlement,entities:{...w.entities,rowan:entity('rowan','citizen',position)}};
+}
+
+// A player may reap the final quarter of an already-grown crop near the
+// authored field. Rowan still automatically harvests after the full cycle.
+// No separate inventory, clock advance, crop ledger or save migration.
+export const ripeBarleyProgress=Math.ceil(barley.ticks*3/4);
+export function atBarleyField(w:PhysicalWorld,actor:Command['actor']){
+ return w.generator===2&&!!w.settlement&&w.settlement.plan!=='cottage'&&nearby(interactionOrigin(w,actor),plot(w.seed,'field'));
+}
+export function canHarvestBarley(w:PhysicalWorld,actor:Command['actor']){
+ const s=w.settlement;
+ return !!s&&s.progress>=ripeBarleyProgress&&s.harvests<Number.MAX_SAFE_INTEGER&&atBarleyField(w,actor)&&
+  (s.grain<barley.capacity||!!s.mill&&s.mill.flour<works.mill.capacity);
+}
+export function harvestBarley(w:PhysicalWorld,c:Extract<Command,{type:'harvest-barley'}>):PhysicalWorld{
+ if(w.generator!==2)throw Error('Barley harvest requires Rolling Valley');
+ const fp=JSON.stringify([c.actor,c.type,c.crop,c.revision]);
+ if(Object.hasOwn(w.receipts,c.id)){
+  if(w.receipts[c.id]!==fp)throw Error('Command ID conflict');
+  return w;
+ }
+ if(c.revision!==w.revision)throw Error('Stale revision');
+ if(!w.settlement||w.settlement.harvests!==c.crop||!canHarvestBarley(w,c.actor))throw Error('Crop not ripe, out of reach or storage full');
+ // Reuse the canonical crop/mill accounting exactly; an early harvest
+ // advances only the crop's progress, not world time or other deadlines.
+ const next=grow(w,barley.ticks-w.settlement.progress);
+ if(next.settlement?.harvests!==c.crop+1)throw Error('Barley harvest did not produce exactly one crop');
+ return {...next,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp}};
 }
