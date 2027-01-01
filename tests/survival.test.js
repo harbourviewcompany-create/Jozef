@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createPhysicalWorld} from '../.typed-build/packages/world-kernel/physical.js';
 import {canonicalSurvival,survivalPosition,forageTicks,milkTicks,foodStock,localSurvival,nourishment,canEat,berryNourishmentTicks,rationNourishmentTicks} from '../.typed-build/packages/world-kernel/survival.js';
 import {site} from '../.typed-build/packages/world-kernel/founding.js';
-import {plot} from '../.typed-build/packages/world-kernel/settlement.js';
+import {plot,canHarvestBarley,ripeBarleyProgress,grow} from '../.typed-build/packages/world-kernel/settlement.js';
 import {writeEdit} from '../.typed-build/packages/world-kernel/spatial.js';
 import {Runtime} from '../.typed-build/packages/runtime/index.js';
 import {encode,restore} from '../.typed-build/packages/runtime/snapshot.js';
@@ -13,7 +13,7 @@ import {survey,createTrailTracker} from '../.typed-build/game/trail-map.js';
 import {gameplayFeedback} from '../.typed-build/game/journey.js';
 import {createSurvivalProjection} from '../.typed-build/game/survival-projection.js';
 import {survivalMesh} from '../.typed-build/game/frontier-assets.js';
-import {createSurvivalNearby,fieldSurvival,kitchenSurvival} from '../.typed-build/game/survival-hud.js';
+import {createSurvivalNearby,fieldSurvival,kitchenSurvival,createFieldSurvival} from '../.typed-build/game/survival-hud.js';
 const base=()=>createPhysicalWorld(17,2);
 const node=(w,i)=>canonicalSurvival(w.seed,'1,1,'+i);
 const at=(w,p,actor='p1')=>({...w,entities:{...w.entities,[actor]:{...w.entities[actor],position:p}}});
@@ -143,4 +143,60 @@ test('nourishment validation refuses forged counters, impossible clocks, invalid
  assert.throws(()=>act(r,{type:'eat-food',food:'unknown'}),/Invalid portable food/);
  assert.throws(()=>act(run(createPhysicalWorld(17)),{type:'eat-food',food:'berries'}),/Rolling/);
  assert.throws(()=>playerCommand({type:'eat-food',food:'ration'},'p1',1,0),/not admitted/);
+});
+
+test('JW519 ripe crop can be reaped once by a nearby player and the actual barley feeds the herd',()=>{
+ const w=goatFarm(),goat=node(w,2),r=run(at(w,plot(w.seed,'field'))),select=createFieldSurvival();
+ const origin=r.snapshot(),crop=origin.settlement.harvests;
+ assert.equal(canHarvestBarley(origin,'p1'),false);
+ advance(r,ripeBarleyProgress-1);
+ assert.notEqual(select(r.presentationSnapshot(),'p1')?.intent.type,'harvest-barley');
+ advance(r,1);const before=r.snapshot(),raw=r.save(),start=r.tick;
+ assert.equal(canHarvestBarley(before,'p1'),true);assert.equal(canHarvestBarley(before,'p2'),false);
+ const action=select(r.presentationSnapshot(),'p1');assert.deepEqual(action.intent,{type:'harvest-barley',crop});
+ // A normal growing tick with the same ready crop must not enumerate field
+ // nodes or replace a held action; only a threshold/stock transition does.
+ const view=r.presentationSnapshot();assert.equal(select({...view,clock:view.clock+1,settlement:{...view.settlement,progress:view.settlement.progress+1}},'p1'),action);
+ assert.throws(()=>act(r,{type:'harvest-barley',crop:crop+1}),/Crop not ripe/);
+ const c=act(r,action.intent),after=r.snapshot();
+ assert.equal(after.clock,before.clock);assert.equal(after.settlement.progress,0);
+ assert.equal(after.settlement.grain,before.settlement.grain+1);assert.equal(after.settlement.harvests,crop+1);
+ assert.deepEqual(after.settlement,grow(before,160-ripeBarleyProgress).settlement);
+ assert.deepEqual(after.survival,before.survival);assert.equal(gameplayFeedback(before,after,'p1'),'Barley harvested · +1 shared barley');
+ assert.equal(r.dispatch(c),after.revision);assert.throws(()=>act(r,{type:'harvest-barley',crop:crop+1}),/Crop not ripe/);
+ assert.equal(replay(raw,[event(start,c)]),r.save());assert.equal(restore(r.save()).settlement.harvests,crop+1);
+ const kitchen=run(at(after,plot(w.seed,'cottage'))),feed=createFieldSurvival()(kitchen.presentationSnapshot(),'p1');
+ assert.deepEqual(feed.intent,{type:'feed-goat',node:goat.id});act(kitchen,feed.intent);
+ assert.equal(kitchen.snapshot().settlement.grain,after.settlement.grain-1);
+ assert.equal(kitchen.snapshot().survival.feeds,before.survival.feeds+1);
+ advance(kitchen,milkTicks);assert.equal(foodStock(kitchen.snapshot().survival,'p1').milk,1);
+ assert.equal(kitchen.snapshot().settlement.harvests,kitchen.snapshot().settlement.grain+kitchen.snapshot().survival.feeds);
+});
+
+test('JW519 automatic harvest, stale crop identity, full storage and legacy/shared admission',()=>{
+ const w=farm(),r=run(at(w,plot(w.seed,'field')));advance(r,ripeBarleyProgress);
+ const old=r.snapshot().settlement.harvests;advance(r,160-ripeBarleyProgress);
+ assert.equal(r.snapshot().settlement.harvests,old+1);
+ const raw=r.save();assert.throws(()=>act(r,{type:'harvest-barley',crop:old}),/Crop not ripe/);assert.equal(r.save(),raw);
+ advance(r,ripeBarleyProgress);assert.throws(()=>act(r,{type:'harvest-barley',crop:old}),/Crop not ripe/);
+ assert.throws(()=>act(r,{type:'harvest-barley',crop:-1}),/Invalid barley crop/);
+ const far=run(at(r.snapshot(),base().entities.p1.position));assert.throws(()=>act(far,{type:'harvest-barley',crop:old+1}),/out of reach/);
+ const full=grow(r.snapshot(),1e6);assert.equal(full.settlement.grain,24);assert.equal(canHarvestBarley(full,'p1'),false);
+ assert.throws(()=>act(run(full),{type:'harvest-barley',crop:full.settlement.harvests}),/storage full/);
+ assert.throws(()=>act(run(createPhysicalWorld(17)),{type:'harvest-barley',crop:0}),/Rolling/);
+ assert.throws(()=>playerCommand({type:'harvest-barley',crop:0},'p1',1,0),/not admitted/);
+});
+
+test('JW519 early crop completion preserves the existing mill allocation and conservation',async()=>{
+ const {landmark}=await import('../.typed-build/packages/world-kernel/valley.js');
+ let r=run(at(farm(),site(17)));advance(r,320);act(r,{type:'settle',plan:'feast'});act(r,{type:'trade',offer:'invite'});
+ r=run(at(r.snapshot(),landmark(17,'mill')));act(r,{type:'mill'});
+ r=run(at(r.snapshot(),plot(17,'field')));advance(r,ripeBarleyProgress);const before=r.snapshot();
+ const c=act(r,{type:'harvest-barley',crop:before.settlement.harvests}),after=r.snapshot();
+ assert.equal(after.settlement.harvests,before.settlement.harvests+1);
+ assert.equal(after.settlement.grain,before.settlement.grain);
+ assert.equal(after.settlement.mill.flour,before.settlement.mill.flour+1);
+ assert.equal(gameplayFeedback(before,after,'p1'),'Barley milled · +1 shared flour');
+ assert.deepEqual(after.settlement,grow(before,160-ripeBarleyProgress).settlement);
+ assert.equal(r.dispatch(c),after.revision);assert.deepEqual(restore(r.save()).settlement,after.settlement);
 });

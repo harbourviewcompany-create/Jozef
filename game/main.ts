@@ -365,7 +365,7 @@ function updateNearbyStone(w:PhysicalWorld){
 const survivalButton=element('#survival-action',HTMLButtonElement),survivalJournal=element('#survival-journal',HTMLElement);
 const fieldSurvival=createFieldSurvival();
 let displayedSurvival:SurvivalIntent|undefined,pressedSurvival:SurvivalIntent|undefined;
-function sameSurvival(a:SurvivalIntent|undefined,b:SurvivalIntent|undefined){return !!a&&!!b&&a.type===b.type&&('node' in a?'node' in b&&a.node===b.node:'recipe' in b&&a.recipe===b.recipe);}
+function sameSurvival(a:SurvivalIntent|undefined,b:SurvivalIntent|undefined){return !!a&&!!b&&a.type===b.type&&('node' in a?'node' in b&&a.node===b.node:'crop' in a?'crop' in b&&a.crop===b.crop:'recipe' in b&&a.recipe===b.recipe);}
 function survivalBusy(){return !!pending.length||failed||runtimeFailed||document.hidden;}
 survivalButton.onpointerdown=e=>{if(e.isPrimary)pressedSurvival=displayedSurvival;};
 survivalButton.onpointercancel=survivalButton.onblur=()=>{pressedSurvival=undefined;};
