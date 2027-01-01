@@ -57,5 +57,12 @@ jobs:
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           test -n "$url"
           curl --fail --silent --show-error --retry 8 --retry-delay 5 --retry-all-errors -o /dev/null "$url/setup"
-          echo "Live at $url/setup" >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice title=Live address::$url/setup"
+          play="$url/?play=valley&terrain=surface&geography=rolling"
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 --retry-all-errors -H 'Cache-Control: no-cache' "$play" -o live-game.html
+          grep -F "Living Valley · ${GITHUB_SHA:0:8}" live-game.html
+          curl --fail --silent --show-error "$url/game/main.js" -o live-main.js
+          cmp live-main.js cloud/public/game/main.js
+          curl --fail --silent --show-error "$url/sw.js" -o live-sw.js
+          cmp live-sw.js cloud/public/sw.js
+          echo "Live gameplay assets verified at $play" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Live gameplay address::$play"
