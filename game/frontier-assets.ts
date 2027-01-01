@@ -64,10 +64,18 @@ function tree(mesh:Mesh,x:number,y:number,z:number,h:number,variant:number){
  const birch=variant>.78;
  mesh.box(x,y,z,h*.075,h*.79,h*.075,birch?[.74,.71,.57]:bark);
  if(birch){
-  mesh.cone(x,y+h*.4,z,h*.24,h*.42,tint(leaf,.85+variant*.2),7,variant);
-  mesh.cone(x+h*.1,y+h*.58,z,h*.2,h*.38,leaf,7,variant+.4);
+  mesh.ellipsoid(x,y+h*.68,z,h*.22,h*.2,h*.22,tint(leaf,.9+variant*.25),undefined,7,3);
+  mesh.ellipsoid(x+h*.13,y+h*.55,z+h*.06,h*.15,h*.13,h*.15,tint(leaf,.75+variant*.2),undefined,6,3);
   mesh.box(x+h*.055,y+h*.53,z,h*.13,h*.035,h*.065,bark);
- }else for(let i=0;i<4;i++)mesh.cone(x,y+h*(.2+i*.165),z,h*(.29-i*.052),h*.4,tint(pine,.8+i*.1+variant*.18),7,variant);
+ }else{
+  // Ragged fir: drooping boughs with uneven tips, lighter toward the crown.
+  const sides=9;
+  for(let i=0;i<5;i++){
+   const base=y+h*(.18+i*.15),r=h*(.31-i*.047),peak={x,y:base+h*(.3-i*.012),z},color=tint(pine,.72+i*.14+variant*.3);
+   const rim=(k:number)=>{const a=variant*9+i*.7+k*Math.PI*2/sides,long=k%2===0?1.12:.74;return {x:x+Math.cos(a)*r*long,y:base-(k%2===0?h*.035:0),z:z+Math.sin(a)*r*long};};
+   for(let k=0;k<sides;k++)mesh.triangle(rim(k),peak,rim((k+1)%sides),tint(color,.86+(k%3)*.11));
+  }
+ }
 }
 function boulder(mesh:Mesh,x:number,y:number,z:number,size:number,color:Color){
  const top={x:x-size*.15,y:y+size,z:z+size*.12},bottom={x,y:y-size*.1,z};
