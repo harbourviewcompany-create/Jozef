@@ -13,7 +13,7 @@ export function decodeCommand(v:unknown):Command{if(!record(v))throw Error('Inva
  case 'breed-goats':return {...base,type};
  case 'forage':case 'tame-goat':case 'feed-goat':{const node=v['node'];if(typeof node!=='string'||node.length>24||(!survivalAddress(node)&&!(type==='feed-goat'&&node===kidId)))throw Error('Invalid survival node');return {...base,type,node};}
  case 'eat-food':{const food=v['food'];if(food!=='berries'&&food!=='ration')throw Error('Invalid portable food');return {...base,type,food};}
- case 'cook-food':{const recipe=v['recipe'];if(recipe!=='trail'&&recipe!=='milk')throw Error('Invalid food recipe');return {...base,type,recipe};}
+ case 'cook-food':{const recipe=v['recipe'];if(recipe!=='trail'&&recipe!=='milk'&&recipe!=='stew')throw Error('Invalid food recipe');return {...base,type,recipe};}
  case 'collect-stone':{const rock=v['rock'];if(typeof rock!=='string'||rock.length>24||!rockAddress(rock))throw Error('Invalid rock');return {...base,type,rock};}
  case 'craft-hatchet':case 'renew-woodland':return {...base,type};
  case 'harvest':case 'harvest-renewable':case 'chop-hatchet':{const tree=v['tree'];if(typeof tree!=='string'||tree.length>24||!treeAddress(tree))throw Error('Invalid tree');return {...base,type,tree};}

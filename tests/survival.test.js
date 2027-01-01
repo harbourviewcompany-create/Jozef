@@ -261,3 +261,57 @@ test('nursery rejects insufficient supplies, forgery, distant actions, shared ad
   s=>s.survival.herd[kidId].owner='p2',s=>s.survival.herd[kidId].ready=s.clock+1,s=>delete s.survival.herd[kidId],s=>s.survival.stock.p1.meals++
  ]){const s=JSON.parse(born);mutate(s);assert.throws(()=>encode(s));}
 });
+
+test('mushrooms are distinct renewable plants with a bounded mesh, personal ledger, map and replay',()=>{
+ const w=base(),m=node(w,3),fixture=at(w,survivalPosition(w,m)),r=run(fixture),raw=r.save(),projection=createSurvivalProjection();
+ assert.equal(m.kind,'Mushrooms');assert.ok(survey(fixture,'p1').some(p=>p.id===m.id&&p.kind==='Mushrooms'));
+ assert.equal(fieldSurvival(fixture,'p1',createSurvivalNearby()(fixture,'p1'),m.id).label,'Pick mushrooms +1');
+ assert.ok(projection(fixture,'p1').some(f=>f.kind==='Mushrooms'&&f.id.endsWith(':'+m.id)));
+ assert.throws(()=>act(r,{type:'forage',node:m.id},'p2'),/reach/);
+ const c=act(r,{type:'forage',node:m.id}),picked=r.snapshot();
+ assert.equal(picked.survival.version,4);assert.equal(picked.survival.pantry.p1.mushroomsPicked,1);
+ assert.equal(picked.survival.pantry.p2.mushroomsPicked,0);assert.equal(foodStock(picked.survival,'p1').rations,0);
+ assert.equal(gameplayFeedback(fixture,picked,'p1'),'+1 mushrooms');
+ assert.equal(r.dispatch(c),picked.revision);assert.throws(()=>act(r,{type:'forage',node:m.id}),/unavailable/);
+ assert.ok(!projection(picked,'p1').some(f=>f.id.endsWith(':'+m.id)));
+ assert.ok(Object.isFrozen(r.presentationSnapshot().survival.pantry.p1));
+ assert.equal(replay(raw,[event(0,c)]),r.save());
+ const mesh=survivalMesh('Mushrooms');assert.ok(mesh.positions.length>0&&mesh.positions.length/9<=200);assert.ok(mesh.positions.every(Number.isFinite));assert.equal(mesh.positions.length,mesh.normals.length);
+ advance(r,forageTicks);assert.ok(projection(r.snapshot(),'p1').some(f=>f.id.endsWith(':'+m.id)));
+ assert.equal(replay(raw,[event(0,c),event(forageTicks,null)]),r.save());
+});
+
+test('mushroom stew converts one personal mushroom and one shared barley into a usable ration',()=>{
+ const w=harvest(farm(),3),r=run(at(w,plot(w.seed,'cottage'))),raw=r.save(),start=r.tick;
+ assert.deepEqual(kitchenSurvival(r.snapshot(),'p1').stew,{type:'cook-food',recipe:'stew'});
+ assert.equal(kitchenSurvival(r.snapshot(),'p2').stew,undefined);
+ assert.throws(()=>act(run(w),{type:'cook-food',recipe:'stew'}),/cottage kitchen/);
+ const c=act(r,{type:'cook-food',recipe:'stew'}),after=r.snapshot();
+ assert.equal(after.settlement.grain,w.settlement.grain-1);assert.equal(after.survival.pantry.p1.stews,1);
+ assert.equal(foodStock(after.survival,'p1').rations,1);assert.equal(foodStock(after.survival,'p2').rations,0);
+ assert.equal(gameplayFeedback(w,after,'p1'),'Mushroom stew prepared · +1 ration');
+ assert.equal(r.dispatch(c),after.revision);assert.throws(()=>act(r,{type:'cook-food',recipe:'stew'}),/cottage kitchen/);
+ assert.equal(replay(raw,[event(start,c)]),r.save());assert.equal(encode(restore(r.save())),r.save());
+ const forged=r.save();
+ for(const mutate of [s=>s.survival.pantry.p1.stews++,s=>s.settlement.grain++,s=>s.survival.pantry.p1.mushroomsPicked=0,s=>s.survival.pantry.p2.extra=1,s=>s.survival.version=3]){
+  const snap=JSON.parse(forged);mutate(snap);assert.throws(()=>encode(snap));
+ }
+ act(r,{type:'eat-food',food:'ration'});assert.equal(r.snapshot().survival.version,4);assert.equal(nourishment(r.snapshot(),'p1').remaining,rationNourishmentTicks);assert.equal(foodStock(r.snapshot().survival,'p1').rations,0);
+ assert.throws(()=>playerCommand({type:'cook-food',recipe:'stew'},'p1',1,0),/not admitted/);
+});
+
+test('mushrooms and goat breeding interoperate across both upgrade orders and active growth',()=>{
+ for(const first of ['mushrooms','breed']){
+  let w=nurseryFixture(),r=run(w);
+  if(first==='breed'){act(r,{type:'breed-goats'});w=r.snapshot();}
+  w=harvest(w,3);r=run(at(w,plot(w.seed,'cottage')));
+  if(first==='mushrooms'){assert.equal(r.snapshot().survival.breeding,null);act(r,{type:'breed-goats'});}
+  assert.equal(r.snapshot().survival.version,4);assert.equal(r.snapshot().survival.pantry.p1.mushroomsPicked,1);
+  assert.equal(r.snapshot().survival.breeding.stage,'expecting');
+  advance(r,breedingTicks);assert.equal(r.snapshot().survival.breeding.stage,'kid');
+  assert.ok(createSurvivalProjection()(r.snapshot(),'p1').some(f=>f.kind==='Kid'));
+  const raw=r.save(),copy=run(restore(raw));advance(r,kidGrowthTicks);advance(copy,kidGrowthTicks);assert.equal(copy.save(),r.save());
+  assert.equal(r.snapshot().survival.breeding.stage,'adult');assert.equal(r.snapshot().survival.pantry.p1.mushroomsPicked,1);
+  act(r,{type:'cook-food',recipe:'stew'});assert.equal(r.snapshot().survival.breeding.stage,'adult');assert.equal(r.snapshot().settlement.harvests,r.snapshot().settlement.grain+r.snapshot().survival.feeds+breedingBarley+1);
+ }
+});

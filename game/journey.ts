@@ -1,4 +1,4 @@
-import {foodStock} from '../packages/world-kernel/survival.js';
+import {foodStock,mushroomStock,goatBreeding} from '../packages/world-kernel/survival.js';
 import {hasHatchet} from '../packages/world-kernel/woodland.js';
 import type {ActorId,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import {nearby,site} from '../packages/world-kernel/founding.js';
@@ -44,8 +44,10 @@ export function gameplayFeedback(before:PhysicalWorld,after:PhysicalWorld,actor:
   if((meal?.rationsEaten??0)>(prior?.rationsEaten??0))return 'Ration eaten · nourished';
   if(b.berries>a.berries)return '+1 berries';
   if(b.roots>a.roots)return '+1 roots';
+  if(mushroomStock(after.survival,actor)>mushroomStock(before.survival,actor))return '+1 mushrooms';
+  if(after.survival?.version===4&&after.survival.pantry[actor].stews>(before.survival?.version===4?before.survival.pantry[actor].stews:0))return 'Mushroom stew prepared · +1 ration';
   if(b.rations>a.rations)return 'Ration prepared!';
-  if(after.survival?.version===3&&before.survival?.version!==3)return 'Goat nursery started · kid in 20s';
+  if(goatBreeding(after.survival)&&!goatBreeding(before.survival))return 'Goat nursery started · kid in 20s';
   if(b.goats>a.goats)return 'Goat domesticated!';
   if((after.survival?.feeds??0)>(before.survival?.feeds??0))return 'Goat fed · milk in 12s';
  }

@@ -22,16 +22,17 @@ function hasBothPlayers(value:Record<string,unknown>):boolean{
 // ownership, not just the shape of the optional state. Legacy saves omit it.
 function validateSurvival(value:unknown,seed:number,clock:number,revision:number,settlement:unknown):number{
  if(!record(value)||!record(value['stock'])||!hasBothPlayers(value['stock'])||!record(value['herd'])||!record(value['regrowAt'])||!integer(value['feeds']))throw Error('Invalid survival state');
- const keys=Object.keys(value).sort().join(','),version=value['version'],nutrition=value['nutrition'],breeding=value['breeding'];
- const expected=version===1?'feeds,herd,nextRegrowth,regrowAt,stock,version':version===2?'feeds,herd,nextRegrowth,nutrition,regrowAt,stock,version':version===3?'breeding,feeds,herd,nextRegrowth,nutrition,regrowAt,stock,version':undefined;
+ const keys=Object.keys(value).sort().join(','),version=value['version'],nutrition=value['nutrition'],breeding=value['breeding'],pantry=value['pantry'];
+ const expected=version===1?'feeds,herd,nextRegrowth,regrowAt,stock,version':version===2?'feeds,herd,nextRegrowth,nutrition,regrowAt,stock,version':version===3?'breeding,feeds,herd,nextRegrowth,nutrition,regrowAt,stock,version':version===4?'breeding,feeds,herd,nextRegrowth,nutrition,pantry,regrowAt,stock,version':undefined;
  if(keys!==expected||(version!==1&&(!record(nutrition)||!hasBothPlayers(nutrition))))throw Error('Invalid survival version');
+ if(version===4&&(!record(pantry)||!hasBothPlayers(pantry)))throw Error('Invalid pantry');
  let eaten=0;
  const stock=value['stock'],herd=value['herd'],regrow=value['regrowAt'],feeds=value['feeds'];
  const goats=Object.entries(herd),plants=Object.entries(regrow);
  if(goats.length>herdLimit||plants.length>forageLimit||goats.length+plants.length>revision)throw Error('Invalid survival capacity');
  if(goats.length&&(!record(settlement)||(settlement['plan']!=='field'&&settlement['plan']!=='feast')))throw Error('Herd requires barley field');
  let birthCost=0,birthActions=0;
- if(version===3){
+ if(version===3||(version===4&&breeding!==null)){
   if(!record(breeding)||Object.keys(breeding).sort().join(',')!=='bornAt,matureAt,owner,parentA,parentB,stage'||(breeding['owner']!=='p1'&&breeding['owner']!=='p2'))throw Error('Invalid goat breeding');
   const {parentA,parentB,bornAt,matureAt,stage}=breeding;
   if(typeof parentA!=='string'||typeof parentB!=='string'||parentA>=parentB||canonicalSurvival(seed,parentA)?.kind!=='Goat'||canonicalSurvival(seed,parentB)?.kind!=='Goat'||!Object.hasOwn(herd,parentA)||!Object.hasOwn(herd,parentB)||!integer(bornAt)||bornAt<breedingTicks||bornAt-breedingTicks>clock||!integer(matureAt)||matureAt-bornAt!==kidGrowthTicks)throw Error('Invalid breeding lineage or deadline');
@@ -43,23 +44,28 @@ function validateSurvival(value:unknown,seed:number,clock:number,revision:number
  }
  const tamed={p1:0,p2:0};let pending=0;
  for(const [id,g] of goats){
-  if((canonicalSurvival(seed,id)?.kind!=='Goat'&&!(id===kidId&&version===3))||!record(g)||Object.keys(g).sort().join(',')!=='owner,ready'||(g['owner']!=='p1'&&g['owner']!=='p2'))throw Error('Invalid goat');
+  if((canonicalSurvival(seed,id)?.kind!=='Goat'&&!(id===kidId&&birthActions===1))||!record(g)||Object.keys(g).sort().join(',')!=='owner,ready'||(g['owner']!=='p1'&&g['owner']!=='p2'))throw Error('Invalid goat');
   if(id!==kidId)tamed[g['owner']]++;
   if(g['ready']!==null){if(!integer(g['ready'])||g['ready']<=clock||g['ready']-clock>milkTicks)throw Error('Invalid milk deadline');pending++;}
  }
- let earliest:number|null=null,berries=0,roots=0;
+ let earliest:number|null=null,berries=0,roots=0,mushrooms=0;
  for(const [id,due] of plants){
-  const n=canonicalSurvival(seed,id);if(!n||n.kind==='Goat'||!integer(due)||due<=clock||due-clock>forageTicks)throw Error('Invalid forage deadline');
-  if(n.kind==='Berries')berries++;else roots++;
+  const n=canonicalSurvival(seed,id);if(!n||n.kind==='Goat'||(n.kind==='Mushrooms'&&version!==4)||!integer(due)||due<=clock||due-clock>forageTicks)throw Error('Invalid forage deadline');
+  if(n.kind==='Berries')berries++;else if(n.kind==='Mushrooms')mushrooms++;else roots++;
   if(earliest===null||due<earliest)earliest=due;
  }
  if(value['nextRegrowth']!==earliest)throw Error('Invalid forage schedule');
- let milkMeals=0,actions=feeds+goats.length-(Object.hasOwn(herd,kidId)?1:0)+birthActions,pickedBerries=0,pickedRoots=0;
+ let milkMeals=0,actions=feeds+goats.length-(Object.hasOwn(herd,kidId)?1:0)+birthActions,pickedBerries=0,pickedRoots=0,pickedMushrooms=0,stewCost=0;
  for(const actor of ['p1','p2'] as const){
   const p=stock[actor];if(!record(p)||Object.keys(p).sort().join(',')!=='berriesPicked,meals,milkMeals,rootsPicked')throw Error('Invalid survival stock');
   const {berriesPicked,rootsPicked,meals,milkMeals:milk}=p;
   if(!integer(berriesPicked)||!integer(rootsPicked)||!integer(meals)||!integer(milk))throw Error('Invalid survival stock');
-  let berriesEaten=0,rationsEaten=0;
+  let berriesEaten=0,rationsEaten=0,stews=0;
+  if(version===4&&record(pantry)){const row=pantry[actor];if(!record(row)||Object.keys(row).sort().join(',')!=='mushroomsPicked,stews'||!integer(row['mushroomsPicked'])||!integer(row['stews']))throw Error('Invalid pantry stock');
+   const m=row['mushroomsPicked']-row['stews'];stews=row['stews'];
+   if(!integer(m)||m>plantCapacity||(stews&&(!record(settlement)||(settlement['plan']!=='field'&&settlement['plan']!=='feast'))))throw Error('Invalid mushroom balance');
+   pickedMushrooms+=row['mushroomsPicked'];stewCost+=stews;actions+=row['mushroomsPicked']+stews;
+  }
   if(version!==1&&record(nutrition)){
    const n=nutrition[actor];
    if(!record(n)||Object.keys(n).sort().join(',')!=='berriesEaten,fedUntil,lastFood,rationsEaten'||!integer(n['berriesEaten'])||!integer(n['rationsEaten']))throw Error('Invalid nourishment stock');
@@ -73,13 +79,13 @@ function validateSurvival(value:unknown,seed:number,clock:number,revision:number
    }
    eaten+=total;
   }
-  const b=berriesPicked-meals-milk-berriesEaten,r=rootsPicked-meals,food=meals+milk-tamed[actor]-rationsEaten;
+  const b=berriesPicked-meals-milk-berriesEaten,r=rootsPicked-meals,food=meals+milk+stews-tamed[actor]-rationsEaten;
   if(!integer(b)||b>plantCapacity||!integer(r)||r>plantCapacity||!integer(food)||food>foodCapacity||((meals||milk)&&!record(settlement)))throw Error('Invalid food balance');
   actions+=berriesPicked+rootsPicked+meals+milk+berriesEaten+rationsEaten;pickedBerries+=berriesPicked;pickedRoots+=rootsPicked;milkMeals+=milk;
  }
  const milk=feeds-pending-milkMeals;
- if((version===2&&(!integer(eaten)||eaten<1))||!integer(actions)||actions>revision||actions<1||pickedBerries<berries||pickedRoots<roots||!integer(milk)||milk+pending>foodCapacity||(feeds&&!goats.length))throw Error('Invalid survival economy');
- return feeds+birthCost;
+ if((version===2&&(!integer(eaten)||eaten<1))||!integer(actions)||actions>revision||actions<1||pickedBerries<berries||pickedRoots<roots||pickedMushrooms<mushrooms||(version===4&&pickedMushrooms<1)||!integer(milk)||milk+pending>foodCapacity||(feeds&&!goats.length))throw Error('Invalid survival economy');
+ return feeds+birthCost+stewCost;
 }
 function validate(w:unknown):asserts w is State{
  if(!record(w))throw Error('Invalid snapshot');

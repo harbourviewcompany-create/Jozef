@@ -1,9 +1,14 @@
 name: deploy-cloudflare
 on:
-  # Owner rule (2027-01-01): a merge to main runs browser tests, then deploys.
+  # Main still runs mandatory browser certification; current owner scope is protected Vercel preview only.
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      legacy_cloudflare:
+        description: "Legacy Cloudflare recovery only (requires separate owner authorization)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -16,7 +21,7 @@ jobs:
       performance_gate: preview
   deploy:
     needs: browser
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.legacy_cloudflare == true && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

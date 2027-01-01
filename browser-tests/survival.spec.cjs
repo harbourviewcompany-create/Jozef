@@ -107,3 +107,26 @@ test('raise a goat kid in the cottage journal and reload the canonical nursery r
  await expect(page.locator('#feed-goat')).toBeDisabled();
  expect((await checkpoint(page)).survival.breeding.parentA).toBe(saved.survival.breeding.parentA);
 });
+
+test('mushrooms are tracked and harvested from the world and preserved on reload',async({page})=>{
+ const {start,at,node,survivalPosition}=await fixtures(),m=node(3);
+ await launch(page,at(start,survivalPosition(start,m)));
+ await page.locator('#hud-menu').click();await page.locator('#map-toggle').click();await page.getByRole('button',{name:/Track mushrooms/}).click();
+ await expect(page.locator('#bearing')).toHaveAttribute('data-target',m.id);
+ await expect(page.locator('#survival-action')).toHaveText('Pick mushrooms +1');await page.locator('#survival-action').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival?.pantry?.p1.mushroomsPicked).toBe(1);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await page.locator('#hud-menu').click();await expect(page.locator('#survival-stock')).toContainText('Mushrooms 1');
+});
+test('cook mushroom stew at the cottage with harvested barley and retain the ration after reload',async({page})=>{
+ const {start,at,node,act,site,plot,survivalPosition}=await fixtures();
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}],160);
+ w=act(at(w,survivalPosition(w,node(3))),[{type:'forage',node:node(3).id}]);
+ await launch(page,at(w,plot(w.seed,'cottage')));await page.locator('#hud-menu').click();
+ await expect(page.locator('#cook-stew')).toBeEnabled();await page.locator('#cook-stew').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival?.pantry?.p1.stews).toBe(1);
+ const saved=await checkpoint(page);expect(saved.settlement.harvests).toBe(saved.settlement.grain+1);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await page.locator('#hud-menu').click();await expect(page.locator('#survival-stock')).toContainText('Mushrooms 0');await expect(page.locator('#survival-stock')).toContainText('Rations 1');
+ await expect(page.locator('#cook-stew')).toBeDisabled();await expect(page.locator('#eat-ration')).toBeEnabled();
+});
