@@ -1,4 +1,4 @@
-import {canonicalSurvival,forageLimit,herdLimit,foodCapacity,plantCapacity,forageTicks,milkTicks} from '../world-kernel/survival.js';
+import {canonicalSurvival,forageLimit,herdLimit,foodCapacity,plantCapacity,forageTicks,milkTicks,berryNourishmentTicks,rationNourishmentTicks} from '../world-kernel/survival.js';
 import {canonicalRock,QUARRY_LIMIT} from '../world-kernel/quarry.js';
 import {canonicalTree,WOODLAND_LIMIT,REGROW_TICKS} from '../world-kernel/woodland.js';
 import {validateLocomotion} from '../world-kernel/locomotion.js';
@@ -21,7 +21,10 @@ function hasBothPlayers(value:Record<string,unknown>):boolean{
 // Validate every economic balance from cumulative production, consumption and
 // ownership, not just the shape of the optional state. Legacy saves omit it.
 function validateSurvival(value:unknown,seed:number,clock:number,revision:number,settlement:unknown):number{
- if(!record(value)||Object.keys(value).sort().join(',')!=='feeds,herd,nextRegrowth,regrowAt,stock,version'||value['version']!==1||!record(value['stock'])||!hasBothPlayers(value['stock'])||!record(value['herd'])||!record(value['regrowAt'])||!integer(value['feeds']))throw Error('Invalid survival state');
+ if(!record(value)||!record(value['stock'])||!hasBothPlayers(value['stock'])||!record(value['herd'])||!record(value['regrowAt'])||!integer(value['feeds']))throw Error('Invalid survival state');
+ const keys=Object.keys(value).sort().join(','),version=value['version'],nutrition=value['nutrition'];
+ if(version===1?keys!=='feeds,herd,nextRegrowth,regrowAt,stock,version':version!==2||keys!=='feeds,herd,nextRegrowth,nutrition,regrowAt,stock,version'||!record(nutrition)||!hasBothPlayers(nutrition))throw Error('Invalid survival version');
+ let eaten=0;
  const stock=value['stock'],herd=value['herd'],regrow=value['regrowAt'],feeds=value['feeds'];
  const goats=Object.entries(herd),plants=Object.entries(regrow);
  if(goats.length>herdLimit||plants.length>forageLimit||goats.length+plants.length>revision)throw Error('Invalid survival capacity');
@@ -44,12 +47,26 @@ function validateSurvival(value:unknown,seed:number,clock:number,revision:number
   const p=stock[actor];if(!record(p)||Object.keys(p).sort().join(',')!=='berriesPicked,meals,milkMeals,rootsPicked')throw Error('Invalid survival stock');
   const {berriesPicked,rootsPicked,meals,milkMeals:milk}=p;
   if(!integer(berriesPicked)||!integer(rootsPicked)||!integer(meals)||!integer(milk))throw Error('Invalid survival stock');
-  const b=berriesPicked-meals-milk,r=rootsPicked-meals,food=meals+milk-tamed[actor];
+  let berriesEaten=0,rationsEaten=0;
+  if(version===2&&record(nutrition)){
+   const n=nutrition[actor];
+   if(!record(n)||Object.keys(n).sort().join(',')!=='berriesEaten,fedUntil,lastFood,rationsEaten'||!integer(n['berriesEaten'])||!integer(n['rationsEaten']))throw Error('Invalid nourishment stock');
+   berriesEaten=n['berriesEaten'];rationsEaten=n['rationsEaten'];
+   const total=berriesEaten+rationsEaten,food=n['lastFood'],due=n['fedUntil'];
+   if(!integer(total))throw Error('Invalid nourishment total');
+   if(total===0){if(food!==null||due!==null)throw Error('Invalid untouched nourishment');}
+   else{
+    const duration=food==='berries'&&berriesEaten?berryNourishmentTicks:food==='ration'&&rationsEaten?rationNourishmentTicks:undefined;
+    if(duration===undefined||!integer(due)||due<duration||due-duration>clock)throw Error('Invalid nourishment deadline');
+   }
+   eaten+=total;
+  }
+  const b=berriesPicked-meals-milk-berriesEaten,r=rootsPicked-meals,food=meals+milk-tamed[actor]-rationsEaten;
   if(!integer(b)||b>plantCapacity||!integer(r)||r>plantCapacity||!integer(food)||food>foodCapacity||((meals||milk)&&!record(settlement)))throw Error('Invalid food balance');
-  actions+=berriesPicked+rootsPicked+meals+milk;pickedBerries+=berriesPicked;pickedRoots+=rootsPicked;milkMeals+=milk;
+  actions+=berriesPicked+rootsPicked+meals+milk+berriesEaten+rationsEaten;pickedBerries+=berriesPicked;pickedRoots+=rootsPicked;milkMeals+=milk;
  }
  const milk=feeds-pending-milkMeals;
- if(!integer(actions)||actions>revision||actions<1||pickedBerries<berries||pickedRoots<roots||!integer(milk)||milk+pending>foodCapacity||(feeds&&!goats.length))throw Error('Invalid survival economy');
+ if((version===2&&(!integer(eaten)||eaten<1))||!integer(actions)||actions>revision||actions<1||pickedBerries<berries||pickedRoots<roots||!integer(milk)||milk+pending>foodCapacity||(feeds&&!goats.length))throw Error('Invalid survival economy');
  return feeds;
 }
 function validate(w:unknown):asserts w is State{

@@ -120,3 +120,31 @@ test('combined survival journal imports a real harvested world, rejects forged f
  assert.equal(restored.world.survival.nextRegrowth,null);
  assert.equal(await readImportBackup(db,key),initial);
 });
+
+test('nourishment v2 survives import, durable journal replay and a later verified recovery export',async()=>{
+ const {canonicalSurvival,survivalPosition,foodStock,nourishment,berryNourishmentTicks}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const base=createPhysicalWorld(17,2),berry=canonicalSurvival(base.seed,'1,1,0'),position=survivalPosition(base,berry);
+ const starting={...base,entities:{...base.entities,p1:{...base.entities.p1,position}}};
+ const r=new Runtime(starting);r.start();const initial=r.save(),db=new MemoryDB();
+ const session=await openSession(db,key,()=>initial);
+ const forage={id:'berry-nutrition',type:'forage',actor:'p1',revision:r.revision,node:berry.id};r.dispatch(forage);
+ await session.commit(r.save(),forage);
+ const v1=r.save(),eat={id:'eat-nutrition',type:'eat-food',actor:'p1',revision:r.revision,food:'berries'};r.dispatch(eat);
+ await session.commit(r.save(),eat);
+ const v2=r.save(),verified=await openSession(db,key,()=>initial);
+ assert.equal(new Runtime(verified.world).save(),v2);
+ // Import the displaced v1 checkpoint; its v2 successor remains downloadable.
+ await replaceCheckpoint(db,key,v1,2);
+ assert.equal(await readImportBackup(db,key),v2);
+ assert.equal(new Runtime((await openSession(db,key,()=>initial)).world).save(),v1);
+ await replaceCheckpoint(db,key,v2,2);
+ const imported=await openSession(db,key,()=>initial),resumed=new Runtime(imported.world);resumed.start();
+ assert.equal(foodStock(imported.world.survival,'p1').berries,0);
+ assert.equal(nourishment(imported.world,'p1').remaining,berryNourishmentTicks);
+ for(let i=0;i<berryNourishmentTicks;i+=5)resumed.advance(Math.min(5,berryNourishmentTicks-i)*50);
+ await imported.commit(resumed.save(),null);
+ const final=await openSession(db,key,()=>initial);
+ assert.equal(new Runtime(final.world).save(),resumed.save());
+ assert.equal(nourishment(final.world,'p1').remaining,0);
+ assert.equal(await readImportBackup(db,key),v1);
+});
