@@ -1,10 +1,10 @@
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
-import {localSurvival,canForage,canTame,canCook,canFeed,canEat,nourishment,foodStock,atKitchen,herdLimit,type SurvivalNode} from '../packages/world-kernel/survival.js';
+import {localSurvival,canForage,canTame,canCook,canFeed,canBreed,canEat,nourishment,foodStock,mushroomStock,goatBreeding,atKitchen,herdLimit,type SurvivalNode} from '../packages/world-kernel/survival.js';
 import {atBarleyField,canHarvestBarley,ripeBarleyProgress} from '../packages/world-kernel/settlement.js';
 import {barley,works} from '../packages/world-kernel/content.js';
 import type {ResourceQuantity} from '../packages/world-kernel/domain.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
-export type SurvivalIntent=Readonly<{type:'forage'|'tame-goat'|'feed-goat';node:string}|{type:'cook-food';recipe:'trail'|'milk'}|{type:'harvest-barley';crop:ResourceQuantity}>;
+export type SurvivalIntent=Readonly<{type:'forage'|'tame-goat'|'feed-goat';node:string}|{type:'cook-food';recipe:'trail'|'milk'|'stew'}|{type:'harvest-barley';crop:ResourceQuantity}>;
 // Cache node enumeration independently of camera/simulation frames. The actual
 // command still rechecks exact current reach, terrain and ingredient balances.
 export function createSurvivalNearby(){
@@ -16,7 +16,7 @@ export function createSurvivalNearby(){
  };
 }
 function wildAction(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){
- if(canForage(w,actor,n))return {label:n.kind==='Berries'?'Pick berries +1':'Gather roots +1',intent:{type:'forage',node:n.id} as const};
+ if(canForage(w,actor,n))return {label:n.kind==='Berries'?'Pick berries +1':n.kind==='Mushrooms'?'Pick mushrooms +1':'Gather roots +1',intent:{type:'forage',node:n.id} as const};
  if(canTame(w,actor,n))return {label:'Tame goat · 1 ration',intent:{type:'tame-goat',node:n.id} as const};
  return undefined;
 }
@@ -43,12 +43,15 @@ export function kitchenSurvival(w:PhysicalWorld,actor:ActorId){
  const f=foodStock(w.survival,actor),herd=Object.entries(w.survival?.herd??{}),resting=herd.find(([id])=>canFeed(w,actor,id));
  const nutrition=nourishment(w,actor);
  const due=herd.flatMap(([,g])=>g.ready===null?[]:[g.ready]);
- return {nutrition:nutrition.remaining>0?`Nourished · ${Math.ceil(nutrition.remaining/20)}s of active play`:nutrition.started?'Ready for another meal · no penalties':'Eat when you choose · no survival penalties',
+ const breeding=goatBreeding(w.survival);
+ const herdStatus=breeding?breeding.stage==='expecting'?`Nursery · kid arrives in ${Math.ceil((breeding.bornAt-w.clock)/20)}s of active play`:breeding.stage==='kid'?`Young goat · matures in ${Math.ceil((breeding.matureAt-w.clock)/20)}s of active play`:'Herd complete · three adult goats':f.goats<herdLimit?'Raise a kid at the cottage: two resting goats + 2 barley.':'Herd full';
+ return {herdStatus,breed:canBreed(w,actor)?{type:'breed-goats'} as const:undefined,nutrition:nutrition.remaining>0?`Nourished · ${Math.ceil(nutrition.remaining/20)}s of active play`:nutrition.started?'Ready for another meal · no penalties':'Eat when you choose · no survival penalties',
   berries:canEat(w,actor,'berries')?{type:'eat-food',food:'berries'} as const:undefined,
   ration:canEat(w,actor,'ration')?{type:'eat-food',food:'ration'} as const:undefined,
-  stock:`Barley ${w.settlement?.grain??0} · Berries ${f.berries} · Roots ${f.roots} · Rations ${f.rations} · Milk ${f.milk} · Goats ${f.goats}/${herdLimit}`,
-  hint:!w.settlement?'Gather berries and roots using the Valley map, then build a cottage.':atBarleyField(w,actor)&&!atKitchen(w,actor)?canHarvestBarley(w,actor)?'Barley ripe · harvest it directly.':w.settlement.grain===barley.capacity&&(!w.settlement.mill||w.settlement.mill.flour===works.mill.capacity)?'Barley storage full · use your supplies.':'Barley growing · Rowan will harvest automatically.':!atKitchen(w,actor)?'Return to the cottage kitchen to cook or feed the herd.':w.settlement.plan==='cottage'?'Cook rations here. Plant a barley field before taming goats.':due.length?`Milk ready in ${Math.ceil((Math.min(...due)-w.clock)/20)}s · feed the herd with barley.`:'Use a ration to tame a wild goat. Feed goats here to produce milk.',
+  stock:`Barley ${w.settlement?.grain??0} · Berries ${f.berries} · Roots ${f.roots} · Mushrooms ${mushroomStock(w.survival,actor)} · Rations ${f.rations} · Milk ${f.milk} · Goats ${f.goats}/${herdLimit}`,
+  hint:!w.settlement?'Gather berries, roots and mushrooms using the Valley map, then build a cottage.':atBarleyField(w,actor)&&!atKitchen(w,actor)?canHarvestBarley(w,actor)?'Barley ripe · harvest it directly.':w.settlement.grain===barley.capacity&&(!w.settlement.mill||w.settlement.mill.flour===works.mill.capacity)?'Barley storage full · use your supplies.':'Barley growing · Rowan will harvest automatically.':!atKitchen(w,actor)?'Return to the cottage kitchen to cook or feed the herd.':w.settlement.plan==='cottage'?'Cook rations here. Plant a barley field before taming goats.':breeding?.stage==='expecting'?'The parents are resting until the kid arrives.':due.length?`Milk ready in ${Math.ceil((Math.min(...due)-w.clock)/20)}s · feed the herd with barley.`:'Use a ration to tame a wild goat. Feed goats here to produce milk.',
   trail:canCook(w,actor,'trail')?{type:'cook-food',recipe:'trail'} as const:undefined,
+  stew:canCook(w,actor,'stew')?{type:'cook-food',recipe:'stew'} as const:undefined,
   milk:canCook(w,actor,'milk')?{type:'cook-food',recipe:'milk'} as const:undefined,
   feed:resting?{type:'feed-goat',node:resting[0]} as const:undefined};
 }

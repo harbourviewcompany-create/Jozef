@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPhysicalWorld} from '../.typed-build/packages/world-kernel/physical.js';
-import {canonicalSurvival,survivalPosition,forageTicks,milkTicks,foodStock,localSurvival,nourishment,canEat,berryNourishmentTicks,rationNourishmentTicks} from '../.typed-build/packages/world-kernel/survival.js';
+import {canonicalSurvival,survivalPosition,forageTicks,milkTicks,foodStock,localSurvival,nourishment,canEat,berryNourishmentTicks,rationNourishmentTicks,canBreed,canFeed,canTame,kidId,breedingBarley,breedingTicks,kidGrowthTicks} from '../.typed-build/packages/world-kernel/survival.js';
 import {site} from '../.typed-build/packages/world-kernel/founding.js';
 import {plot,canHarvestBarley,ripeBarleyProgress,grow} from '../.typed-build/packages/world-kernel/settlement.js';
 import {writeEdit} from '../.typed-build/packages/world-kernel/spatial.js';
@@ -199,4 +199,119 @@ test('JW519 early crop completion preserves the existing mill allocation and con
  assert.equal(gameplayFeedback(before,after,'p1'),'Barley milled · +1 shared flour');
  assert.deepEqual(after.settlement,grow(before,160-ripeBarleyProgress).settlement);
  assert.equal(r.dispatch(c),after.revision);assert.deepEqual(restore(r.save()).settlement,after.settlement);
+});
+
+// Establish a real two-goat farm through admitted forage/cook/tame actions.
+function nurseryFixture(){
+ let w=goatFarm();
+ w=harvest(harvest(w,0,2),1,2);let r=run(at(w,plot(w.seed,'cottage')));act(r,{type:'cook-food',recipe:'trail'});w=r.snapshot();
+ const goat=canonicalSurvival(w.seed,'2,1,2');r=run(at(w,survivalPosition(w,goat)));act(r,{type:'tame-goat',node:goat.id});
+ w=harvest(harvest(r.snapshot(),0,3),1,3);r=run(at(w,plot(w.seed,'cottage')));act(r,{type:'cook-food',recipe:'trail'});advance(r,160);
+ return r.snapshot();
+}
+test('nursery reserves the third herd slot, spends real barley once, and births a grounded young goat at its canonical deadline',()=>{
+ const w=nurseryFixture(),r=run(w),base=r.save(),start=r.tick,projection=createSurvivalProjection();
+ assert.equal(w.survival.version,1);assert.equal(foodStock(w.survival,'p1').rations,1);assert.equal(canBreed(w,'p1'),true);assert.equal(kitchenSurvival(w,'p1').breed.type,'breed-goats');
+ const oldView=projection(w,'p1'),c=act(r,{type:'breed-goats'}),expecting=r.snapshot();
+ assert.equal(r.dispatch(c),expecting.revision);assert.equal(expecting.survival.version,3);assert.equal(expecting.survival.breeding.bornAt,start+breedingTicks);
+ assert.equal(expecting.settlement.grain,w.settlement.grain-breedingBarley);assert.equal(foodStock(expecting.survival,'p1').rations,1);
+ assert.equal(foodStock(expecting.survival,'p1').goats,2);assert.equal(canBreed(expecting,'p1'),false);assert.throws(()=>act(r,{type:'breed-goats'}),/two resting goats/);
+ assert.equal(gameplayFeedback(w,expecting,'p1'),'Goat nursery started · kid in 20s');
+ const wild=canonicalSurvival(w.seed,'3,1,2');assert.equal(canTame(at(expecting,survivalPosition(w,wild)),'p1',wild),false);
+ for(const id of Object.keys(expecting.survival.herd))assert.equal(canFeed(expecting,'p1',id),false);
+ assert.equal(kitchenSurvival(expecting,'p1').herdStatus,'Nursery · kid arrives in 20s of active play');
+ assert.ok(!oldView.some(f=>f.kind==='Kid'));assert.ok(Object.isFrozen(r.presentationSnapshot().survival.breeding));
+ advance(r,breedingTicks-1);assert.equal(r.snapshot().survival.herd[kidId],undefined);
+ const before=r.save(),resumed=run(restore(before));advance(r,1);advance(resumed,1);assert.equal(resumed.save(),r.save());
+ const born=r.snapshot(),kid=born.survival.herd[kidId];assert.equal(kid.owner,'p1');assert.equal(born.survival.breeding.stage,'kid');assert.equal(foodStock(born.survival,'p1').rations,1);
+ assert.equal(foodStock(born.survival,'p1').goats,3);assert.equal(canFeed(born,'p1',kidId),false);assert.throws(()=>act(r,{type:'feed-goat',node:kidId}),/resting goat/);
+ assert.equal(replay(base,[event(start,c),event(start+breedingTicks,null)]),r.save());
+ assert.ok(projection(born,'p1').some(f=>f.kind==='Kid'&&f.id.endsWith(kidId)));assert.ok(projection(born,'p1').length<=4);
+});
+test('young goat matures exactly once, can produce milk only as adult, and preserves nutrition and grain conservation',()=>{
+ const w=nurseryFixture(),r=run(w);act(r,{type:'eat-food',food:'ration'});const nourished=r.snapshot();assert.equal(nourished.survival.version,2);
+ const raw=r.save(),start=r.tick,c=act(r,{type:'breed-goats'});assert.deepEqual(r.snapshot().survival.nutrition,nourished.survival.nutrition);
+ advance(r,breedingTicks+kidGrowthTicks-1);assert.equal(r.snapshot().survival.breeding.stage,'kid');assert.equal(canFeed(r.snapshot(),'p1',kidId),false);
+ const checkpoint=r.save(),copy=run(restore(checkpoint));advance(r,1);advance(copy,1);assert.equal(copy.save(),r.save());
+ const adult=r.snapshot();assert.equal(adult.survival.breeding.stage,'adult');assert.equal(canFeed(adult,'p1',kidId),true);
+ assert.ok(createSurvivalProjection()(adult,'p1').some(f=>f.kind==='Goat'&&f.id.endsWith(kidId)));
+ assert.equal(kitchenSurvival(adult,'p1').herdStatus,'Herd complete · three adult goats');
+ const feed=act(r,{type:'feed-goat',node:kidId});advance(r,milkTicks);const fed=r.snapshot();
+ assert.equal(foodStock(fed.survival,'p1').milk,1);assert.equal(fed.settlement.harvests,fed.settlement.grain+fed.survival.feeds+breedingBarley);
+ assert.equal(replay(raw,[event(start,c),event(start+breedingTicks+kidGrowthTicks,feed),event(r.tick,null)]),r.save());
+ const adultMesh=survivalMesh('Goat'),kidMesh=survivalMesh('Kid');assert.deepEqual(adultMesh.normals,kidMesh.normals);assert.deepEqual(adultMesh.colors,kidMesh.colors);
+ assert.equal(adultMesh.positions.length,kidMesh.positions.length);assert.ok(kidMesh.positions.every((v,i)=>Math.abs(v-adultMesh.positions[i]*.62)<1e-6));
+});
+test('nursery rejects insufficient supplies, forgery, distant actions, shared admission and invalid offspring identity',()=>{
+ const w=nurseryFixture(),far=at(w,{...w.entities.p1.position,x:w.entities.p1.position.x+15});assert.throws(()=>act(run(far),{type:'breed-goats'}),/two resting goats/);
+ const hungry=run(w);act(hungry,{type:'feed-goat',node:Object.keys(w.survival.herd)[0]});assert.throws(()=>act(hungry,{type:'breed-goats'}),/two resting goats/);
+ assert.throws(()=>act(run(w),{type:'forage',node:kidId}),/Invalid survival node/);
+ assert.throws(()=>playerCommand({type:'breed-goats'},'p1',1,0),/not admitted/);
+ const r=run(w);act(r,{type:'breed-goats'});const raw=r.save();
+ for(const mutate of [
+  s=>s.survival.breeding.parentB=s.survival.breeding.parentA,
+  s=>s.survival.breeding.bornAt++,
+  s=>s.survival.breeding.stage='adult',
+  s=>s.survival.herd[kidId]={owner:'p1',ready:null},
+  s=>s.survival.herd[s.survival.breeding.parentA].ready=s.clock+1,
+  s=>s.settlement.grain++,
+  s=>s.survival.breeding.owner='invalid'
+ ]){const s=JSON.parse(raw);mutate(s);assert.throws(()=>encode(s));}
+ advance(r,breedingTicks);const born=r.save();for(const mutate of [
+  s=>s.survival.herd[kidId].owner='p2',s=>s.survival.herd[kidId].ready=s.clock+1,s=>delete s.survival.herd[kidId],s=>s.survival.stock.p1.meals++
+ ]){const s=JSON.parse(born);mutate(s);assert.throws(()=>encode(s));}
+});
+
+test('mushrooms are distinct renewable plants with a bounded mesh, personal ledger, map and replay',()=>{
+ const w=base(),m=node(w,3),fixture=at(w,survivalPosition(w,m)),r=run(fixture),raw=r.save(),projection=createSurvivalProjection();
+ assert.equal(m.kind,'Mushrooms');assert.ok(survey(fixture,'p1').some(p=>p.id===m.id&&p.kind==='Mushrooms'));
+ assert.equal(fieldSurvival(fixture,'p1',createSurvivalNearby()(fixture,'p1'),m.id).label,'Pick mushrooms +1');
+ assert.ok(projection(fixture,'p1').some(f=>f.kind==='Mushrooms'&&f.id.endsWith(':'+m.id)));
+ assert.throws(()=>act(r,{type:'forage',node:m.id},'p2'),/reach/);
+ const c=act(r,{type:'forage',node:m.id}),picked=r.snapshot();
+ assert.equal(picked.survival.version,4);assert.equal(picked.survival.pantry.p1.mushroomsPicked,1);
+ assert.equal(picked.survival.pantry.p2.mushroomsPicked,0);assert.equal(foodStock(picked.survival,'p1').rations,0);
+ assert.equal(gameplayFeedback(fixture,picked,'p1'),'+1 mushrooms');
+ assert.equal(r.dispatch(c),picked.revision);assert.throws(()=>act(r,{type:'forage',node:m.id}),/unavailable/);
+ assert.ok(!projection(picked,'p1').some(f=>f.id.endsWith(':'+m.id)));
+ assert.ok(Object.isFrozen(r.presentationSnapshot().survival.pantry.p1));
+ assert.equal(replay(raw,[event(0,c)]),r.save());
+ const mesh=survivalMesh('Mushrooms');assert.ok(mesh.positions.length>0&&mesh.positions.length/9<=200);assert.ok(mesh.positions.every(Number.isFinite));assert.equal(mesh.positions.length,mesh.normals.length);
+ advance(r,forageTicks);assert.ok(projection(r.snapshot(),'p1').some(f=>f.id.endsWith(':'+m.id)));
+ assert.equal(replay(raw,[event(0,c),event(forageTicks,null)]),r.save());
+});
+
+test('mushroom stew converts one personal mushroom and one shared barley into a usable ration',()=>{
+ const w=harvest(farm(),3),r=run(at(w,plot(w.seed,'cottage'))),raw=r.save(),start=r.tick;
+ assert.deepEqual(kitchenSurvival(r.snapshot(),'p1').stew,{type:'cook-food',recipe:'stew'});
+ assert.equal(kitchenSurvival(r.snapshot(),'p2').stew,undefined);
+ assert.throws(()=>act(run(w),{type:'cook-food',recipe:'stew'}),/cottage kitchen/);
+ const c=act(r,{type:'cook-food',recipe:'stew'}),after=r.snapshot();
+ assert.equal(after.settlement.grain,w.settlement.grain-1);assert.equal(after.survival.pantry.p1.stews,1);
+ assert.equal(foodStock(after.survival,'p1').rations,1);assert.equal(foodStock(after.survival,'p2').rations,0);
+ assert.equal(gameplayFeedback(w,after,'p1'),'Mushroom stew prepared · +1 ration');
+ assert.equal(r.dispatch(c),after.revision);assert.throws(()=>act(r,{type:'cook-food',recipe:'stew'}),/cottage kitchen/);
+ assert.equal(replay(raw,[event(start,c)]),r.save());assert.equal(encode(restore(r.save())),r.save());
+ const forged=r.save();
+ for(const mutate of [s=>s.survival.pantry.p1.stews++,s=>s.settlement.grain++,s=>s.survival.pantry.p1.mushroomsPicked=0,s=>s.survival.pantry.p2.extra=1,s=>s.survival.version=3]){
+  const snap=JSON.parse(forged);mutate(snap);assert.throws(()=>encode(snap));
+ }
+ act(r,{type:'eat-food',food:'ration'});assert.equal(r.snapshot().survival.version,4);assert.equal(nourishment(r.snapshot(),'p1').remaining,rationNourishmentTicks);assert.equal(foodStock(r.snapshot().survival,'p1').rations,0);
+ assert.throws(()=>playerCommand({type:'cook-food',recipe:'stew'},'p1',1,0),/not admitted/);
+});
+
+test('mushrooms and goat breeding interoperate across both upgrade orders and active growth',()=>{
+ for(const first of ['mushrooms','breed']){
+  let w=nurseryFixture(),r=run(w);
+  if(first==='breed'){act(r,{type:'breed-goats'});w=r.snapshot();}
+  w=harvest(w,3);r=run(at(w,plot(w.seed,'cottage')));
+  if(first==='mushrooms'){assert.equal(r.snapshot().survival.breeding,null);act(r,{type:'breed-goats'});}
+  assert.equal(r.snapshot().survival.version,4);assert.equal(r.snapshot().survival.pantry.p1.mushroomsPicked,1);
+  assert.equal(r.snapshot().survival.breeding.stage,'expecting');
+  advance(r,breedingTicks);assert.equal(r.snapshot().survival.breeding.stage,'kid');
+  assert.ok(createSurvivalProjection()(r.snapshot(),'p1').some(f=>f.kind==='Kid'));
+  const raw=r.save(),copy=run(restore(raw));advance(r,kidGrowthTicks);advance(copy,kidGrowthTicks);assert.equal(copy.save(),r.save());
+  assert.equal(r.snapshot().survival.breeding.stage,'adult');assert.equal(r.snapshot().survival.pantry.p1.mushroomsPicked,1);
+  act(r,{type:'cook-food',recipe:'stew'});assert.equal(r.snapshot().survival.breeding.stage,'adult');assert.equal(r.snapshot().settlement.harvests,r.snapshot().settlement.grain+r.snapshot().survival.feeds+breedingBarley+1);
+ }
 });

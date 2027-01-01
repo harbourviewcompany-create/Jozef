@@ -29,7 +29,7 @@ import {aimedTerrain,resolveAim,sameAim,aimContextCurrent,type AimSelection,type
 import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './journey.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
-import {adventureLaunch,adventureTerrain,rollingValleyLaunch} from './adventure-profile.js';
+import {launchQuery,adventureLaunch,adventureTerrain,rollingValleyLaunch} from './adventure-profile.js';
 import {gait} from './motion.js';
 import {committedMotion,samePosition} from './motion-commit.js';
 import {pendingPresentation} from './pending-presentation.js';
@@ -57,11 +57,12 @@ function message(e:unknown):string{return e instanceof Error?e.message:String(e)
 const listen=sound(element('#sound',HTMLButtonElement));
 const profile=diagnostics();
 const shared=location.pathname==='/shared';
-let adventureMode=adventureLaunch(location.search);
+const launchSearch=launchQuery(location.pathname,location.search,!!document.querySelector('meta[name="rolling-root"][content="1"]'));
+let adventureMode=adventureLaunch(launchSearch);
 
 // Isolated JW400 preview; not a production protocol/default change.
 const mobileGameplay=preferHardware3D(null,null,matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
-const params=new URLSearchParams(location.search);
+const params=new URLSearchParams(launchSearch);
 const continuousPreview=preferContinuousLocomotion(params.get('locomotion'),params.get('frontier'),shared,mobileGameplay);
 // Isolated Adventure release lane; legacy diagnostics and shared authority remain unchanged.
 const independentScheduling=!shared&&(params.get('schedule')==='independent'||(adventureMode&&params.get('schedule')!=='legacy'));
@@ -75,7 +76,7 @@ function peerAt(now:number):Position|undefined{
  if(t>=1){travel=undefined;return to;}
  return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t};
 }
-const rollingValley=rollingValleyLaunch(location.search,shared);
+const rollingValley=rollingValleyLaunch(launchSearch,shared);
 const key=rollingValley?'jozef-reborn-rolling-valley-v2':'jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const placement=createPlacementReview(element('main',HTMLElement),confirmPlacement);
 let reviewPlacement=false;
@@ -119,6 +120,14 @@ if(!shared)try{
  const db=await openWorldDB();
  session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17,rollingValley?2:1)).save());
  if(rollingValley&&session.world.generator!==2)throw Error('Rolling Valley save identity mismatch');
+ // Publish the actual admitted world, not the requested query or build stamp.
+ // The world name remains accurate even if WebGL is unavailable.
+ const admittedRolling=session.world.generator===2;
+ element('main',HTMLElement).dataset['worldProfile']=admittedRolling?'rolling':'founding';
+ if(admittedRolling){
+  document.title='Jozef’s World Reborn — Rolling Valley';
+  element('main>header h1',HTMLElement).textContent='Rolling Valley';
+ }
  runtime=new Runtime(session.world);
  if('entities' in session.world)committedWorld=session.world;
  runtime.start();
@@ -385,7 +394,7 @@ function updateSurvival(w:PhysicalWorld){
  if(survivalButton.disabled!==blocked)survivalButton.disabled=blocked;
  if(field&&survivalButton.textContent!==field.label)survivalButton.textContent=field.label;
 }
-const survivalButtons=[['#eat-berries','berries'],['#eat-ration','ration'],['#cook-trail','trail'],['#cook-milk','milk'],['#feed-goat','feed']] as const;
+const survivalButtons=[['#eat-berries','berries'],['#eat-ration','ration'],['#cook-trail','trail'],['#cook-milk','milk'],['#cook-stew','stew'],['#feed-goat','feed'],['#breed-goats','breed']] as const;
 for(const [selector,key] of survivalButtons){
  const b=element(selector,HTMLButtonElement);
  b.onclick=()=>{const w=currentWorld();if(!w||shared||!rollingValley||!overlay.isOpen||survivalBusy()||b.disabled)return;
@@ -396,7 +405,7 @@ function updateSurvivalJournal(w:PhysicalWorld){
  if(!rollingValley)return;
  survivalJournal.hidden=false;
  const model=kitchenSurvival(w,actor);
- for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint],['#survival-nutrition',model.nutrition]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
+ for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint],['#survival-nutrition',model.nutrition],['#survival-herd',model.herdStatus]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
  for(const [selector,key] of survivalButtons){const e=element(selector,HTMLButtonElement),disabled=!model[key]||survivalBusy();if(e.disabled!==disabled)e.disabled=disabled;}
 }
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
@@ -404,7 +413,7 @@ let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);
 const frontierQuery=params.get('frontier');
-const terrainGeometry=adventureTerrain(location.search,shared);
+const terrainGeometry=adventureTerrain(launchSearch,shared);
 const naturalTerrain=terrainGeometry==='surface';
 const terrainLabel=element('#hud-terrain-style',HTMLElement);
 terrainLabel.hidden=!naturalTerrain;
@@ -412,7 +421,7 @@ terrainLabel.hidden=!naturalTerrain;
 // independently qualified. All other URLs retain the certified voxel options.
 function frontierOptions():NonNullable<Parameters<typeof createFrontierGPU>[2]>{
  return naturalTerrain?{terrainGeometry,streamRegionalPacking:true,prewarmRegions:true}:
- {shaderMode:'fog-day',opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
+ {shaderMode:'fog-day',opaqueMode:'extended-depth-sky',earlyOpaqueDepth:true,omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
 }
 const adaptiveGPU=(frontierQuery===null||continuousPreview||adventureMode)&&mobileGameplay;
 // Start adaptive mobile voxel views at 560; only repeated preview-budget
@@ -767,7 +776,7 @@ mapToggle.onclick=()=>{
  if(forecast){
   const note=document.createElement('p');note.style.gridColumn='1 / -1';note.textContent=forecast;routes.append(note);
  }
- for(const kind of ['Stone','Tree','Berries','Roots','Goat','Beacon','Shelter','Cottage','Field','Market','Mill','Pitch'] as const){
+ for(const kind of ['Stone','Tree','Berries','Roots','Mushrooms','Goat','Beacon','Shelter','Cottage','Field','Market','Mill','Pitch'] as const){
   const target=pins.find(pin=>pin.kind===kind);
   if(target)route('Track '+kind.toLowerCase()+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
  }
@@ -778,7 +787,7 @@ function updateBearing(w:PhysicalWorld){
  const target=q?trackedTarget(w,actor,q,baseSite):undefined;
  if(q&&!target){
   destination=undefined;
-  if(['Tree','Stone','Berries','Roots','Goat'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
+  if(['Tree','Stone','Berries','Roots','Mushrooms','Goat'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
  }else if(q&&target&&q.id!=='project'&&q.id!==target.id){
   // Keep following the next live resource without opening the menu again.
   destination=target;

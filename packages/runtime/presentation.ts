@@ -17,7 +17,17 @@ export class PresentationSnapshots {
  private detachedSurvival(state:State){
   if(!('entities' in state)||!state.survival)return {};
   const s=state.survival;let copy=this.survival.get(s);
-  if(!copy){copy=Object.freeze({...s,stock:Object.freeze({p1:Object.freeze({...s.stock.p1}),p2:Object.freeze({...s.stock.p2})}),regrowAt:Object.freeze({...s.regrowAt}),...(s.version===2?{nutrition:Object.freeze({p1:Object.freeze({...s.nutrition.p1}),p2:Object.freeze({...s.nutrition.p2})})}:{}),herd:Object.freeze(Object.fromEntries(Object.entries(s.herd).map(([id,g])=>[id,Object.freeze({...g})])))});this.survival.set(s,copy);}
+  if(!copy){
+   const common={stock:Object.freeze({p1:Object.freeze({...s.stock.p1}),p2:Object.freeze({...s.stock.p2})}),regrowAt:Object.freeze({...s.regrowAt}),herd:Object.freeze(Object.fromEntries(Object.entries(s.herd).map(([id,g])=>[id,Object.freeze({...g})])))};
+   if(s.version===1)copy=Object.freeze({...s,...common});
+   else{
+    const nutrition=Object.freeze({p1:Object.freeze({...s.nutrition.p1}),p2:Object.freeze({...s.nutrition.p2})});
+    if(s.version===2)copy=Object.freeze({...s,...common,nutrition});
+    else if(s.version===3)copy=Object.freeze({...s,...common,nutrition,breeding:Object.freeze({...s.breeding})});
+    else copy=Object.freeze({...s,...common,nutrition,breeding:s.breeding?Object.freeze({...s.breeding}):null,pantry:Object.freeze({p1:Object.freeze({...s.pantry.p1}),p2:Object.freeze({...s.pantry.p2})})});
+   }
+   this.survival.set(s,copy);
+  }
   return {survival:copy};
  }
  private readonly quarry=new WeakMap<NonNullable<PhysicalWorld['quarried']>,NonNullable<PhysicalWorld['quarried']>>();

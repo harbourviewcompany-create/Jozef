@@ -117,7 +117,7 @@ type Figure={mesh:BufferSet;phase:number;kind:string};
 const MAX_FIGURES=16;
 const SELF_HIDE_DISTANCE=2.8;
 const ORIGIN:Position={x:0,y:0,z:0};
-export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean;staticOcclusion?:boolean;refineStaticOcclusion?:boolean;compactStaticOcclusion?:boolean;cacheVerticalGenerations?:boolean;streamRegionalPacking?:boolean;prewarmRegions?:boolean;terrainGeometry?:'voxel'|'surface'}={}){
+export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingResources(MAX_GPU_BYTES),options:{cull?:boolean;cacheSky?:boolean;shaderMode?:FrontierShaderMode;opaqueMode?:FrontierOpaqueMode;cameraObstruction?:boolean;omitProvedColorClear?:boolean;cacheDrawUniforms?:boolean;staticOcclusion?:boolean;refineStaticOcclusion?:boolean;compactStaticOcclusion?:boolean;cacheVerticalGenerations?:boolean;streamRegionalPacking?:boolean;prewarmRegions?:boolean;terrainGeometry?:'voxel'|'surface';earlyOpaqueDepth?:boolean}={}){
  canvas.width=0;canvas.height=0;
  const requestedOpaque=options.cacheSky?'reference':options.opaqueMode??'reference';
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:'low-power',stencil:requestedOpaque==='stencil-sky'});
@@ -216,9 +216,11 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   shaders.push(shader);graphics.shaderSource(shader,source);graphics.compileShader(shader);
   if(!graphics.getShaderParameter(shader,graphics.COMPILE_STATUS))throw Error('GPU shader compilation failed: '+graphics.getShaderInfoLog(shader));return shader;
  }
- function program(v:string,f:string){
+ function program(v:string,f:string,bindings?:readonly number[]){
   const p=graphics.createProgram();if(!p)throw Error('GPU program allocation failed');programs.push(p);
-  graphics.attachShader(p,compile(graphics.VERTEX_SHADER,v));graphics.attachShader(p,compile(graphics.FRAGMENT_SHADER,f));graphics.linkProgram(p);
+  graphics.attachShader(p,compile(graphics.VERTEX_SHADER,v));graphics.attachShader(p,compile(graphics.FRAGMENT_SHADER,f));
+  if(bindings)for(const [i,name] of ['position','normal','color'].entries())graphics.bindAttribLocation(p,bindings[i]!,name);
+  graphics.linkProgram(p);
   if(!graphics.getProgramParameter(p,graphics.LINK_STATUS))throw Error('GPU program linking failed');return p;
  }
  function release(set:BufferSet){
@@ -289,7 +291,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  let drawUniformState:{cut:number;rotation:number;x:number;y:number;z:number}|undefined;
  let drawUniformWrites=0,provedColorClearOmissions=0;
  let prefixPlan:{ranges:MeshRange[];key:readonly number[];end:number}|undefined;
- let surface:WebGLProgram,sky:WebGLProgram;
+ let surface:WebGLProgram,sky:WebGLProgram,earlySurface:WebGLProgram|undefined;
+ let earlyOpaqueFrames=0,cutOpaqueFrames=0,earlyOpaqueSwitches=0;
  let attributes:number[]=[];
  try{const source=shadersFor(shaderMode,prepass);if(surfaceTerrain&&shaderMode==='reference'){
    source.vertex=source.vertex.replace('void main(){',wildernessVertex+'\nvoid main(){')
@@ -301,15 +304,48 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
       vColor=meadow(world,color);`);
    source.fragment=source.fragment.replace('vec3(-.6,.8,.35)','vec3(-.58*cos(time*.002618),.86,-.58*sin(time*.002618))');
   }
-  surface=program(source.vertex,source.fragment);sky=program(skyVertex,surfaceTerrain?alpineSky:skyFragment);}catch(error){dispose();throw error;}
- const uniform=(name:string)=>graphics.getUniformLocation(surface,name);
- const canopy=uniform('canopy[0]'),walker=uniform('walker'),shadows=new Float32Array(shadowCount*4);
- const locations={eye:uniform('eye'),offset:uniform('offset'),angles:uniform('angles'),aspect:uniform('aspect'),time:uniform('time'),rotation:uniform('rotation'),cut:uniform('cut'),depthOnly:prepass?uniform('depthOnly'):null};
- attributes=['position','normal','color'].map(name=>graphics.getAttribLocation(surface,name));
+  surface=program(source.vertex,source.fragment);sky=program(skyVertex,surfaceTerrain?alpineSky:skyFragment);
+  attributes=['position','normal','color'].map(name=>graphics.getAttribLocation(surface,name));
+  // In an ordinary opaque voxel frame, homogeneous near clipping already
+  // requires positive eye depth (z >= -w => depth >= .2000834/2.000834).
+  // A zero cut cannot discard any rasterized fragment. Removing that branch
+  // entirely permits early hardware depth rejection of overdraw. The exact
+  // original cut shader remains authoritative for obstructed camera frames.
+  if(options.earlyOpaqueDepth&&!surfaceTerrain&&!prepass){
+   const pStart=programs.length,sStart=shaders.length;
+   try{
+    const candidate=program(source.vertex,source.fragment.replace('if(vDepth<cut)discard;',''),attributes);
+    if(['position','normal','color'].some((name,i)=>graphics.getAttribLocation(candidate,name)!==attributes[i]))throw Error('Opaque shader vertex layout mismatch');
+    earlySurface=candidate;
+   }catch{
+    // Optional driver specialization must never disable the original GPU path.
+    for(const p of programs.splice(pStart))graphics.deleteProgram(p);
+    for(const shader of shaders.splice(sStart))graphics.deleteShader(shader);
+    graphics.getError();
+   }
+  }
+ }catch(error){dispose();throw error;}
+ const cutSurface=surface;
+ const uniform=(p:WebGLProgram,name:string)=>graphics.getUniformLocation(p,name);
+ const canopy=uniform(surface,'canopy[0]'),walker=uniform(surface,'walker'),shadows=new Float32Array(shadowCount*4);
+ function surfaceLocations(p:WebGLProgram){return {eye:uniform(p,'eye'),offset:uniform(p,'offset'),angles:uniform(p,'angles'),aspect:uniform(p,'aspect'),time:uniform(p,'time'),rotation:uniform(p,'rotation'),cut:uniform(p,'cut'),depthOnly:prepass?uniform(p,'depthOnly'):null};}
+ const cutLocations=surfaceLocations(cutSurface),earlyLocations=earlySurface?surfaceLocations(earlySurface):undefined;
+ let locations=cutLocations;
+ function selectSurface(cut:number){
+  const next=cut===0&&earlySurface?earlySurface:cutSurface;
+  if(next!==surface){
+   surface=next;locations=next===earlySurface?earlyLocations!:cutLocations;earlyOpaqueSwitches++;
+   // Uniforms are owned by the linked program, not the shared vertex layout.
+   // Re-submit the exact current camera, lighting and per-draw state even
+   // when the camera/clock did not otherwise change during the transition.
+   drawUniformState=undefined;viewPlan=undefined;lightTick=undefined;graph.invalidate('lighting');
+  }
+  if(earlySurface){if(next===earlySurface)earlyOpaqueFrames++;else cutOpaqueFrames++;}
+ }
  function paint(set:BufferSet,offset:Position=ORIGIN,rotation=0,frustum?:FrontierFrustum,key?:readonly number[],first=0,end=set.vertices){
   if(!set.vao||!set.vertices||end<=first)return;
   const cut=set===decor?decorCut:0,state=options.cacheDrawUniforms?drawUniformState:undefined;
-  if(!state||!Object.is(state.cut,cut)){graphics.uniform1f(locations.cut,cut);drawUniformWrites++;}
+  if(locations.cut!==null&&(!state||!Object.is(state.cut,cut))){graphics.uniform1f(locations.cut,cut);drawUniformWrites++;}
   if(!state||!Object.is(state.rotation,rotation)){graphics.uniform1f(locations.rotation,rotation);drawUniformWrites++;}
   if(!state||!Object.is(state.x,offset.x)||!Object.is(state.y,offset.y)||!Object.is(state.z,offset.z)){graphics.uniform3f(locations.offset,offset.x,offset.y,offset.z);drawUniformWrites++;}
   if(options.cacheDrawUniforms)drawUniformState={cut,rotation,x:offset.x,y:offset.y,z:offset.z};
@@ -559,6 +595,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   selfHidden=!!adjusted&&Math.hypot(adjusted.x-p.x-.5,adjusted.y-p.y-1.45,adjusted.z-p.z-.5)<SELF_HIDE_DISTANCE;
   const arm=adjusted?cameraOcclusion?.report().last:undefined;
   decorCut=adjusted&&(arm?.anchorObstructed||(selfHidden&&arm?.decorBlocked))?Math.max(3,Math.hypot(adjusted.x-p.x-.5,adjusted.y-p.y-1.45,adjusted.z-p.z-.5)+.6):0;
+  selectSurface(decorCut);
   const ex=adjusted?.x??desiredEye.x,ey=adjusted?.y??desiredEye.y,ez=adjusted?.z??desiredEye.z;
   const width=canvas.width,height=canvas.height,aspect=width/height;
   if(!environmentSize||environmentSize.width!==width||environmentSize.height!==height){
@@ -725,5 +762,5 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  return {render,resize,dispose,isLost:()=>lost||graphics.isContextLost(),pick:(x:number,y:number)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.cast(x,y),project:(q:Position)=>disposed||lost||graphics.isContextLost()?undefined:lens?.()?.project(q),setThirdPerson(value:boolean){if(thirdPerson!==value){thirdPerson=value;staticOcclusion?.invalidate();compact?.clear();lens=undefined;rays.invalidate();cameraOcclusion?.invalidate();}},
   setAdventureFigures(value:boolean){if(adventureFigures!==value){adventureFigures=value;clearFigures();}},
   setArmStyle(value:FrontierArm){if(armStyle!==value){armStyle=value;staticOcclusion?.invalidate();compact?.clear();lens=undefined;rays.invalidate();cameraOcclusion?.invalidate();}},
-  report(){return {surfaceFootingAdjustments,compactOcclusion:compact?.report(),staticOcclusion:staticOcclusion?.report(),verticalGenerations:{hits:generationHits,stores:generationStores,evictions:generationEvictions,rejected:generationRejected,retained:cold?1:0,bytes:cold?generationBytes(cold):0},drawUniformWrites,provedColorClearOmissions,selfHidden,decorCut,bytes:bytes+(compact?.report().bytes??0),peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,extendedFrames,extendedPrefixIndices,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),groundColumns:groundCache.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
+  report(){return {earlyOpaqueDepth:!!earlySurface,earlyOpaqueFrames,cutOpaqueFrames,earlyOpaqueSwitches,surfaceFootingAdjustments,compactOcclusion:compact?.report(),staticOcclusion:staticOcclusion?.report(),verticalGenerations:{hits:generationHits,stores:generationStores,evictions:generationEvictions,rejected:generationRejected,retained:cold?1:0,bytes:cold?generationBytes(cold):0},drawUniformWrites,provedColorClearOmissions,selfHidden,decorCut,bytes:bytes+(compact?.report().bytes??0),peakBytes,rebuilds,disposed,lost,limit:MAX_GPU_BYTES,backend:'WebGL2',shaderMode,opaqueMode,stencilBits,depthBits,depthDrawCalls,boundedSkyFrames,boundedSkyFallbacks,extendedFrames,extendedPrefixIndices,figureUploads,figureCount:figures.size,drawCalls,submitted,available,terrainRebuilds,decorRebuilds,staticUploads,staticReuses,viewRebuilds,lightingUpdates,backgroundUpdates,weatherUpdates,weatherUploads,weatherDraws,rainCount,weatherBytes:rainStorage?.lease.bytes??0,skyRebuilds,skyReuses,skyBytes:skyBacking?.lease.bytes??0,rayPool:rays.report(),regions:regions.report(),groundColumns:groundCache.report(),cameraOcclusion:cameraOcclusion?.report()??null};}};
 }

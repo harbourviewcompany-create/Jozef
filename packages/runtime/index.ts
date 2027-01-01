@@ -66,7 +66,7 @@ export class Runtime{
   catch(error){this.#world=previous;throw error;}
  }
  dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
-  if(command.type==='forage'||command.type==='eat-food'||command.type==='cook-food'||command.type==='tame-goat'||command.type==='feed-goat'){
+  if(command.type==='breed-goats'||command.type==='forage'||command.type==='eat-food'||command.type==='cook-food'||command.type==='tame-goat'||command.type==='feed-goat'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=survivalAction(this.#world,command);
   }else if(command.type==='harvest-barley'){

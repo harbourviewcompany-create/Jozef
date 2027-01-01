@@ -56,3 +56,15 @@ export function analogWalkVector(x:number,z:number,strength:number){
  const dx=Math.trunc(x/length*speed),dz=Math.trunc(z/length*speed);
  return validWalkVector(dx,dz)?{dx,dz}:undefined;
 }
+
+// Only the packaged solo entry opts in. In-app browsers/authentication may
+// append tracking or transport parameters. Those are not world selections.
+// Explicit compatibility/diagnostic engine choices and shared routes retain
+// their exact query; never relabel or migrate a historical save.
+export function launchQuery(path:string,search:string,rollingRoot:boolean){
+ if(!rollingRoot||(path!=='/'&&path!=='/index.html'))return search;
+ const query=new URLSearchParams(search);
+ if(['play','terrain','geography','frontier','locomotion','schedule'].some(key=>query.has(key)))return search;
+ query.set('play','valley');query.set('terrain','surface');query.set('geography','rolling');
+ return '?'+query.toString();
+}

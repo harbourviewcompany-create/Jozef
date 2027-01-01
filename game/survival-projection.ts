@@ -1,9 +1,9 @@
 import type {ActorId,PhysicalWorld,Position,SurvivalKind} from '../packages/world-kernel/contracts.js';
-import {localSurvival,survivalPosition} from '../packages/world-kernel/survival.js';
+import {localSurvival,survivalPosition,kidId,goatBreeding} from '../packages/world-kernel/survival.js';
 import {plot} from '../packages/world-kernel/settlement.js';
 import {generatedElevation} from '../packages/world-kernel/geography.js';
 import {supportsRootedVegetation} from '../packages/world-kernel/index.js';
-export type SurvivalFigure=Readonly<{id:string;kind:SurvivalKind;position:Position}>;
+export type SurvivalFigure=Readonly<{id:string;kind:SurvivalKind|'Kid';position:Position}>;
 // Keep a small local projection: one mesh per kind plus nearby duplicates,
 // never a world-wide animal list or new authority. No terrain or camera edits.
 export function createSurvivalProjection(){
@@ -16,7 +16,8 @@ export function createSurvivalProjection(){
   const home=plot(w.seed,'cottage');
   for(const [i,id] of Object.keys(w.survival?.herd??{}).sort().entries()){
    const x=home.x-1+i,z=2,y=generatedElevation(w.seed,x,z,2);
-   if(Math.hypot(x-p.x,z-p.z)<=10&&supportsRootedVegetation(w,x,z,y))figures.push({id:'survival:Goat:home:'+id,kind:'Goat',position:{x,y:y+1,z}});
+   const kind=id===kidId&&goatBreeding(w.survival)?.stage==='kid'?'Kid':'Goat';
+   if(Math.hypot(x-p.x,z-p.z)<=10&&supportsRootedVegetation(w,x,z,y))figures.push({id:'survival:'+kind+':home:'+id,kind,position:{x,y:y+1,z}});
   }
   for(const node of localSurvival(w,actor,10)){
    if(figures.length>=4)break;

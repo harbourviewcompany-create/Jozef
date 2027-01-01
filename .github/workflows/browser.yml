@@ -28,6 +28,16 @@ jobs:
       - run: node tools/build-typed.mjs
       - run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test
+      - name: Verify packaged Rolling Valley on mobile WebKit
+        run: |
+          JOZEF_ROLLING_ROOT=1 node tools/build-typed.mjs
+          node cloud/prepare.mjs
+          node tools/certify-rolling.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rolling-preview
+          path: rolling-evidence/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

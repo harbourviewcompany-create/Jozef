@@ -119,3 +119,10 @@ test('ordinary mobile voxel emergency tier requires recurring >40ms misses, rema
   assert.equal(q.observe(16),true);assert.equal(q.pixels,expected);
  }
 });
+
+test('four early budget misses trigger bounded reduction without waiting for 24 frames',()=>{
+ const q=new MobileFrameQuality(2,true);
+ for(const ms of [46,33,44,41])assert.equal(q.observe(ms),false);
+ assert.equal(q.observe(42),true);
+ assert.equal(q.pixels,480);
+});

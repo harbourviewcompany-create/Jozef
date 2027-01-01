@@ -78,10 +78,17 @@ export function frontierFrustum(eye:readonly [number,number,number],yaw:number,p
 export type DrawRun={first:number;count:number};
 export function visibleFrontierRuns(ranges:readonly MeshRange[],frustum:FrontierFrustum):DrawRun[]{
  const runs:DrawRun[]=[];const [ex,ey,ez]=frustum.eye;
- for(const range of ranges){
+ // Camera-invariant plane magnitudes and eye extent belong to the query,
+ // not to each range. Preserve the exact original arithmetic/order for the
+ // signed distance and safety margin, including boundary comparisons.
+ const extent=Math.max(Math.abs(ex),Math.abs(ey),Math.abs(ez));
+ const planes=frustum.planes.map(([x,y,z,w])=>({x,y,z,w,ax:Math.abs(x),ay:Math.abs(y),az:Math.abs(z),margin:Math.max(1,Math.abs(x)+Math.abs(y)+Math.abs(z))}));
+ rangesLoop:for(const range of ranges){
   const [cx,cy,cz]=range.center,[hx,hy,hz]=range.half,dx=cx-ex,dy=cy-ey,dz=cz-ez;
-  const margin=.1+Math.max(Math.abs(cx),Math.abs(cy),Math.abs(cz),Math.abs(ex),Math.abs(ey),Math.abs(ez))*0.00002;
-  if(frustum.planes.some(([x,y,z,w])=>x*dx+y*dy+z*dz+w+Math.abs(x)*hx+Math.abs(y)*hy+Math.abs(z)*hz < -margin*Math.max(1,Math.abs(x)+Math.abs(y)+Math.abs(z))))continue;
+  const margin=.1+Math.max(Math.abs(cx),Math.abs(cy),Math.abs(cz),extent)*0.00002;
+  for(const {x,y,z,w,ax,ay,az,margin:scale} of planes){
+   if(x*dx+y*dy+z*dz+w+ax*hx+ay*hy+az*hz < -margin*scale)continue rangesLoop;
+  }
   const previous=runs.at(-1);
   // Submit at most one intervening small range to avoid excess native calls.
   if(previous&&range.first-(previous.first+previous.count)<=RANGE_VERTICES){previous.count=range.first+range.count-previous.first;}
