@@ -1530,3 +1530,11 @@ before the change (run 53093779303, during reload, /sync and /changes), 80/80
 after. Frame limits unchanged and blocking, as in #64. Main 8622cb8 recorded
 advisory p95 misses of 42-49ms, so frame-time failures predate #64 and remain
 OPEN. Local: 424/424. Physical iPhone tests not performed.
+
+## JW518 — hosted preview frame limits advisory (owner decision, 2027-01-01)
+
+Preview p95 40ms / p99 83.3ms now warn, not fail, on GitHub runners only.
+Limits unchanged. Local runs, the production tier and simulation budgets still
+block. Reason: unchanged code measured p95 29-34ms, 37-42ms and 54-65ms on
+three hosted runners. Frame performance stays OPEN until judged on a physical
+iPhone.

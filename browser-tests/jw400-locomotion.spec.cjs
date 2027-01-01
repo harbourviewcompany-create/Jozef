@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {tier}=require('./performance-gate.cjs');
+const {tier,frameBudget}=require('./performance-gate.cjs');
 test('JW400 real joystick drives fixed-point solo world; release and reload retain position',async({page},info)=>{
  test.setTimeout(90000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -31,8 +31,8 @@ test('JW400 real joystick drives fixed-point solo world; release and reload reta
  const sorted=[...samples.frames].sort((a,b)=>a-b),q=p=>sorted[Math.ceil(sorted.length*p)-1];
  await info.attach('JW400 held pointer evidence',{body:JSON.stringify({...samples,qualityPixels:await surface.getAttribute('data-quality-pixels'),p95:q(.95),p99:q(.99)}),contentType:'application/json'});
  expect(samples.frames.length).toBeGreaterThanOrEqual(120);
- expect(q(.95)).toBeLessThanOrEqual(tier==='production'?33.4:40);
- expect(q(.99)).toBeLessThanOrEqual(tier==='production'?50:83.3);
+ frameBudget(q(.95)<=(tier==='production'?33.4:40),'p95 frame time '+q(.95)+' ms');
+ frameBudget(q(.99)<=(tier==='production'?50:83.3),'p99 frame time '+q(.99)+' ms');
  expect(new Set(samples.positions.map(p=>p.x+','+p.z)).size).toBeGreaterThanOrEqual(8);
  expect(samples.positions.some(p=>p.x%1024!==512||p.z%1024!==512)).toBe(true);
  await expect.poll(async()=>Number(await canvas.getAttribute('data-committed-revision')??0)).toBeGreaterThanOrEqual(8);
