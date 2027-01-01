@@ -29,7 +29,7 @@ import {aimedTerrain,resolveAim,sameAim,aimContextCurrent,type AimSelection,type
 import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './journey.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
-import {adventureLaunch,adventureTerrain,rollingValleyLaunch} from './adventure-profile.js';
+import {launchQuery,adventureLaunch,adventureTerrain,rollingValleyLaunch} from './adventure-profile.js';
 import {gait} from './motion.js';
 import {committedMotion,samePosition} from './motion-commit.js';
 import {pendingPresentation} from './pending-presentation.js';
@@ -57,11 +57,12 @@ function message(e:unknown):string{return e instanceof Error?e.message:String(e)
 const listen=sound(element('#sound',HTMLButtonElement));
 const profile=diagnostics();
 const shared=location.pathname==='/shared';
-let adventureMode=adventureLaunch(location.search);
+const launchSearch=launchQuery(location.pathname,location.search,!!document.querySelector('meta[name="rolling-root"][content="1"]'));
+let adventureMode=adventureLaunch(launchSearch);
 
 // Isolated JW400 preview; not a production protocol/default change.
 const mobileGameplay=preferHardware3D(null,null,matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
-const params=new URLSearchParams(location.search);
+const params=new URLSearchParams(launchSearch);
 const continuousPreview=preferContinuousLocomotion(params.get('locomotion'),params.get('frontier'),shared,mobileGameplay);
 // Isolated Adventure release lane; legacy diagnostics and shared authority remain unchanged.
 const independentScheduling=!shared&&(params.get('schedule')==='independent'||(adventureMode&&params.get('schedule')!=='legacy'));
@@ -75,7 +76,7 @@ function peerAt(now:number):Position|undefined{
  if(t>=1){travel=undefined;return to;}
  return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t};
 }
-const rollingValley=rollingValleyLaunch(location.search,shared);
+const rollingValley=rollingValleyLaunch(launchSearch,shared);
 const key=rollingValley?'jozef-reborn-rolling-valley-v2':'jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const placement=createPlacementReview(element('main',HTMLElement),confirmPlacement);
 let reviewPlacement=false;
@@ -404,7 +405,7 @@ let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);
 const frontierQuery=params.get('frontier');
-const terrainGeometry=adventureTerrain(location.search,shared);
+const terrainGeometry=adventureTerrain(launchSearch,shared);
 const naturalTerrain=terrainGeometry==='surface';
 const terrainLabel=element('#hud-terrain-style',HTMLElement);
 terrainLabel.hidden=!naturalTerrain;

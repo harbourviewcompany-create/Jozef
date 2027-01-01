@@ -27,7 +27,8 @@ jobs:
         run: |
           echo "ready=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
           if [ "$HAS_TOKEN" != true ]; then
-            echo "::warning::Not deployed. Add the CLOUDFLARE_API_TOKEN repository secret."
+            echo "::error::Not deployed. Add the CLOUDFLARE_API_TOKEN repository secret."
+            exit 1
           fi
       - uses: actions/checkout@v4
         if: steps.access.outputs.ready == 'true'
@@ -39,6 +40,12 @@ jobs:
         run: npm ci
       - if: steps.access.outputs.ready == 'true'
         run: npm test
+      - name: Certify packaged landing page
+        run: |
+          npx playwright install --with-deps webkit
+          JOZEF_ROLLING_ROOT=1 node tools/build-typed.mjs
+          node cloud/prepare.mjs
+          node tools/certify-rolling.mjs
       - name: Deploy
         if: steps.access.outputs.ready == 'true'
         env:
@@ -57,12 +64,21 @@ jobs:
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           test -n "$url"
           curl --fail --silent --show-error --retry 8 --retry-delay 5 --retry-all-errors -o /dev/null "$url/setup"
-          play="$url/?play=valley&terrain=surface&geography=rolling"
+          play="$url/"
           curl --fail --silent --show-error --retry 8 --retry-delay 5 --retry-all-errors -H 'Cache-Control: no-cache' "$play" -o live-game.html
           grep -F "Living Valley · ${GITHUB_SHA:0:8}" live-game.html
           curl --fail --silent --show-error "$url/game/main.js" -o live-main.js
           cmp live-main.js cloud/public/game/main.js
           curl --fail --silent --show-error "$url/sw.js" -o live-sw.js
           cmp live-sw.js cloud/public/sw.js
+          cmp live-game.html cloud/public/index.html
+          curl -fsS "$url/game/style.css" | cmp - cloud/public/game/style.css
+          node tools/certify-rolling.mjs "$play"
           echo "Live gameplay assets verified at $play" >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=Live gameplay address::$play"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rolling-deployment
+          path: rolling-evidence/

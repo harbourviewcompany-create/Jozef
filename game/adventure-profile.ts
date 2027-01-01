@@ -56,3 +56,9 @@ export function analogWalkVector(x:number,z:number,strength:number){
  const dx=Math.trunc(x/length*speed),dz=Math.trunc(z/length*speed);
  return validWalkVector(dx,dz)?{dx,dz}:undefined;
 }
+
+// Only the packaged solo landing page opts in. Explicit worlds and shared
+// sessions retain their own launch settings, including while offline.
+export function launchQuery(path:string,search:string,rollingRoot:boolean){
+ return rollingRoot&&path==='/'&&!search?'?play=valley&terrain=surface&geography=rolling':search;
+}
