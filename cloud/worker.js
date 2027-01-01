@@ -3,7 +3,7 @@ import {DurableObject} from 'cloudflare:workers';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {useStorage as useSql} from './sql.js';
 import {useStorage as useFiles,existsSync} from './fs.js';
-import {initialize,openAuthority} from '../.typed-build/server/world.js';
+import {initialize,openAuthority,installArchive} from '../.typed-build/server/world.js';
 import {devices,cloudSessionDays} from '../.typed-build/server/devices.js';
 import {stream} from '../.typed-build/server/stream.js';
 import {exportWorld} from './export.js';
@@ -59,6 +59,37 @@ export class Valley extends DurableObject{
   try{return await this.route(request);}
   catch(error){console.error('Request failed',error.message);this.authority=undefined;return reply(503);}
  }
+ // Call inside run(). Returns the status to send when the owner code is not accepted.
+ refuse(request,code){
+  const client=request.headers.get('cf-connecting-ip')??'unknown';
+  if(!this.access.setupAllowed(client))return 429;
+  const given=createHash('sha256').update(code).digest(),wanted=createHash('sha256').update(this.env.SETUP_CODE).digest();
+  if(!timingSafeEqual(given,wanted)){this.access.setupFailed(client);return 401;}
+  this.access.setupSucceeded(client);
+ }
+ // Replaces the family world with a verified backup. All or nothing: any
+ // failure rolls the transaction back and keeps the current world.
+ async restore(request){
+  const code=request.headers.get('x-setup-code')??'';
+  const refused=this.run(()=>this.refuse(request,code));
+  if(refused)return reply(refused);
+  const body=await request.text();
+  if(body.length>32*1024*1024)return reply(413);
+  let archive;try{archive=JSON.parse(body);}catch{return reply(400);}
+  this.sleep();
+  let id;
+  try{id=this.run(()=>{
+   const sql=this.ctx.storage.sql;
+   for(const table of ['world','chronicle','terrain'])sql.exec('DROP TABLE IF EXISTS '+table);
+   for(const file of [world,world+'.id'])sql.exec('DELETE FROM files WHERE path=?',file);
+   // An intended rollback: forget the newer progress the guard remembers.
+   sql.exec('DELETE FROM progress');sql.exec('DELETE FROM lineage');
+   return installArchive(world,archive);
+  });}catch(error){console.error('Restore refused',error.message);return reply(422);}
+  // Open pages reconnect and are told to reload.
+  for(const writer of [...this.streams.keys()])this.drop(writer);
+  return reply(200,JSON.stringify({world:id}),{'Content-Type':'application/json'});
+ }
  async route(request){
   const url=new URL(request.url),path=url.pathname,origin=request.headers.get('origin');
   if(!this.env.SETUP_CODE||this.env.SETUP_CODE.length<16)return reply(503,'Set a SETUP_CODE secret of at least 16 characters.');
@@ -77,6 +108,7 @@ export class Valley extends DurableObject{
    return reply(200,readable,{'Content-Type':'text/event-stream'});
   }
   if(request.method!=='POST'||origin!==url.origin||request.headers.get('content-type')!=='application/json')return reply(403);
+  if(path==='/restore')return this.restore(request);
   const body=await request.text();
   if(body.length>2048)return reply(413);
   let data;try{data=JSON.parse(body);}catch{return reply(400);}
@@ -85,10 +117,8 @@ export class Valley extends DurableObject{
    if(!data||typeof data!=='object'||typeof data.code!=='string'||
       (!exporting&&(!actors.includes(data.actor)||!['invite','revoke'].includes(data.action))))return reply(400);
    const result=this.run(()=>{
-    if(!this.access.setupAllowed())return {status:429};
-    const given=createHash('sha256').update(data.code).digest(),wanted=createHash('sha256').update(this.env.SETUP_CODE).digest();
-    if(!timingSafeEqual(given,wanted)){this.access.setupFailed();return {status:401};}
-    this.access.setupSucceeded();
+    const refused=this.refuse(request,data.code);
+    if(refused)return {status:refused};
     if(exporting)return exportWorld(this.ctx.storage.sql,data);
     if(data.action==='revoke'){this.access.revokeRecovery(data.actor);return {status:204};}
     return {status:200,invite:url.origin+'/shared#'+this.access.issueInvite(data.actor)};
@@ -141,7 +171,7 @@ export default {
   const url=new URL(request.url),path=url.pathname;
   if(path==='/setup'&&request.method==='GET')return reply(200,setupPage,{'Content-Type':'text/html; charset=utf-8'});
   if(path==='/shared')return env.ASSETS.fetch(new Request(new URL('/',url),request));
-  if(['/pair','/sync','/changes','/setup'].includes(path))return env.VALLEY.get(env.VALLEY.idFromName('family')).fetch(request);
+  if(['/pair','/sync','/changes','/setup','/restore'].includes(path))return env.VALLEY.get(env.VALLEY.idFromName('family')).fetch(request);
   return env.ASSETS.fetch(request);
  }
 };

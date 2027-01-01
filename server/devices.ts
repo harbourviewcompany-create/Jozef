@@ -15,7 +15,7 @@ export function devices(path:string,now=()=>Date.now(),lifetime=sessionDays){
  db.exec('CREATE TABLE IF NOT EXISTS devices(actor TEXT PRIMARY KEY,secret TEXT UNIQUE,expires INTEGER); CREATE TABLE IF NOT EXISTS used(invite TEXT PRIMARY KEY)');
  db.exec('PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS progress(slot INTEGER PRIMARY KEY CHECK(slot=1),world TEXT NOT NULL,p1 INTEGER NOT NULL,p2 INTEGER NOT NULL)');
  db.exec('CREATE TABLE IF NOT EXISTS lineage(slot INTEGER PRIMARY KEY CHECK(slot=1),head TEXT NOT NULL,clock INTEGER NOT NULL)');
- db.exec('CREATE TABLE IF NOT EXISTS recovery_invites(actor TEXT PRIMARY KEY,secret TEXT NOT NULL UNIQUE,expires INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS setup_attempts(slot INTEGER PRIMARY KEY CHECK(slot=1),until INTEGER NOT NULL,failures INTEGER NOT NULL)');
+ db.exec('CREATE TABLE IF NOT EXISTS recovery_invites(actor TEXT PRIMARY KEY,secret TEXT NOT NULL UNIQUE,expires INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS setup_failures(client TEXT PRIMARY KEY,until INTEGER NOT NULL,failures INTEGER NOT NULL)');
  // Acknowledged player sequences survive replacement of shared.sqlite.
  // A committed world may be ahead if the process stopped before replying.
  function remember(world:string,p1:number,p2:number,point?:Anchor){
@@ -89,15 +89,17 @@ export function devices(path:string,now=()=>Date.now(),lifetime=sessionDays){
    db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
  }
- function setupAllowed(){
-  const row=db.prepare('SELECT until,failures FROM setup_attempts WHERE slot=1').get();
+ // Failures are counted per client, so a stranger cannot lock the owner out.
+ function setupAllowed(client:string){
+  const row=db.prepare('SELECT until,failures FROM setup_failures WHERE client=?').get(hash(client));
   return !row||Number(row['until'])<=now()||Number(row['failures'])<6;
  }
- function setupFailed(){
-  const row=db.prepare('SELECT until,failures FROM setup_attempts WHERE slot=1').get();
-  const time=now(),active=!!row&&Number(row['until'])>time;
-  db.prepare('INSERT OR REPLACE INTO setup_attempts VALUES(1,?,?)').run(active?Number(row['until']):time+5*60*1000,active?Number(row['failures'])+1:1);
+ function setupFailed(client:string){
+  const time=now(),key=hash(client);
+  db.prepare('DELETE FROM setup_failures WHERE until<=?').run(time);
+  const row=db.prepare('SELECT until,failures FROM setup_failures WHERE client=?').get(key);
+  db.prepare('INSERT OR REPLACE INTO setup_failures VALUES(?,?,?)').run(key,row?Number(row['until']):time+5*60*1000,row?Number(row['failures'])+1:1);
  }
- function setupSucceeded(){db.exec('DELETE FROM setup_attempts WHERE slot=1');}
+ function setupSucceeded(client:string){db.prepare('DELETE FROM setup_failures WHERE client=?').run(hash(client));}
  return {authenticate,remember,pair,renew,adoptSetupCode,issueInvite,recoveryActor,legacyAllowed,revokeRecovery,setupAllowed,setupFailed,setupSucceeded,revoke:(actor:ActorId)=>db.prepare('DELETE FROM devices WHERE actor=?').run(actor),close:()=>db.close()};
 }

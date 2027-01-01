@@ -2,6 +2,8 @@ import {projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trai
 import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
+import {soloBackup} from './backup.js';
+import {phoneHud} from './phone-hud.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
 import {MobileFrameQuality} from './mobile-frame-quality.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
@@ -117,6 +119,7 @@ if(!shared)try{
  runtime=new Runtime(session.world);
  if('entities' in session.world)committedWorld=session.world;
  runtime.start();
+ soloBackup(db,key,()=>runtime.save(),say);
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
@@ -869,6 +872,7 @@ aimButton.onclick=e=>{
 };
 window.addEventListener('blur',()=>{placement.clear();clearAim();retireHand();hideFeedback();dirty=true;});
 toggle.onclick=()=>{view=walking||view==='valley'?'classic':'valley';walking=false;cameraControls();canvas.tabIndex=0;canvas.focus({preventScroll:true});};
+phoneHud();
 element('#save',HTMLElement).onclick=()=>{retryCount=0;return save(null,true);};
 canvas.addEventListener('pointerdown',e=>{if(inputMode.allowsGameplay()){placement.clear();camera.begin(e,walking);}});
 canvas.addEventListener('pointerup',e=>{

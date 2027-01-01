@@ -231,3 +231,22 @@ main>nav:not([aria-label]):has(#hotbar:not([hidden])){min-width:138px}
 .valley-adventure main>section #gather-wood,
 .valley-adventure main>section #gather-stone{padding:4px 6px;font-size:11px}
 .valley-adventure main>nav #hotbar-wood{font-size:12px;padding-inline:3px}
+
+/* Phone layout for the adventure view: the playfield first. One slim tool bar,
+   thumb controls above it, utilities in the Menu, objective on one line. */
+#menu-utilities{display:none}
+@media(orientation:portrait) and (max-width:600px){
+ .valley-adventure #menu-utilities{display:grid;gap:6px;margin-top:8px}
+ .valley-adventure main>nav:not([aria-label]) :is(#view,#explore,#save){display:none}
+ .valley-adventure main>nav:not([aria-label]){position:static;width:132px;min-width:0;grid-template-columns:1fr;margin-bottom:58px}
+ .valley-adventure main>nav[aria-label="Movement"]{margin-bottom:58px}
+ .valley-adventure main>nav:not([aria-label]) #hotbar{position:absolute;z-index:2;left:var(--edge-left);right:var(--edge-right);bottom:var(--edge-bottom)}
+ .valley-adventure main>nav:not([aria-label]) #aim-action:disabled{min-height:0;padding:2px;background:none;border:0;font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+ .valley-adventure main>header h1{display:none}
+ .valley-adventure main>header{width:max-content;max-width:calc(100% - 90px)}
+ .valley-adventure #quest{pointer-events:auto;flex-basis:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:12px}
+ .valley-adventure main>section:not([data-open]) #journey-guide{display:none}
+ .valley-adventure main>section[data-open] #quest{-webkit-line-clamp:unset}
+ .valley-adventure main>section:has(~nav #hotbar-wood:not([hidden])) #gather-wood{display:none}
+ .valley-adventure #held-tool{bottom:16%;left:54%}
+}
