@@ -52,6 +52,14 @@ class Mesh {
  }
  finish():FrontierMesh{return {positions:new Float32Array(this.p),normals:new Float32Array(this.n),colors:new Float32Array(this.c)};}
 }
+// Flat contact shadow, opaque so it needs no blending pass.
+const shade:Color=[.17,.23,.12];
+// onBlock clips it to the block it stands on, so it never hangs past a ledge.
+function shadow(mesh:Mesh,x:number,y:number,z:number,r:number,onBlock=false){
+ const clip=(v:number,c:number)=>onBlock?Math.min(Math.floor(c)+1,Math.max(Math.floor(c),v)):v;
+ const at=(i:number)=>({x:clip(x+Math.cos(i*Math.PI/4)*r,x),y:y+.015,z:clip(z+Math.sin(i*Math.PI/4)*r,z)});
+ for(let i=0;i<8;i++)mesh.triangle({x,y:y+.015,z},at(i+1),at(i),shade);
+}
 function tree(mesh:Mesh,x:number,y:number,z:number,h:number,variant:number){
  const birch=variant>.78;
  mesh.box(x,y,z,h*.075,h*.79,h*.075,birch?[.74,.71,.57]:bark);
@@ -87,11 +95,13 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
  for(let i=0;i<136;i++){
   const angle=r()*Math.PI*2,distance=9+r()*39,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
   if(Math.hypot(x-center.x,z-center.z)<8)continue;
-  const start=mesh.p.length;tree(mesh,x,height(x,z),z,3.2+r()*4.6,r());report(start);
+  const start=mesh.p.length,y=height(x,z),h=3.2+r()*4.6;tree(mesh,x,y,z,h,r());report(start);
+  shadow(mesh,x,y,z,Math.min(.75,h*.12),true);
  }
  for(let i=0;i<52;i++){
   const angle=r()*Math.PI*2,distance=7+r()*36,x=baseX+Math.cos(angle)*distance,z=baseZ+Math.sin(angle)*distance;
-  const start=mesh.p.length;boulder(mesh,x,height(x,z),z,.3+r()*.65,tint(stone,.85+r()*.3));report(start);
+  const start=mesh.p.length,y=height(x,z),size=.3+r()*.65;boulder(mesh,x,y,z,size,tint(stone,.85+r()*.3));report(start);
+  shadow(mesh,x,y,z,size*.9,true);
  }
  for(let i=0;i<320;i++){
   const x=baseX+(r()-.5)*76,z=baseZ+(r()-.5)*76,y=height(x,z),h=.15+r()*.4,turn=r()*Math.PI;
@@ -177,6 +187,7 @@ export function characterMesh(daddy:boolean,phase:number):FrontierMesh{
  if(daddy){limb(0,1.45,.16,.32,.17,.04,[.31,.21,.14]);limb(0,1.36,.17,.26,.07,.04,[.72,.36,.20]);}
  else{limb(0,1.85,0,.5,.065,.48,[.39,.46,.27]);limb(0,1.91,-.02,.38,.12,.34,[.39,.46,.27]);}
  for(const x of [-.09,.09])limb(x,1.69,.185,.045,.05,.025,[.12,.17,.16]);
+ shadow(mesh,0,0,0,.48*scale);
  return mesh.finish();
 }
 /** JW401: original rounded, readable family silhouettes for the adventure
@@ -207,6 +218,7 @@ export function adventureCharacterMesh(daddy:boolean,phase:number):FrontierMesh{
  else{round(0,1.80,-.08,.38,.18,.34,hair);block(-.27,1.51,-.10,.15,.34,.33,hair);}
  block(0,1.42,.325,.115,.024,.014,[.51,.30,.18]);
  round(0,1.03,-.30,.28,.32,.14,leather);
+ shadow(mesh,0,0,0,.48*scale);
  return mesh.finish();
 }
 

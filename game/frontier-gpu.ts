@@ -601,7 +601,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(disposed||lost)throw Error('Frontier GPU unavailable');
   if(canvas.width===width&&canvas.height===height&&backing.bytes>0)return;
   lens=undefined;rays.drop();staticOcclusion?.invalidate();compact?.clear();
-  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>960||height>960)throw Error('GPU viewport budget exceeded');
+  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>1080||height>1080)throw Error('GPU viewport budget exceeded');
   regions.trimPrefetch();groundCache.trim();releaseCold();releaseSky();
   try{backing.resize(width*height*(stencilSky?12:8),()=>{canvas.width=0;canvas.height=0;canvas.width=width;canvas.height=height;});}
   catch(error){canvas.width=0;canvas.height=0;backing.resize(0,()=>{});throw error;}

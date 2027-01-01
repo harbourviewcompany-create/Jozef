@@ -38,10 +38,10 @@ const digest=mesh=>{const h=createHash('sha256');for(const a of [mesh.positions,
 const scalarGround=(w,p,x,z)=>{for(let y=p.y+14;y>=p.y-10;y--)if(voxel(w,{x:Math.round(x),y,z:Math.round(z)})!==null)return y+1;return p.y-10;};
 test('near mesh and far apron/decor byte hashes match exact JW323 source; edited terrain matches scalar ground',()=>{
  const w=createPhysicalWorld(17),p=w.entities.p1.position,owner=new RenderingResources();
- // These digests were measured from exact JW323 source before modifying it.
+ // Near mesh digest is from exact JW323 source. Far digest re-pinned for scenery contact shadows.
  assert.equal(digest(frontierTerrain(w,p,24)),'6445a9637abcea6bc624a940d4b5286475f4c5c2ad96d0bb350839a206ac4d76');
  const far=world=>withFrontierGround(owner,world,p,ground=>mergeTerrainMeshes(frontierApron(p,ground),createFrontierDecor(world.seed,p,ground)));
- assert.equal(digest(far(w)),'87c00f3d57c88536ff1e6db328706a1d774937db263d3ebe24ed1ac77ecaeda5');
+ assert.equal(digest(far(w)),'f5f8c43e6134b409a25afd42e8605c626f5efcb151a5a3542d61d02260a12d75');
  const edited={...w,chunks:writeEdit(writeEdit(w.chunks,{x:-24,y:p.y+14,z:16},'stone'),{x:24,y:p.y,z:16},null)};
  const scalar=(x,z)=>scalarGround(edited,p,x,z);
  assert.deepEqual(far(edited),mergeTerrainMeshes(frontierApron(p,scalar),createFrontierDecor(edited.seed,p,scalar)));

@@ -60,24 +60,23 @@ test('JW402 rejects packing admission, releases interrupted scratch and retries 
  cache.dispose();assert.equal(owner.report().bytes,0);assert.equal(owner.report().allocations,0);
 });
 test('JW402 adaptive backing uses bounded hysteresis; preserves fast default and restores quality only after sustained headroom',()=>{
- const q=new MobileFrameQuality();for(let i=0;i<24;i++)q.observe(16);assert.equal(q.pixels,720);
- for(let i=0;i<24;i++)q.observe(42);assert.equal(q.pixels,640);
- for(let i=0;i<24;i++)q.observe(40);assert.equal(q.pixels,560);
+ const q=new MobileFrameQuality();for(let i=0;i<24;i++)q.observe(16);assert.equal(q.pixels,1080);
+ for(const size of [900,720,640,560]){for(let i=0;i<24;i++)q.observe(42);assert.equal(q.pixels,size);}
  for(let i=0;i<72;i++)q.observe(50);assert.equal(q.pixels,560);
  for(let i=0;i<179;i++)q.observe(16);assert.equal(q.pixels,560);
  q.observe(16);assert.equal(q.pixels,640);
  for(let i=0;i<100;i++)q.observe(16);q.resetSamples();for(let i=0;i<179;i++)q.observe(16);assert.equal(q.pixels,640);q.observe(16);assert.equal(q.pixels,720);
- assert.equal(q.report().transitions,4);
+ assert.equal(q.report().transitions,6);
  assert.equal(q.observe(NaN),false);assert.equal(q.observe(-1),false);
 });
 
 test('JW410 reacts to sustained severe mobile frame pressure early without changing tiers or reacting to isolated spikes',()=>{
  const q=new MobileFrameQuality();
- for(let i=0;i<7;i++)q.observe(42);assert.equal(q.pixels,720);
- assert.equal(q.observe(42),true);assert.equal(q.pixels,640);
- for(let i=0;i<23;i++)q.observe(42);assert.equal(q.pixels,640);
- assert.equal(q.observe(42),true);assert.equal(q.pixels,560);
+ for(let i=0;i<7;i++)q.observe(42);assert.equal(q.pixels,1080);
+ assert.equal(q.observe(42),true);assert.equal(q.pixels,900);
+ for(let i=0;i<23;i++)q.observe(42);assert.equal(q.pixels,900);
+ assert.equal(q.observe(42),true);assert.equal(q.pixels,720);
  const stable=new MobileFrameQuality();
  for(let i=0;i<72;i++)stable.observe(i%8===0?70:16);
- assert.equal(stable.pixels,720);
+ assert.equal(stable.pixels,1080);
 });

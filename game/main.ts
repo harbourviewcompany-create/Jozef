@@ -419,7 +419,7 @@ function draw(w=currentWorld()){
  if(overlay.isOpen)updateJournal(w,actor);
  profile?.rendererStart();
  if(frontier&&walking){
-  const {width,height}=logicalSize(),ratio=Math.min(1,(adaptiveGPU?gpuQuality.pixels:720)/Math.max(width,height));
+  const {width,height}=logicalSize(),ratio=Math.min(adaptiveGPU?devicePixelRatio:1,(adaptiveGPU?gpuQuality.pixels:720)/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
   const pose=frontierThird||w.locomotion?.[actor]?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
   frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced);
