@@ -77,21 +77,10 @@ function grove(mesh:Mesh,x:number,y:number,z:number,h:number,v:number){
  const birch=v>.78,turn=v*31;
  mesh.box(x,y,z,h*.066,h*.71,h*.066,birch?[.8,.71,.52]:[.26,.145,.096]);
  if(birch){
-  for(let k=0;k<3;k++){
-   const a=turn+k*2.4,dx=Math.cos(a),dz=Math.sin(a),r=k===2?.203:.16;
-   const cx=x+h*dx*(k===2?.026:.124),cz=z+h*dz*(k===2?.026:.124);
-   const cy=y+h*(.53+k*.115);
-   const crown:Color=v>.91?[.82,.39+.15*k,.075]:[.34+.14*k,.53+.09*k,.089];
-   const rim=(i:number,upper:boolean)=>{
-    const angle=a+(i%5)*Math.PI*.4+(upper?.32:0),radius=r*h*(upper?.78:1);
-    return {x:cx+radius*Math.cos(angle),z:cz+radius*Math.sin(angle),y:cy+h*(upper?.125:-.025)};
-   };
-   for(let i=0;i<5;i++){
-    const b=rim(i,false),c=rim(i+1,false),d=rim(i,true),e=rim(i+1,true);
-    mesh.triangle(b,c,{x:cx,y:cy-h*.15,z:cz},tint(crown,.58));
-    mesh.quad(b,d,e,c,tint(crown,.77+.05*i));
-    mesh.triangle(d,{x:cx,y:cy+h*.24,z:cz},e,crown);
-   }
+  // Rounded, overlapping leaf clumps instead of stacked diamonds.
+  for(const [k,out,up,size] of [[0,.13,.57,.15],[1,.12,.64,.14],[2,.11,.55,.13],[3,0,.74,.16]] as const){
+   const a=turn+k*2.1,crown:Color=v>.91?[.80,.38+.07*k,.08]:[.34+.06*k,.52+.045*k,.10];
+   mesh.ellipsoid(x+h*Math.cos(a)*out,y+h*up,z+h*Math.sin(a)*out,h*size,h*size*.88,h*size,crown,undefined,9,5);
   }
  }else{
   for(let k=0;k<3;k++){
@@ -326,7 +315,7 @@ export function adventureCharacterMesh(daddy:boolean,phase:number,hatchet=false,
  for(const x of [-.33,.33])round(x,1.55,0,.095,.12,.09,skin);
  for(const x of [-.13,.13])block(x,1.60,.304,.075,.075,.022,[.07,.09,.08]);
  round(0,1.51,.32,.07,.065,.065,skin);
- if(daddy){round(0,1.40,.226,.25,.125,.14,hair);block(0,1.83,0,.76,.07,.67,[.18,.25,.29]);}
+ if(daddy){round(0,1.40,.226,.25,.125,.14,hair);round(0,1.82,0,.43,.045,.43,[.24,.33,.38]);round(0,1.91,-.02,.30,.17,.30,[.20,.28,.33]);round(0,1.86,-.02,.315,.04,.315,[.72,.52,.24]);}
  else{round(0,1.80,-.08,.38,.18,.34,hair);block(-.27,1.51,-.10,.15,.34,.33,hair);}
  block(0,1.42,.325,.115,.024,.014,[.51,.30,.18]);
  round(0,1.03,-.30,.28,.32,.14,leather);
