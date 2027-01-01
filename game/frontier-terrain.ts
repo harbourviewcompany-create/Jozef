@@ -34,13 +34,14 @@ export function frontierTerrainRegion(world:TerrainReadModel,min:Position,max:Po
   {n:[0,0,1],v:[[1,0,1],[1,1,1],[0,1,1],[0,0,1]]},
   {n:[0,0,-1],v:[[0,0,0],[0,1,0],[1,1,0],[1,0,0]]},
  ] as const;
+ const solid=(at:number)=>sampled[at]===VOXEL_AIR?0:1,strides=[xStride,1,vertical] as const;
  for(let x=min.x;x<=max.x;x++){
  for(let z=min.z;z<=max.z;z++)for(let y=min.y;y<=max.y;y++){
-  const index=((x-originX)*sideZ+z-originZ)*vertical+y-originY;
-  const material=sampled[index];if(material===VOXEL_AIR)continue;
+  const index0=((x-originX)*sideZ+z-originZ)*vertical+y-originY;
+  const material=sampled[index0];if(material===VOXEL_AIR)continue;
   for(const face of faces){
    const [nx,ny,nz]=face.n;
-   if(sampled[index+nx*xStride+nz*vertical+ny]!==VOXEL_AIR)continue;
+   if(sampled[index0+nx*xStride+nz*vertical+ny]!==VOXEL_AIR)continue;
    if(positions.length/3+6>vertexLimit)throw Error('Frontier terrain geometry budget exceeded');
    const grass=material===VOXEL_DIRT&&ny===1;
    const tone=.94+(((x*73+z*31+y*17)&15)/15)*.12;
@@ -48,7 +49,11 @@ export function frontierTerrainRegion(world:TerrainReadModel,min:Position,max:Po
    const r=color[0]!*tone,g=color[1]!*tone,b=color[2]!*tone;
    for(const index of faceOrder){
     const v=face.v[index];if(!v)throw Error('Invalid terrain face');
-    positions.push(x+v[0],y+v[1],z+v[2]);normals.push(nx,ny,nz);colors.push(r,g,b);
+    // Corner darkening: count the blocks crowding this vertex just outside the face.
+    const front=index0+nx*xStride+nz*vertical+ny;
+    const [u,w]=[0,1,2].filter(axis=>!face.n[axis]).map(axis=>(v[axis]?1:-1)*strides[axis]!) as [number,number];
+    const a=solid(front+u),c=solid(front+w),ao=1-.13*(a&&c?3:a+c+solid(front+u+w));
+    positions.push(x+v[0],y+v[1],z+v[2]);normals.push(nx,ny,nz);colors.push(r*ao,g*ao,b*ao);
    }
   }
  }
