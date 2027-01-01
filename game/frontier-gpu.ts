@@ -1,3 +1,4 @@
+import {forestShadows,shadowCount,wildernessVertex} from './wilderness.js';
 import {pitchMotion} from './pitch-motion.js';
 import {settlementStage} from './settlement-stage.js';
 import {pickTree,type TreePick} from './tree-picking.js';
@@ -288,8 +289,19 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  let prefixPlan:{ranges:MeshRange[];key:readonly number[];end:number}|undefined;
  let surface:WebGLProgram,sky:WebGLProgram;
  let attributes:number[]=[];
- try{const source=shadersFor(shaderMode,prepass);surface=program(source.vertex,source.fragment);sky=program(skyVertex,surfaceTerrain?alpineSky:skyFragment);}catch(error){dispose();throw error;}
+ try{const source=shadersFor(shaderMode,prepass);if(surfaceTerrain&&shaderMode==='reference'){
+   source.vertex=source.vertex.replace('void main(){',wildernessVertex+'\nvoid main(){')
+    .replace('vec3 d=world-eye;',`if(walker.w>0. && abs(color.b-.03125)<.00001)
+      world.x+=walker.z*.075*sin(time*.19+world.x*.7+world.z*.45);
+     vec3 d=world-eye;`)
+    .replace('vColor=color;',`vColor=color;
+     if(walker.w>0. && normal.y>.55 && color.g>color.r && color.g>color.b && color.b>.08)
+      vColor=meadow(world,color);`);
+   source.fragment=source.fragment.replace('vec3(-.6,.8,.35)','vec3(-.58*cos(time*.002618),.86,-.58*sin(time*.002618))');
+  }
+  surface=program(source.vertex,source.fragment);sky=program(skyVertex,surfaceTerrain?alpineSky:skyFragment);}catch(error){dispose();throw error;}
  const uniform=(name:string)=>graphics.getUniformLocation(surface,name);
+ const canopy=uniform('canopy[0]'),walker=uniform('walker'),shadows=new Float32Array(shadowCount*4);
  const locations={eye:uniform('eye'),offset:uniform('offset'),angles:uniform('angles'),aspect:uniform('aspect'),time:uniform('time'),rotation:uniform('rotation'),cut:uniform('cut'),depthOnly:prepass?uniform('depthOnly'):null};
  attributes=['position','normal','color'].map(name=>graphics.getAttribLocation(surface,name));
  function paint(set:BufferSet,offset:Position=ORIGIN,rotation=0,frustum?:FrontierFrustum,key?:readonly number[],first=0,end=set.vertices){
@@ -565,6 +577,11 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(graph.isDirty('background'))graph.execute(['background'],node=>{if(node==='background'){graphics.viewport(0,0,width,height);backgroundUpdates++;}});
   beginOpaque();
   graphics.enable(graphics.DEPTH_TEST);graphics.depthFunc(graphics.LEQUAL);graphics.useProgram(surface);
+  if(surfaceTerrain&&walker&&canopy){
+   graphics.uniform4f(walker,p.x+.5,p.z+.5,reduced?0:1,world.generator===2?1:0);
+   forestShadows(treePicks,p.x+.5,p.z+.5,shadows);
+   graphics.uniform4fv(canopy,shadows);
+  }
   // Program uniforms and conservative frustum are persistent. A time-only
   // lighting update never rebuilds the camera/range plan, and a camera-only
   // motion never uploads another clock value.

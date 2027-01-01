@@ -66,7 +66,7 @@ test('JW442-A first-person chopping presents a confirmed hatchet swing and retir
   new MutationObserver(records=>{if(h.dataset.chopTool==='hatchet'||records.some(r=>r.oldValue==='hatchet'))window.chopShown=true;}).observe(h,{attributes:true,attributeFilter:['data-chop-tool'],attributeOldValue:true});
  });
  const chop=page.locator('#gather-wood');await expect(chop).toBeEnabled();await expect(chop).toContainText('+2 wood');
- await chop.click();await expect(hand).toHaveAttribute('data-action-serial','1');
+ await (await chop.isVisible()?chop:page.locator('#hotbar-wood')).click();await expect(hand).toHaveAttribute('data-action-serial','1');
  await expect.poll(()=>page.evaluate(()=>window.chopShown)).toBe(true);
  await expect(page.locator('#inventory')).toContainText('Wood 2');
  await expect(hand).not.toHaveAttribute('data-chop-tool',/./);

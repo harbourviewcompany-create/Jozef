@@ -1,3 +1,4 @@
+import {phoneHud} from "./phone-hud.js";
 import {projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
 import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
@@ -1026,3 +1027,4 @@ if(adventureMode){
 }else if(frontierQuery==='1'&&frontierRequested&&frontier){walking=true;cameraControls();}
 if(document.hidden){inputMode.setMode('hidden');suspendPresentation();}
 else if(independentScheduling)runtimeTasks.start();
+phoneHud();

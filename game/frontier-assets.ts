@@ -167,6 +167,17 @@ export function createFrontierDecor(seed:number,center:Point,ground:(x:number,z:
   for(let i=0;i<12;i++){
    const x=cx*16+cell()*16,z=cz*16+cell()*16,y=height(x,z),h=.15+cell()*.4,turn=cell()*Math.PI;
    const supported=!rootSupported||rootSupported(Math.floor(x),Math.floor(z),y);
+   if(rich&&supported){
+    // Fan six blades around each existing rooted clump without affecting the seed stream.
+    for(let k=0;k<6;k++){
+     const a=turn+k*2.4,dx=Math.cos(a),dz=Math.sin(a),r=.12+k*.068;
+     const px=x+r*dx,pz=z+r*dz;
+     mesh.triangle({x:px-.065*dz,y:y-.025,z:pz+.065*dx},
+      {x:px+.14*dx,y:y+h*(.6+k*.09),z:pz+.14*dz},
+      {x:px+.065*dz,y:y-.025,z:pz-.065*dx},[.18,.34,.11]);
+     mesh.c[mesh.c.length-6]=.51;mesh.c[mesh.c.length-5]=.66;mesh.c[mesh.c.length-4]=.03125;
+    }
+   }
    if(rich&&supported&&h>.4){
     const bloom:Color=turn<1?[.93,.57,.09]:turn<2?[.72,.48,.88]:[.99,.93,.68];
     for(let i=-1;i<=1;i+=2){

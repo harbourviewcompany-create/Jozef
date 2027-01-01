@@ -20,7 +20,7 @@ test('JW440 rolling Valley appears in actual Adventure, crosses terrain, persist
  // Real camera-relative held movement, not direct state/pose writes.
  await page.keyboard.down('s');await page.waitForTimeout(1000);await page.keyboard.up('s');
  await expect.poll(async()=>{const w=await saved(page,rolling),v=w?.locomotion?.p1;return !!v&&!v.inputX&&!v.inputZ&&!v.jump&&!v.velocity.x&&!v.velocity.y&&!v.velocity.z;},{timeout:10000}).toBe(true);
- await page.locator('#save').click();await expect(world).toHaveAttribute('data-save-state','saved');
+ await require('./utility.cjs').utility(page,'save');await expect(world).toHaveAttribute('data-save-state','saved');
  const after=await saved(page,rolling);
  expect(after.generator).toBe(2);expect(after.locomotion?.p1).toBeDefined();
  const p=after.locomotion.p1.position,q=before.entities.p1.position;

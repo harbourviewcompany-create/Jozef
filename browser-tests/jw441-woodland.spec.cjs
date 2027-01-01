@@ -21,7 +21,7 @@ test('JW441 rolling forest: actual chop control, durable personal wood and reloa
  const chop=page.locator('#gather-wood'),inventory=page.locator('#inventory');await expect(chop).toBeEnabled();
  await expect(inventory).toContainText('Wood 0');
  await info.attach('JW441 before harvest',{body:await page.screenshot(),contentType:'image/png'});
- await chop.click();
+ await (await chop.isVisible()?chop:page.locator('#hotbar-wood')).click();
  await expect(inventory).toContainText('Wood 1');
  await expect.poll(async()=>{const w=await saved(page);return w?.woodland?.harvested[tree.id];},{timeout:10000}).toBe('p1');
  await info.attach('JW441 after harvest',{body:await page.screenshot(),contentType:'image/png'});
@@ -52,13 +52,13 @@ test('JW441-B regrowth restores harvestable tree after saved deadline without lo
  await expect(inventory).toContainText('Wood 1');
  await info.attach('JW441-B dormant forest',{body:await page.screenshot(),contentType:'image/png'});
  await expect.poll(async()=>{
-  await page.locator('#save').click();
+  await require('./utility.cjs').utility(page,'save');
   const state=await saved(page);
   return state?.woodland?.harvested[tree.id]===undefined&&state?.woodland?.nextRegrowth===null&&state?.clock>=REGROW_TICKS;
  },{timeout:30000,intervals:[2000]}).toBe(true);
  await expect(chop).toBeEnabled();
  await info.attach('JW441-B regenerated forest',{body:await page.screenshot(),contentType:'image/png'});
- await chop.click();await expect(inventory).toContainText('Wood 2');
+ await (await chop.isVisible()?chop:page.locator('#hotbar-wood')).click();await expect(inventory).toContainText('Wood 2');
  await expect.poll(async()=>{const state=await saved(page);return state?.woodland?.harvested[tree.id];},{timeout:10000}).toBe('p1');
  await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
  await expect(inventory).toContainText('Wood 2');

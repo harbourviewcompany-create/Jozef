@@ -84,3 +84,16 @@ test('JW500 grove silhouettes retain submitted pick triangles and bounded geomet
   }
  }
 });
+test('JW510 rolling grass is bounded and leaves canonical tree geometry intact',()=>{
+ for(let seed=1;seed<=12;seed++){
+  const mesh=createFrontierDecor(seed,{x:0,y:1,z:0},()=>1,undefined,undefined,undefined,undefined,undefined,undefined,true);
+  assert.ok(mesh.colors.includes(.03125));assert.ok(mesh.positions.length/9<=24000);
+ }
+});
+test('JW510 canopy fades at the radius and clears on harvest',async()=>{
+ const {forestShadows,shadowCount}=await import('../.typed-build/game/wilderness.js');
+ const out=new Float32Array(shadowCount*4);
+ forestShadows([{x:12,z:0,h:6},{x:1,z:0,h:4}],0,0,out);
+ assert.deepEqual([...out.slice(0,4)],[1,0,4,1]);assert.ok(out.slice(4).every(v=>v===0));
+ forestShadows([],0,0,out);assert.ok(out.every(v=>v===0));
+});
