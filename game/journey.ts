@@ -1,3 +1,4 @@
+import {foodStock} from '../packages/world-kernel/survival.js';
 import {hasHatchet} from '../packages/world-kernel/woodland.js';
 import type {ActorId,PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import {nearby,site} from '../packages/world-kernel/founding.js';
@@ -36,6 +37,14 @@ export function gameplayFeedback(before:PhysicalWorld,after:PhysicalWorld,actor:
  if(!hasHatchet(before,actor)&&hasHatchet(after,actor))return 'Stone hatchet crafted!';
  const wood=(after.woodland?.wood[actor]??0)-(before.woodland?.wood[actor]??0);
  if(wood>0)return '+'+wood+' wood';
+ if(after.survival!==before.survival){
+  const a=foodStock(before.survival,actor),b=foodStock(after.survival,actor);
+  if(b.berries>a.berries)return '+1 berries';
+  if(b.roots>a.roots)return '+1 roots';
+  if(b.rations>a.rations)return 'Ration prepared!';
+  if(b.goats>a.goats)return 'Goat domesticated!';
+  if((after.survival?.feeds??0)>(before.survival?.feeds??0))return 'Goat fed · milk in 12s';
+ }
  const old=before.players[actor],next=after.players[actor];
  return (['dirt','stone'] as const).filter(m=>next[m]>old[m]).map(m=>'+'+(next[m]-old[m])+' '+(m==='dirt'?'earth':'stone')).join(' · ');
 }

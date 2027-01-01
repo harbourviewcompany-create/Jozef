@@ -1,3 +1,4 @@
+import {createSurvivalProjection} from './survival-projection.js';
 // First-person command surfaces: independent depth-projected character, prop
 // and interaction plans, combined only when their geometry revisions change.
 // Direct vector compositing preserves the original depth order and pixels.
@@ -11,6 +12,7 @@ type Kind='character'|'prop'|'interaction';
 type Draw={kind:Kind;id:string;order:number;screen:NonNullable<ReturnType<Projector['project']>>};
 const MAX_SPRITES=32;
 export function createSpatialSpritePlans(cached=true){
+ const survivalProjection=createSurvivalProjection();
  const graph=new RenderingDependencies<'characters-input'|'props-input'|'interaction-input'|'characters'|'props'|'interaction'|'composition'>({
   'characters-input':[],'props-input':[],'interaction-input':[],characters:['characters-input'],props:['props-input'],interaction:['interaction-input'],composition:['characters','props','interaction']});
  let disposed=false,characters:Draw[]=[],props:Draw[]=[],interactions:Draw[]=[],ordered:Draw[]=[];
@@ -19,7 +21,7 @@ export function createSpatialSpritePlans(cached=true){
  function render(ctx:CanvasRenderingContext2D,lens:Projector,w:PhysicalWorld,actor:ActorId,target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,width:number,height:number,logicalWidth:number,logicalHeight:number,depths:Float32Array){
   if(disposed)throw Error('Spatial sprite plans disposed');
   function add(list:Draw[],kind:Kind,id:string,order:number,q:Position){const screen=lens.project(q);if(screen)list.push({kind,id,order,screen});}
-  const members=Object.values(w.entities),oversized=members.length>MAX_SPRITES;
+  const members=w.generator===2?[...Object.values(w.entities),...survivalProjection(w,actor)]:Object.values(w.entities),oversized=members.length>MAX_SPRITES;
   const paint=(list:readonly Draw[])=>{for(const {screen,kind,id} of list){
    const {x,y,depth,scale}=screen,i=Math.floor(x*width/logicalWidth),j=Math.floor((y-scale*.6)*height/logicalHeight);
    if(i<0||i>=width||j<0||j>=height||(depths[j*width+i]??0)<depth-.3)continue;
@@ -27,7 +29,11 @@ export function createSpatialSpritePlans(cached=true){
     ctx.translate(x,y);ctx.scale(scale/24,scale/24);
     if(kind==='interaction')marker(ctx,0,0,w.beacon?.stage??'site',reduced?0:w.clock);
     else if(kind==='character')character(ctx,0,-28,false,peerPose);
-    else villageArt(ctx,id,0,0,progress,w.settlement?.plan==='feast',reduced?0:w.clock,w.settlement?.market?.stone,w.settlement?.mill?.pitch?.scores);
+    else if(id.startsWith('survival:')){
+     const species=id.split(':')[1];
+     if(species==='Goat'){ctx.fillStyle='#d8c49b';ctx.fillRect(-9,-18,18,12);ctx.fillRect(6,-23,8,10);ctx.fillStyle='#4e4033';for(const x of [-7,5])ctx.fillRect(x,-7,3,7);ctx.fillRect(8,-28,2,5);ctx.fillRect(12,-28,2,5);}
+     else{ctx.fillStyle='#619443';ctx.beginPath();ctx.ellipse(0,-5,10,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=species==='Berries'?'#e86071':'#e3a055';for(const x of [-5,1,6]){ctx.beginPath();ctx.arc(x,-5,2.5,0,Math.PI*2);ctx.fill();}}
+    }else villageArt(ctx,id,0,0,progress,w.settlement?.plan==='feast',reduced?0:w.clock,w.settlement?.market?.stone,w.settlement?.mill?.pitch?.scores);
    }finally{ctx.restore();}
   }};
   const sort=(a:Draw,b:Draw)=>b.screen.depth-a.screen.depth||a.order-b.order;

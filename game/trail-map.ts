@@ -1,3 +1,4 @@
+import {localSurvival,canonicalSurvival,availableSurvival} from '../packages/world-kernel/survival.js';
 import {works,barley} from '../packages/world-kernel/content.js';
 import {marketSite} from '../packages/world-kernel/trade.js';
 import {landmark} from '../packages/world-kernel/valley.js';
@@ -10,7 +11,7 @@ import {rockSlots} from '../packages/world-kernel/quarry.js';
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
 
 type Point={x:number;z:number};
-export type Pin=Point&{kind:'Tree'|'Stone'|'Beacon'|'Shelter'|'Market'|'Mill'|'Pitch'|'Field'|'Cottage';id:string};
+export type Pin=Point&{kind:'Tree'|'Stone'|'Beacon'|'Shelter'|'Market'|'Mill'|'Pitch'|'Field'|'Cottage'|'Berries'|'Roots'|'Goat';id:string};
 export const radius=24;
 export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
  const p=interactionOrigin(w,actor),pins:Pin[]=[];
@@ -29,6 +30,7 @@ export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
   for(const t of treeSlots(cell,x,z))add('Tree',t);
   for(const r of rockSlots(cell,x,z))add('Stone',r);
  }
+ pins.push(...localSurvival(w,actor,radius));
  pins.push({...site(w.seed),kind:'Beacon',id:'home'});
  for(const [id,kind] of [['cottage','Cottage'],['barley','Field'],['mira','Market'],['mill','Mill'],['pitch','Pitch']] as const){
   const entity=w.entities[id];
@@ -41,11 +43,20 @@ export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
 // The world is immutable: cache the root proof against terrain identity, not
 // simulation clocks or camera frames. Only scan the local map when retargeting.
 export function createTrailTracker(){
- let checked:Pin|undefined,terrain:object|undefined,seed:number|undefined,supported=false;
+ let checked:Pin|undefined,terrain:object|undefined,seed:number|undefined,supported=false,survival:PhysicalWorld['survival'];
  return (w:PhysicalWorld,actor:ActorId,pin:Pin,base?:Point):Pin|undefined=>{
   if(w.generator!==2)return undefined;
   if(pin.id==='project')return projectPin(w,actor);
   if(pin.kind==='Shelter')return base?{...base,kind:'Shelter',id:'plan'}:undefined;
+  if(pin.kind==='Berries'||pin.kind==='Roots'||pin.kind==='Goat'){
+   const edits=w.version===2?w.chunks:w.edits;
+   if(checked!==pin||terrain!==edits||seed!==w.seed||survival!==w.survival){
+    checked=pin;terrain=edits;seed=w.seed;survival=w.survival;
+    const node=canonicalSurvival(w.seed,pin.id);supported=!!node&&availableSurvival(w,node);
+   }
+   if(supported)return pin;
+   return survey(w,actor,base).find(next=>next.kind===pin.kind);
+  }
   if(pin.kind!=='Stone'&&pin.kind!=='Tree')return pin;
   const kind=pin.kind,edits=w.version===2?w.chunks:w.edits;
   if(checked!==pin||terrain!==edits||seed!==w.seed){
@@ -76,9 +87,10 @@ export function drawSurvey(canvas:HTMLCanvasElement,w:PhysicalWorld,actor:ActorI
  }
  for(const pin of [...pins].reverse()){
   const x=196+(pin.x-ox)*8,y=196+(pin.z-oz)*8;
-  c.fillStyle=pin.kind==='Tree'?'#b5de86':pin.kind==='Stone'?'#e9eef4':pin.kind==='Shelter'?'#ff9867':pin.kind==='Beacon'?'#ffda76':'#bbacff';
+  c.fillStyle=pin.kind==='Tree'?'#b5de86':pin.kind==='Stone'?'#e9eef4':pin.kind==='Berries'?'#f98199':pin.kind==='Roots'?'#e2a161':pin.kind==='Goat'?'#fff0c9':pin.kind==='Shelter'?'#ff9867':pin.kind==='Beacon'?'#ffda76':'#bbacff';
   c.strokeStyle='#183934';c.lineWidth=2;c.beginPath();
   if(pin.kind==='Tree'){c.moveTo(x,y-8);c.lineTo(x+6,y+5);c.lineTo(x-6,y+5);c.closePath();}
+  else if(pin.kind==='Berries'||pin.kind==='Roots'||pin.kind==='Goat'){c.moveTo(x,y-7);c.lineTo(x+7,y);c.lineTo(x,y+7);c.lineTo(x-7,y);c.closePath();}
   else if(pin.kind==='Stone')c.arc(x,y,6,0,Math.PI*2);
   else c.rect(x-8,y-8,16,16);
   c.fill();c.stroke();

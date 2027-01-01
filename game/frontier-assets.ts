@@ -366,3 +366,24 @@ export function pitchPiece(piece:'keeper'|'ball'):FrontierMesh{
  }
  return m.finish();
 }
+
+// Original faceted survival props. Shared by all identical species; no foliage
+// alpha passes, physics objects, additional terrain meshes or texture loads.
+export function survivalMesh(kind:'Berries'|'Roots'|'Goat'):FrontierMesh{
+ const m=new Mesh(200);
+ if(kind==='Goat'){
+  const fur:Color=[.8,.72,.56],dark:Color=[.33,.25,.18];
+  m.box(0,.34,0,.48,.38,.83,fur);
+  for(const x of [-.16,.16])for(const z of [-.28,.28])m.box(x,0,z,.12,.36,.13,dark);
+  m.box(0,.52,-.46,.29,.36,.31,fur);m.box(0,.55,-.67,.24,.18,.15,dark);
+  for(const x of [-.105,.105]){m.cone(x,.84,-.45,.05,.18,dark,4);m.box(x*1.65,.68,-.44,.16,.075,.15,fur);}
+  m.box(0,.58,.48,.12,.15,.15,dark);
+ }else if(kind==='Berries'){
+  m.cone(0,0,0,.43,.58,[.25,.47,.18],6);
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;m.box(Math.cos(a)*.23,.25+ (i%2)*.08,Math.sin(a)*.23,.12,.12,.12,[.74,.12,.22]);}
+ }else{
+  m.cone(0,0,0,.17,.2,[.83,.45,.15],5);
+  for(let i=0;i<3;i++)m.cone(Math.cos(i*2.1)*.12,.11,Math.sin(i*2.1)*.12,.15,.34,[.38,.62,.22],4);
+ }
+ return m.finish();
+}
