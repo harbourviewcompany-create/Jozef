@@ -43,7 +43,7 @@ test('JW384 ordinary touch preview enters hardware first-person and commits stee
  await expect(world).toHaveAttribute('data-renderer','webgl2');
  await expect(surface).toHaveAttribute('data-submitted-projection',/^first:/);
  const quality=await surface.evaluate(canvas=>({pixels:Number(canvas.dataset.qualityPixels),size:Math.max(canvas.width,canvas.height)}));
- expect([720,640,560]).toContain(quality.pixels);expect(quality.size).toBeLessThanOrEqual(quality.pixels);
+ expect([720,640,560,480]).toContain(quality.pixels);expect(quality.size).toBeLessThanOrEqual(quality.pixels);
  expect(await page.locator('#joystick').evaluate(e=>e.style.getPropertyValue('--jx'))).toBe('0px');
  expect(errors).toEqual([]);
 });

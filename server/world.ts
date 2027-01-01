@@ -171,6 +171,13 @@ function install(path:string,body:string,id:string){
  checked(path,id);
  return id;
 }
+// Cloud disaster recovery: the caller clears the old world inside one transaction.
+export function installArchive(path:string,row:unknown){
+ if(!object(row)||typeof row['body']!=='string'||hash(row['body'])!==row['checksum'])throw Error('Archive damaged');
+ const {state}=read(row);
+ if(state.head&&!state.events)throw Error('Missing archive history');
+ return install(path,row['body'],state.id);
+}
 export function initialize(path:string){
  const id=randomUUID();
  return install(path,JSON.stringify({version:1,id,raw:new Runtime(createPhysicalWorld(17)).save(),

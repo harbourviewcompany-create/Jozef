@@ -1,7 +1,6 @@
 name: deploy-cloudflare
 on:
-  push:
-    branches: [main]
+  # Production HOLD: a certified private preview merge must not deploy Cloudflare.
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,32 +8,41 @@ concurrency:
   group: deploy-cloudflare
   cancel-in-progress: false
 jobs:
+  browser:
+    uses: ./.github/workflows/browser.yml
+    with:
+      performance_gate: production
   deploy:
+    needs: browser
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '4a7c450c9c94195aa9c338f87fb4fb04' }}
-      SETUP_CODE: ${{ secrets.JOZEF_SETUP_CODE }}
     steps:
       - name: Check for deploy access
+        id: access
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+          echo "ready=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != true ]; then
             echo "::warning::Not deployed. Add the CLOUDFLARE_API_TOKEN repository secret."
           fi
       - uses: actions/checkout@v4
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: steps.access.outputs.ready == 'true'
       - uses: actions/setup-node@v4
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: steps.access.outputs.ready == 'true'
         with:
           node-version: 24
-      - if: env.CLOUDFLARE_API_TOKEN != ''
+      - if: steps.access.outputs.ready == 'true'
         run: npm ci
-      - if: env.CLOUDFLARE_API_TOKEN != ''
+      - if: steps.access.outputs.ready == 'true'
         run: npm test
       - name: Deploy
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: steps.access.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '4a7c450c9c94195aa9c338f87fb4fb04' }}
+          SETUP_CODE: ${{ secrets.JOZEF_SETUP_CODE }}
         run: |
           set -o pipefail
           npx --yes wrangler@4.177.0 deploy 2>&1 | tee deploy.log
@@ -42,7 +50,7 @@ jobs:
             printf '%s' "$SETUP_CODE" | npx --yes wrangler@4.177.0 secret put SETUP_CODE
           fi
       - name: Check the live address
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: steps.access.outputs.ready == 'true'
         run: |
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           test -n "$url"

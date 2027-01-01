@@ -102,3 +102,20 @@ test('Mobile voxel startup avoids backing changes under load and restores detail
   assert.equal(q.pixels,size);
  }
 });
+
+// Emergency resolution is an opt-in presentation response, not a gate waiver.
+test('ordinary mobile voxel emergency tier requires recurring >40ms misses, remains bounded and recovers in stages',()=>{
+ const q=new MobileFrameQuality(2,true),natural=new MobileFrameQuality(2);
+ for(let i=0;i<72;i++){q.observe(40);natural.observe(45);}
+ assert.equal(q.pixels,560);assert.equal(natural.pixels,560);
+ for(let i=0;i<24;i++)q.observe(i%8===0?65:30);
+ assert.equal(q.pixels,560);
+ for(let i=0;i<24;i++)q.observe(i%6===0?45:38);
+ assert.equal(q.pixels,480);assert.equal(q.report().transitions,1);
+ for(let i=0;i<96;i++)assert.equal(q.observe(60),false);
+ assert.equal(q.pixels,480);
+ for(const expected of [560,640,720]){
+  for(let i=0;i<179;i++)assert.equal(q.observe(16),false);
+  assert.equal(q.observe(16),true);assert.equal(q.pixels,expected);
+ }
+});

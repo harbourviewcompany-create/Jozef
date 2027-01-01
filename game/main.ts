@@ -3,6 +3,7 @@ import {createTrailTracker,projectPin,farmForecast,survey,bearing,drawSurvey,typ
 import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
+import {soloBackup} from './backup.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
 import {MobileFrameQuality} from './mobile-frame-quality.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
@@ -118,6 +119,7 @@ if(!shared)try{
  runtime=new Runtime(session.world);
  if('entities' in session.world)committedWorld=session.world;
  runtime.start();
+ soloBackup(db,key,()=>runtime.save(),say);
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
@@ -371,11 +373,12 @@ terrainLabel.hidden=!naturalTerrain;
 // independently qualified. All other URLs retain the certified voxel options.
 function frontierOptions():NonNullable<Parameters<typeof createFrontierGPU>[2]>{
  return naturalTerrain?{terrainGeometry,streamRegionalPacking:true,prewarmRegions:true}:
- {opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
+ {...(adaptiveGPU?{shaderMode:'fog-day' as const}:{}),opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
 }
 const adaptiveGPU=(frontierQuery===null||continuousPreview||adventureMode)&&mobileGameplay;
-// Start mobile voxel views at the lightest tier to avoid resizing during the first steering gesture.
-const gpuQuality=new MobileFrameQuality(adaptiveGPU&&!naturalTerrain?2:0);let previousGPUFrame=false;
+// Start adaptive mobile voxel views at 560; only repeated preview-budget
+// misses admit a bounded 480px emergency backing. Natural terrain is unchanged.
+const gpuQuality=new MobileFrameQuality(adaptiveGPU&&!naturalTerrain?2:0,adaptiveGPU&&!naturalTerrain);let previousGPUFrame=false;
 const graphicsKey='jozef-detailed-graphics-v1';
 function storedGraphics(){try{return localStorage.getItem(graphicsKey);}catch{return null;}}
 let frontierRequested=preferHardware3D(frontierQuery,adventureMode?'true':storedGraphics(),matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
