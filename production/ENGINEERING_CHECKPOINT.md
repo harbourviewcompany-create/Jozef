@@ -1519,3 +1519,14 @@ Verified each edited predecessor blob and all reconstructed game/packages/server
 
 ## JW514 — combined strict-gate / survival / recovery candidate (2026-12-31 EST)
 Parents PR63 3676f4976639fda97dde256110257a00c0c71047 and PR62 cca025338c6774870628e78e4bd5f88de61e86f3; main 2deeb796007c145608fec194115615695febb764. Exact combined source reconciliation retains PR61 strict gate and controlled adaptive resolution, PR62 survival/food/farming/goats, PR63 transactional import and pre-import export. All PR62 actual source/test blobs match their remote SHA except intentionally reconciled game/main.ts; both historical evidence entries retained. Local strict npm test 423/423, additional combined import/regrowth test passed (7/7 focused). Pre-evidence combined tree 9e80ba5e7773b091b153dc1c02cac15c5760db08. Exact-head browser workflows still pending; do not interpret local tests as WebKit or iPhone certification. Requires final head and synthetic merge tree equivalence, all required gates, owner-authorized protected private preview only. Production HOLD, zero recurring spend.
+
+## JW515 — deploy trigger and WebKit reload errors (2027-01-01)
+
+Base: #64 3432a5991577f5fcb5b43f73e7df2c21d140e656 merged with main 8622cb8.
+Restored deploy-on-merge with the preview gate (owner rule); #64 had made the
+Cloudflare deploy manual with production limits. Abort shared requests on
+beforeunload. Diagnostic WebKit runs of the co-op restart test: 2 failures in 40
+before the change (run 53093779303, during reload, /sync and /changes), 80/80
+after. Frame limits unchanged and blocking, as in #64. Main 8622cb8 recorded
+advisory p95 misses of 42-49ms, so frame-time failures predate #64 and remain
+OPEN. Local: 424/424. Physical iPhone tests not performed.
