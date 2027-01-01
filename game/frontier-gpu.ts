@@ -48,6 +48,22 @@ void main(){
  float grain=.985+.015*sin(vWorld.x*.7+vWorld.z*.9+vWorld.y*.3);
  vec3 light=vec3(hemisphere)+vec3(1.,.83,.57)*diffuse*.70;
  vec3 lit=pow(vColor*light*grain*day,vec3(.78));
+ // Art pass: grass lip on dirt walls, patchy meadow, warm sun against cool shade.
+ bool dirt=abs(vColor.r/max(vColor.g,.001)-1.43)<.02&&abs(vColor.b/max(vColor.g,.001)-.643)<.02;
+ bool turf=n.y>.9&&abs(vColor.g/max(vColor.r,.001)-1.225)<.02;
+ if(dirt&&abs(n.y)<.1){
+  float drip=.20+.09*sin((vWorld.x+vWorld.z)*9.)+.05*sin((vWorld.x+vWorld.z)*23.);
+  if(fract(vWorld.y-.001)>1.-drip)lit=vec3(.36,.56,.17)*day;
+  else lit*=.86+.14*step(.5,fract(vWorld.y*3.))+.05*sin(floor((vWorld.x+vWorld.z)*5.)*12.9);
+ }
+ if(turf){
+  vec2 cell=floor(vWorld.xz*4.);float h=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+  float patchy=sin(vWorld.x*.43)*sin(vWorld.z*.37)+.5*sin((vWorld.x+vWorld.z)*.91);
+  lit*=mix(vec3(.80,.97,.86),vec3(1.00,1.06,.95),clamp(.5+.5*patchy,0.,1.))*(.93+.14*h);
+  if(h>.975&&vDepth<22.&&length(fract(vWorld.xz*4.)-.5)<.24)lit=(fract(h*97.)>.5?vec3(1.,.86,.28):vec3(.96,.94,.90))*day;
+ }
+ lit*=mix(vec3(.82,.90,1.12),vec3(1.06,1.03,.92),smoothstep(0.,.65,diffuse));
+ lit=clamp(mix(vec3(dot(lit,vec3(.299,.587,.114))),lit,1.14),0.,1.);
  // Contact shadows fall only on up-facing ground at foot height, whatever its colour.
  if(n.y>.9)for(int i=0;i<4;i++)if(feet[i].w>0.&&abs(vWorld.y-feet[i].y)<.005)
   lit*=1.-.45*(1.-smoothstep(feet[i].w*.4,feet[i].w,length(vWorld.xz-feet[i].xz)));
