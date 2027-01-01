@@ -187,7 +187,6 @@ export function characterMesh(daddy:boolean,phase:number):FrontierMesh{
  if(daddy){limb(0,1.45,.16,.32,.17,.04,[.31,.21,.14]);limb(0,1.36,.17,.26,.07,.04,[.72,.36,.20]);}
  else{limb(0,1.85,0,.5,.065,.48,[.39,.46,.27]);limb(0,1.91,-.02,.38,.12,.34,[.39,.46,.27]);}
  for(const x of [-.09,.09])limb(x,1.69,.185,.045,.05,.025,[.12,.17,.16]);
- shadow(mesh,0,0,0,.48*scale);
  return mesh.finish();
 }
 /** JW401: original rounded, readable family silhouettes for the adventure
@@ -218,7 +217,6 @@ export function adventureCharacterMesh(daddy:boolean,phase:number):FrontierMesh{
  else{round(0,1.80,-.08,.38,.18,.34,hair);block(-.27,1.51,-.10,.15,.34,.33,hair);}
  block(0,1.42,.325,.115,.024,.014,[.51,.30,.18]);
  round(0,1.03,-.30,.28,.32,.14,leather);
- shadow(mesh,0,0,0,.48*scale);
  return mesh.finish();
 }
 

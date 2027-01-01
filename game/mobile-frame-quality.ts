@@ -3,7 +3,7 @@
 // Diagnostics with explicit frontier=1 stay fixed unless locomotion preview.
 export class MobileFrameQuality{
  private static readonly tiers=[1080,900,720,640,560] as const;
- private tier=0;private count=0;private slow=0;private fast=0;private transitions=0;private severe=0;private cooldown=0;
+ private tier=1;private count=0;private slow=0;private fast=0;private transitions=0;private severe=0;private cooldown=0;
  get pixels(){return MobileFrameQuality.tiers[this.tier]!;}
  observe(ms:number):boolean{
   if(!Number.isFinite(ms)||ms<=0)return false;

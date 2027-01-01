@@ -38,6 +38,7 @@ void main(){
 const fragment=`#version 300 es
 precision highp float;
 in vec3 vNormal;in vec3 vColor;in vec3 vWorld;in float vDepth;
+uniform vec4 feet[4];
 uniform float time;uniform float cut;out vec4 pixel;
 void main(){
  if(vDepth<cut)discard;
@@ -47,6 +48,9 @@ void main(){
  float grain=.985+.015*sin(vWorld.x*.7+vWorld.z*.9+vWorld.y*.3);
  vec3 light=vec3(hemisphere)+vec3(1.,.83,.57)*diffuse*.70;
  vec3 lit=pow(vColor*light*grain*day,vec3(.78));
+ // Contact shadows fall only on up-facing ground at foot height, whatever its colour.
+ if(n.y>.9)for(int i=0;i<4;i++)if(feet[i].w>0.&&abs(vWorld.y-feet[i].y)<.005)
+  lit*=1.-.45*(1.-smoothstep(feet[i].w*.4,feet[i].w,length(vWorld.xz-feet[i].xz)));
  vec3 fog=vec3(.59,.70,.69);float haze=1.-exp(-max(0.,vDepth-18.)*.014);
  pixel=vec4(mix(lit,fog,haze),1.);
 }`;
@@ -532,6 +536,12 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(graph.isDirty('background'))graph.execute(['background'],node=>{if(node==='background'){graphics.viewport(0,0,width,height);backgroundUpdates++;}});
   beginOpaque();
   graphics.enable(graphics.DEPTH_TEST);graphics.depthFunc(graphics.LEQUAL);graphics.useProgram(surface);
+  const feet=new Float32Array(16);
+  visible.filter(e=>(e.kind==='player'||e.kind==='citizen')&&!(e.id===id&&!thirdPerson)).slice(0,4).forEach((e,i)=>{
+   const q=e.kind==='player'?((e.id===id?localPose:peerPose)?.visual??e.position):e.position;
+   feet.set([q.x+.5,q.y,q.z+.5,e.id==='p1'?.55:.45],i*4);
+  });
+  graphics.uniform4fv(graphics.getUniformLocation(surface,'feet[0]'),feet);
   // Program uniforms and conservative frustum are persistent. A time-only
   // lighting update never rebuilds the camera/range plan, and a camera-only
   // motion never uploads another clock value.
