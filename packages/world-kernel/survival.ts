@@ -7,6 +7,7 @@ import {interactionOrigin} from './locomotion.js';
 import {plot} from './settlement.js';
 import {nearby} from './founding.js';
 
+export const kidId='kid-1',breedingBarley=2,breedingTicks=400,kidGrowthTicks=300;
 export const forageLimit=256,herdLimit=3,foodCapacity=12,plantCapacity=24,forageTicks=400,milkTicks=240;
 export type SurvivalNode=Readonly<{id:string;kind:SurvivalKind;x:number;z:number}>;
 // Optional nourishment is active-world time, not wall time; no locomotion,
@@ -43,12 +44,12 @@ export function localSurvival(w:PhysicalWorld,actor:ActorId,radius:number){
  return nodes.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)||(a.id<b.id?-1:a.id>b.id?1:0));
 }
 export function foodStock(s:Survival|undefined,actor:ActorId){
- const p=s?.stock[actor]??zero(),herd=Object.values(s?.herd??{}),nutrition=s?.version===2?s.nutrition[actor]:undefined;
- return {berries:p.berriesPicked-p.meals-p.milkMeals-(nutrition?.berriesEaten??0),roots:p.rootsPicked-p.meals,rations:p.meals+p.milkMeals-herd.filter(g=>g.owner===actor).length-(nutrition?.rationsEaten??0),
+ const p=s?.stock[actor]??zero(),herd=Object.values(s?.herd??{}),nutrition=s&&s.version!==1?s.nutrition[actor]:undefined;
+ return {berries:p.berriesPicked-p.meals-p.milkMeals-(nutrition?.berriesEaten??0),roots:p.rootsPicked-p.meals,rations:p.meals+p.milkMeals-(herd.filter(g=>g.owner===actor).length-(s?.herd[kidId]?.owner===actor?1:0))-(nutrition?.rationsEaten??0),
  milk:(s?.feeds??0)-herd.filter(g=>g.ready!==null).length-actors.reduce((n,id)=>n+(s?.stock[id].milkMeals??0),0),goats:herd.length};
 }
 export function nourishment(w:PhysicalWorld,actor:ActorId){
- const n=w.survival?.version===2?w.survival.nutrition[actor]:undefined;
+ const n=w.survival&&w.survival.version!==1?w.survival.nutrition[actor]:undefined;
  return {started:n?.fedUntil!==null&&n?.fedUntil!==undefined,remaining:Math.max(0,(n?.fedUntil??0)-w.clock)};
 }
 export function canEat(w:PhysicalWorld,actor:ActorId,food:'berries'|'ration'){
@@ -61,15 +62,19 @@ function reachable(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){
  return Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z)<=4;
 }
 export function canForage(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){const f=foodStock(w.survival,actor);return n.kind!=='Goat'&&availableSurvival(w,n)&&reachable(w,actor,n)&&Object.keys(w.survival?.regrowAt??{}).length<forageLimit&&(n.kind==='Berries'?f.berries:f.roots)<plantCapacity;}
-export function canTame(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){const f=foodStock(w.survival,actor);return n.kind==='Goat'&&availableSurvival(w,n)&&reachable(w,actor,n)&&!!w.settlement&&w.settlement.plan!=='cottage'&&f.rations>=1&&f.goats<herdLimit;}
+export function canTame(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){const f=foodStock(w.survival,actor);return n.kind==='Goat'&&availableSurvival(w,n)&&reachable(w,actor,n)&&!!w.settlement&&w.settlement.plan!=='cottage'&&f.rations>=1&&f.goats+(w.survival?.version===3&&w.survival.breeding.stage==='expecting'?1:0)<herdLimit;}
 export function canCook(w:PhysicalWorld,actor:ActorId,recipe:'trail'|'milk'){
  const f=foodStock(w.survival,actor);return w.generator===2&&atKitchen(w,actor)&&f.rations<foodCapacity&&f.berries>=1&&(recipe==='trail'?f.roots>=1:f.milk>=1);
 }
-export function canFeed(w:PhysicalWorld,actor:ActorId,id:string){const goat=w.survival?.herd[id],f=foodStock(w.survival,actor);return w.generator===2&&atKitchen(w,actor)&&!!goat&&goat.ready===null&&!!w.settlement&&w.settlement.plan!=='cottage'&&w.settlement.grain>=1&&f.milk+Object.values(w.survival?.herd??{}).filter(g=>g.ready!==null).length<foodCapacity;}
-export type SurvivalCommand=Extract<Command,{type:'forage'|'cook-food'|'tame-goat'|'feed-goat'|'eat-food'}>;
+export function canBreed(w:PhysicalWorld,actor:ActorId){
+ const s=w.survival;
+ return w.generator===2&&atKitchen(w,actor)&&!!s&&s.version!==3&&Object.keys(s.herd).length===2&&Object.values(s.herd).every(g=>g.ready===null)&&!!w.settlement&&w.settlement.plan!=='cottage'&&w.settlement.grain>=breedingBarley;
+}
+export function canFeed(w:PhysicalWorld,actor:ActorId,id:string){const goat=w.survival?.herd[id],f=foodStock(w.survival,actor),breeding=w.survival?.version===3?w.survival.breeding:undefined;return (!breeding||breeding.stage!=='expecting')&&(id!==kidId||breeding?.stage==='adult')&& w.generator===2&&atKitchen(w,actor)&&!!goat&&goat.ready===null&&!!w.settlement&&w.settlement.plan!=='cottage'&&w.settlement.grain>=1&&f.milk+Object.values(w.survival?.herd??{}).filter(g=>g.ready!==null).length<foodCapacity;}
+export type SurvivalCommand=Extract<Command,{type:'forage'|'cook-food'|'tame-goat'|'feed-goat'|'eat-food'|'breed-goats'}>;
 export function survivalAction(w:PhysicalWorld,c:SurvivalCommand):PhysicalWorld{
  if(w.generator!==2)throw Error('Survival requires Rolling Valley');
- const fp=JSON.stringify([c.actor,c.type,'node' in c?c.node:'food' in c?c.food:c.recipe,c.revision]);
+ const fp=JSON.stringify([c.actor,c.type,'node' in c?c.node:'food' in c?c.food:'recipe' in c?c.recipe:null,c.revision]);
  if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fp)throw Error('Command ID conflict');return w;}
  if(c.revision!==w.revision)throw Error('Stale revision');
  const s=w.survival??initial(),p=s.stock[c.actor];let survival:Survival=s,settlement=w.settlement;
@@ -79,14 +84,22 @@ export function survivalAction(w:PhysicalWorld,c:SurvivalCommand):PhysicalWorld{
   survival={...s,stock:{...s.stock,[c.actor]:{...p,[key]:resourceQuantity(p[key]+1)}},regrowAt:{...s.regrowAt,[node.id]:due},nextRegrowth:s.nextRegrowth??due};
  }else if(c.type==='eat-food'){
   if(!canEat(w,c.actor,c.food))throw Error('No food available or still nourished');
-  const nutrition=s.version===2?s.nutrition:{p1:emptyNutrition(),p2:emptyNutrition()},n=nutrition[c.actor],key=c.food==='berries'?'berriesEaten':'rationsEaten';
-  survival={...s,version:2,nutrition:{...nutrition,[c.actor]:{...n,[key]:resourceQuantity(n[key]+1),fedUntil:tick(w.clock+mealTicks(c.food)),lastFood:c.food}}};
+  const nutrition=s.version!==1?s.nutrition:{p1:emptyNutrition(),p2:emptyNutrition()},n=nutrition[c.actor],key=c.food==='berries'?'berriesEaten':'rationsEaten';
+  const updated={...nutrition,[c.actor]:{...n,[key]:resourceQuantity(n[key]+1),fedUntil:tick(w.clock+mealTicks(c.food)),lastFood:c.food}};
+  survival=s.version===3?{...s,nutrition:updated}:{...s,version:2,nutrition:updated};
  }else if(c.type==='cook-food'){
   if(!canCook(w,c.actor,c.recipe))throw Error('Bring ingredients to the cottage kitchen');
   const key=c.recipe==='trail'?'meals':'milkMeals';survival={...s,stock:{...s.stock,[c.actor]:{...p,[key]:resourceQuantity(p[key]+1)}}};
  }else if(c.type==='tame-goat'){
   const node=canonicalSurvival(w.seed,c.node);if(!node||!canTame(w,c.actor,node))throw Error('Need a nearby wild goat, trail ration and barley field');
   survival={...s,herd:{...s.herd,[node.id]:{owner:c.actor,ready:null}}};
+ }else if(c.type==='breed-goats'){
+  if(!settlement||!canBreed(w,c.actor)||s.version===3)throw Error('Bring two resting goats and two barley to the cottage');
+  const [parentA,parentB]=Object.keys(s.herd).sort();
+  if(!parentA||!parentB)throw Error('Two adult goats required');
+  const bornAt=tick(w.clock+breedingTicks),matureAt=tick(bornAt+kidGrowthTicks);
+  survival={...s,version:3,nutrition:s.version===2?s.nutrition:{p1:emptyNutrition(),p2:emptyNutrition()},breeding:{owner:c.actor,parentA,parentB,bornAt,matureAt,stage:'expecting'}};
+  settlement={...settlement,grain:resourceQuantity(settlement.grain-breedingBarley)};
  }else{
   if(!settlement||!canFeed(w,c.actor,c.node))throw Error('Feed a resting goat at the cottage with one barley');
   const goat=s.herd[c.node]!;survival={...s,feeds:resourceQuantity(s.feeds+1),herd:{...s.herd,[c.node]:{...goat,ready:tick(w.clock+milkTicks)}}};
@@ -104,5 +117,9 @@ export function growSurvival(w:PhysicalWorld):PhysicalWorld{
   next={...next,regrowAt,nextRegrowth};
  }
  for(const [id,goat] of Object.entries(s.herd))if(goat.ready!==null&&goat.ready<=w.clock)next={...next,herd:{...next.herd,[id]:{...goat,ready:null}}};
+ if(next.version===3){const b=next.breeding;
+  if(b.stage==='expecting'&&w.clock>=b.bornAt)next={...next,breeding:{...b,stage:'kid'},herd:{...next.herd,[kidId]:{owner:b.owner,ready:null}}};
+  if(next.version===3&&next.breeding.stage==='kid'&&w.clock>=b.matureAt)next={...next,breeding:{...b,stage:'adult'}};
+ }
  return next===s?w:{...w,survival:next};
 }

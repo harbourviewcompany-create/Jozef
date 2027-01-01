@@ -369,9 +369,9 @@ export function pitchPiece(piece:'keeper'|'ball'):FrontierMesh{
 
 // Original faceted survival props. Shared by all identical species; no foliage
 // alpha passes, physics objects, additional terrain meshes or texture loads.
-export function survivalMesh(kind:'Berries'|'Roots'|'Goat'):FrontierMesh{
+export function survivalMesh(kind:'Berries'|'Roots'|'Goat'|'Kid'):FrontierMesh{
  const m=new Mesh(200);
- if(kind==='Goat'){
+ if(kind==='Goat'||kind==='Kid'){
   const fur:Color=[.8,.72,.56],dark:Color=[.33,.25,.18];
   m.box(0,.34,0,.48,.38,.83,fur);
   for(const x of [-.16,.16])for(const z of [-.28,.28])m.box(x,0,z,.12,.36,.13,dark);
@@ -385,5 +385,9 @@ export function survivalMesh(kind:'Berries'|'Roots'|'Goat'):FrontierMesh{
   m.cone(0,0,0,.17,.2,[.83,.45,.15],5);
   for(let i=0;i<3;i++)m.cone(Math.cos(i*2.1)*.12,.11,Math.sin(i*2.1)*.12,.15,.34,[.38,.62,.22],4);
  }
- return m.finish();
+ const mesh=m.finish();
+ // A kid uses the same grounded silhouette at a smaller scale and an owned
+ // species buffer; uniform scaling preserves the existing unit normals.
+ if(kind==='Kid')for(let i=0;i<mesh.positions.length;i++)mesh.positions[i]=mesh.positions[i]!*.62;
+ return mesh;
 }

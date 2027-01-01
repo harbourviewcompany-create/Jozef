@@ -120,6 +120,14 @@ if(!shared)try{
  const db=await openWorldDB();
  session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17,rollingValley?2:1)).save());
  if(rollingValley&&session.world.generator!==2)throw Error('Rolling Valley save identity mismatch');
+ // Publish the actual admitted world, not the requested query or build stamp.
+ // The world name remains accurate even if WebGL is unavailable.
+ const admittedRolling=session.world.generator===2;
+ element('main',HTMLElement).dataset['worldProfile']=admittedRolling?'rolling':'founding';
+ if(admittedRolling){
+  document.title='Jozef’s World Reborn — Rolling Valley';
+  element('main>header h1',HTMLElement).textContent='Rolling Valley';
+ }
  runtime=new Runtime(session.world);
  if('entities' in session.world)committedWorld=session.world;
  runtime.start();
@@ -386,7 +394,7 @@ function updateSurvival(w:PhysicalWorld){
  if(survivalButton.disabled!==blocked)survivalButton.disabled=blocked;
  if(field&&survivalButton.textContent!==field.label)survivalButton.textContent=field.label;
 }
-const survivalButtons=[['#eat-berries','berries'],['#eat-ration','ration'],['#cook-trail','trail'],['#cook-milk','milk'],['#feed-goat','feed']] as const;
+const survivalButtons=[['#eat-berries','berries'],['#eat-ration','ration'],['#cook-trail','trail'],['#cook-milk','milk'],['#feed-goat','feed'],['#breed-goats','breed']] as const;
 for(const [selector,key] of survivalButtons){
  const b=element(selector,HTMLButtonElement);
  b.onclick=()=>{const w=currentWorld();if(!w||shared||!rollingValley||!overlay.isOpen||survivalBusy()||b.disabled)return;
@@ -397,7 +405,7 @@ function updateSurvivalJournal(w:PhysicalWorld){
  if(!rollingValley)return;
  survivalJournal.hidden=false;
  const model=kitchenSurvival(w,actor);
- for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint],['#survival-nutrition',model.nutrition]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
+ for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint],['#survival-nutrition',model.nutrition],['#survival-herd',model.herdStatus]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
  for(const [selector,key] of survivalButtons){const e=element(selector,HTMLButtonElement),disabled=!model[key]||survivalBusy();if(e.disabled!==disabled)e.disabled=disabled;}
 }
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
