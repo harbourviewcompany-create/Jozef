@@ -1,3 +1,4 @@
+import {createSurvivalProjection} from './survival-projection.js';
 import {forestShadows,shadowCount,wildernessVertex} from './wilderness.js';
 import {pitchMotion} from './pitch-motion.js';
 import {settlementStage} from './settlement-stage.js';
@@ -21,7 +22,7 @@ import {FrontierRegions} from './frontier-regions.js';
 import {frontierSurfaceRay} from './frontier-surface-ray.js';
 import {surfaceFooting} from './frontier-surface-footing.js';
 import {adjacentVerticalGeneration,sameFrontierGeneration,frontierCapacityError,type FrontierGenerationKey} from './frontier-generation.js';
-import {createFrontierDecor,pitchPiece,buildingMesh,characterMesh,adventureCharacterMesh} from './frontier-assets.js';
+import {createFrontierDecor,pitchPiece,buildingMesh,characterMesh,adventureCharacterMesh,survivalMesh} from './frontier-assets.js';
 import {FrontierCameraOcclusion,originalFrontierEye,type FrontierArm} from './frontier-camera.js';
 import {FrontierOcclusion} from './frontier-occlusion.js';
 import {FrontierCompact,type IndexSpan} from './frontier-compact.js';
@@ -138,6 +139,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   if(!skyBacking)return;
   graphics.deleteFramebuffer(skyBacking.framebuffer);graphics.deleteRenderbuffer(skyBacking.color);skyBacking.lease.release();skyBacking=undefined;
  }
+ const survivalProjection=createSurvivalProjection();
  const figures=new Map<string,Figure>();
  let figureUploads=0,drawCalls=0,submitted=0,available=0,staticUploads=0,staticReuses=0;
  const groundCache=new FrontierGroundCache(owner);
@@ -572,7 +574,8 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const pitchScore=visible.some(e=>e.id==='pitch')?world.settlement?.mill?.pitch?.scores[id]:undefined;
   const peerScore=pitchScore?world.settlement?.mill?.pitch?.scores[id==='p1'?'p2':'p1']:undefined;
   const peerShot=peerScore?.last!==undefined&&world.clock>=peerScore.last&&world.clock-peerScore.last<20;
-  deferOpaque=prepass&&visible.length+(pitchScore?2:0)<=MAX_FIGURES;
+  const survivalFigures=world.generator===2?survivalProjection(world,id).slice(0,Math.max(0,MAX_FIGURES-visible.length-(pitchScore?2:0))):[];
+  deferOpaque=prepass&&visible.length+survivalFigures.length+(pitchScore?2:0)<=MAX_FIGURES;
   try{
   if(graph.isDirty('background'))graph.execute(['background'],node=>{if(node==='background'){graphics.viewport(0,0,width,height);backgroundUpdates++;}});
   beginOpaque();
@@ -601,6 +604,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const groundRay=surfaceTerrain?regions.surfacePicker(world,center,24):undefined;
   // Entity figures derive exclusively from canonical identities and positions.
   const visibleIds=new Set(visible.map(e=>String(e.id)));
+  for(const f of survivalFigures)visibleIds.add('survival:mesh:'+f.kind);
   if(pitchScore){visibleIds.add('pitch:keeper');visibleIds.add('pitch:ball');}
   for(const [key,entry] of figures)if(!visibleIds.has(key)){release(entry.mesh);figures.delete(key);}
   for(const entity of visible){
@@ -633,6 +637,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
     }
    }
   }
+  for(const f of survivalFigures)queue(figureFor('survival:mesh:'+f.kind,f.kind,0,()=>survivalMesh(f.kind)),{x:f.position.x+.5,y:f.position.y,z:f.position.z+.5});
   endOpaque();paintRain();
   graphics.bindVertexArray(null);
   if(graphics.getError()!==graphics.NO_ERROR)throw Error('GPU frame submission failed');

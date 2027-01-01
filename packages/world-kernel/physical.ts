@@ -1,3 +1,4 @@
+import {growSurvival} from './survival.js';
 import {regrowWoodland} from './woodland.js';
 import {stepLocomotion,withoutLocomotion} from './locomotion.js';
 import {clearBody} from './collision.js';
@@ -54,7 +55,7 @@ const simulate=schedule<PhysicalWorld>([
 export function stepPhysical(w:PhysicalWorld):PhysicalWorld{
  if(w.clock>=Number.MAX_SAFE_INTEGER)throw Error('Clock exhausted');
  const clock=nextTick(w.clock);
- return regrowWoodland(simulate({...w,clock},clock));
+ return growSurvival(regrowWoodland(simulate({...w,clock},clock)));
 }
 
 // Keep the search inside the streamed neighborhood and prefer ledges on

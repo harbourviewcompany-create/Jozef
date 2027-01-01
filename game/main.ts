@@ -1,3 +1,4 @@
+import {createFieldSurvival,kitchenSurvival,type SurvivalIntent} from './survival-hud.js';
 import {phoneHud} from "./phone-hud.js";
 import {createTrailTracker,projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
 import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
@@ -361,6 +362,41 @@ function updateNearbyStone(w:PhysicalWorld){
  if(gatherStone.hidden===!!id)gatherStone.hidden=!id;
  if(gatherStone.disabled!==disabled)gatherStone.disabled=disabled;
 }
+const survivalButton=element('#survival-action',HTMLButtonElement),survivalJournal=element('#survival-journal',HTMLElement);
+const fieldSurvival=createFieldSurvival();
+let displayedSurvival:SurvivalIntent|undefined,pressedSurvival:SurvivalIntent|undefined;
+function sameSurvival(a:SurvivalIntent|undefined,b:SurvivalIntent|undefined){return !!a&&!!b&&a.type===b.type&&('node' in a?'node' in b&&a.node===b.node:'recipe' in b&&a.recipe===b.recipe);}
+function survivalBusy(){return !!pending.length||failed||runtimeFailed||document.hidden;}
+survivalButton.onpointerdown=e=>{if(e.isPrimary)pressedSurvival=displayedSurvival;};
+survivalButton.onpointercancel=survivalButton.onblur=()=>{pressedSurvival=undefined;};
+survivalButton.onclick=e=>{
+ const selected=e.detail>0?pressedSurvival:displayedSurvival;pressedSurvival=undefined;
+ const w=currentWorld();if(!w||!selected||survivalBusy()||shared||!rollingValley||survivalButton.hidden||survivalButton.disabled||!inputMode.allowsGameplay())return;
+ const live=fieldSurvival(w,actor,destination?.id);
+ if(sameSurvival(selected,live?.intent))command(selected);
+};
+function updateSurvival(w:PhysicalWorld){
+ const field=fieldSurvival(w,actor,destination?.id);
+ displayedSurvival=field?.intent;
+ if(survivalButton.hidden===!!field)survivalButton.hidden=!field;
+ const blocked=!field||survivalBusy()||!inputMode.allowsGameplay();
+ if(survivalButton.disabled!==blocked)survivalButton.disabled=blocked;
+ if(field&&survivalButton.textContent!==field.label)survivalButton.textContent=field.label;
+}
+const kitchenButtons=[['#cook-trail','trail'],['#cook-milk','milk'],['#feed-goat','feed']] as const;
+for(const [selector,key] of kitchenButtons){
+ const b=element(selector,HTMLButtonElement);
+ b.onclick=()=>{const w=currentWorld();if(!w||shared||!rollingValley||!overlay.isOpen||survivalBusy()||b.disabled)return;
+  const intent=kitchenSurvival(w,actor)[key];if(intent){overlay.close();command(intent);}
+ };
+}
+function updateSurvivalJournal(w:PhysicalWorld){
+ if(!rollingValley)return;
+ survivalJournal.hidden=false;
+ const model=kitchenSurvival(w,actor);
+ for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
+ for(const [selector,key] of kitchenButtons){const e=element(selector,HTMLButtonElement),disabled=!model[key]||survivalBusy();if(e.disabled!==disabled)e.disabled=disabled;}
+}
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
@@ -592,11 +628,11 @@ function draw(w=currentWorld()){
  placement.refresh(w,actor,tool,localPose.moving);
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
- if(rollingValley){updateBearing(w);updateWoodland(w);updateNearbyStone(w);if(baseSite||!buildPart.hidden)updateShelter(w);}
+ if(rollingValley){updateBearing(w);updateWoodland(w);updateNearbyStone(w);updateSurvival(w);if(baseSite||!buildPart.hidden)updateShelter(w);}
  if(lastConstructionWorld!==w||lastConstructionActor!==actor||shownTapMode!==adventureTapAim()){
   updateConstruction(w);updateJourney(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
- if(overlay.isOpen)updateJournal(w,actor);
+ if(overlay.isOpen){updateJournal(w,actor);updateSurvivalJournal(w);}
  profile?.rendererStart();
  if(frontier&&walking){
   const {width,height}=logicalSize(),ratio=Math.min(1,(adaptiveGPU?gpuQuality.pixels:720)/Math.max(width,height));
@@ -727,7 +763,7 @@ mapToggle.onclick=()=>{
  if(forecast){
   const note=document.createElement('p');note.style.gridColumn='1 / -1';note.textContent=forecast;routes.append(note);
  }
- for(const kind of ['Stone','Tree','Beacon','Shelter','Cottage','Field','Market','Mill','Pitch'] as const){
+ for(const kind of ['Stone','Tree','Berries','Roots','Goat','Beacon','Shelter','Cottage','Field','Market','Mill','Pitch'] as const){
   const target=pins.find(pin=>pin.kind===kind);
   if(target)route('Track '+kind.toLowerCase()+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
  }
@@ -738,7 +774,7 @@ function updateBearing(w:PhysicalWorld){
  const target=q?trackedTarget(w,actor,q,baseSite):undefined;
  if(q&&!target){
   destination=undefined;
-  if(q.kind==='Tree'||q.kind==='Stone')say('No more nearby '+(q.kind==='Tree'?'trees':'stones')+' · explore and reopen the map.');
+  if(['Tree','Stone','Berries','Roots','Goat'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
  }else if(q&&target&&q.id!=='project'&&q.id!==target.id){
   // Keep following the next live resource without opening the menu again.
   destination=target;
@@ -756,7 +792,7 @@ const overlay=createOverlay(shell,{
   backupMenu?.(open);
   inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay');
   closeMap();
-  if(open){const w=currentWorld();if(w){updateJournal(w,actor);if(rollingValley)showCamp(w);}}
+  if(open){const w=currentWorld();if(w){updateJournal(w,actor);updateSurvivalJournal(w);if(rollingValley)showCamp(w);}}
  },
  onPerspective:next=>{
   if(next==='adventure'){

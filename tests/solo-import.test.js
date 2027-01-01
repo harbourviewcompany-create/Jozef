@@ -95,3 +95,28 @@ test('a corrupted recovery copy is never exported as a verified save',async()=>{
  db.data.set(key+':import-previous',JSON.stringify([initial,'bad digest']));
  await assert.rejects(readImportBackup(db,key),/checksum mismatch/);
 });
+
+test('combined survival journal imports a real harvested world, rejects forged food, and replays regrowth',async()=>{
+ const {canonicalSurvival,survivalPosition,foodStock,forageTicks}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const base=createPhysicalWorld(17,2),berry=canonicalSurvival(base.seed,'1,1,0'),position=survivalPosition(base,berry);
+ const starting={...base,entities:{...base.entities,p1:{...base.entities.p1,position}}};
+ const runtime=new Runtime(starting);runtime.start();const initial=runtime.save();
+ const input={id:'berry-import',actor:'p1',revision:runtime.revision,type:'forage',node:berry.id};runtime.dispatch(input);
+ const harvested=runtime.save(),db=new MemoryDB();
+ await openSession(db,key,()=>initial);
+ await replaceCheckpoint(db,key,harvested,2);
+ assert.equal(await readImportBackup(db,key),initial);
+ const session=await openSession(db,key,()=>initial);
+ assert.equal(foodStock(session.world.survival,'p1').berries,1);
+ const tampered=JSON.parse(harvested);tampered.survival.stock.p1.meals++;
+ const before=new Map(db.data);
+ await assert.rejects(replaceCheckpoint(db,key,JSON.stringify(tampered),2));
+ assert.deepEqual(db.data,before);
+ const resumed=new Runtime(session.world);resumed.start();
+ for(let i=0;i<forageTicks;i+=5)resumed.advance(Math.min(5,forageTicks-i)*50);
+ await session.commit(resumed.save(),null);
+ const restored=await openSession(db,key,()=>initial);
+ assert.equal(new Runtime(restored.world).save(),resumed.save());
+ assert.equal(restored.world.survival.nextRegrowth,null);
+ assert.equal(await readImportBackup(db,key),initial);
+});
