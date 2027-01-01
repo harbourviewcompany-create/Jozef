@@ -47,6 +47,7 @@ void main(){
 const fragment=`#version 300 es
 precision highp float;
 in vec3 vNormal;in vec3 vColor;in vec3 vWorld;in float vDepth;
+uniform vec4 feet[4];
 uniform float time;uniform float cut;out vec4 pixel;
 void main(){
  if(vDepth<cut)discard;
@@ -56,14 +57,32 @@ void main(){
  float grain=.985+.015*sin(vWorld.x*.7+vWorld.z*.9+vWorld.y*.3);
  vec3 light=vec3(hemisphere)+vec3(1.,.83,.57)*diffuse*.70;
  vec3 lit=pow(vColor*light*grain*day,vec3(.78));
- vec3 fog=vec3(.59,.70,.69);float haze=1.-exp(-max(0.,vDepth-18.)*.014);
+ float up=abs(normalize(cross(dFdx(vWorld),dFdy(vWorld))).y);
+ bool meadow=up>.82&&lit.g>lit.r*1.04&&lit.g>lit.b*1.35;
+ if(meadow){
+  float broad=.5+.35*sin(vWorld.x*.31)*sin(vWorld.z*.27)+.15*sin((vWorld.x-vWorld.z)*.83);
+  lit*=mix(vec3(.86,.99,.96),vec3(1.06,1.04,.90),clamp(broad,0.,1.));
+  float near=1.-smoothstep(14.,26.,vDepth);
+  vec2 tuft=floor(vWorld.xz*7.);float h=fract(sin(dot(tuft,vec2(12.9898,78.233)))*43758.5453);
+  lit*=1.+(h-.5)*.07*near;
+  if(h>.982&&near>0.&&length(fract(vWorld.xz*7.)-.5)<.27)
+   lit=mix(lit,(fract(h*53.)>.5?vec3(1.,.87,.32):vec3(.97,.94,.98))*max(lit.g*1.5,.35),near);
+ }
+ // Richer colour, warm highlights, cool shadows.
+ float luma=dot(lit,vec3(.299,.587,.114));
+ lit=mix(vec3(luma),lit,1.07)*mix(vec3(.88,.95,1.14),vec3(1.07,1.02,.93),smoothstep(.12,.55,luma));
+ lit=clamp((lit-.4)*1.04+.41,0.,1.);
+ for(int i=0;i<4;i++)if(feet[i].w>0.&&abs(vWorld.y-feet[i].y)<.12)
+  lit*=1.-.42*(1.-smoothstep(feet[i].w*.35,feet[i].w,length(vWorld.xz-feet[i].xz)));
+ vec3 fog=vec3(.59,.70,.69);fog=vec3(.66,.74,.86);float haze=1.-exp(-max(0.,vDepth-18.)*.014);
  pixel=vec4(mix(lit,fog,haze),1.);
 }`;
 const alpineSky=`#version 300 es
 precision highp float;in vec2 uv;out vec4 pixel;
 void main(){
  float t=smoothstep(.35,1.,uv.y);
- vec3 sky=mix(vec3(1.,.825,.59),vec3(.16,.45,.68),t);
+ vec3 sky=mix(vec3(1.,.80,.62),vec3(.55,.77,.93),smoothstep(0.,.45,t));
+ sky=mix(sky,vec3(.22,.48,.76),smoothstep(.4,1.,t));
  vec2 p=(uv-vec2(.69,.685))*vec2(.58,1.);
  float d=dot(p,p);
  sky+=vec3(.54,.31,.10)/ (1.+d*94.);
@@ -639,6 +658,14 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   else{queue(terrain,undefined,0,frustum,visibilityKey);queue(decor,undefined,0,frustum,visibilityKey);}
   // Surface footing is draw-only and borrows the same consumed generation.
   const groundRay=surfaceTerrain?regions.surfacePicker(world,center,24):undefined;
+  const contactFeet=new Float32Array(16);let contacts=0;
+  for(const e of visible){
+   if(contacts===4||(e.kind!=='player'&&e.kind!=='citizen')||(e.id===id&&selfHidden))continue;
+   const at=e.kind==='player'?((e.id===id?localPose:peerPose)?.visual??e.position):e.position;
+   const q=groundRay&&e.kind==='player'&&(e.id==='p1'||e.id==='p2')?surfaceFooting(world,e.id==='p1'?'p1':'p2',at,groundRay):at;
+   contactFeet.set([q.x+.5,q.y,q.z+.5,.6],contacts++*4);
+  }
+  graphics.useProgram(surface);graphics.uniform4fv(graphics.getUniformLocation(surface,'feet[0]'),contactFeet);
   // Entity figures derive exclusively from canonical identities and positions.
   const visibleIds=new Set(visible.map(e=>String(e.id)));
   for(const f of survivalFigures)visibleIds.add('survival:mesh:'+f.kind);

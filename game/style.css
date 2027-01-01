@@ -244,7 +244,7 @@ main>nav:not([aria-label]):has(#hotbar:not([hidden])){min-width:138px}
  .valley-adventure main>nav:not([aria-label]) #aim-action:disabled{min-height:0;padding:2px;background:none;border:0;font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
  .valley-adventure main>header h1{display:none}
  .valley-adventure main>header{width:max-content;max-width:100%}
- .valley-adventure #quest{pointer-events:auto;min-height:44px;flex-basis:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:12px}
+ .valley-adventure #quest{pointer-events:auto;min-height:44px;flex-basis:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:12px}
  .valley-adventure main>section:not([data-open]) #journey-guide{display:none}
  .valley-adventure main>section[data-open] #quest{-webkit-line-clamp:unset}
  .valley-adventure main>section:has(~nav #hotbar-wood:not([hidden])) #gather-wood{display:none}
