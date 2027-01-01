@@ -46,3 +46,20 @@ test('cottage kitchen cooks gathered food and feeds a domesticated goat using re
  const saved=await checkpoint(page);expect(saved.settlement.grain).toBe(saved.settlement.harvests-saved.survival.feeds);
  await page.locator('#hud-menu').click();await expect(page.locator('#feed-goat')).toBeDisabled();await expect(page.locator('#survival-hint')).toContainText('Milk ready in');
 });
+
+test('portable food consumes one committed berry, nourishes the player and survives a real reload',async({page})=>{
+ const {start,at,node,act,survivalPosition}=await fixtures();const berry=node(0);
+ const w=act(at(start,survivalPosition(start,berry)),[{type:'forage',node:berry.id}]);
+ await launch(page,at(w,start.entities.p1.position));
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#survival-stock')).toContainText('Berries 1');
+ await expect(page.locator('#eat-berries')).toBeEnabled();await expect(page.locator('#eat-ration')).toBeDisabled();
+ await page.locator('#eat-berries').click();
+ await expect.poll(async()=> (await checkpoint(page)).survival?.nutrition?.p1.berriesEaten).toBe(1);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await page.locator('#hud-menu').click();await expect(page.locator('#survival-stock')).toContainText('Berries 0');
+ await expect(page.locator('#survival-nutrition')).toContainText('Nourished');
+ await expect(page.locator('#eat-berries')).toBeDisabled();
+ const saved=await checkpoint(page);expect(saved.survival.nutrition.p1.lastFood).toBe('berries');
+ expect(saved.survival.nutrition.p2.fedUntil).toBeNull();
+});

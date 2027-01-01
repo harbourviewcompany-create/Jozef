@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPhysicalWorld} from '../.typed-build/packages/world-kernel/physical.js';
-import {canonicalSurvival,survivalPosition,forageTicks,milkTicks,foodStock,localSurvival} from '../.typed-build/packages/world-kernel/survival.js';
+import {canonicalSurvival,survivalPosition,forageTicks,milkTicks,foodStock,localSurvival,nourishment,canEat,berryNourishmentTicks,rationNourishmentTicks} from '../.typed-build/packages/world-kernel/survival.js';
 import {site} from '../.typed-build/packages/world-kernel/founding.js';
 import {plot} from '../.typed-build/packages/world-kernel/settlement.js';
 import {writeEdit} from '../.typed-build/packages/world-kernel/spatial.js';
@@ -10,6 +10,7 @@ import {encode,restore} from '../.typed-build/packages/runtime/snapshot.js';
 import {replay,event} from '../.typed-build/packages/runtime/replay.js';
 import {playerCommand} from '../.typed-build/server/actions.js';
 import {survey,createTrailTracker} from '../.typed-build/game/trail-map.js';
+import {gameplayFeedback} from '../.typed-build/game/journey.js';
 import {createSurvivalProjection} from '../.typed-build/game/survival-projection.js';
 import {survivalMesh} from '../.typed-build/game/frontier-assets.js';
 import {createSurvivalNearby,fieldSurvival,kitchenSurvival} from '../.typed-build/game/survival-hud.js';
@@ -83,4 +84,63 @@ test('goat bait is personal, taming is single-use, and repeat feeding consumes a
  assert.equal(foodStock(r.snapshot().survival,'p1').rations,0);
  const kitchen=run(at(r.snapshot(),plot(w.seed,'cottage')));act(kitchen,{type:'feed-goat',node:goat.id});advance(kitchen,milkTicks);const before=kitchen.snapshot();
  act(kitchen,{type:'feed-goat',node:goat.id});assert.equal(kitchen.snapshot().settlement.grain,before.settlement.grain-1);assert.equal(kitchen.snapshot().survival.feeds,2);
+});
+
+test('portable berries use personal stock, preserve the v1 replay, and expire only on active canonical ticks',()=>{
+ let w=harvest(harvest(base(),0),0,2);const old=encode(w);
+ assert.equal(w.survival.version,1);assert.equal(encode(restore(old)),old);
+ // Eating requires no cottage or field, and works away from the plant.
+ w=at(w,base().entities.p1.position);const r=run(w),raw=r.save();
+ assert.equal(foodStock(w.survival,'p1').berries,2);assert.equal(canEat(w,'p2','berries'),false);
+ assert.throws(()=>act(r,{type:'eat-food',food:'berries'},'p2'),/No food/);
+ const meal=act(r,{type:'eat-food',food:'berries'}),fed=r.snapshot();
+ assert.equal(fed.survival.version,2);assert.equal(foodStock(fed.survival,'p1').berries,1);
+ assert.deepEqual(nourishment(fed,'p1'),{started:true,remaining:berryNourishmentTicks});
+ assert.deepEqual(nourishment(fed,'p2'),{started:false,remaining:0});
+ assert.deepEqual(fed.entities,w.entities);assert.deepEqual(fed.players,w.players);
+ assert.equal(gameplayFeedback(w,fed,'p1'),'Berries eaten · nourished');
+ assert.equal(r.dispatch(meal),fed.revision);assert.equal(replay(raw,[event(r.tick,meal)]),r.save());
+ assert.throws(()=>act(r,{type:'eat-food',food:'berries'}),/still nourished/);
+ const view=r.presentationSnapshot();assert.ok(Object.isFrozen(view.survival.nutrition.p1));
+ advance(r,berryNourishmentTicks-1);assert.equal(nourishment(r.snapshot(),'p1').remaining,1);
+ const beforeExpiry=r.save(),copy=run(restore(beforeExpiry));assert.equal(copy.save(),beforeExpiry);
+ advance(r,1);advance(copy,1);assert.equal(copy.save(),r.save());
+ assert.equal(nourishment(r.snapshot(),'p1').remaining,0);assert.equal(kitchenSurvival(r.snapshot(),'p1').nutrition,'Ready for another meal · no penalties');
+ act(r,{type:'eat-food',food:'berries'});assert.equal(foodStock(r.snapshot().survival,'p1').berries,0);
+ assert.throws(()=>act(r,{type:'eat-food',food:'berries'}),/No food/);
+});
+test('a cooked ration nourishes longer, is consumed once and cannot also tame a goat',()=>{
+ let w=harvest(harvest(farm(),0),1),r=run(at(w,plot(w.seed,'cottage')));
+ act(r,{type:'cook-food',recipe:'trail'});w=r.snapshot();
+ const raw=r.save(),start=r.tick,c=act(r,{type:'eat-food',food:'ration'}),fed=r.snapshot();
+ assert.equal(foodStock(fed.survival,'p1').rations,0);
+ assert.equal(nourishment(fed,'p1').remaining,rationNourishmentTicks);
+ assert.equal(gameplayFeedback(w,fed,'p1'),'Ration eaten · nourished');
+ assert.equal(r.dispatch(c),fed.revision);
+ assert.equal(replay(raw,[event(start,c)]),r.save());
+ const goat=node(w,2);assert.throws(()=>act(run(at(fed,survivalPosition(fed,goat))),{type:'tame-goat',node:goat.id}),/ration/);
+ // Existing cooking and husbandry may continue after a v2 meal.
+ w=harvest(harvest(fed,0,2),1,2);r=run(at(w,plot(w.seed,'cottage')));
+ act(r,{type:'cook-food',recipe:'trail'});
+ assert.equal(foodStock(r.snapshot().survival,'p1').rations,1);
+ const taming=run(at(r.snapshot(),survivalPosition(r.snapshot(),goat)));act(taming,{type:'tame-goat',node:goat.id});
+ assert.equal(foodStock(taming.snapshot().survival,'p1').rations,0);
+ const kitchen=run(at(taming.snapshot(),plot(w.seed,'cottage')));act(kitchen,{type:'feed-goat',node:goat.id});
+ advance(kitchen,milkTicks);assert.equal(foodStock(kitchen.snapshot().survival,'p1').milk,1);
+ assert.equal(kitchen.snapshot().survival.nutrition.p1.rationsEaten,1);
+});
+test('nourishment validation refuses forged counters, impossible clocks, invalid food and unsupported protocol',()=>{
+ const r=run(harvest(base(),0));act(r,{type:'eat-food',food:'berries'});
+ const raw=r.save();for(const mutate of [
+  s=>s.survival.nutrition.p1.berriesEaten++,
+  s=>s.survival.nutrition.p1.rationsEaten++,
+  s=>s.survival.nutrition.p1.fedUntil=s.clock+berryNourishmentTicks+1,
+  s=>s.survival.nutrition.p1.lastFood='ration',
+  s=>s.survival.nutrition.p2.fedUntil=0,
+  s=>{s.survival.nutrition.p1={berriesEaten:0,rationsEaten:0,fedUntil:null,lastFood:null};},
+  s=>{s.survival.version=1;},
+ ]){const snap=JSON.parse(raw);mutate(snap);assert.throws(()=>encode(snap));}
+ assert.throws(()=>act(r,{type:'eat-food',food:'unknown'}),/Invalid portable food/);
+ assert.throws(()=>act(run(createPhysicalWorld(17)),{type:'eat-food',food:'berries'}),/Rolling/);
+ assert.throws(()=>playerCommand({type:'eat-food',food:'ration'},'p1',1,0),/not admitted/);
 });

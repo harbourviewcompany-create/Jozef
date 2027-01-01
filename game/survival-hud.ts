@@ -1,5 +1,5 @@
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
-import {localSurvival,canForage,canTame,canCook,canFeed,foodStock,atKitchen,herdLimit,type SurvivalNode} from '../packages/world-kernel/survival.js';
+import {localSurvival,canForage,canTame,canCook,canFeed,canEat,nourishment,foodStock,atKitchen,herdLimit,type SurvivalNode} from '../packages/world-kernel/survival.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
 export type SurvivalIntent=Readonly<{type:'forage'|'tame-goat'|'feed-goat';node:string}|{type:'cook-food';recipe:'trail'|'milk'}>;
 // Cache node enumeration independently of camera/simulation frames. The actual
@@ -30,8 +30,12 @@ export function createFieldSurvival(){
 }
 export function kitchenSurvival(w:PhysicalWorld,actor:ActorId){
  const f=foodStock(w.survival,actor),herd=Object.entries(w.survival?.herd??{}),resting=herd.find(([id])=>canFeed(w,actor,id));
+ const nutrition=nourishment(w,actor);
  const due=herd.flatMap(([,g])=>g.ready===null?[]:[g.ready]);
- return {stock:`Berries ${f.berries} · Roots ${f.roots} · Rations ${f.rations} · Milk ${f.milk} · Goats ${f.goats}/${herdLimit}`,
+ return {nutrition:nutrition.remaining>0?`Nourished · ${Math.ceil(nutrition.remaining/20)}s of active play`:nutrition.started?'Ready for another meal · no penalties':'Eat when you choose · no survival penalties',
+  berries:canEat(w,actor,'berries')?{type:'eat-food',food:'berries'} as const:undefined,
+  ration:canEat(w,actor,'ration')?{type:'eat-food',food:'ration'} as const:undefined,
+  stock:`Berries ${f.berries} · Roots ${f.roots} · Rations ${f.rations} · Milk ${f.milk} · Goats ${f.goats}/${herdLimit}`,
   hint:!w.settlement?'Gather berries and roots using the Valley map, then build a cottage.':!atKitchen(w,actor)?'Return to the cottage kitchen to cook or feed the herd.':w.settlement.plan==='cottage'?'Cook rations here. Plant a barley field before taming goats.':due.length?`Milk ready in ${Math.ceil((Math.min(...due)-w.clock)/20)}s · feed the herd with barley.`:'Use a ration to tame a wild goat. Feed goats here to produce milk.',
   trail:canCook(w,actor,'trail')?{type:'cook-food',recipe:'trail'} as const:undefined,
   milk:canCook(w,actor,'milk')?{type:'cook-food',recipe:'milk'} as const:undefined,
