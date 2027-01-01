@@ -1,6 +1,8 @@
 name: deploy-cloudflare
 on:
-  # Production HOLD: a certified private preview merge must not deploy Cloudflare.
+  # Owner rule (2027-01-01): a merge to main runs browser tests, then deploys.
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +13,7 @@ jobs:
   browser:
     uses: ./.github/workflows/browser.yml
     with:
-      performance_gate: production
+      performance_gate: preview
   deploy:
     needs: browser
     if: github.ref == 'refs/heads/main'

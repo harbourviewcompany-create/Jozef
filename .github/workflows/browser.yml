@@ -1,6 +1,7 @@
 name: Browser gameplay
 on:
   push:
+    branches-ignore: [main] # main runs this through deploy-cloudflare
   pull_request:
   workflow_call:
     inputs:
