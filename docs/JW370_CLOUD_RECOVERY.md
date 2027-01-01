@@ -48,3 +48,14 @@ This replaces the live world. Take a fresh export first and ask players to close
 2. `npm ci && npm run build`
 3. With `VALLEY_SETUP_CODE` set: `node tools/cloud-restore.mjs https://YOUR-ORIGIN family.valley --replace`
 4. Players reload. Delete the decrypted file.
+
+## Solo save files
+Solo **Export save** downloads the current physical snapshot. Import accepts
+only the selected Valley geography and requires a verified, idle journal.
+An accepted import atomically initializes a new journal base and increments
+the persistent sequence, preserving the last displaced committed checkpoint
+in a separate checksummed recovery record. The paused menu offers **Export
+pre-import save** after that record has been verified. Subsequent ordinary
+autosaves do not rotate this recovery record; another explicit import replaces
+it. Keep independent downloaded copies if more than one recovery point is
+needed. The recovery record is local browser storage, not a remote backup.

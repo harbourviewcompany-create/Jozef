@@ -112,6 +112,7 @@ async function connectShared(){
   },say,profile,recordTerrainGesture);
  }catch(e){say(message(e));}
 }
+let backupMenu:((open:boolean)=>void)|undefined;
 if(!shared)try{
  const db=await openWorldDB();
  session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17,rollingValley?2:1)).save());
@@ -119,7 +120,7 @@ if(!shared)try{
  runtime=new Runtime(session.world);
  if('entities' in session.world)committedWorld=session.world;
  runtime.start();
- soloBackup(db,key,()=>runtime.save(),say);
+ backupMenu=soloBackup(db,key,rollingValley?2:1,()=>runtime.save(),()=>!saving&&!pending.length&&!failed&&!runtimeFailed,say);
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
@@ -752,6 +753,7 @@ function updateBearing(w:PhysicalWorld){
 }
 const overlay=createOverlay(shell,{
  onOpenChange:open=>{
+  backupMenu?.(open);
   inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay');
   closeMap();
   if(open){const w=currentWorld();if(w){updateJournal(w,actor);if(rollingValley)showCamp(w);}}
