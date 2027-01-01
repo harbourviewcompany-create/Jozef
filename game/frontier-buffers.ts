@@ -51,6 +51,13 @@ export function indexFrontierMesh(mesh:TerrainMesh):IndexedFrontierMesh{
  return indexFrontierSpans([{mesh,start:0,end:mesh.positions.length}],mesh.positions.length/3);
 }
 
+// Synchronous GPU consumption of exact ordered mesh spans. Avoid the
+// extra merged SoA arrays and tight-buffer copy; range/index reuse continues
+// across the seam exactly as it does for the contiguous reference.
+export function indexFrontierDecor(apron:TerrainMesh,decor:TerrainMesh):IndexedFrontierMesh{
+ return indexFrontierSpans([{mesh:apron,start:0,end:apron.positions.length},{mesh:decor,start:0,end:decor.positions.length}],(apron.positions.length+decor.positions.length)/3,true);
+}
+
 export function interleaveFrontierMesh(mesh:TerrainMesh){
  const count=mesh.positions.length/3;if(!Number.isSafeInteger(count)||mesh.normals.length!==mesh.positions.length||mesh.colors.length!==mesh.positions.length)throw Error('Invalid frontier mesh');
  const data=new Float32Array(count*STRIDE);

@@ -44,3 +44,28 @@ test('index compression never merges normals, materials, or negative zero',()=>{
  for(let i=0;i<indexed.indices.length;i++)for(let j=0;j<9;j++)assert.ok(Object.is(indexed.vertices[indexed.indices[i]*9+j],flat[i*9+j]));
  assert.notEqual(indexed.indices[0],indexed.indices[1]);assert.notEqual(indexed.indices[0],indexed.indices[2]);assert.notEqual(indexed.indices[3],indexed.indices[4]);
 });
+
+test('JW423 exact direct apron and streamed decor packing preserve every byte and ordered visibility range',async()=>{
+ const {frontierApron,mergeTerrainMeshes}=await import('../.typed-build/game/frontier-terrain.js');
+ const {indexFrontierDecor}=await import('../.typed-build/game/frontier-buffers.js');
+ const {createFrontierDecor}=await import('../.typed-build/game/frontier-assets.js');
+ function reference(center,ground){
+  const positions=[],normals=[],colors=[];
+  for(let x=center.x-104;x<center.x+104;x+=4)for(let z=center.z-104;z<center.z+104;z+=4){
+   if(Math.abs(x-center.x)<20&&Math.abs(z-center.z)<20)continue;
+   const corners=[[x,ground(x,z),z],[x+4,ground(x+4,z),z],[x+4,ground(x+4,z+4),z+4],[x,ground(x,z+4),z+4]];
+   for(const j of [0,2,1,0,3,2]){
+    positions.push(...corners[j]);normals.push(0,1,0);
+    const moss=.94+Math.sin(x*.1+z*.08)*.06;colors.push(.36*moss,.44*moss,.21*moss);
+   }
+  }
+  return {positions:new Float32Array(positions),normals:new Float32Array(normals),colors:new Float32Array(colors)};
+ }
+ const ground=(x,z)=>Math.floor(Math.sin(x*.1)+Math.cos(z*.1));
+ for(const center of [{x:0,y:0,z:0},{x:-32,y:3,z:24},{x:100,y:-2,z:-128}]){
+  const apron=frontierApron(center,ground),vegetation=createFrontierDecor(17,center,ground);
+  assert.deepEqual(apron,reference(center,ground));
+  const old=indexFrontierMesh(mergeTerrainMeshes(apron,vegetation)),next=indexFrontierDecor(apron,vegetation);
+  assert.deepEqual(next.vertices,old.vertices);assert.deepEqual(next.indices,old.indices);assert.deepEqual(next.ranges,old.ranges);
+ }
+});

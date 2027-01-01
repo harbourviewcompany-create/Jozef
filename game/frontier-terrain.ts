@@ -61,18 +61,28 @@ export function frontierTerrainRegion(world:TerrainReadModel,min:Position,max:Po
 // Bounded coarse far terrain apron. The near interaction zone remains exact voxels.
 // Heights come from the same read-only canonical voxel query as local rendering.
 export function frontierApron(center:Position,ground:(x:number,z:number)=>number):TerrainMesh{
- const positions:number[]=[],normals:number[]=[],colors:number[]=[];
- const step=4,radius=104;
+ const step=4,radius=104,side=2*radius/step,clearing=9;
+ // Exactly 52² quads less the 9² central clearing. Allocate the final
+ // backing directly; no per-quad arrays, duplicate color calculation,
+ // growing number arrays or conversion copy. Preserve original winding.
+ const length=(side*side-clearing*clearing)*18;
+ const positions=new Float32Array(length),normals=new Float32Array(length),colors=new Float32Array(length);
+ let i=0;
  for(let x=center.x-radius;x<center.x+radius;x+=step)for(let z=center.z-radius;z<center.z+radius;z+=step){
   if(Math.abs(x-center.x)<20&&Math.abs(z-center.z)<20)continue;
-  const corners=[[x,ground(x,z),z],[x+step,ground(x+step,z),z],[x+step,ground(x+step,z+step),z+step],[x,ground(x,z+step),z+step]];
-  for(const index of [0,2,1,0,3,2]){
-   const q=corners[index];if(!q)throw Error('Missing apron vertex');
-   positions.push(...q);normals.push(0,1,0);
-   const moss=.94+Math.sin(x*.1+z*.08)*.06;colors.push(.36*moss,.44*moss,.21*moss);
-  }
+  const x1=x+step,z1=z+step,y0=ground(x,z),y1=ground(x1,z),y2=ground(x1,z1),y3=ground(x,z1);
+  const moss=.94+Math.sin(x*.1+z*.08)*.06,r=.36*moss,g=.44*moss,b=.21*moss;
+  positions[i]=x;positions[i+1]=y0;positions[i+2]=z;
+  positions[i+3]=x1;positions[i+4]=y2;positions[i+5]=z1;
+  positions[i+6]=x1;positions[i+7]=y1;positions[i+8]=z;
+  positions[i+9]=x;positions[i+10]=y0;positions[i+11]=z;
+  positions[i+12]=x;positions[i+13]=y3;positions[i+14]=z1;
+  positions[i+15]=x1;positions[i+16]=y2;positions[i+17]=z1;
+  for(let j=0;j<18;j+=3){normals[i+j+1]=1;colors[i+j]=r;colors[i+j+1]=g;colors[i+j+2]=b;}
+  i+=18;
  }
- return {positions:new Float32Array(positions),normals:new Float32Array(normals),colors:new Float32Array(colors)};
+ if(i!==length)throw Error('Frontier apron cardinality mismatch');
+ return {positions,normals,colors};
 }
 export function mergeTerrainMeshes(a:TerrainMesh,b:TerrainMesh):TerrainMesh{
  const merge=(x:Float32Array,y:Float32Array)=>{const all=new Float32Array(x.length+y.length);all.set(x);all.set(y,x.length);return all;};

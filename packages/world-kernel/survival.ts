@@ -1,0 +1,91 @@
+import type {ActorId,Command,PhysicalWorld,Position,Survival,SurvivalKind,SurvivalStock} from './contracts.js';
+import {nextRevision,resourceQuantity,tick} from './domain.js';
+import {woodlandRandom} from './woodland.js';
+import {generatedElevation} from './geography.js';
+import {supportsRootedVegetation} from './index.js';
+import {interactionOrigin} from './locomotion.js';
+import {plot} from './settlement.js';
+import {nearby} from './founding.js';
+
+export const forageLimit=256,herdLimit=3,foodCapacity=12,plantCapacity=24,forageTicks=400,milkTicks=240;
+export type SurvivalNode=Readonly<{id:string;kind:SurvivalKind;x:number;z:number}>;
+const kinds=['Berries','Roots','Goat'] as const;
+const actors=['p1','p2'] as const;
+const zero=():SurvivalStock=>({berriesPicked:resourceQuantity(0),rootsPicked:resourceQuantity(0),meals:resourceQuantity(0),milkMeals:resourceQuantity(0)});
+const initial=():Survival=>({version:1,stock:{p1:zero(),p2:zero()},regrowAt:{},nextRegrowth:null,herd:{},feeds:resourceQuantity(0)});
+// Independent seed stream: never shift existing tree, rock or terrain slots.
+export function survivalSlots(seed:number,cx:number,cz:number):SurvivalNode[]{
+ const rng=woodlandRandom((seed|0)^Math.imul(cx,0x4d3b7c31)^Math.imul(cz,0x719b31a5)^0x516f1247);
+ return kinds.map((kind,i)=>({id:[cx,cz,i].join(','),kind,x:cx*16+2+i*5+Math.floor(rng()*3),z:cz*16+2+Math.floor(rng()*12)})).filter(n=>Math.hypot(n.x,n.z)>=8);
+}
+export function survivalAddress(id:string){
+ const [x,z,i]=id.split(',').map(Number);
+ if(x===undefined||z===undefined||i===undefined||[x,z,i].join(',')!==id||![x,z,i].every(Number.isSafeInteger)||x< -6250||x>=6250||z< -6250||z>=6250||i<0||i>=kinds.length)return;
+ return [x,z,i] as const;
+}
+export function canonicalSurvival(seed:number,id:string){const a=survivalAddress(id);return a?survivalSlots(seed,a[0],a[1]).find(n=>n.id===id):undefined;}
+export function survivalPosition(w:PhysicalWorld,n:SurvivalNode):Position{return {x:n.x,y:generatedElevation(w.seed,n.x,n.z,2)+1,z:n.z};}
+export function availableSurvival(w:PhysicalWorld,n:SurvivalNode){
+ return w.generator===2&&!Object.hasOwn(n.kind==='Goat'?w.survival?.herd??{}:w.survival?.regrowAt??{},n.id)&&supportsRootedVegetation(w,n.x,n.z,survivalPosition(w,n).y-1);
+}
+export function localSurvival(w:PhysicalWorld,actor:ActorId,radius:number){
+ if(w.generator!==2)return [];
+ if(!Number.isFinite(radius)||radius<0||radius>24)throw Error('Invalid survival survey radius');
+ const p=interactionOrigin(w,actor),nodes:SurvivalNode[]=[];
+ for(let x=Math.max(-6250,Math.floor((p.x-radius)/16));x<=Math.min(6249,Math.floor((p.x+radius)/16));x++)
+ for(let z=Math.max(-6250,Math.floor((p.z-radius)/16));z<=Math.min(6249,Math.floor((p.z+radius)/16));z++)
+  for(const n of survivalSlots(w.seed,x,z))if(Math.hypot(n.x-p.x,n.z-p.z)<=radius&&availableSurvival(w,n))nodes.push(n);
+ return nodes.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)||(a.id<b.id?-1:a.id>b.id?1:0));
+}
+export function foodStock(s:Survival|undefined,actor:ActorId){
+ const p=s?.stock[actor]??zero(),herd=Object.values(s?.herd??{});
+ return {berries:p.berriesPicked-p.meals-p.milkMeals,roots:p.rootsPicked-p.meals,rations:p.meals+p.milkMeals-herd.filter(g=>g.owner===actor).length,
+ milk:(s?.feeds??0)-herd.filter(g=>g.ready!==null).length-actors.reduce((n,id)=>n+(s?.stock[id].milkMeals??0),0),goats:herd.length};
+}
+export function atKitchen(w:PhysicalWorld,actor:ActorId){return !!w.settlement&&nearby(interactionOrigin(w,actor),plot(w.seed,'cottage'));}
+function reachable(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){
+ const p=interactionOrigin(w,actor),q=survivalPosition(w,n);
+ return Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z)<=4;
+}
+export function canForage(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){const f=foodStock(w.survival,actor);return n.kind!=='Goat'&&availableSurvival(w,n)&&reachable(w,actor,n)&&Object.keys(w.survival?.regrowAt??{}).length<forageLimit&&(n.kind==='Berries'?f.berries:f.roots)<plantCapacity;}
+export function canTame(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){const f=foodStock(w.survival,actor);return n.kind==='Goat'&&availableSurvival(w,n)&&reachable(w,actor,n)&&!!w.settlement&&w.settlement.plan!=='cottage'&&f.rations>=1&&f.goats<herdLimit;}
+export function canCook(w:PhysicalWorld,actor:ActorId,recipe:'trail'|'milk'){
+ const f=foodStock(w.survival,actor);return w.generator===2&&atKitchen(w,actor)&&f.rations<foodCapacity&&f.berries>=1&&(recipe==='trail'?f.roots>=1:f.milk>=1);
+}
+export function canFeed(w:PhysicalWorld,actor:ActorId,id:string){const goat=w.survival?.herd[id],f=foodStock(w.survival,actor);return w.generator===2&&atKitchen(w,actor)&&!!goat&&goat.ready===null&&!!w.settlement&&w.settlement.plan!=='cottage'&&w.settlement.grain>=1&&f.milk+Object.values(w.survival?.herd??{}).filter(g=>g.ready!==null).length<foodCapacity;}
+export type SurvivalCommand=Extract<Command,{type:'forage'|'cook-food'|'tame-goat'|'feed-goat'}>;
+export function survivalAction(w:PhysicalWorld,c:SurvivalCommand):PhysicalWorld{
+ if(w.generator!==2)throw Error('Survival requires Rolling Valley');
+ const fp=JSON.stringify([c.actor,c.type,'node' in c?c.node:c.recipe,c.revision]);
+ if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fp)throw Error('Command ID conflict');return w;}
+ if(c.revision!==w.revision)throw Error('Stale revision');
+ const s=w.survival??initial(),p=s.stock[c.actor];let survival:Survival=s,settlement=w.settlement;
+ if(c.type==='forage'){
+  const node=canonicalSurvival(w.seed,c.node);if(!node||!canForage(w,c.actor,node))throw Error('Plant unavailable, out of reach or inventory full');
+  const key=node.kind==='Berries'?'berriesPicked':'rootsPicked',due=tick(w.clock+forageTicks);
+  survival={...s,stock:{...s.stock,[c.actor]:{...p,[key]:resourceQuantity(p[key]+1)}},regrowAt:{...s.regrowAt,[node.id]:due},nextRegrowth:s.nextRegrowth??due};
+ }else if(c.type==='cook-food'){
+  if(!canCook(w,c.actor,c.recipe))throw Error('Bring ingredients to the cottage kitchen');
+  const key=c.recipe==='trail'?'meals':'milkMeals';survival={...s,stock:{...s.stock,[c.actor]:{...p,[key]:resourceQuantity(p[key]+1)}}};
+ }else if(c.type==='tame-goat'){
+  const node=canonicalSurvival(w.seed,c.node);if(!node||!canTame(w,c.actor,node))throw Error('Need a nearby wild goat, trail ration and barley field');
+  survival={...s,herd:{...s.herd,[node.id]:{owner:c.actor,ready:null}}};
+ }else{
+  if(!settlement||!canFeed(w,c.actor,c.node))throw Error('Feed a resting goat at the cottage with one barley');
+  const goat=s.herd[c.node]!;survival={...s,feeds:resourceQuantity(s.feeds+1),herd:{...s.herd,[c.node]:{...goat,ready:tick(w.clock+milkTicks)}}};
+  settlement={...settlement,grain:resourceQuantity(settlement.grain-1)};
+ }
+ return {...w,...(settlement?{settlement}:{}),survival,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp}};
+}
+// Autonomous milk and plant growth run on active canonical ticks, including replay.
+// The only scan on an idle tick is the at-most-three-goat herd.
+export function growSurvival(w:PhysicalWorld):PhysicalWorld{
+ const s=w.survival;if(!s)return w;let next=s;
+ if(s.nextRegrowth!==null&&s.nextRegrowth<=w.clock){
+  const regrowAt={...s.regrowAt};let nextRegrowth:Survival['nextRegrowth']=null;
+  for(const [id,due] of Object.entries(regrowAt)){if(due<=w.clock)delete regrowAt[id];else if(nextRegrowth===null||due<nextRegrowth)nextRegrowth=due;}
+  next={...next,regrowAt,nextRegrowth};
+ }
+ for(const [id,goat] of Object.entries(s.herd))if(goat.ready!==null&&goat.ready<=w.clock)next={...next,herd:{...next.herd,[id]:{...goat,ready:null}}};
+ return next===s?w:{...w,survival:next};
+}

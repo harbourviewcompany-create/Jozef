@@ -90,3 +90,61 @@ Engineering contract:
   identity. Preview p95/p99 40/83.3 ms; production 33.4/50 ms. Preserve earlier
   budgets, evidence, source boundaries and user choices. Never call test
   coverage, an unserved branch or a screenshot a fully working game.
+
+## JW430 — Valley evolution owner direction (2026-12-30 EST)
+
+The owner approved the latest uploaded Valley 3D concept as the developmental
+reference for Jozef's World Reborn, while retaining all prior ambitions for
+civilization, technology, infrastructure, agriculture, sports, careers and
+character progression. Reference: Valley 3D test(1).html, SHA-256
+c8dbb388a0a616a0ae139c533991b36bb3de562a5fda0297b60e4d2c0471dba8.
+This supersedes the earlier visual/interaction reference where they differ,
+not the canonical simulation, save/replay formats or release conditions.
+
+Target: natural faceted editable hills, water and vegetation; clear camera
+and cutaway visibility; fluid analog locomotion and grounded animation; direct
+dig/build affordances; modular floors, walls, doors and roofs; one persistent
+world in which the family progresses from camp to civilization. Preserve solo,
+private multiplayer, Classic modes, current chapter milestones and existing
+feature work. Do not import the prototype's mutable density log, client-only
+resource rewards, ray-based physics, fixed world limits, CDN dependency or
+unverified embedded assets as production authority. Use original or verified
+licensed assets; the prototype's embedded GLB provenance remains unverified.
+
+First establish a canonical read-only Surface Nets projection with exact
+regional seam and edit equivalence, bounded ownership and explicit mapping
+from emitted triangles to canonical solid/air face identities. Then prove
+renderer visibility, targeting, collision/footing and camera parity together,
+including underground excavation and placement; never enable a visual surface
+that falsely represents canonical collision or resources. Version any future
+geography/density or command change explicitly. Follow the roadmap for
+harvesting, crafting, construction, agriculture and civilization expansion.
+Keep zero-cost infrastructure, existing performance gates and production HOLD.
+
+### JW440 — Master Living Civilization & Gameplay
+
+Owner-authorized direction: prioritize visible, completed gameplay over
+isolated subsystem work. Follow the canonical dependency order in
+DEVELOPMENT_ROADMAP.md through JW450, retaining original world, resource,
+crafting, settlement, career, sport and progression ambitions. For each
+slice test via real Adventure entry and player interactions, attach visual
+evidence from that entry where possible, publish exact tested source and
+deploy only certified previews within existing owner authorization.
+Version any new geography in the canonical world authority. Do not
+relabel an existing save or make a new renderer its own simulation.
+Explicit separate trial world identity protects the prior save until a
+deliberate new-world or migration policy is agreed. Production HOLD,
+zero-cost infrastructure, protected preview and performance budgets remain.
+
+### Survival-to-civilization experience (owner approved 2026-12-31 EST)
+
+Develop the Founding Valley as an original open-world survival and civilization
+adventure, drawing on genre-level survival exploration and discovery while
+keeping original world design, visual identity and systems. Preserve the owner-
+approved responsive iPhone movement and joystick behaviour. Build resource
+interactions, held tools, crafting, freeform construction, adjustable survival
+systems, wildlife and domestication into the canonical world, then sustain
+progression through agriculture, settlements, industry, transport, technology,
+sports, careers and character development. The roadmap remains dependency
+authority. Family-friendly difficulty, zero-cost infrastructure, existing
+release gates, private preview certification and production HOLD remain intact.

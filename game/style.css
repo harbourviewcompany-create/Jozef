@@ -33,8 +33,8 @@ main>section{grid-area:2/1/3/3;justify-self:start;align-self:start;width:max-con
 .frontier-active main>section{grid-column:1/2}
 main>section:has(button:not([hidden])){pointer-events:auto;touch-action:pan-y}
 #quest{flex:1 1 150px;min-width:0;max-width:100%;line-height:1.35}
-#action,#project,#sell,#climb{flex:0 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:6px 10px;border:1px solid var(--hud-line);border-radius:8px;font:600 12px/1.2 system-ui,sans-serif;touch-action:manipulation;overflow-wrap:anywhere;pointer-events:auto}
-#action,#project{background:var(--hud-accent);color:#243636}
+#action,#project,#sell,#climb,#gather-wood,#gather-stone,#field-hatchet,#shelter-step,#survival-action{flex:0 1 auto;min-height:44px;min-width:44px;max-width:100%;padding:6px 10px;border:1px solid var(--hud-line);border-radius:8px;font:600 12px/1.2 system-ui,sans-serif;touch-action:manipulation;overflow-wrap:anywhere;pointer-events:auto}
+#action,#project,#gather-wood,#gather-stone,#field-hatchet,#shelter-step,#survival-action{background:var(--hud-accent);color:#243636}
 #climb,#sell{color:#fff;background:#416b56}
 section:has(#project:not([hidden])) #action{background:#305454;color:#ffe6b6}
 button:disabled{opacity:.55;transform:none}
@@ -131,7 +131,7 @@ main[data-objectives="false"]>section:not(:has(button:not([hidden]))){display:no
 #journal-road-steps li[data-state=current]{color:#f6e5b9;font-weight:600}
 #journal-finale{display:grid;gap:6px;border:1px solid #d4b978;border-radius:10px;background:#284a3e;padding:10px}
 #journal-finale strong{color:#f7dda4;font:600 18px/1.2 Georgia,serif}
-#hud-panel #journal-craft:not(:disabled){background:var(--hud-accent);color:#243636}
+#hud-panel #journal-craft:not(:disabled),#hud-panel #journal-road-action:not(:disabled){background:var(--hud-accent);color:#243636}
 
 /* Twelve bounded DOM edges project the exact target cell; no additional GPU framebuffer. */
 #placement-outline{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;color:#d5f5a8}
@@ -190,5 +190,66 @@ main:has(#aim-action:not([hidden]))>nav:not([aria-label]) #mode{background:var(-
 .valley-adventure main[data-accessible-movement="true"]>nav[aria-label="Movement"]{width:max-content;grid-template-columns:repeat(2,minmax(44px,1fr))}
 .valley-adventure main>header,.valley-adventure main>section{background:#142f2bea;border-color:#c4d2bb70}
 .valley-adventure #frontier-view{min-width:86px}
-.valley-adventure #mode{min-height:56px;font-size:15px;border-radius:20px}
 @media(orientation:landscape) and (max-height:500px){.valley-adventure #joystick{width:100px;height:100px}}
+
+/* Adventure tap target: one bounded marker, not a second picking authority. */
+#adventure-target{position:absolute;z-index:1;width:24px;height:24px;transform:translate(-50%,-50%);pointer-events:none;border:2px solid #f9dc98;border-radius:5px;box-shadow:0 0 0 1px #172e2e,0 0 0 4px #203c3a80}
+#adventure-target::after{content:"";position:absolute;width:4px;height:4px;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff6d4;border-radius:50%}
+.valley-adventure #mode{min-height:44px;font-size:12px;border-radius:10px}
+
+#gather-wood:disabled,#gather-stone:disabled{background:var(--hud-bg);color:var(--hud-text);opacity:.85}
+
+#journal-hatchet{width:100%}
+#journal-hatchet:not(:disabled){background:var(--hud-accent);color:#243636}
+
+/* Independent original first-person woodcutting surface; no world redraw. */
+#held-tool .tool-hatchet{display:none;inset:0;transform:rotate(20deg);transform-origin:65% 85%}
+.tool-hatchet i{width:12%;height:88%;left:60%;top:6%;border-radius:4px;background:linear-gradient(90deg,#583c26,#ae7947 60%,#d3a368)}
+.tool-hatchet b{width:58%;height:37%;left:19%;top:7%;background:linear-gradient(135deg,#c4cec8,#788584 55%,#43504f);clip-path:polygon(5% 15%,75% 0,100% 30%,90% 68%,5% 100%,0 55%)}
+#held-tool[data-chop-tool] .tool-pick,#held-tool[data-chop-tool] .tool-block{display:none}
+#held-tool[data-chop-tool="hatchet"] .tool-hatchet{display:block}
+
+/* Rolling Valley only: three direct tool slots in the existing action dock. */
+#hotbar{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:3px;min-width:0}
+main>nav:not([aria-label]) #hotbar button{font-size:11px;padding:3px 2px;min-width:44px;min-height:44px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#hotbar button[aria-pressed="true"]{background:var(--hud-accent);color:#243636;border-color:#f3d59a}
+#hotbar-wood:not(:disabled){background:var(--hud-accent);color:#243636}
+
+main>nav:not([aria-label]):has(#hotbar:not([hidden])){min-width:138px}
+
+#shelter-site{width:100%;min-height:44px}
+#trail,#map-body,#routes{display:grid;gap:6px;min-width:0}
+#trail-map{display:block;width:100%;height:auto;border-radius:10px}
+#map-body p{font-size:12px;line-height:1.5;margin:0;color:#dce4c6}
+#routes{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bearing{font:600 13px system-ui;color:#ffda76;font-variant-numeric:tabular-nums}
+
+/* Keep the two collection targets in one row on portrait phones. */
+.valley-adventure main>section:has(#gather-wood:not([hidden])){
+ background:linear-gradient(115deg,#102c2adb,#102c2abd);gap:4px;padding:5px 7px;
+}
+.valley-adventure main>section #gather-wood,
+.valley-adventure main>section #gather-stone{padding:4px 6px;font-size:11px}
+.valley-adventure main>nav #hotbar-wood{font-size:12px;padding-inline:3px}
+
+/* Phone layout for the adventure view: the playfield first. One slim tool bar,
+   thumb controls above it, utilities in the Menu, objective on one line. */
+#menu-utilities{display:none}
+@media(orientation:portrait) and (max-width:600px){
+ .valley-adventure #menu-utilities{display:grid;gap:6px;margin-top:8px}
+ .valley-adventure main>nav:not([aria-label]) :is(#view,#explore,#save){display:none}
+ .valley-adventure main>nav:not([aria-label]){position:static;width:clamp(104px,31vw,132px);min-width:0;grid-template-columns:1fr;margin-bottom:58px}
+ .valley-adventure main>nav[aria-label="Movement"]{margin-bottom:58px}
+ .valley-adventure main>nav:not([aria-label]) #hotbar{position:absolute;z-index:2;left:var(--edge-left);right:var(--edge-right);bottom:var(--edge-bottom)}
+ .valley-adventure main>nav:not([aria-label]) #aim-action:disabled{min-height:0;padding:2px;background:none;border:0;font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+ .valley-adventure main>header h1{display:none}
+ .valley-adventure main>header{width:max-content;max-width:100%}
+ .valley-adventure #quest{pointer-events:auto;min-height:44px;flex-basis:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:12px}
+ .valley-adventure main>section:not([data-open]) #journey-guide{display:none}
+ .valley-adventure main>section[data-open] #quest{-webkit-line-clamp:unset}
+ .valley-adventure main>section:has(~nav #hotbar-wood:not([hidden])) #gather-wood{display:none}
+ .valley-adventure #held-tool{bottom:16%;left:54%}
+}
+
+#survival-journal{display:grid;gap:5px}
+#survival-journal p{margin:0;color:#d4dfc3;font-size:13px;line-height:1.4}

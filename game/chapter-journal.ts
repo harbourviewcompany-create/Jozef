@@ -1,3 +1,4 @@
+import {canCraftHatchet,hasHatchet} from '../packages/world-kernel/woodland.js';
 import {plans} from '../packages/world-kernel/content.js';
 import {site,nearby,kilnObstruction} from '../packages/world-kernel/founding.js';
 import {constructionObstruction,plot} from '../packages/world-kernel/settlement.js';
@@ -5,19 +6,19 @@ import type {ActorId,PhysicalWorld,Position} from '../packages/world-kernel/cont
 import {createRecipeIngredients,recipeIngredients} from './recipe-ingredients.js';
 import {missingMaterials,valleyDirection} from './valley-guidance.js';
 import {chapterProgress} from './journey.js';
-import {westRoadJournal} from './west-road-journal.js';
+import {westRoadJournal,type RoadActionId} from './west-road-journal.js';
 
 const ids=['kiln','light','cottage','field','feast'] as const;
 export type RecipeId=typeof ids[number];
 const names=['Kiln built','Beacon lit','Home for Rowan','Barley planted','First bread'] as const;
-type Intent={type:'found'|'light'}|{type:'settle';plan:'cottage'|'field'|'feast'};
+type Intent={type:'craft-hatchet'}|{type:'found'|'light'}|{type:'settle';plan:'cottage'|'field'|'feast'}|{type:'trade';offer:'invite'|'buy'}|{type:'mill'|'pitch'|'kick'};
 const labels={dirt:'Earth',stone:'Stone',grain:'Barley'} as const;
 export function chapterJournal(w:PhysicalWorld,actor:ActorId){
  const village=w.settlement,stock=w.players[actor],p=w.entities[actor].position,beacon=site(w.seed);
  // All milestones are projections of the durable world, not a parallel quest save.
  const completed=chapterProgress(w);
  const milestones=names.map((name,index)=>({name,done:index<completed}));
- const inventory='Personal · Earth '+stock.dirt+' · Stone '+stock.stone+
+ const inventory='Personal · Earth '+stock.dirt+' · Stone '+stock.stone+(w.generator===2?' · Wood '+(w.woodland?.wood[actor]??0):'')+
   ' | Shared · Barley '+(village?.grain??0)+' · Flour '+(village?.mill?.flour??0);
  if(completed===5)return {completed,milestones,inventory,recipe:undefined};
  const id=ids[completed];
@@ -40,11 +41,14 @@ export function chapterJournal(w:PhysicalWorld,actor:ActorId){
 }
 // A displayed action is an explicit identity, not permission to execute
 // whatever happens to be the next recipe at the moment of activation.
-export type JournalSelection=Readonly<{actor:ActorId;id:RecipeId}>;
+export type JournalSelection=Readonly<{actor:ActorId;id:RecipeId|RoadActionId|'hatchet'}>;
 export function resolveJournalSelection(w:PhysicalWorld,actor:ActorId,selection:JournalSelection):Intent|undefined{
  if(actor!==selection.actor)return;
+ if(selection.id==='hatchet')return canCraftHatchet(w,actor)?{type:'craft-hatchet'}:undefined;
  const recipe=chapterJournal(w,actor).recipe;
  if(recipe?.ready&&recipe.id===selection.id)return recipe.intent;
+ const road=westRoadJournal(w,actor)?.action;
+ if(road?.ready&&road.id===selection.id)return road.intent;
  return undefined;
 }
 export function createChapterJournal(panel:HTMLElement,onCraft:(selection:JournalSelection)=>void){
@@ -53,6 +57,11 @@ export function createChapterJournal(panel:HTMLElement,onCraft:(selection:Journa
   if(!element)throw Error('Missing journal element '+selector);
   return element;
  }
+ const hatchet=get<HTMLButtonElement>('#journal-hatchet'),hatchetRecipe=get('#journal-hatchet-recipe');
+ let hatchetSelection:JournalSelection|undefined,hatchetPressed:JournalSelection|undefined;
+ hatchet.onpointerdown=e=>{if(e.isPrimary)hatchetPressed=hatchetSelection;};
+ hatchet.onpointercancel=hatchet.onblur=()=>{hatchetPressed=undefined;};
+ hatchet.onclick=e=>{const selection=e.detail>0?hatchetPressed:hatchetSelection;hatchetPressed=undefined;if(selection&&!hatchet.hidden&&!hatchet.disabled)onCraft(selection);};
  const stock=get('#hud-stock'),progress=get('#journal-progress'),next=get('#journal-recipe'),
   cost=get('#journal-cost'),siteLabel=get('#journal-site'),status=get('#journal-readiness'),
   craft=get<HTMLButtonElement>('#journal-craft');
@@ -62,6 +71,7 @@ export function createChapterJournal(panel:HTMLElement,onCraft:(selection:Journa
  const road=get('#journal-road'),roadProgress=get('#journal-road-progress'),
   roadNext=get('#journal-road-next'),roadSteps=Array.from(panel.querySelectorAll<HTMLElement>('#journal-road-steps li')),
   roadFinale=get('#journal-finale'),roadStats=get('#journal-finale-stats');
+ const roadAction=get<HTMLButtonElement>('#journal-road-action'),roadCost=get('#journal-road-cost');
  let displayed:JournalSelection|undefined,pressed:JournalSelection|undefined;
  craft.onpointerdown=e=>{if(e.isPrimary)pressed=displayed;};
  craft.onpointercancel=()=>{pressed=undefined;};
@@ -71,9 +81,21 @@ export function createChapterJournal(panel:HTMLElement,onCraft:(selection:Journa
   const selection=e.detail>0?pressed:displayed;pressed=undefined;
   if(selection&&!craft.hidden&&!craft.disabled)onCraft(selection);
  };
+ let roadDisplayed:JournalSelection|undefined,roadPressed:JournalSelection|undefined;
+ roadAction.onpointerdown=e=>{if(e.isPrimary)roadPressed=roadDisplayed;};
+ roadAction.onpointercancel=roadAction.onblur=()=>{roadPressed=undefined;};
+ roadAction.onclick=e=>{
+  const selection=e.detail>0?roadPressed:roadDisplayed;roadPressed=undefined;
+  if(selection&&!roadAction.hidden&&!roadAction.disabled)onCraft(selection);
+ };
  return function update(w:PhysicalWorld,actor:ActorId){
   const model=chapterJournal(w,actor),recipe=model.recipe;
   set(stock,model.inventory);
+  if(hatchetRecipe.hidden!==(w.generator!==2))hatchetRecipe.hidden=w.generator!==2;
+  const equipped=hasHatchet(w,actor),ready=canCraftHatchet(w,actor);
+  hatchetSelection=ready?{actor,id:'hatchet'}:undefined;
+  if(hatchet.disabled!==!ready)hatchet.disabled=!ready;
+  set(hatchet,equipped?'Stone hatchet equipped · +2 wood':w.woodland?.version===1?'Renew forest growth first':'Craft stone hatchet · 1 wood + 1 stone');
   set(progress,model.completed+'/5 · '+(recipe?'First Light and settlement':'First bread shared — valley established'));
   model.milestones.forEach((step,index)=>{const li=steps[index];if(li){set(li,(step.done?'✓ ':index===model.completed?'→ ':'○ ')+step.name);const state=step.done?'complete':index===model.completed?'current':'locked';if(li.dataset['state']!==state)li.dataset['state']=state;}});
   displayed=recipe?.ready?{actor,id:recipe.id}:undefined;
@@ -89,6 +111,10 @@ export function createChapterJournal(panel:HTMLElement,onCraft:(selection:Journa
   if(roadFinale.hidden!==!complete)roadFinale.hidden=!complete;
   if(craftingTitle.hidden!==!recipe)craftingTitle.hidden=!recipe;
   if(craftingProject.hidden!==!recipe)craftingProject.hidden=!recipe;
+  roadDisplayed=western?.action.ready?{actor,id:western.action.id}:undefined;
+  if(roadAction.disabled!==!western?.action.ready)roadAction.disabled=!western?.action.ready;
+  if(roadAction.hidden!==!western)roadAction.hidden=!western;
+  set(roadAction,western?.action.label??'Continue');set(roadCost,western?.action.cost??'');
   if(western){
    set(roadProgress,western.completed+'/4 · '+(western.complete?'Founding Valley complete':'The West Road'));
    set(roadNext,western.guide);

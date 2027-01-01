@@ -134,3 +134,11 @@ test('JW353 settled plans admit only exact resolved ordered ranges and invalidat
  assert.equal(o.settled('near',0,size-3),undefined);
  const epoch=o.epoch;o.begin(['changed']);assert.ok(o.epoch>epoch);assert.equal(o.settled('near',0,size),undefined);o.dispose();assert.equal(owner.report().bytes,0);
 });
+
+test('JW423 compact planning is bypassed before discovery and immediately after invalidation',()=>{
+ const gl=new GL(),owner=new RenderingResources(),o=new FrontierOcclusion(gl,owner);
+ for(let i=0;i<3;i++){o.begin([1]);assert.equal(o.canCompact,false);if(i<2)paint(o);}
+ paint(o);assert.equal(o.canCompact,true);
+ o.begin([2]);assert.equal(o.canCompact,false);assert.equal(owner.report().bytes,0);
+ o.dispose();assert.equal(o.canCompact,false);
+});

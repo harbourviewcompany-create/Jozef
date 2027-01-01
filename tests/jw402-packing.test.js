@@ -81,3 +81,41 @@ test('JW410 reacts to sustained severe mobile frame pressure early without chang
  for(let i=0;i<72;i++)stable.observe(i%8===0?70:16);
  assert.equal(stable.pixels,720);
 });
+
+test('mobile pressure arriving after warm-up and recurring costly frames reduce backing size',()=>{
+ const q=new MobileFrameQuality();
+ for(let i=0;i<9;i++)q.observe(16);
+ for(let i=0;i<5;i++)assert.equal(q.observe(45),false);
+ assert.equal(q.observe(45),true);
+ assert.equal(q.pixels,640);
+ const intermittent=new MobileFrameQuality();
+ for(let i=0;i<24;i++)intermittent.observe(i%6===0?44:16);
+ assert.equal(intermittent.pixels,640);
+});
+test('Mobile voxel startup avoids backing changes under load and restores detail in stages',()=>{
+ const q=new MobileFrameQuality(2);
+ for(let i=0;i<100;i++)assert.equal(q.observe(43),false);
+ assert.equal(q.pixels,560);
+ for(const size of [640,720]){
+  for(let i=0;i<179;i++)assert.equal(q.observe(17),false);
+  assert.equal(q.observe(17),true);
+  assert.equal(q.pixels,size);
+ }
+});
+
+// Emergency resolution is an opt-in presentation response, not a gate waiver.
+test('ordinary mobile voxel emergency tier requires recurring >40ms misses, remains bounded and recovers in stages',()=>{
+ const q=new MobileFrameQuality(2,true),natural=new MobileFrameQuality(2);
+ for(let i=0;i<72;i++){q.observe(40);natural.observe(45);}
+ assert.equal(q.pixels,560);assert.equal(natural.pixels,560);
+ for(let i=0;i<24;i++)q.observe(i%8===0?65:30);
+ assert.equal(q.pixels,560);
+ for(let i=0;i<24;i++)q.observe(i%6===0?45:38);
+ assert.equal(q.pixels,480);assert.equal(q.report().transitions,1);
+ for(let i=0;i<96;i++)assert.equal(q.observe(60),false);
+ assert.equal(q.pixels,480);
+ for(const expected of [560,640,720]){
+  for(let i=0;i<179;i++)assert.equal(q.observe(16),false);
+  assert.equal(q.observe(16),true);assert.equal(q.pixels,expected);
+ }
+});

@@ -821,3 +821,712 @@ attribution; unchanged full frame gate samples. Strict TypeScript and
 settled automatic checkpoint and exact resumed presentation (4.6s).
 Native iPhone and exact hosted workflows remain open. No deployment of
 JW422, no budget or production-release change.
+
+## JW423 — stable vegetation and bounded streaming slice (2026-12-30)
+
+Separate branch engineering/jw423-regional-vegetation based on PR25
+d9a04c4c3ef7ddd8c90cbec40f23b481e5348651. PR25 six non-browser workflows
+pass; both browser runs pending, so no merge/deployment at this observation.
+
+GPU decoration now uses 25 absolute 16-block cells, fixed spawn clearing,
+stable per-cell random streams and canonical height samples. Geometry changes
+deliberately; near terrain byte hash remains exact. Ground columns reuse
+immutable unchanged chunks across directory edits incl. diagonal movement,
+negative seams, vertical interval exclusion and rollback. Speculative worker
+capture is suppressed before allocation when headroom is insufficient.
+Existing 9,292,800-byte owned rendering bound and preview 40/83.3ms tiers
+unchanged. All 339 local tests pass, strict compilation and boundaries
+pass. The existing regional mesh/packed GPU upload remains authoritative
+only as a projection; dynamic vegetation persistence and GPU-resident
+per-region uploads are not claimed. Hosted/browser and physical device
+certification remain outstanding. No production activation.
+Focused Chromium software-GPU: 4/4 passed (32.8s), including near/wide
+geometry recovery, Valley views, joystick/reload and actual worker GPU
+equivalence. Not native iPhone or hosted exact-head certification.
+
+## JW422 certified preview and JW423 exact geometry optimization — 2026-12-30
+
+PR25 d9a04c4c3ef7ddd8c90cbec40f23b481e5348651 completed all eight
+push/PR workflows (push 52846204297/52846204283/52846204344/52846204261;
+PR 52846229867/52846229912/52846230051/52846230798).
+Synthetic merge 39d4619f9b10b29d921e522e1b10ff121c39735c and authorized
+main merge 0d95582feb730f6501eea67f39f7effda3bd019b both equal
+source tree 59f744620012c4f52ac76d8224a5296424bfe9b8. PR22 source
+3f88a747 is already a main ancestor via combined PR24; no duplicate merge.
+Protected Hobby preview dpl_Ccg4coGHugEHWTuE5VTka66H78fT READY, target
+null, exact merge SHA, all-deployment SSO preserved.
+https://jozef-reborn-private-preview-22igsiwzk-harbourview.vercel.app/?play=valley
+Protected page and compiled game/main.js HTTP 200; native phone not certified.
+
+PR26 exact 3e616d097cf5fa280aa63ba02a75df90eb3ae7ef had seven of eight
+successful hosted workflows. PR browser 52847619564: 324 passed, three
+WebKit p95 failures: JW384 46ms, JW400 49ms, JW150 Canvas 41ms (40ms limit).
+Push browser 52847615149 passed. Do not infer one causal GPU defect from
+a Canvas failure or retry to green. Preserve budgets and samples.
+Successor implements exact typed apron emission (no per-quad arrays or
+repeated material calculations), and packs apron/vegetation spans directly
+into GPU upload without merged SoA and tight vertex copies. Diagnostic
+flat-material contiguous path preserved. Strict build and 340/340 kernel
+tests, three exact byte/range comparisons incl negative center. Synthetic
+60-sample interleaved CPU benchmark median 8.379→2.179ms, p95 19.862→4.628ms
+(apron + packing, fixed decor, no browser/GL/IDB). Full hosted checks and
+native comparison pending. No gate relaxation, production HOLD.
+Focused local Chromium headless software-GPU 3/3 passed (23.5s):
+Adventure perspective/world identity, half-pressure drive/settled exact
+reload, and exact streamed vs reference GPU pixels/picks after terrain
+edits and chunk crossings. Initial system Chromium launch failed because
+its binary was removed; official pinned Playwright headless shell used.
+Post-merge JW422 strict/kernel/Cloudflare 52851314688/52851314682/
+52851314771 passed; browser 52851314714 running at observation.
+
+## JW423 frame pressure correction successor (2026-12-30)
+
+Exact base PR26 5e7e671298d9fad98376d1bee138391fdd6d39b9 had seven of eight
+hosted checks, push browser 52851996961/job 163611697450 failures at 43/48/47ms
+WebKit p95 in JW310/JW384/JW400. PR Browser passed. Optimize exact procedural
+asset emission (direct ordered triangle appends, exact cone and ellipsoid
+endpoint reuse) and skip unpublished compact planning and hidden local
+figure uploads. Same existing geometry/depth authority and fidelity.
+60 alternating paired CPU-only decor comparisons median 5.820→4.707ms,
+p95 21.161→13.071ms; 12 warm-ups; five asset hashes equal predecessor.
+Strict build, 342/342 tests, five focused Chromium browser tests 5/5 (12s).
+Local WebKit libraries missing; do not claim WebKit/native performance.
+Continue eight hosted checks on new PR26 head then reconcile PR27 with
+certified upstream before advancing JW425. Production HOLD, zero-cost.
+
+## JW424 — original-feature review and grounded family animation (2026-12-30)
+
+Isolated successor of PR26 5e7e671298d9fad98376d1bee138391fdd6d39b9.
+Upstream exact-head 7/8, push Browser 52851996961 failed three unchanged
+WebKit p95 limits (43/48/47ms), PR Browser passes; leave upstream unchanged,
+no merge before its certified correction. Master register now maps original
+PR features and expanded world vision to source/test evidence and open gates.
+
+Fix both original characters' stance contacts: a stance shoe touches the
+canonical local foot plane, swing shoe lifts and rounded leg follows ankle.
+Continuous pose uses confirmed horizontal travel rather than elapsed clock
+for stride, neutral swing during vertical/falling motion and consistent
+heading after stopping. Independent actor state, reduced-motion and pause
+reset. No physics/save/protocol changes. Native/hosted quality remains open.
+Final npm test: 343/343 PASS; focused Playwright Chromium Adventure 3/3
+PASS (7.8s). Preserve PR26 separate certification. Next gate its measured
+browser corrections, then certify this candidate against the updated base.
+After JW424, JW425 contextual full Founding Valley loop remains next.
+
+## JW425-A — actionable West Road journal (2026-12-30)
+
+Isolated source slice from certified main 0d95582feb730f6501eea67f39f7effda3bd019b.
+Current PR26 0c0d565 and PR27 abcebff each six non-browser passing,
+browser push/PR still running. No modification of these exact heads.
+Independent UI integration uses already-certified canonical West Road
+commands: invite Mira, buy missing stone, build mill, open pitch, shoot.
+Material scope/cost, proximity, terrain readiness and cooldown displayed.
+Capture explicit actor/action on pointerdown, revalidate current world on
+activation. Existing durable admission, save schema and HUD commands unchanged.
+Revision-backed achievement feedback, no synthetic rewards.
+Strict build and npm test 338/338 PASS; Chromium 2/2 including actual full
+Founding Valley from new world, mining, recipes, crops, trading, flour,
+all journal actions, football, reload and complete finale (about 60s).
+No native iPhone or hosted claim. Wait for PR26/27 certified integration;
+reconcile this independent candidate after upstream, then advance remaining
+JW425 crafting/construction and environmental interaction. Production HOLD.
+
+## JW426 — combined PR26/27/28 (2026-12-30)
+Main 0d95582; exact heads 0c0d565, abcebff, f649f0b reconciled in isolated
+integration candidate. Code auto-merged; preserved both append-only record
+histories. All three ancestors retained. Full npm test 346/346 pass; combined
+Chromium and hosted runs outstanding at this checkpoint. PR27 eight hosted
+passes; PR26 and PR28 six each with browser pairs pending. Verify exact final
+head and main before merge; no deployment or production activation pending
+certification. Next: terrain-authoritative vegetation interaction, expanded
+crafting, construction animation, civilization progression.
+
+## JW427-A — rooted vegetation
+PR29 exact tree 03d3a179 completed local Chromium 6/6 (full chapter included).
+Hosted six non-browser pass; browser pair outstanding at observation.
+Dependent isolated slice: immutable canonical root support controls all
+vegetation projections, including GPU obstruction geometry. Canonical mine/
+build clears/restores root without extra persistence or inventory writes.
+npm test 348/348 and focused Chromium 9/9 PASS. Direct tree chopping,
+wood/forage inventory, regrowth simulation, broader recipes, construction
+presentation and civilization remain outstanding. No merge, no deployment;
+certify PR29 then retarget this slice on the integrated base. Production HOLD.
+
+## JW428-A — Adventure resource targeting
+Dependent source from exact PR30 08dbc4e; source-level defect confirmed from
+owner iPhone screenshot: third-person Mine only cycles tool, no aim action.
+Tap selects real rendered reachable terrain; marker plus explicit Mine/Place
+material action. Bind visible selection before confirmation and revalidate
+revision/origin/view/tool/ray; clear on motion, look and lifecycle. Existing
+first-person/Classic paths, canonical admission and save authority preserved.
+npm test 349/349; focused Chromium 9/9; extended JW428 mining/reload/placement
+stock conservation 1/1. PR26/27 eight hosted pass; PR28–30 still six each,
+browser jobs executing. Keep upstream exact heads stable; no merge/deploy
+before combined certification. Next resource identities/harvest, expanded
+crafting, construction animation and civilization. Production HOLD.
+
+## JW429 — combined recovery candidate (2026-12-30 EST)
+Reconciled exact PR31 333206d1d8ace9a10deeafb5ca8f47e84a9107a5 with
+main e02b797654d869ca02b7b424f1964bb335bb592d and PR33
+6cbbd39cf93728821dbaf7da463450a734e16552; retained all prior ancestry.
+Initial npm test had one expected-geometry failure; verified PR33 beard
+depth change precisely against predecessor and fixed the single stale hash.
+Removed redundant rooted plant generation and confirmed-pose collision
+work while keeping existing canonical results. Added scalar-equivalence
+regression. Final npm test 350/350, strict boundaries and diff check pass.
+Browser binaries unavailable locally. Hosted certification pending; previous
+WebKit and Chromium frame misses and WebKit restart pageerror remain open
+(JW429 in register). Main auto-deploy workflow requires care: no main push,
+deployment, gate waiver or production activation performed. Next: certify
+combined source then resume canonical harvesting and crafting.
+
+## JW430-A — natural Valley terrain foundation (2026-12-30 EST)
+Base PR34 c490c8850185bb94646076591491fe633fefce69 (6/8 hosted at inspection;
+browser pair pending). Owner approved latest Valley HTML concept as direction.
+Implemented canonical dual-grid Surface Nets, source-face triangle picking,
+bounded regional cache and packed GPU geometry path, preserving current
+default voxel renderer and world model. npm test 357/357; seven new tests.
+Synthetic construction slower than voxel baseline (see JW430 register).
+No native browser certification, renderer activation or deployment. Next B:
+matching worker results, active renderer and presented-generation picking,
+collision/footing, cutaway and mobile verification; then interactive vegetation,
+crafting, construction and civilization. Preserve production HOLD and all gates.
+
+## JW431 — optimized Valley surface extraction and worker (2026-12-30 EST)
+Exact base PR35 32cc9354e0e0bdabe2e38b216a9592a49456d423. Added fixed
+256-case mesher lookup and direct-stride sampling, predecessor byte oracle,
+reproducible benchmarking and matching surface worker protocol/resource
+ownership. Three synthetic fixture digests identical, median CPU build time
+49–60% lower. npm test 360/360, strict compile and independent actual Node
+worker module transfer confirmed. PR34/35 browser certification pending at
+observation; preserve their heads. Default Adventure renderer stays voxel
+until live surface picking, physics/footing, camera/cutaway and mobile gates
+are verified. AGENTS.md now establishes reference-driven source engineering
+and evidence cadence. No merge/deploy, production HOLD.
+
+## JW432 — presented Surface Nets selection (2026-12-31 EST)
+Exact base PR36 bef534b7e7f35c60750bdd282e6c4f5ec0c63e6d.
+PR34 6/8, PR35 and PR36 7/8 hosted; latest browser failures WebKit
+p95 42–47 ms vs 40 ms. Implemented generation-checked regional surface
+picking and actual opt-in internal WebGL terrain renderer with exact camera
+inverse, canonical face validation, failed-consumer/resize/perspective
+retirement and matching worker. npm test 362/362; new GPU browser test
+syntax passes but execution pending hosted CI. Player-facing mode not
+enabled. Next: actual browser evidence, collision/footing and camera parity,
+cutaway, gameplay command integration and measured frame pacing; no
+production activation or budget change.
+
+## JW433 — conservative surface character footing (2026-12-31 EST)
+
+Predecessor PR #37 head 1f4d3809ef52ab58adae8dbaa0ec049cc89f60c7,
+tree c81fb76df53a3839fe8cd0a09b572db6909315f2, main observed at
+e02b797654d869ca02b7b424f1964bb335bb592d. PR37 has six successful
+checks, two browser failures (not certified): push 52951247003/job
+163941174210 WebKit JW384 50 ms and JW400 48 ms p95; PR 52951264794/job
+163941232311 JW384 50 ms and JW400 45 ms p95. JW432 actual experimental
+surface selection passed both Chromium and WebKit in PR run. PR #38 is a
+separate backup/auth/deploy-gate audit candidate (head
+68177f5109dbc94073cb1183ca0d4a0e526676d6); do not absorb it here.
+
+JW433 binds grounded drawing to the consumed regional triangle generation.
+For a supported player at the canonical foot plane, project no more than
+0.5 block vertically onto an upward source face in the same support cell.
+Reject absent/replaced support, invalid/out-of-range pose, non-upward face,
+airborne/vertically interpolated pose, stale source identity and obstructed
+upward correction. No simulation, camera, velocity, resource, replay,
+command reach, persistence or default terrain change.
+
+Local full npm test 365/365, strict TypeScript/build/boundaries passed;
+new hosted GPU regression syntax checked, execution pending. Native iPhone
+not exercised. Bench fixture: flat seed 17, adjacent stone at (1,1,0),
+regional radius 24, player foot (0,1,0), 100 warmup + 500 measured samples
+per branch, Node system clock. Baseline identity foot Y=1; candidate
+Y=1.100000023841858. Candidate regional proof plus probe p50/p95/p99/max
+0.02032/0.037735/0.069282/0.195779 ms (baseline
+0.000100/0.000161/0.000360/0.015853 ms); cached regions 558808 bytes,
+owner 0 bytes after disposal. CPU microbenchmark only; not frame evidence.
+Output SHA256 baseline eff61dcb986ffa6ff079710a12297d32dea967de2608bbba99fde01f4056b4c0,
+candidate 9989874baf0153f33624ecc1dfd9d881880dc3357d933809e0773c176ad6231f.
+
+Still open: physical collision equivalence at slopes, ledges and overhangs,
+cutaway and camera parity, rooted decoration/terrain alignment, real game
+command integration, WebKit frame pacing and full hosted/native acceptance.
+Do not activate surface mode in the player-facing game. Production HOLD,
+zero additional recurring cost, no merge/deployment.
+
+## Certified private preview deployment — 2026-12-31 EST
+
+Owner requested deployment of everything built so far. Latest eligible unified
+source is PR30 08dbc4eda99fab0012538c63c420d62563d61f3b, tree
+f388ad77855fef483bc46ec38386ec0482d17e76; exact PR26/27/28/29 ancestry
+included. PR30 push workflows 52864087254/52864087247/52864087336/52864087315
+and PR workflows 52864092757/52864092738/52864092788/52864092742 all passed.
+Browser jobs 163652735096 and 163652753825 each reported 327 passed;
+PR event checked synthetic merge 686eba8 into PR29. PR30 is an ancestor
+of PR39. Current main e02b797654d869ca02b7b424f1964bb335bb592d differs
+from PR30's main base 0d95582 only by the auto-Cloudflare deploy workflow;
+merging would trigger that workflow and create a distinct source tree.
+Deploy directly from certified PR30 without merging or touching main.
+
+Vercel Hobby existing private-preview project prj_BzrDKH29CYug0ASlN8e2roQh2C5N,
+deployment dpl_2FQ4AYPcJjZ4ZB1drrKvKsno5vNM READY, target null (preview),
+exact source SHA verified in provider metadata, SSO protection all deployments.
+URL https://jozef-reborn-private-preview-eikayhktv-harbourview.vercel.app/?play=valley
+Authenticated fetch of game page and compiled game/main.js each returned HTTP
+200. Native iPhone hands-on gameplay not exercised; no production promotion,
+Cloudflare deploy, security configuration change, paid resource or source merge.
+
+PR39 c3fb1b4608340b17f501bc7dea210770c36129ef is 7/8: push browser
+52956296221/job 163958014336, 331 passed, 2 failed at WebKit p95 43/42 ms
+vs 40 ms; new JW433 GPU footing test passed both Chromium and WebKit.
+PR38 independent security audit current head 5f853988f46904eac5833a3c97a5f8ce03ecf636
+7/8; push browser 52955834687/job 163956462879 failed 3 assertions, including
+p95 48/46 ms. PR37 6/8, PR36 and PR35 7/8, PR34 6/8, PR31 7/8.
+Do not treat a passing individual test or one event as full certification.
+Keep budgets, production HOLD and latest experimental surface disabled.
+Next: resolve measured frame pacing and certify combined exact head before
+upgrading this preview; preserve all branches and independent audit.
+
+## JW434 — visible natural terrain Adventure trial (2026-12-31 EST)
+
+Owner iPhone screenshot shows journal "Living Valley · JW384 · 08dbc4ed"
+and the original stepped terrain. This confirms the latest certified
+Vercel deployment is actually loaded, not a stale cache. Inspected both
+game/main.ts GPU construction paths: neither selected the surface option.
+The newer geometry was only exercised by an internal renderer browser test.
+
+On evidence successor 2ced6cc4baca2cb5921f2e45b184ed34ae857b37 (PR39
+ancestry), expose explicit solo Adventure trial ?play=valley&terrain=surface
+via a shared GPU option constructor for initial and resumed/recovered
+renderer. Default/compatibility/shared launches retain voxel rendering.
+Use conservative reference composition for trial, retain canonical command
+mapping, clear presented geometry indicator on invalidation/retirement.
+Journal reports the actual successfully presented geometry trial; build
+identity is the exact source SHA instead of a misleading fixed JW384 label.
+
+Local npm test 367/367, strict build, boundaries, browser spec syntax and
+diff check passed. New tests verify explicit opt-in and exact camera-ray
+selection from seed 17 start through consumed regional mesh, canonical mine,
+stale-revision rejection, placement, material accounting and resource
+disposal. Extended actual Adventure browser test to exercise both geometry
+modes with real taps, menu/camera invalidation, mine, save/reload, place,
+and capture screenshot. Browser executable unavailable locally; hosted
+Chromium/WebKit results pending. This is not full collision/cutaway parity
+or a native-device performance certification. Do not activate default or
+deploy before certification. Existing live preview stays on PR30.
+
+## JW440 — rolling geography and traversal (2026-12-31 EST)
+
+PR40 exact ecc9e1159518769236e396b13eb2aa6d2fbca3b6, tree
+1f2e72ba5708529cd761650bb7aafefdba347c53 passed all eight hosted workflows:
+push 52974691055/52974690992/52974690998/52974691003; PR
+52974708428/52974708482/52974708431/52974708415. Push browser job
+164018931322 and PR job 164018991551 each 335 passed. Both Chromium and
+WebKit actual surface Adventure mine/save/reload/place tests passed; PR
+synthetic merge 7c95741 into PR39. PR26–37,39 ancestry incorporated in
+certified source; PR38 independent head 5f85398 still 7/8 (push browser
+52955834687 failed), secret/URL preconditions remain. Main e02b797 ancestor
+but auto Cloudflare workflow on main still exists: no source merge here
+because it would trigger unreviewed cloud deployment; do not bypass HOLD.
+
+Exact certified PR40 Vercel preview deployment dpl_4WNUny3bFyWNBZCxrdCzoLnXxYBM
+READY, target null, existing all-deployment SSO protection and Hobby project.
+Provider SHA matches; protected game page and main.js HTTP 200.
+https://jozef-reborn-private-preview-n5jncrxm8-harbourview.vercel.app/?play=valley&terrain=surface
+This is the faceted renderer, not new geography. Physical iPhone untested.
+
+JW440 generator 2: seeded fixed-point smoothstep basin/rolling relief,
+quantize once, preserve exact generator 1 and flat worlds as well as
+z=-2..2 authored road to retain every chapter site. Scalar voxel, bounded
+columns, highest support, vegetation, region worker and snapshot use the
+same canonical generated elevation. Explicit solo surface + geography=rolling
+trial opens separate new-world key, rejects wrong saved generator, defaults
+and shared world remain unchanged. No water/caves/biomes added in this slice.
+
+Seed 17, [-48,48]^2: changed 7985/9409 columns; old range -2..4, rolling
+-5..6, same road. Legacy grid digest
+ece2d127e6ab3ae621352c6727b5d2d3630be2675904e469794f654a52875c2e,
+rolling digest 3cf9f6d30151b68c03514c317644225955e8cad46d975e973d7bff3e32ccc1df.
+Four seeds (17,1,42,-73) sampled: outside transition |z|>31, adjacent height
+delta <=1; near old corridor maximum 2 (already possible in v1).
+Seed17 actual locomotion traversed >40 blocks each in 4 directions,
+225 fixed ticks per direction; clear canonical body at each tick and exact
+save/restore. npm test 371/371, strict build and architecture boundaries pass.
+500 alternating Node samples per generator, 256 columns each, 200 warmup:
+v1 p50/p95/p99/max .011577/.020701/.048802/.163301 ms;
+v2 .051135/.082432/.1085/.282748 ms. CPU elevation cost only, not frame
+evidence. Rolling game browser test added with screenshot, movement,
+settled persistence and legacy save isolation; syntax passes, browsers not
+available locally. No rolling candidate deployment until hosted certification.
+
+## JW441-A — persistent tree harvest
+
+Isolated successor of PR41 1adb1e6ff44073ee65df6df16d1e3540d9343c94,
+tree 6cbe972f332fca009cd69b37b3bcdd6fe46b3b06. PR41 push/PR strict,
+kernel and Cloudflare local pass; browser runs 52979878271 and 52979908014
+still pending at last query. No production merge or deployment.
+
+The original GPU forest seed/cell/slot stream now defines canonical tree IDs.
+Rolling solo world can chop a nearby rooted tree via the actual HUD button;
+authority checks range, original soil/air, exact command ID/revision and
+previous harvest. One personal wood is granted and the tree is removed from
+GPU, raster and 2D projections, including reload and replay. Read-only
+detached woodland identity invalidates decor without invalidating terrain;
+shared protocol refuses the new command. Explicit bound: 2048 harvested
+trees per rolling world. Legacy worlds retain their exact inventory format.
+
+npm test 374/374; type/layer build passes; three focused woodland tests
+cover durable journal/replay, duplicate and conflicting receipts, malformed
+IDs, range, rooted soil, shared and legacy isolation, mesh disappearance,
+2D projection and invalid snapshot counts. Nine predecessor/new legacy
+mesh comparisons across three seeds and three centers are exactly equal;
+SHA256 of concatenated output buffers
+f969f7e04a860fe73869b50c351ece7546cb83c1828ed826dda94a038bd1f1e4.
+Browser integration added for real Chop click, HUD, screenshots and saved
+wood after reload; syntax passed, no local browser executables. The fixture
+starts near a tree; free exploration-to-chop and physical iPhone unproven.
+Regrowth, plants besides trees, direct scene picking, tool swing and wood
+consumption are still open; JW441 is not complete. Do not launch the
+successor before exact-head browser certification.
+
+## JW441-A certified preview / JW441-B renewable woodland
+
+PR42 exact head 08c9c5c38c4af7064fdb67d92ce301cdc5adadc5,
+tree c8e6e7510822832ab4bbb56a1249f0a63026b3d1, base PR41
+1adb1e6ff44073ee65df6df16d1e3540d9343c94.
+Push strict 52980865157, kernel 52980865259, Cloudflare-local
+52980865211, browser 52980865221 all success. PR strict 52980881602,
+kernel 52980881657, Cloudflare-local 52980881655, browser 52980881663
+all success. PR checkout f3d7c77a5838d0afd7fd0be3cd506a84f4362145
+is explicitly a synthetic merge with identical tree and exact parent pair.
+Browser push and PR each 339 passed; JW440 rolling movement/reload and
+JW441 real Chop/reload both pass in Chromium and mobile WebKit.
+PR41 push browser passed; PR browser 52979908014 failed six cases,
+including legacy performance p95 60 and 43ms against 40ms. Do not label
+PR41 independently certified; its combined descendant PR42 meets the gates.
+
+Owner-authorized protected static preview deployed exact PR42 commit on
+existing project, target null, deployment dpl_HaqhsNA3WFQCD2Cedi47ieEddnqM
+READY; SHA confirmed by provider. Existing all-deployment SSO enabled,
+basic build machine, no additional service or paid infrastructure.
+Authenticated launch HTML and game/main.js returned HTTP 200 and contain
+the actual harvest control/command. Native iPhone interaction not observed.
+https://jozef-reborn-private-preview-eo064uwoo-harbourview.vercel.app/?play=valley&terrain=surface&geography=rolling
+No main merge, Cloudflare production or Vercel promotion; HOLD intact.
+
+JW441-B isolated successor: renewable tree harvest with 600 canonical
+50ms simulation ticks (30s active play) to regrow. Woodland v2 persists
+one deadline per active harvested tree, plus earliest deadline; idle
+simulation path O(1), maturity scan bounded by existing 2048 limit;
+wood retained and terrain root checks still authoritative. Explicit new
+harvest command and renewal action preserve original v1 replay and save
+semantics; shared protocol refuses both. Versioned presentation snapshots
+detach deadline data and reuse immutable woodland references until change.
+No elapsed wall time or offline growth. For pilot balancing, 30 seconds is
+an engineering choice, not final design tuning. npm test 377/377; six
+focused woodland tests pass (3 new) including exact deadline, duplicate
+receipt after regrowth, saved/replayed equivalence, legacy conversion,
+staggered deadlines, restored mesh and excavated root refusal. Added real
+browser regrowth/save/re-harvest regression seeded 160 ticks before
+deadline; hosted CI required. New source not deployed. Other plant types,
+direct scene targeting, visible tools, and wood crafting consumption still
+open. JW442 remains dependent on completed JW441 gameplay.
+
+### JW442 — owner-accepted controls; first functional tool (2026-12-31 EST)
+
+Owner's real iPhone screenshots show rolling geography, wood inventory and
+terrain mining/placement; owner explicitly reports "movement and joystick
+feel good". Preserve PR42 accepted movement/joystick as the experiential
+baseline; not a full native certification. No input, locomotion, camera or
+simulation scheduling source changed for JW442.
+
+Exact predecessor PR43 4f45ac1c5657c19afff8805b94a2d6833e545ce8 (tree
+fbaa627853e9317cc3bcf91c4273c830b26bcbf5). Six hosted TypeScript/kernel/
+Cloudflare-local checks passed; PR browser 52984737901 failed legacy WebKit
+steering p95 43ms and held-pointer p95 41ms (40ms preview gate); new
+renewable forest browser test passed. Push browser 52984734411 outstanding
+at inspection. No threshold change or claims of a diagnosed cause.
+
+JW442 builds on the canonical regenerative forest: stone hatchet recipe
+in journal charges one wood and one stone, equips once per actor, and
+gives two wood for subsequent explicit chop commands. Preserves prior
+hand-harvest command semantics and actor isolation; canonical receipt,
+revision, snapshot validation, replay, and presentation ownership extended.
+Shared command admission remains closed. Adventure third-person character
+has a hand-attached original mesh, no changes to bare mesh across 74
+exact predecessor stride fixtures; equipped mesh 876 triangles (+36).
+Recipe and +2 wood feedback integrated with live inventory; real browser
+regression exercises recipe, chop, save and reload using canonical fixture.
+Local npm test 380/380; hosted browser evidence pending. Cost/yield are
+preview balancing choices. First-person held model, action animations,
+direct scene targeting, further plant types and recipes remain open.
+No merge or deployment until exact-head certification; PR42 protected
+preview remains the deployed baseline; no production activation or costs.
+
+### JW442-A — confirmed woodcutting action presentation (2026-12-31 EST)
+
+Owner approved open-world survival-to-civilization direction, using ARK
+only as a genre reference. Roadmap and game production contract updated
+without discarding earlier civilization, farming, technology, sports,
+careers or character goals. Reuse approved movement and terrain; no input
+or locomotion source edits. Exact PR44 parent 71d178248ee0aeb67cef012998c9e303bfb02a91
+tree a006096aa24469c3e37618034042a17d97d862ae. Six hosted strict/kernel/
+Cloudflare-local checks green; browsers 52987685011 and 52987705250
+pending as inspected. PR43 both browser workflows failed; prior hosted
+preview remains PR42. No merge, deployment, budget waiver or production.
+
+Added canonical transition-derived woodcutting presentation: exactly one
+confirmed harvest revision, specific tree, actor, inventory delta and
+equipped bonus validated; no animation for rejected, duplicate, other
+actor or stale outcomes. Third-person original character right-arm
+articulation, eight bounded phases over 440ms, fixed triangle counts,
+planted feet and independent gait. First-person tool uses existing
+independent hand surface (temporary hatchet/bare hand on chop; returns
+to terrain tool), no extra GPU world redraw from that surface. Existing
+input-mode/visibility retirement and reduced motion retained. Animation
+is presentation only, not persisted or used for resource admission.
+Local focused four tests and full npm test 381/381; 96 pose combinations
+check arm-only change, topology and bounds. Added hosted real action
+browser observation for third-person and first-person; not exercised
+locally (browser executables unavailable). Current action trigger remains
+nearby-tree button, no direct tree targeting yet. Hotbar, modular building,
+survival health/stamina/hunger, wildlife, crops and civilization expansion
+remain future dependent work. No new recurring costs.
+Exact predecessor build comparison: 148/148 idle/walking mesh pairs (two
+characters, with/without hatchet, 37 stride phases) byte-equivalent across
+positions, normals and colors; no new triangles in chopping phases.
+
+### JW442-B — direct equipment hotbar and certified preview (2026-12-31 EST)
+
+Remote main e02b797654d869ca02b7b424f1964bb335bb592d still has automatic
+Cloudflare production deployment; no main merge under HOLD. PR44 exact
+71d178248ee0aeb67cef012998c9e303bfb02a91 (tree a006096aa24469c3e37618034042a17d97d862ae)
+8/8 hosted checks: push strict 52987685095, kernel 52987685051,
+Cloudflare-local 52987685032, browser 52987685011; PR strict 52987705234,
+kernel 52987705251, Cloudflare-local 52987705342, browser 52987705250.
+Each browser run 343 passed including actual hatchet craft/chop/reload.
+PR synthetic checkout afd667dd74f6a8baf0270a050f1de939c9c80f3a has exact
+head/base parents and GitHub compare reports zero file differences vs head.
+
+Owner-authorized protected preview PR44 deployed at exact SHA, target null:
+dpl_GXuSWMKbPnW39NLqXrZq8etRss2V READY; existing project SSO all and
+basic build machine preserved. Authenticated launch HTML and main.js both
+HTTP 200, contain hatchet recipe and canonical chop command respectively.
+No production promotion or recurring service added. Native device play
+not observed; deployment origin is distinct from preceding preview.
+https://jozef-reborn-private-preview-ek4vta8jk-harbourview.vercel.app/?play=valley&terrain=surface&geography=rolling
+
+PR45 parent dd012f57b54eb0f5645bc67c808a724a79cc2103, tree
+7b3a60bcbe057e4de17c3b1f3e76b27abf60b912. 7/8 hosted; browser PR
+52988682040 all 345 passed. Browser push 52988662136 failed 3 legacy
+WebKit performance gates (JW310 fail, JW384 and JW400 p95 51ms vs 40ms);
+both real new hatchet animation tests passed in Chromium/WebKit on both
+events. No diagnosis of runner variance, no budget change, no deployment
+of PR45. PR44 is certified combined descendant of earlier PRs; PR43
+individual browser failures remain in history.
+
+JW442-B isolated code: direct compact mine/earth/stone hotbar replaces
+cyclic mode button only on explicit solo rolling Valley. Mirrors existing
+canonical stock, disabled zero stock, selected state and journal selection;
+numeric 1/2/3 shortcuts on game canvas. Quick context wood action shares
+the same captured tree identity and runtime command pathway as original
+gather control; checks latest nearest tree, gameplay mode, queue/failure
+and visibility. No world schema, inventory ownership, save, camera,
+locomotion or renderer change. Selection remains local presentation, not
+persistent equipment. Original button/legacy modes unchanged. 44px
+minimum slots with bounded dock width; portrait/landscape touch sizing
+and original-mode isolation browser regressions added, plus actual
+mine/select/place/reload and quick hatchet harvest. Local npm test 382/382,
+strict build and browser spec syntax pass; local browser unavailable.
+Hosted/browser/native layout certification pending. Further direct
+resource targeting, wider equipment, modular structures and survival
+simulation remain open. Production HOLD unchanged.
+
+JW442-C: owner reported visible boulders noninteractive on native Safari.
+Source audit identified decorative-only boulders, now connected to deterministic
+canonical rock identities, personal stone inventory, one-time depletion and
+journal replay. Uses exact presented triangles and terrain depth; mine mode
+required. Bounded to 50 rendered identities and 2048 canonical collected IDs.
+Local 385 regression tests passed before final near-clip guard; hosted actual
+reticle regression and native verification pending. Shared protocol remains
+unchanged and rejects this new command. Existing movement and performance
+budgets retained. Production HOLD. Next: certify this successor alongside PR46,
+then integrate certified private preview and continue modular shelter.
+
+JW442-C1: received exact PR47 head 5cd420946a548f6a9ef181eeb4a6a1e0d1b88d9b
+CI: 6 nonbrowser checks succeeded; both browser runs 341 passed/10 failed.
+Stone, hatchet, hotbar and performance tests passed in both Chromium and mobile
+WebKit on both events. All failures were JW327 auditing intentionally hidden
+legacy hotbar children as zero-size touch targets. Correct semantic hidden
+ancestor detection, explicitly verify legacy children hidden and actual mode
+audited, preserve all visible assertions. Local final npm test 385/385,
+browser syntax passed. No runtime change. Exact successor hosted certification
+required before private preview; no merge or production activation. Prior PR46
+performance misses remain recorded. Next: confirm all combined exact-head
+checks, publish authorized protected private preview, then continue equipment
+and shelter dependency. Native phone verification remains outstanding.
+
+JW442-D isolated source successor to PR47 C1 c9f5b7c835ee184661a035d8558b63f1a95d038a
+(6 nonbrowser succeeded, browsers 52998952298/52998959754 running at last check).
+Direct tree triangle targeting shares existing validated renewable harvest
+and equipped hatchet action, with bounded descriptors and lazy exact Float32
+mesh reconstruction; occluding terrain/rock and view cut respected. No world
+schema changes. Clear stale aim on regrowth map identity even without revision.
+Confirmed collected boulder swing now uses existing mine gesture. Local npm
+test 389/389; browser syntax and real UI regression prepared. CPU ray-only
+benchmark 3600 rays each p95 0.006079ms rock-only vs 0.076586ms combined;
+native/frame proof still required. No change to joystick, costs or production
+HOLD. Certify PR47 independently, then certify tree successor before preview
+integration. Further plant interactions, crafting and JW443 modular construction
+remain outstanding.
+
+JW442-E isolated accessibility and stone discovery successor to PR48
+49d673e68ee1cd24b600860716c827667821c8e5 (exact tree
+5cad58b263662342dfe5b6a7bb922b4954ce605e). PR47 C1 browser push
+52998952298: 349 passed, 2 failed (JW384 p95 47ms, JW400 p95 48ms;
+both 560px floor, p99 64/66ms respectively; 153/150 raw samples).
+The corrected hidden HUD audit passed. PR48 browser push 53000594127
+now succeeded; PR browser 53000598762 still running at checkpoint.
+All six PR48 nonbrowser checks succeeded. Do not infer a native GPU or
+compositor root cause: separate JW324 legacy trace showed recurring 2–4ms
+callbacks and 32–40ms unattributed intervals; no budget/tier change.
+New source: bounded canonical nearby rock lookup, contextual action only
+on Rolling Valley walking 3D with Mine and a reachable available rock.
+Capture exact displayed actor/rock on press, revalidate current nearest,
+mode, visibility and queue; same durable collect-stone command as scene
+aim. No grants, no remote/legacy protocol change, no movement changes.
+Rolling world quest instructions now describe earth gathering and grey
+boulders, not old stepped terrain and buried stone. npm test 390/390;
+browser spec syntax and diff check pass. Added actual nearby click,
+inventory, depletion, reload and mode isolation browser regression.
+Browser/native proof pending, production HOLD; no deployment this slice.
+Next certify PR48 exact combined head, then JW442-E; retain construction
+JW443, agriculture and civilization sequence unchanged.
+
+### JW442-F — field crafting and settlement presentation
+Parent PR49 a672d10a48266cca13e855842954d44a9a0bbab2. Browser runs
+53003577560 and 53003558033 each passed 356/358 including direct and nearby
+stone, tree and hatchet interactions. JW384/JW400 mobile WebKit p95 pairs
+41/44 and 52/46 ms exceed 40 ms. Preserve 40/83.3 preview gates. Six other
+checks passed. No preview promotion or production activation.
+Rolling solo field craft reuses the journal hatchet intent and durable command.
+GPU cottage assembles across 20 saved ticks with reduced motion bypass.
+Canonical barley and pitch IDs formerly fell through to house geometry.
+Show five crop stages, full granary maturity, harvest reset and pitch goals.
+Local npm test passed 391/391, including geometry and clock regressions.
+Browser recipe regression now exercises both entry points. Syntax checked.
+Hosted and native checks pending. Stages are presentation only. Independent
+structural placement, further equipment, husbandry and progression remain open.
+No infrastructure, world schema, joystick or performance budget changes.
+
+### JW442-G — 3D football feedback
+PR50 parent 23fc6722829557e6846fcf7cb48cccbfa9101346. Six nonbrowser
+checks passed. Browser 53019261931 and 53019266169 in progress at inspection.
+The existing pitch previously displayed no keeper or ball in 3D. Derive
+keeper position, shot arc and rebound from canonical clock, flight and
+shotScores, with actor-specific last kicks. Reuse two rigid meshes under
+the existing figure cap. Reduced motion snaps ball to outcome. No changes
+to scores, persistence, input, budget or hosting. Local npm test 392/392
+including all 100 keeper start ticks and both motion settings. Hosted,
+visual and device verification pending. PR49 WebKit misses remain open.
+Production HOLD. Modular placement and expanded equipment remain open.
+
+### JW443-A — guided shelter construction
+Base PR51 89f9533be1b4e5f6d8e021552f451bd2f67586a6. PR50 and PR51
+six nonbrowser checks each passed. Browser runs 53019261931, 53019266169,
+53019777613 and 53019781061 still running at inspection.
+Rolling solo journal anchors a temporary 3×3 plan at the player. Nine
+foundation cells, fourteen wall cells and nine roof cells use ordinary
+terrain, inventory and journal commands. Existing solids count. Explicit
+south doorway excavation handles seed 17 spawn. Restore keeps blocks,
+not the selected plan. Re-plan at centre for repair. No hinged door,
+settlement recognition, new save format, production or budget change.
+npm test 394/394 passed including mixed materials, partial restore, repair,
+walking through the entrance and floor preservation. New browser path
+syntax checked, hosted and native checks pending. Production HOLD.
+
+## Rolling Valley trail map — engineering/valley-trail-map
+Stacked on PR #52 at 82508c22. Open Menu → Valley map in Rolling solo.
+The generated relief shows nearby rooted trees and surface stone. Track
+the nearest of either, the beacon or a selected shelter plan in 3D.
+Tracking is session-only. No changes to saves, simulation, joystick or budgets.
+Local npm test passed 396 tests including depletion, restoration and yaw.
+The 390×844 browser scenario is syntax checked only. Hosted checks pending.
+Parent browser push 53020267239 failed, PR 53020271205 passed. Production HOLD.
+
+### JW443-B — stone pickup and camp repairs
+Stacked on #53 eeffef6a. Rolling solo previously gated both exact rock
+hits and nearby collection on Mine. Allow either pickup with a building
+material selected. Preserve range, root, depletion and stale input checks.
+The shelter centre is a device bookmark. Journal counts and readiness are
+recomputed from canonical blocks, including after mining and restoration.
+No settlement credit, food, survival effects or shared construction yet.
+397 local tests passed. Mobile browser specs syntax checked, hosted and
+iPhone evidence pending. No budget or infrastructure change. Production HOLD.
+
+### JW443-C — removable gate and mobile frame pressure
+Stacked on PR #54 e1b87dfd. A supported 3×3 shelter can close its lower
+south opening using one earth or stone block. Mine opens it and recovers
+that material. Occupancy, protection, reach, placement review and persistence
+use existing terrain rules. No hinge animation or settlement benefits yet.
+PR #53 WebKit runs 53037214307 and 53037217370 exceeded the preview frame
+budget. Detect sustained pressure after the first eight samples and four
+over-budget frames within 24. Same tiers, cooldown, input and release gates.
+398 local tests passed including blocked passage, restore, material return,
+occupied doorway and adaptive quality. Browser scenario syntax checked.
+Hosted performance, cooperation and device evidence pending. Production HOLD.
+
+### Valley farm and project navigation
+Parent #55 263a8311, six checks passed, both browser runs pending at inspection.
+#54 e1b87dfd passed eight workflows including 53039204671 and 53039207861.
+Rolling solo map follows the active project interaction site. Track existing
+village buildings separately. Forecast uses canonical grain, flour, crop
+progress and mill capacity. At overlapping market/mill range a funded mill
+can now be built using the existing playfield button. No new save state.
+399 local tests passed, including farm to pitch progression and overlap.
+New mobile browser test syntax checked. Hosted and device evidence pending.
+No changes to joystick, budgets or hosting. Production HOLD.
+
+### JW500 · Rolling Valley visual pass — 2026-12-31
+Stacked on #56 at 20670fd. Rolling meadow palette, alpine sky, layered conifers, amber and green birches, flowers and compact controls. Movement and world authority unchanged. Local npm test passed 400 tests including tree picking. Seed 17 spawn scenery measured 13,608 triangles against 24,000 budget. Compared matching camera offscreen GLES terrain and scenery renders. Browser and device verification pending, including touch targets, tree selection and frame pacing (preview p95 ≤40 ms, p99 ≤83.3 ms). No release until combined certification. Production HOLD.
+
+JW500-B · #57 e30f5a3 on 20670fd missed WebKit preview p95 at 43 ms in JW400 and JW384 (53047365997 / 53047369506). Both use ordinary voxel entry. Start adaptive mobile voxel rendering at 560 to avoid early resize pressure, retaining staged recovery and unchanged surface resolution, controls and gates. npm test passed 401. Hosted rerun pending. Production HOLD.
+
+### JW510 · Living Wilderness and phone HUD
+Base #57 e2bb1655, protected preview dpl_82ce98zpTc8gpRPfGF9AfEEyuinj. Browser 53049868913 passed, 53049875147 passed on retry. #58 6bc98c5c PR browser 53062018554 warned at 45 and 44 ms p95. Adapted phone layout only, retained strict checks and visible utility test actions. Backup and deployment changes remain separate. Added clock-driven grass tips, meadow variation, directional light and bounded approximate tree and player shadows. Joystick input unchanged. Local npm test 403 passed, browser scripts syntax checked. Hosted browser, frame budgets and iPhone visual review pending. Production HOLD.
+
+
+### JW511 — live gathering routes and compact objective disclosure
+Base PR #59 exact head 2d799324956c1505a7af8b1cf65e9908a3569b9e, base tree c6fb523ead6088968efbf56c719b3518724e2d01. Live main at inspection 2deeb796007c145608fec194115615695febb764; integration lease expired. PR #59 pull-request browser workflow 53068807045 failed 4 tests: both engines reported an ambiguous Plant barley button because the objective text exposed role=button in Classic; mobile WebKit JW384/JW400 p95 45/43 ms exceeded the unchanged 40 ms preview gate. Preserve those failures. Source now scopes the objective disclosure to portrait compact Adventure, gives it a stable accessible name and current objective description, and restores ordinary text across perspective and viewport changes. Real browser regression exercises rotation, keyboard activation and Classic entry. Existing farming test remains unchanged.
+
+Rolling Valley map gathering route now advances to the next nearby supported, unharvested node after collection or canonical root excavation/burial; bounded survey on invalidation only, cached root proof by immutable terrain identity. Stops when exhausted, follows current shelter/project target, preserves camera-relative navigation in Canvas compatibility. No new commands, rewards, persistence schema, joystick physics, renderer assets, performance gate or hosting changes. Real browser regression selects an actual boulder route, collects via existing admitted action and verifies the next canonical target ID. Local reconstructed exact text source verified by Git blob hashes before changes; Node 24 stripTypeScriptTypes transform + staged app, node --test tests/*.test.js 406/406 passed, including durable stone receipt/reload, terrain-root edits, route exhaustion and objective DOM-contract fixture. Browser specs syntax checked. Cached route lookup CPU-only 100,000 calls (1,000 batches of 100): per-call p50 .00002043 ms, p95 .00005638 ms, p99 .000197 ms, max .00114553 ms; not full frame or iPhone evidence. Local npm TypeScript compiler and browser executables unavailable, so strict build, package-boundary and real Chromium/WebKit execution require hosted gates. Preserve all 40/83.3 ms preview and 33.4/50 ms production budgets. Draft successor to JW510 without modifying active PRs; no merge/deployment until exact combined certification. Production HOLD, zero cost.
+
+## JW512 — combined strict-gate performance candidate (2026-12-31 EST)
+Exact main 2deeb796007c145608fec194115615695febb764, gameplay PR60 1bc048ec18eb0b2c47b20d0ec6cfd1fe78b2832f and phone/main lineage PR58 6bc98c5c26437c732e0c0b95fe7e1b1684b7f592. PR60 tree verified 3773800c0082f4e92d9db3313f1af8d5449a1467. PR60 hosted push passed all four workflows; PR browser 53072399215 failed JW384 at p95 44ms (370 passed, 1 failed, 3 skipped). PR59 verified prior trace p95/p99 45/59 and 43/63 at 560px. Preserve failed runs, all frame samples and strict JW354 limits.
+Combined candidate reconciles main backup/restore/setup lockout, strict browser assertions and latest playable stack. Mandatory preview gate regression tests cover GITHUB_ACTIONS=true; manual-only production deployment remains separately gated at production limits. Ordinary adaptive mobile voxel renderer uses the measured fog-day shader and a bounded 480px emergency tier only for sustained >40ms pressure at 560; all natural terrain, control, picking, save and canonical simulation affordances retained. 411/411 local npm test, strict build and boundaries pass; syntax/diff checks pass. Local browser executable unavailable, exact hosted browser certification pending; no native or served-build claim. See JW512 register for detailed artifact and trade-off evidence. Next: complete exact-head hosted push/PR workflows, inspect raw held-movement intervals and exact image/pick tests; resolve any remaining failures before integration or protected preview. Production HOLD.
+
+## JW513 — safe solo import successor (2026-12-31 EST)
+Parent PR61 d8c7b1a5e378b73e2672c9b81a99ada011eef322 tree e1d1fa68daa9c39c7e096ebb6e54e294c3337a79. Main 2deeb796007c145608fec194115615695febb764; synthetic merge 1dd0d7bca948c2935d11432ef44ae5ad4ee38c5e same tree. PR61 six non-browser workflows pass, both hosted browser runs still pending; PR62 independent survival candidate similarly six non-browser passes, both browser runs pending. Corrected newly discovered unsafe solo import: geography check, verified journal and pending refusal, atomic compare-and-swap with sequence advancement and checksummed pre-import recovery point that survives normal saving/reload. Paused-menu recovery download retains one prior committed world, does not access family cloud data. Strict npm test 417/417; browser regression scripts syntax-checked and discovered in both engines, execution pending. PR62 source/test patch applies cleanly to PR61; integrate only after individual certification and merge append-only evidence and overlay callback. Keep all active heads and performance limits unchanged. Next: exact hosted WebKit failure evidence or combined certification, then eligible protected private preview only; production HOLD.
+
+
+## JW512 — Renewable forage, cottage food and barley-fed goat husbandry (2026-12-31 ET)
+
+Base: PR #60 exact head 1bc048ec18eb0b2c47b20d0ec6cfd1fe78b2832f, tree 3773800c0082f4e92d9db3313f1af8d5449a1467. Live main verified 2deeb796007c145608fec194115615695febb764; prior integration lease expired. Owner-directed Rolling Valley survival expansion (JW441/JW444 dependency), isolated successor, no change to Founding Valley chapter or JW360. PR #60 exact-head pull-request browser run 53072399215 now reports 370 passed and one failure: JW384 mobile WebKit p95 44 ms, threshold 40 ms; prior ambiguous farming and JW400 failure did not recur on that run. Strict TypeScript, kernel regression and Cloudflare local runtime certification passed on the parent pull-request event. Preserve remaining performance gate.
+
+Implemented deterministic independent seed slots for berries, roots and wild goats; root support, reach, actor ownership, bounded stock, exact receipts, renewable active-tick growth (400 ticks), cottage trail and milk ration recipes, up to three goats tamed using personal ration after planting barley, shared herd feed using real settlement barley, autonomous milk after 240 ticks and shared milk balance. Snapshot validation derives food balances, herd/deadline integrity and barley consumption from production counters; legacy saves remain byte-stable, shared protocol v2 rejects new commands pending negotiation. Map pins and live routes, contextual proximity actions, survival journal and durable reward messaging; bounded original plant/goat meshes on GPU and depth-aware Canvas compatibility sprites, owned figure buffers reused by species. No new movement, camera, terrain generator or performance thresholds, no production or external services. Wildlife is currently fixed grazing sites and cottage-side herd visuals; roaming behaviors, built pens, other species, health/hunger, breeding and network admission remain future slices. No claim of physical-device testing or served preview.
+
+Verified each edited predecessor blob and all reconstructed game/packages/server/test files against the exact parent Git tree; final 20 modified/additional source and test blobs individually matched local Git SHA. The full local Node test set matches all upstream Node test files. Restored existing pinned TypeScript 5.8.3 and Playwright 1.56.1 dependencies from local cache. npm test passed strict tsc, package boundaries, static/offline staging and 412/412 regression tests including six new tests for forage, receipts, route, support, ownership, recipe/feed accounting, deadlines, journal replay, restore, invalid states and bounded visible assets. Cached projection + field decision CPU microprobe: 100,000 calls (1,000 batches of 100), per-call p50 0.0001551 ms, p95 0.00147284 ms, p99 0.02046078 ms, max 0.06785042 ms; incidental concurrent runner pressure, not full-frame or hardware evidence. Two new real browser cases discovered in both engines (4 instances); local launches failed before test execution because pinned Chromium and WebKit executables are absent. Hosted exact-head verification required. Browser source syntax checked; no claims of pass or preview. Existing full suite and budgets unchanged. Production HOLD, zero recurring spend.
+
+## JW514 — combined strict-gate / survival / recovery candidate (2026-12-31 EST)
+Parents PR63 3676f4976639fda97dde256110257a00c0c71047 and PR62 cca025338c6774870628e78e4bd5f88de61e86f3; main 2deeb796007c145608fec194115615695febb764. Exact combined source reconciliation retains PR61 strict gate and controlled adaptive resolution, PR62 survival/food/farming/goats, PR63 transactional import and pre-import export. All PR62 actual source/test blobs match their remote SHA except intentionally reconciled game/main.ts; both historical evidence entries retained. Local strict npm test 423/423, additional combined import/regrowth test passed (7/7 focused). Pre-evidence combined tree 9e80ba5e7773b091b153dc1c02cac15c5760db08. Exact-head browser workflows still pending; do not interpret local tests as WebKit or iPhone certification. Requires final head and synthetic merge tree equivalence, all required gates, owner-authorized protected private preview only. Production HOLD, zero recurring spend.
+
+## JW515 — deploy trigger and WebKit reload errors (2027-01-01)
+
+Base: #64 3432a5991577f5fcb5b43f73e7df2c21d140e656 merged with main 8622cb8.
+Restored deploy-on-merge with the preview gate (owner rule); #64 had made the
+Cloudflare deploy manual with production limits. Abort shared requests on
+beforeunload. Diagnostic WebKit runs of the co-op restart test: 2 failures in 40
+before the change (run 53093779303, during reload, /sync and /changes), 80/80
+after. Frame limits unchanged and blocking, as in #64. Main 8622cb8 recorded
+advisory p95 misses of 42-49ms, so frame-time failures predate #64 and remain
+OPEN. Local: 424/424. Physical iPhone tests not performed.

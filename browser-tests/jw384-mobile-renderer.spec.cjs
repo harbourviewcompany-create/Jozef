@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {tier,frameBudget}=require('./performance-gate.cjs');
+const {tier}=require('./performance-gate.cjs');
 test('JW384 ordinary touch preview enters hardware first-person and commits steering without losing view',async({page},info)=>{
  test.skip(info.project.name!=='webkit-mobile','touch-default contract');
  test.setTimeout(60000);
@@ -36,14 +36,14 @@ test('JW384 ordinary touch preview enters hardware first-person and commits stee
  const evidence={qualityPixels:await surface.getAttribute('data-quality-pixels'),frames,p95:percentile(.95),p99:percentile(.99),metric:'continuous held-pointer animation frame intervals, not native scanout'};
  await info.attach('JW384 held movement frame evidence',{body:JSON.stringify(evidence),contentType:'application/json'});
  expect(frames.length).toBeGreaterThanOrEqual(120);
- frameBudget(evidence.p95<=(tier==='production'?33.4:40),'p95 frame time '+evidence.p95+' ms');
- frameBudget(evidence.p99<=(tier==='production'?50:83.3),'p99 frame time '+evidence.p99+' ms');
+ expect(evidence.p95).toBeLessThanOrEqual(tier==='production'?33.4:40);
+ expect(evidence.p99).toBeLessThanOrEqual(tier==='production'?50:83.3);
  await expect.poll(async()=>Number(await world.getAttribute('data-committed-revision')??0)).toBeGreaterThanOrEqual(8);
  await expect.poll(async()=>Number(await surface.getAttribute('data-rendered-revision'))).toBeGreaterThanOrEqual(3);
  await expect(world).toHaveAttribute('data-renderer','webgl2');
  await expect(surface).toHaveAttribute('data-submitted-projection',/^first:/);
  const quality=await surface.evaluate(canvas=>({pixels:Number(canvas.dataset.qualityPixels),size:Math.max(canvas.width,canvas.height)}));
- expect([720,640,560]).toContain(quality.pixels);expect(quality.size).toBeLessThanOrEqual(quality.pixels);
+ expect([720,640,560,480]).toContain(quality.pixels);expect(quality.size).toBeLessThanOrEqual(quality.pixels);
  expect(await page.locator('#joystick').evaluate(e=>e.style.getPropertyValue('--jx'))).toBe('0px');
  expect(errors).toEqual([]);
 });

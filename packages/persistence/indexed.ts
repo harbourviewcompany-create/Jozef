@@ -1,4 +1,5 @@
 import {restore} from '../runtime/snapshot.js';
+type TerrainGenerator=NonNullable<ReturnType<typeof restore>['generator']>;
 export function openWorldDB(factory:IDBFactory=globalThis.indexedDB):Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const req=factory.open('jozef-reborn',1);let blocked=false;req.onupgradeneeded=()=>req.result.createObjectStore('worlds');req.onerror=()=>reject(req.error);req.onblocked=()=>{blocked=true;reject(Error('Database upgrade blocked'));};req.onsuccess=()=>{if(blocked)req.result.close();else{req.result.onversionchange=()=>req.result.close();resolve(req.result);}};});}
 import {event,replay,segmentLimit,tickLimit} from '../runtime/replay.js';
 import type {Event} from '../runtime/replay.js';
@@ -16,7 +17,7 @@ export function classifyStorageFailure(error:unknown):StorageFailureKind{
 }
 type Pair={head:unknown; journal:unknown; format:unknown; pending?:unknown; sequence?:unknown};
 type Segment={version:1|2;base:string;events:Event[];hash:string;sequence?:number};
-type Mutation={expected:Pair;next:Pair;repair:boolean;stage?:boolean};
+type Mutation={expected:Pair;next:Pair;repair:boolean;stage?:boolean;preserveImport?:string};
 type PreparedEntry=Readonly<{journal:string;step:Event;raw:string}>;
 
 // Read and compare both records in the same serialized transaction. No
@@ -33,7 +34,12 @@ function transact(db:IDBDatabase,key:string,mutation?:Mutation):Promise<Pair>{
     if(current.result!==mutation.expected.head||log.result!==mutation.expected.journal||format.result!==mutation.expected.format||pending.result!==mutation.expected.pending||sequence.result!==mutation.expected.sequence)
      throw Error('World changed in another session. Reload to continue.');
     if(mutation.stage){store.put(mutation.next.pending,key+':pending');return;}
-    if(current.result!==undefined)store.put(current.result,key+(mutation.repair?':damaged':':previous'));
+    if(current.result!==undefined){
+     store.put(current.result,key+(mutation.repair?':damaged':':previous'));
+     // Separate from the rotating previous slot, so subsequent saves and
+     // openSession normalization cannot overwrite the prior import recovery.
+     if(mutation.preserveImport!==undefined)store.put(mutation.preserveImport,key+':import-previous');
+    }
     store.put(mutation.next.head,key);
     store.put(mutation.next.journal,key+':journal');
     store.put(mutation.next.format,key+':format');
@@ -243,20 +249,40 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
  return {world,recovered,commit,commitBatch};
 }
 
-// Owner-requested import. The replaced save stays in the previous slot.
-export async function replaceCheckpoint(db:IDBDatabase,key:string,raw:string):Promise<void>{
- clock(raw);
- const head=replay(raw,[]);
- await new Promise<void>((resolve,reject)=>{
-  const tx=db.transaction('worlds','readwrite'),store=tx.objectStore('worlds'),current=store.get(key);
-  current.onsuccess=()=>{
-   if(current.result!==undefined)store.put(current.result,key+':previous');
-   store.put(head,key);
-   for(const suffix of [':journal',':format',':pending',':sequence'])store.delete(key+suffix);
-  };
-  tx.oncomplete=()=>resolve();
-  tx.onabort=()=>reject(tx.error??Error('Import failed'));
- });
+// An explicitly chosen import is a new journal base, never a continuation
+// of the prior world's commands. Validate both worlds before replacing the
+// checkpoint; compare the complete pair so a staged or concurrent save wins.
+export async function replaceCheckpoint(db:IDBDatabase,key:string,raw:string,generator:TerrainGenerator):Promise<void>{
+ const imported=restore(raw);
+ if(!('clock' in imported))throw Error('Invalid physical save');
+ if((imported.generator??1)!==generator)throw Error('Different Valley geography');
+ const head=replay(raw,[]),pair=await transact(db,key);
+ if(pair.pending!==undefined)throw Error('Save pending — finish or recover it before importing');
+ if(typeof pair.head!=='string'||pair.format!==1)throw Error('Current save is not verified');
+ const old=restore(pair.head);
+ if(!('clock' in old)||(old.generator??1)!==generator)throw Error('Current Valley geography mismatch');
+ const segment=await unpack(pair.journal),sequence=pair.sequence;
+ if(segment.version!==2||typeof sequence!=='number'||!Number.isSafeInteger(sequence)||sequence<0||sequence>=Number.MAX_SAFE_INTEGER-32||segment.sequence!==sequence)
+  throw Error('Invalid current journal sequence');
+ const verified=replay(segment.base,segment.events);
+ if(verified!==pair.head||await digest(verified)!==segment.hash)throw Error('Current save journal mismatch');
+ // Advance the durable sequence even for an identical imported head so an
+ // older open session cannot mistake this import for its own checkpoint.
+ const next={...await pack(head,[],head,sequence+1),sequence:sequence+1};
+ const preserveImport=JSON.stringify([pair.head,segment.hash]);
+ await transact(db,key,{expected:pair,next,repair:false,preserveImport});
+}
+
+// Last explicitly replaced save remains recoverable after ordinary saves.
+// Export only a validated physical checkpoint; never act on it implicitly.
+export async function readImportBackup(db:IDBDatabase,key:string):Promise<string|null>{
+ const {head}=await transact(db,key+':import-previous');
+ if(head===undefined)return null;
+ if(typeof head!=='string')throw Error('Invalid pre-import checkpoint');
+ const backup:unknown=JSON.parse(head);
+ if(!Array.isArray(backup)||backup.length!==2||typeof backup[0]!=='string'||await digest(backup[0])!==backup[1])throw Error('Pre-import checkpoint checksum mismatch');
+ clock(backup[0]);
+ return backup[0];
 }
 
 export async function readCheckpoint(db:IDBDatabase,key:string){

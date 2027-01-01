@@ -52,7 +52,7 @@ export function createOverlay(shell: HTMLElement, callbacks: OverlayCallbacks) {
   const returnFocus=inventoryShortcut?pack:menu;
   inventoryShortcut=next&&fromInventory;
   panel.hidden = !next;
-  for (const e of shell.querySelectorAll<HTMLElement>('header,section,nav,canvas,#frontier-view')) e.inert = next;
+  for (const e of shell.querySelectorAll<HTMLElement>('header,section,nav,canvas,#frontier-view')) if (!panel.contains(e)) e.inert = next;
   menu.setAttribute('aria-expanded', String(next));
   pack.setAttribute('aria-expanded', String(next&&inventoryShortcut));
   if (next) {
@@ -105,7 +105,7 @@ export function createOverlay(shell: HTMLElement, callbacks: OverlayCallbacks) {
    setOpen(false);
   }
   if (e.key === 'Tab' && open) {
-   const buttons = [menu, ...panel.querySelectorAll<HTMLButtonElement>('button:not([disabled]):not([hidden])')];
+   const buttons = [menu, ...panel.querySelectorAll<HTMLButtonElement>('button:not([disabled]):not([hidden])')].filter(button => !button.closest('[hidden]'));
    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
    e.preventDefault();
    buttons[(i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();

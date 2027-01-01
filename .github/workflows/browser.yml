@@ -4,6 +4,10 @@ on:
     branches-ignore: [main] # main runs this through deploy-cloudflare
   pull_request:
   workflow_call:
+    inputs:
+      performance_gate:
+        type: string
+        default: preview
 jobs:
   browser:
     env:
@@ -11,7 +15,7 @@ jobs:
       # Owner-authorized JW354 private preview; production is HOLD.
       # Both classifications are attached. Explicit production local/CI invocation:
       # JOZEF_PERFORMANCE_GATE=production npx playwright test
-      JOZEF_PERFORMANCE_GATE: preview
+      JOZEF_PERFORMANCE_GATE: ${{ inputs.performance_gate || 'preview' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

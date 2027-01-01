@@ -5,13 +5,38 @@ type State=World|PhysicalWorld;
 export class PresentationSnapshots {
  private readonly chunks=new WeakMap<ChunkEdits,ChunkEdits>();
  private readonly directories=new WeakMap<ChunkDirectory,ChunkDirectory>();
+ private readonly woodland=new WeakMap<NonNullable<PhysicalWorld['woodland']>,NonNullable<PhysicalWorld['woodland']>>();
+ private detachedWoodland(state:State){
+  if(!('entities' in state)||!state.woodland)return {};
+  const woodland=state.woodland;
+  let copy=this.woodland.get(woodland);
+  if(!copy){const common={harvested:Object.freeze({...woodland.harvested}),wood:Object.freeze({...woodland.wood})};copy=woodland.version===1?Object.freeze({version:1,...common}):Object.freeze({version:2,...common,regrowAt:Object.freeze({...woodland.regrowAt}),nextRegrowth:woodland.nextRegrowth,...(woodland.hatchets?{hatchets:Object.freeze({...woodland.hatchets})}:{})});this.woodland.set(woodland,copy);}
+  return {woodland:copy};
+ }
+ private readonly survival=new WeakMap<NonNullable<PhysicalWorld['survival']>,NonNullable<PhysicalWorld['survival']>>();
+ private detachedSurvival(state:State){
+  if(!('entities' in state)||!state.survival)return {};
+  const s=state.survival;let copy=this.survival.get(s);
+  if(!copy){copy=Object.freeze({...s,stock:Object.freeze({p1:Object.freeze({...s.stock.p1}),p2:Object.freeze({...s.stock.p2})}),regrowAt:Object.freeze({...s.regrowAt}),herd:Object.freeze(Object.fromEntries(Object.entries(s.herd).map(([id,g])=>[id,Object.freeze({...g})])))});this.survival.set(s,copy);}
+  return {survival:copy};
+ }
+ private readonly quarry=new WeakMap<NonNullable<PhysicalWorld['quarried']>,NonNullable<PhysicalWorld['quarried']>>();
+ private detachedQuarry(state:State){
+  if(!('entities' in state)||!state.quarried)return {};
+  let copy=this.quarry.get(state.quarried);
+  if(!copy){copy=Object.freeze({...state.quarried});this.quarry.set(state.quarried,copy);}
+  return {quarried:copy};
+ }
  private readonly flat=new WeakMap<FlatEdits,FlatEdits>();
  copy(state:State):State {
+  const survival=this.detachedSurvival(state);
+  // Do not deep-clone the bounded but potentially large forage ledger every frame.
+  if('entities' in state&&state.survival){const {survival:_,...rest}=state;state=rest;}
   if(state.version===1){
    const {edits,...fields}=state;
    let copy=this.flat.get(edits);
    if(!copy){copy=Object.freeze({...edits});this.flat.set(edits,copy);}
-   return {...structuredClone(fields),edits:copy};
+   return {...structuredClone(fields),...this.detachedWoodland(state),...this.detachedQuarry(state),...survival,edits:copy};
   }
   const {chunks,...fields}=state;
   let copy=this.directories.get(chunks);
@@ -26,6 +51,6 @@ export class PresentationSnapshots {
    copy=Object.freeze(entries);
    this.directories.set(chunks,copy);
   }
-  return {...structuredClone(fields),chunks:copy};
+  return {...structuredClone(fields),...this.detachedWoodland(state),...this.detachedQuarry(state),...survival,chunks:copy};
  }
 }

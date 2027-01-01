@@ -20,3 +20,8 @@ export function terrainToolView(tool:TerrainTool,stock:Inventory){
   canEquip(tool,stock)?'Tap a valid adjacent surface to place '+(tool==='dirt'?'earth.':'stone.'):
   'Selected material depleted. Mine more or select another material.'};
 }
+
+/** Compact presentation of the same inventory and tool authority. */
+export function hotbarSlots(tool:TerrainTool,stock:Inventory){
+ return terrainToolView(tool,stock).slots.map(slot=>({...slot,short:slot.id==='mine'?'Mine':(slot.id==='dirt'?'Earth ':'Stone ')+stock[slot.id]}));
+}

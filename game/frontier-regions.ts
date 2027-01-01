@@ -1,12 +1,29 @@
 import {FrontierRegionPrefetch} from './frontier-region-prefetch.js';
 import {indexFrontierSpans,type MeshSpan,type IndexedFrontierMesh} from './frontier-buffers.js';
 import {RenderingDependencies} from '../packages/presentation/dependencies.js';
-import {terrainDependencies} from '../packages/world-kernel/index.js';
+import {terrainDependencies,voxel} from '../packages/world-kernel/index.js';
 import type {PhysicalWorld,Position} from '../packages/world-kernel/contracts.js';
 import {RenderingResources,type RenderingAllocation} from './render-resources.js';
 import {frontierTerrainRegion,MAX_TERRAIN_VERTICES,type TerrainMesh,type TerrainRegion} from './frontier-terrain.js';
+import {valleySurfaceRegion,pickValleySurface,SURFACE_RAY_LIMIT,type SurfaceRegion,type SurfaceHit} from './valley-surface-nets.js';
 const SIZE=16,MAX_REGIONS=16,HALO_BYTES=(SIZE+2)*(SIZE+2)*27;
 type Bounds={min:Position;max:Position};
+type SurfaceAssembly={center:Position;radius:number;proof:readonly unknown[];keys:readonly string[]};
+function surfaceProof(world:PhysicalWorld,c:Position,r:number){
+ return [world.seed,world.generator,world.version,...terrainDependencies(world,{x:c.x-r-1,y:c.y-11,z:c.z-r-1},{x:c.x+r+1,y:c.y+15,z:c.z+r+1})];
+}
+const equal=(a:readonly unknown[],b:readonly unknown[])=>a.length===b.length&&a.every((v,i)=>Object.is(v,b[i]));
+// Each Surface Nets region may extend half a voxel past its owned crossing.
+function intersects(b:Bounds,origin:Position,direction:Position,limit:number){
+ let near=0,far=limit;
+ for(const k of ['x','y','z'] as const){
+  const lo=b.min[k]-.5,hi=b.max[k]+1.5,o=origin[k],d=direction[k];
+  if(d===0){if(o<lo||o>hi)return false;continue;}
+  const a=(lo-o)/d,z=(hi-o)/d;near=Math.max(near,Math.min(a,z));far=Math.min(far,Math.max(a,z));
+  if(near>far)return false;
+ }
+ return true;
+}
 type Entry={bounds:Bounds;graph:RenderingDependencies<'source'|'geometry'>;region?:TerrainRegion;lease?:RenderingAllocation};
 const regionKey=({min,max}:Bounds)=>`${min.x},${min.y},${min.z}:${max.x},${max.y},${max.z}`;
 function partition(center:Position,radius:number):Bounds[]{
@@ -24,8 +41,12 @@ function partition(center:Position,radius:number):Bounds[]{
  * authority. One aggregate GPU upload keeps native draw count/order unchanged. */
 export class FrontierRegions{
  private readonly entries=new Map<string,Entry>();
+ private surfaceAssembly:SurfaceAssembly|undefined;
  private disposed=false;private building=false;private rebuilds=0;private hits=0;private packedBuilds=0;private avoidedAssemblyBytes=0;private packedBytes=0;private nextKey:string|undefined;
- constructor(private readonly owner:RenderingResources,private readonly prefetch?:FrontierRegionPrefetch,private readonly trimOther?:()=>void){}
+ constructor(private readonly owner:RenderingResources,private readonly prefetch?:FrontierRegionPrefetch,private readonly trimOther?:()=>void,private readonly geometry:'voxel'|'surface'='voxel'){
+  // Never mix representations under an identical regional proof.
+  if(prefetch&&prefetch.geometry!==geometry)throw Error('Frontier regions require matching worker geometry');
+ }
  private reserve(bytes:number,label:string){
   if(bytes>this.owner.limit-this.owner.report().bytes){this.prefetch?.trim();this.trimOther?.();}
   return this.owner.reserve(bytes,label);
@@ -44,7 +65,7 @@ export class FrontierRegions{
  private withRows<T>(world:PhysicalWorld,center:Position,radius:number,consume:(spans:readonly MeshSpan[],floats:number)=>T):T{
   if(this.disposed)throw Error('Frontier regions disposed');if(this.building)throw Error('Reentrant frontier regions');
   if(!Number.isSafeInteger(radius)||radius<1||radius>24||![center.x,center.y,center.z].every(Number.isSafeInteger))throw Error('Invalid frontier region center');
-  this.building=true;
+  this.building=true;this.surfaceAssembly=undefined;
   let halo:Uint8Array|undefined,haloLease:RenderingAllocation|undefined;
   try{
    const bounds=partition(center,radius),keys=bounds.map(regionKey),keep=new Set(keys);
@@ -65,8 +86,16 @@ export class FrontierRegions{
      if(cached){this.release(entry!);entry!.region=cached.region;entry!.lease=cached.lease;this.rebuilds++;return;}
      let lease:RenderingAllocation|undefined;
      try{
-      if(!halo){haloLease=this.reserve(HALO_BYTES,'frontier column halo');halo=new Uint8Array(HALO_BYTES);}
-      const region=frontierTerrainRegion(world,min,max,bytes=>{lease=this.reserve(bytes,'frontier regional mesh');},halo);
+      const admit=(bytes:number)=>{lease=this.reserve(bytes,'frontier regional mesh');};
+      let region:TerrainRegion;
+      if(this.geometry==='surface'){
+       region=valleySurfaceRegion(world,min,max,bytes=>{
+        const scratch=this.reserve(bytes,'surface regional scratch');return ()=>scratch.release();
+       },admit);
+      }else{
+       if(!halo){haloLease=this.reserve(HALO_BYTES,'frontier column halo');halo=new Uint8Array(HALO_BYTES);}
+       region=frontierTerrainRegion(world,min,max,admit,halo);
+      }
       if(!lease)throw Error('Missing regional allocation');
       this.release(entry!);entry!.region=region;entry!.lease=lease;this.rebuilds++;
      }catch(error){lease?.release();throw error;}
@@ -83,7 +112,9 @@ export class FrontierRegions{
     if(end>start){spans.push({mesh:region.mesh,start,end});emitted+=end-start;}
    }
    if(emitted!==floats)throw Error('Frontier region assembly mismatch');
-   return consume(spans,floats);
+   const result=consume(spans,floats);
+   if(this.geometry==='surface')this.surfaceAssembly={center:{...center},radius,proof:surfaceProof(world,center,radius),keys};
+   return result;
   }finally{haloLease?.release();this.building=false;}
  }
  withMesh<T>(world:PhysicalWorld,center:Position,radius:number,consume:(mesh:TerrainMesh)=>T):T{
@@ -110,6 +141,33 @@ export class FrontierRegions{
    }finally{this.packedBytes=0;scratch.release();}
   });
  }
+ /** Borrow the exact successfully consumed mesh generation, never old retained
+  * region arrays. A rebuild, failed consumer, resize/disposal by the renderer,
+  * or different canonical dependency identity cannot expose a stale hit. */
+ surfacePicker(world:PhysicalWorld,center:Position,radius:number){
+  const stamp=this.surfaceAssembly;
+  if(this.disposed||this.building||!stamp||stamp.radius!==radius||
+   stamp.center.x!==center.x||stamp.center.y!==center.y||stamp.center.z!==center.z||
+   !equal(stamp.proof,surfaceProof(world,center,radius)))return;
+  return (origin:Position,direction:Position,limit=SURFACE_RAY_LIMIT):SurfaceHit|undefined=>{
+   if(this.disposed||this.building||this.surfaceAssembly!==stamp)return;
+   const length=Math.hypot(direction.x,direction.y,direction.z);
+   if(![origin.x,origin.y,origin.z,length,limit].every(Number.isFinite)||length<1e-9||limit<=0||limit>SURFACE_RAY_LIMIT)return;
+   const ray={x:direction.x/length,y:direction.y/length,z:direction.z/length};
+   let best:SurfaceHit|undefined;
+   for(const key of stamp.keys){
+    const entry=this.entries.get(key),region=entry?.region as SurfaceRegion|undefined;
+    if(!entry||!region||!region.sources)return;
+    if(!intersects(entry.bounds,origin,ray,best?.distance??limit))continue;
+    const hit=pickValleySurface(region,origin,ray,best?.distance??limit);
+    if(hit&&(!best||hit.distance<best.distance))best=hit;
+   }
+   if(!best)return;
+   const {solid,outward}=best,adjacent={x:solid.x+outward.x,y:solid.y+outward.y,z:solid.z+outward.z};
+   if(voxel(world,solid)===null||voxel(world,adjacent)!==null)return;
+   return best;
+  };
+ }
  report(){let bytes=0;for(const e of this.entries.values())bytes+=e.lease?.bytes??0;return {regions:this.entries.size,rebuilds:this.rebuilds,hits:this.hits,packedBuilds:this.packedBuilds,avoidedAssemblyBytes:this.avoidedAssemblyBytes,packedBytes:this.packedBytes,prefetch:this.prefetch?.report()??null,bytes,disposed:this.disposed};}
- dispose(){if(this.disposed)return;if(this.building)throw Error('Cannot dispose frontier regions during build');this.disposed=true;this.prefetch?.dispose();for(const e of this.entries.values())this.retire(e);this.entries.clear();}
+ dispose(){if(this.disposed)return;if(this.building)throw Error('Cannot dispose frontier regions during build');this.disposed=true;this.surfaceAssembly=undefined;this.prefetch?.dispose();for(const e of this.entries.values())this.retire(e);this.entries.clear();}
 }

@@ -1,3 +1,9 @@
+import {createFieldSurvival,kitchenSurvival,type SurvivalIntent} from './survival-hud.js';
+import {phoneHud} from "./phone-hud.js";
+import {createTrailTracker,projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
+import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
+import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
+import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
 import {soloBackup} from './backup.js';
 import {elapsedClock,separateRuntimeTasks} from './runtime-scheduling.js';
 import {MobileFrameQuality} from './mobile-frame-quality.js';
@@ -14,14 +20,15 @@ import {createCamera} from './camera.js';
 import {createHud} from './hud.js';
 import {createPlacementReview} from './placement-review.js';
 import {classicOutline,valleyOutline,perspectiveOutline} from './placement-outline.js';
-import {canEquip,nextTerrainTool,terrainToolView} from './terrain-inventory.js';
+import {canEquip,nextTerrainTool,terrainToolView,hotbarSlots} from './terrain-inventory.js';
 import type {TerrainTool} from './terrain-inventory.js';
 import {createHeldTool,terrainGesture,type TerrainGesture} from './held-tool.js';
-import {aimedTerrain,resolveAim,sameAim,type AimSelection} from './aimed-terrain.js';
+import {woodlandGesture,chopPhase,CHOP_MS,type ChopGesture} from './woodland-gesture.js';
+import {aimedTerrain,resolveAim,sameAim,aimContextCurrent,type AimSelection,type TerrainHit} from './aimed-terrain.js';
 import {chapterProgress,firstLightGuide,beaconBearing,gameplayFeedback} from './journey.js';
 import {resolveJournalSelection,createChapterJournal} from './chapter-journal.js';
 import {adventureInput} from './input.js';
-import {adventureLaunch} from './adventure-profile.js';
+import {adventureLaunch,adventureTerrain,rollingValleyLaunch} from './adventure-profile.js';
 import {gait} from './motion.js';
 import {committedMotion,samePosition} from './motion-commit.js';
 import {pendingPresentation} from './pending-presentation.js';
@@ -67,7 +74,8 @@ function peerAt(now:number):Position|undefined{
  if(t>=1){travel=undefined;return to;}
  return {x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,z:from.z+(to.z-from.z)*t};
 }
-const key='jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
+const rollingValley=rollingValleyLaunch(location.search,shared);
+const key=rollingValley?'jozef-reborn-rolling-valley-v2':'jozef-reborn-world-v2',canvas=element('#world',HTMLCanvasElement),status=element('#status',HTMLElement);
 const placement=createPlacementReview(element('main',HTMLElement),confirmPlacement);
 let reviewPlacement=false;
 const context=canvas.getContext('2d',{alpha:false});if(!context)throw Error('Canvas unavailable');const ctx:CanvasRenderingContext2D=context;
@@ -105,13 +113,15 @@ async function connectShared(){
   },say,profile,recordTerrainGesture);
  }catch(e){say(message(e));}
 }
+let backupMenu:((open:boolean)=>void)|undefined;
 if(!shared)try{
  const db=await openWorldDB();
- session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17)).save());
+ session=await openSession(db,key,()=>new Runtime(loadLocal(localStorage,key)??createPhysicalWorld(17,rollingValley?2:1)).save());
+ if(rollingValley&&session.world.generator!==2)throw Error('Rolling Valley save identity mismatch');
  runtime=new Runtime(session.world);
  if('entities' in session.world)committedWorld=session.world;
  runtime.start();
- soloBackup(db,key,()=>runtime.save(),say);
+ backupMenu=soloBackup(db,key,rollingValley?2:1,()=>runtime.save(),()=>!saving&&!pending.length&&!failed&&!runtimeFailed,say);
  if(session.recovered)say('World recovered and verified');
 }catch(e){say('Cannot load world: '+message(e)+' — saved data was not reset.');throw e;}
 type CommandOutcome={status:'rejected';reason:string}|{status:'forwarded'}|{status:'submitted';id:string;revision:number};
@@ -225,13 +235,187 @@ const quest=element('#quest',HTMLElement),action=element('#action',HTMLButtonEle
 const climbButton=element('#climb',HTMLButtonElement);
 const sell=element('#sell',HTMLButtonElement);
 const project=element('#project',HTMLButtonElement);
+const gatherWood=element('#gather-wood',HTMLButtonElement),hotbarWood=element('#hotbar-wood',HTMLButtonElement);
+let displayedTree:string|undefined;
+for(const button of [gatherWood,hotbarWood]){
+ let pressedTree:string|undefined;
+ button.onpointerdown=e=>{if(e.isPrimary)pressedTree=displayedTree;};
+ button.onpointercancel=button.onblur=()=>{pressedTree=undefined;};
+ button.onclick=e=>{
+  const id=e.detail>0?pressedTree:displayedTree;pressedTree=undefined;
+  const w=currentWorld();
+  if(!w||button.disabled||button.hidden||!inputMode.allowsGameplay()||pending.length||failed||runtimeFailed)return;
+  if(id==='renew'&&w.woodland?.version===1)command({type:'renew-woodland'});
+  else if(id&&id===nearestHarvestTree(w,actor))command({type:hasHatchet(w,actor)?'chop-hatchet':'harvest-renewable',tree:id});
+ };
+}
+function updateWoodland(w:PhysicalWorld){
+ const visible=!shared&&w.generator===2;
+ const id=visible?(w.woodland?.version===1?'renew':nearestHarvestTree(w,actor)):undefined;
+ displayedTree=id;
+ const tree=id?canonicalTree(w.seed,id):undefined;
+ const due=w.woodland?.version===2?w.woodland.nextRegrowth:null;
+ const equipped=hasHatchet(w,actor),yieldText=equipped?'+2':'+1';
+ const label=id==='renew'?'Renew forest growth':tree?'Chop '+(tree.variant>.78?'birch':'pine')+' ('+yieldText+' wood)':due!==null?'Tree in '+Math.ceil((due-w.clock)/20)+'s':'Find a nearby tree';
+ const short=id==='renew'?'Renew forest':tree?'Chop '+yieldText:due!==null?Math.ceil((due-w.clock)/20)+'s':'Find tree';
+ const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
+ for(const [button,show,text] of [[gatherWood,visible,label],[hotbarWood,visible&&rollingValley,short]] as const){
+  if(button.hidden===show)button.hidden=!show;
+  if(button.disabled!==disabled)button.disabled=disabled;
+  if(button.textContent!==text)button.textContent=text;
+ }
+ if(visible&&hotbarWood.getAttribute('aria-label')!==label)hotbarWood.setAttribute('aria-label',label);
+}
+// Accessible nearby-resource fallback for a reachable rendered boulder.
+const gatherStone=element('#gather-stone',HTMLButtonElement);
+let displayedRock:{id:string;actor:ActorId}|undefined,pressedRock:typeof displayedRock;
+gatherStone.onpointerdown=e=>{if(e.isPrimary)pressedRock=displayedRock;};
+gatherStone.onpointercancel=gatherStone.onblur=()=>{pressedRock=undefined;};
+gatherStone.onclick=e=>{
+ const target=e.detail>0?pressedRock:displayedRock;pressedRock=undefined;
+ const w=currentWorld();
+ if(!target||!w||shared||!rollingValley||!walking||target.actor!==actor||
+  gatherStone.hidden||gatherStone.disabled||!inputMode.allowsGameplay()||document.hidden||pending.length||failed||runtimeFailed)return;
+ if(target.id===nearestCollectibleRock(w,actor))command({type:'collect-stone',rock:target.id});
+};
+const planSite=element('#shelter-site',HTMLButtonElement),buildPart=element('#shelter-step',HTMLButtonElement);
+planSite.hidden=!rollingValley;
+let baseSite:Position|undefined,partKey='',pressedPart='';
+const bookmarkKey=key+'-camp-v1';
+const report=document.createElement('p');
+report.hidden=true;report.id='camp-report';planSite.before(report);
+let temporary=false;
+if(rollingValley){
+ try{baseSite=readSite(localStorage.getItem(bookmarkKey));}catch{temporary=true;}
+}
+function showCamp(w:PhysicalWorld){
+ report.hidden=!baseSite;
+ report.textContent=baseSite?campReport(w,baseSite)+(temporary?' · Plan only available this session':''):'';
+ planSite.textContent=baseSite?'Stop shelter plan · keep blocks':'Plan 3×3 shelter here · entrance south';
+}
+planSite.onclick=()=>{
+ const w=currentWorld();
+ if(!rollingValley||shared||!overlay.isOpen||!w||pending.length||failed||runtimeFailed)return;
+ baseSite=baseSite?undefined:shelterSite(w,actor);
+ try{
+  if(baseSite)localStorage.setItem(bookmarkKey,JSON.stringify(baseSite));
+  else localStorage.removeItem(bookmarkKey);
+  temporary=false;
+ }catch{temporary=true;}
+ showCamp(w);
+ placement.clear();clearAim();overlay.close();dirty=true;
+};
+function shelterAction(w:PhysicalWorld){
+ if(!baseSite||!rollingValley||shared)return;
+ const gate=gateAction(w,actor,baseSite,tool);
+ if(gate)return {...gate,key:gate.position?JSON.stringify([actor,w.revision,tool,gate.position,'gate']):''};
+ if(tool==='mine'){
+  const position=doorwayCut(w,actor,baseSite);
+  if(!position)return;
+  return {label:'Mine south doorway · 1 block',position,key:JSON.stringify([actor,w.revision,tool,position])};
+ }
+ const step=shelterStep(w,actor,baseSite,tool);
+ const position=step.position;
+ return {...step,key:position?JSON.stringify([actor,w.revision,tool,position]):''};
+}
+function updateShelter(w:PhysicalWorld){
+ if(buildPart.hidden===!!baseSite)buildPart.hidden=!baseSite;
+ if(!baseSite)return;
+ const action=shelterAction(w);
+ partKey=action?.key??'';
+ const disabled=!partKey||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
+ if(buildPart.disabled!==disabled)buildPart.disabled=disabled;
+ const label=action?.label??'Shelter · select Earth or Stone';
+ if(buildPart.textContent!==label)buildPart.textContent=label;
+}
+buildPart.onpointerdown=e=>{if(e.isPrimary)pressedPart=partKey;};
+buildPart.onpointercancel=buildPart.onblur=()=>{pressedPart='';};
+buildPart.onclick=e=>{
+ const key=e.detail?pressedPart:partKey;pressedPart='';
+ const w=currentWorld();
+ if(!key||!w||buildPart.disabled||buildPart.hidden||document.hidden||pending.length||failed||runtimeFailed||!inputMode.allowsGameplay())return;
+ const action=shelterAction(w);
+ if(action?.position&&key===action.key){
+  clearAim();const size=logicalSize();terrainInteraction(w,action.position,{x:size.width/2,y:size.height/2});dirty=true;
+ }
+};
+const fieldCraft=element('#field-hatchet',HTMLButtonElement);
+let craftActor:ActorId|undefined;
+fieldCraft.onpointerdown=e=>{if(e.isPrimary)craftActor=actor;};
+fieldCraft.onpointercancel=fieldCraft.onblur=()=>{craftActor=undefined;};
+fieldCraft.onclick=e=>{
+ const selected=e.detail>0?craftActor:actor;craftActor=undefined;
+ const w=currentWorld();
+ if(!w||selected!==actor||!rollingValley||shared||fieldCraft.hidden||fieldCraft.disabled||
+    !inputMode.allowsGameplay()||document.hidden||pending.length||failed||runtimeFailed)return;
+ const intent=resolveJournalSelection(w,actor,{actor,id:'hatchet'});
+ if(intent)command(intent);
+};
+function updateNearbyStone(w:PhysicalWorld){
+ const craftable=walking&&!!frontier&&!shared&&canCraftHatchet(w,actor);
+ if(fieldCraft.hidden===craftable)fieldCraft.hidden=!craftable;
+ const blocked=!craftable||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
+ if(fieldCraft.disabled!==blocked)fieldCraft.disabled=blocked;
+ const id=rollingValley&&walking&&!!frontier&&!shared?nearestCollectibleRock(w,actor):undefined;
+ displayedRock=id?{id,actor}:undefined;
+ const disabled=!id||!!pending.length||failed||runtimeFailed||!inputMode.allowsGameplay();
+ if(gatherStone.hidden===!!id)gatherStone.hidden=!id;
+ if(gatherStone.disabled!==disabled)gatherStone.disabled=disabled;
+}
+const survivalButton=element('#survival-action',HTMLButtonElement),survivalJournal=element('#survival-journal',HTMLElement);
+const fieldSurvival=createFieldSurvival();
+let displayedSurvival:SurvivalIntent|undefined,pressedSurvival:SurvivalIntent|undefined;
+function sameSurvival(a:SurvivalIntent|undefined,b:SurvivalIntent|undefined){return !!a&&!!b&&a.type===b.type&&('node' in a?'node' in b&&a.node===b.node:'recipe' in b&&a.recipe===b.recipe);}
+function survivalBusy(){return !!pending.length||failed||runtimeFailed||document.hidden;}
+survivalButton.onpointerdown=e=>{if(e.isPrimary)pressedSurvival=displayedSurvival;};
+survivalButton.onpointercancel=survivalButton.onblur=()=>{pressedSurvival=undefined;};
+survivalButton.onclick=e=>{
+ const selected=e.detail>0?pressedSurvival:displayedSurvival;pressedSurvival=undefined;
+ const w=currentWorld();if(!w||!selected||survivalBusy()||shared||!rollingValley||survivalButton.hidden||survivalButton.disabled||!inputMode.allowsGameplay())return;
+ const live=fieldSurvival(w,actor,destination?.id);
+ if(sameSurvival(selected,live?.intent))command(selected);
+};
+function updateSurvival(w:PhysicalWorld){
+ const field=fieldSurvival(w,actor,destination?.id);
+ displayedSurvival=field?.intent;
+ if(survivalButton.hidden===!!field)survivalButton.hidden=!field;
+ const blocked=!field||survivalBusy()||!inputMode.allowsGameplay();
+ if(survivalButton.disabled!==blocked)survivalButton.disabled=blocked;
+ if(field&&survivalButton.textContent!==field.label)survivalButton.textContent=field.label;
+}
+const kitchenButtons=[['#cook-trail','trail'],['#cook-milk','milk'],['#feed-goat','feed']] as const;
+for(const [selector,key] of kitchenButtons){
+ const b=element(selector,HTMLButtonElement);
+ b.onclick=()=>{const w=currentWorld();if(!w||shared||!rollingValley||!overlay.isOpen||survivalBusy()||b.disabled)return;
+  const intent=kitchenSurvival(w,actor)[key];if(intent){overlay.close();command(intent);}
+ };
+}
+function updateSurvivalJournal(w:PhysicalWorld){
+ if(!rollingValley)return;
+ survivalJournal.hidden=false;
+ const model=kitchenSurvival(w,actor);
+ for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
+ for(const [selector,key] of kitchenButtons){const e=element(selector,HTMLButtonElement),disabled=!model[key]||survivalBusy();if(e.disabled!==disabled)e.disabled=disabled;}
+}
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
 let eyes:ReturnType<typeof explorer>|undefined,walking=false;
 const renderingResources=new RenderingResources();
 let renderer=createWorldRenderer(renderingResources);
-const frontierQuery=new URLSearchParams(location.search).get('frontier');
+const frontierQuery=params.get('frontier');
+const terrainGeometry=adventureTerrain(location.search,shared);
+const naturalTerrain=terrainGeometry==='surface';
+const terrainLabel=element('#hud-terrain-style',HTMLElement);
+terrainLabel.hidden=!naturalTerrain;
+// New geometry uses the reference compositor until optimized composition is
+// independently qualified. All other URLs retain the certified voxel options.
+function frontierOptions():NonNullable<Parameters<typeof createFrontierGPU>[2]>{
+ return naturalTerrain?{terrainGeometry,streamRegionalPacking:true,prewarmRegions:true}:
+ {...(adaptiveGPU?{shaderMode:'fog-day' as const}:{}),opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview};
+}
 const adaptiveGPU=(frontierQuery===null||continuousPreview||adventureMode)&&mobileGameplay;
-const gpuQuality=new MobileFrameQuality();let previousGPUFrame=false;
+// Start adaptive mobile voxel views at 560; only repeated preview-budget
+// misses admit a bounded 480px emergency backing. Natural terrain is unchanged.
+const gpuQuality=new MobileFrameQuality(adaptiveGPU&&!naturalTerrain?2:0,adaptiveGPU&&!naturalTerrain);let previousGPUFrame=false;
 const graphicsKey='jozef-detailed-graphics-v1';
 function storedGraphics(){try{return localStorage.getItem(graphicsKey);}catch{return null;}}
 let frontierRequested=preferHardware3D(frontierQuery,adventureMode?'true':storedGraphics(),matchMedia('(pointer: coarse)').matches,navigator.maxTouchPoints,navigator.userAgent);
@@ -258,10 +442,11 @@ frontierView.onclick=()=>{
  syncFrontierPerspective();if(adventureMode)cameraControls();else invalidatePresentation();canvas.tabIndex=0;canvas.focus({preventScroll:true});
 };
 element('main',HTMLElement).append(frontierView);
-if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview});syncFrontierPerspective();}catch(error){say('Frontier graphics unavailable: '+message(error));}}
+if(frontierQuery==='1'){try{frontier=createFrontierGPU(frontierCanvas,renderingResources,frontierOptions());syncFrontierPerspective();}catch(error){say('Frontier graphics unavailable: '+message(error));}}
 function recoverFrontierLoss(){
  camera.cancel();cancelMovement();const wasActive=!!frontier&&walking;frontier?.dispose();frontier=undefined;
- delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
+ delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];delete frontierCanvas.dataset['terrainGeometry'];
+ if(naturalTerrain)terrainLabel.textContent=(rollingValley?'Rolling Valley trial':'Natural terrain trial')+' · not currently presented';
  if(presentationSuspended||closed||!wasActive)return;
  profile?.loss();walking=false;cameraControls();say('Graphics interrupted. Classic view preserves your world.');
 }
@@ -273,27 +458,33 @@ const walk=element('#explore',HTMLButtonElement),toggle=element('#view',HTMLButt
 const help=element('main p',HTMLElement),original=help.textContent;
 let stage:ReturnType<typeof createStage>|undefined;
 const logicalSize=()=>stage?.size??{width:canvas.width,height:canvas.height};
+const tapMarker=element('#adventure-target',HTMLElement);
 const aimButton=element('#aim-action',HTMLButtonElement),journeyProgress=element('#journey-progress',HTMLElement),journeyGuide=element('#journey-guide',HTMLElement),reward=element('#gameplay-feedback',HTMLElement);
 let aimSelection:AimSelection|undefined,pressedAim:AimSelection|undefined,feedbackWorld:PhysicalWorld|undefined,feedbackActor:ActorId|undefined,feedbackTimer:number|undefined;
-let aimKey:string|undefined;
+let aimKey:string|undefined,aimHarvested:NonNullable<PhysicalWorld['woodland']>['harvested']|undefined;
+let tappedPoint:{x:number;y:number}|undefined,tapHint='Tap a block';
+const adventureTapAim=()=>adventureMode&&walking&&!!frontier&&frontierThird;
 const hand=createHeldTool(element('#held-tool',HTMLElement),element('#aim-reticle',HTMLElement));
-let queuedGesture:{gesture:TerrainGesture;actor:ActorId;revision:number}|undefined;
+let queuedGesture:{gesture:TerrainGesture|ChopGesture;actor:ActorId;revision:number}|undefined;
+let activeChop:{actor:ActorId;start:number}|undefined;
 function recordTerrainGesture(before:PhysicalWorld,after:PhysicalWorld,id:ActorId,action:unknown){
- if(!walking||frontier&&frontierThird||document.hidden||!inputMode.allowsGameplay())return;
- const gesture=terrainGesture(before,after,id,action);if(gesture)queuedGesture={gesture,actor:id,revision:after.revision};
+ if(!walking||document.hidden||!inputMode.allowsGameplay())return;
+ const gesture=woodlandGesture(before,after,id,action)??(!(frontier&&frontierThird)?terrainGesture(before,after,id,action):undefined);
+ if(gesture)queuedGesture={gesture,actor:id,revision:after.revision};
 }
-function retireHand(){queuedGesture=undefined;hand.present(false,tool,false);hand.cancel();}
+function retireHand(){queuedGesture=undefined;activeChop=undefined;delete frontierCanvas.dataset['chopPhase'];hand.present(false,tool,false);hand.cancel();}
 function paintHand(w:PhysicalWorld,visible:boolean){
  hand.present(visible&&inputMode.allowsGameplay(),tool,!!aimSelection);
  const queued=queuedGesture;
  if(queued&&w.revision>=queued.revision){
   queuedGesture=undefined;
   if(visible&&inputMode.allowsGameplay()&&queued.actor===actor&&w.revision===queued.revision&&
-    (queued.gesture.kind==='mine'?tool==='mine':tool===queued.gesture.material))hand.play(queued.gesture,reducedMotion.matches);
+    (queued.gesture.kind==='chop'||(queued.gesture.kind==='mine'?tool==='mine':tool===queued.gesture.material)))hand.play(queued.gesture,reducedMotion.matches);
  }
 }
 function clearAim(label='Aim at terrain'){
- aimKey=undefined;aimSelection=undefined;pressedAim=undefined;
+ aimKey=undefined;aimSelection=undefined;pressedAim=undefined;tappedPoint=undefined;tapHint='Tap a block';
+ if(!tapMarker.hidden)tapMarker.hidden=true;
  if(!aimButton.disabled)aimButton.disabled=true;
  if(aimButton.textContent!==label)aimButton.textContent=label;
 }
@@ -311,13 +502,26 @@ function updateJourney(w:PhysicalWorld){
  }
  feedbackWorld=w;feedbackActor=actor;
 }
-const camera=createCamera(canvas,()=>{placement.clear();clearAim();hand.present(walking&&(!frontier||!frontierThird)&&inputMode.allowsGameplay(),tool,false);dirty=true;},logicalSize);
+const camera=createCamera(canvas,()=>{placement.clear();clearAim();if(adventureTapAim())presentedWorld=undefined;hand.present(walking&&(!frontier||!frontierThird)&&inputMode.allowsGameplay(),tool,false);dirty=true;},logicalSize);
 function aimView(){return {yaw:camera.yaw,pitch:camera.pitch,...logicalSize()};}
-function centerHit(){const {width,height}=logicalSize();return frontier?frontier.pick(frontierCanvas.width/2,frontierCanvas.height/2):eyes?.pick(width/2,height/2);}
+function pointHit(point:{x:number;y:number}):TerrainHit|undefined{const {width,height}=logicalSize();return frontier?frontier.pick(point.x*frontierCanvas.width/width,point.y*frontierCanvas.height/height):eyes?.pick(point.x,point.y);}
+function centerHit(){const {width,height}=logicalSize();return pointHit({x:width/2,y:height/2});}
 function updateAim(w:PhysicalWorld,moving:boolean){
- const visible=walking&&(!frontier||!frontierThird);
+ const tap=adventureTapAim(),first=walking&&(!frontier||!frontierThird),visible=first||tap;
  if(aimButton.hidden===visible)aimButton.hidden=!visible;
- if(!visible||!inputMode.allowsGameplay()||moving||(!shared&&(pending.length||failed||runtimeFailed))){clearAim(moving?'Hold still to aim':'Aim at terrain');paintHand(w,visible);return;}
+ if(!visible||!inputMode.allowsGameplay()||moving||(!shared&&(pending.length||failed||runtimeFailed))){clearAim(moving?'Hold still to aim':tap?'Tap a block':'Aim at terrain');paintHand(w,first);return;}
+ // Regrowth changes the rendered forest without incrementing command revision.
+ // Invalidate the aimed result only on a changed harvested map, not each tick.
+ if(w.woodland?.harvested!==aimHarvested){
+  aimHarvested=w.woodland?.harvested;
+  if(tap&&aimSelection)clearAim('Tap a block');else aimKey=undefined;
+ }
+ if(tap){
+  paintHand(w,false);
+  if(aimSelection&&!aimContextCurrent(w,actor,tool,aimView(),aimSelection))clearAim('Tap a block');
+  if(!aimSelection&&aimButton.textContent!==tapHint)aimButton.textContent=tapHint;
+  return;
+ }
  const lens=aimView(),p=w.entities[actor].position;
  const key=[actor,w.revision,p.x,p.y,p.z,lens.yaw,lens.pitch,lens.width,lens.height,tool].join('/');
  if(key===aimKey){paintHand(w,visible);return;}
@@ -345,7 +549,8 @@ function invalidatePresentation(){
  projection=undefined;
  picks=[];
  presentedWorld=undefined;
- delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];
+ delete frontierCanvas.dataset['renderedRevision'];delete frontierCanvas.dataset['submittedProjection'];delete frontierCanvas.dataset['terrainGeometry'];
+ if(naturalTerrain)terrainLabel.textContent=(rollingValley?'Rolling Valley trial':'Natural terrain trial')+' · not currently presented';
  dirty=true;
 }
 function cameraControls(){
@@ -357,7 +562,7 @@ function cameraControls(){
  canvas.dataset['renderer']=cinematic?'webgl2':walking?'canvas-compatibility':'canvas-2d';
  document.body.classList.toggle('valley-adventure',adventureMode&&cinematic);
  if(!walking){eyes?.dispose();eyes=undefined;}
- aimButton.hidden=!walking||!!frontier&&frontierThird;
+ aimButton.hidden=!walking||!!frontier&&frontierThird&&!adventureTapAim();
  profile?.change();
  walk.textContent=walking?'Exit 3D':'Walk 3D';
  toggle.textContent=walking||view==='valley'?'Classic 2D':'Valley view';
@@ -374,7 +579,7 @@ function prepareExplorer(first=false){
  if(first){frontierThird=false;overlook=false;}
  if(frontierRequested&&!frontier){
   eyes?.dispose();eyes=undefined;rasterWorker?.dispose();rasterWorker=undefined;
-  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,{opaqueMode:'extended-depth-sky',omitProvedColorClear:true,cacheDrawUniforms:true,staticOcclusion:true,refineStaticOcclusion:true,compactStaticOcclusion:true,cacheVerticalGenerations:true,streamRegionalPacking:true,prewarmRegions:frontierQuery===null||continuousPreview});}
+  try{frontier=createFrontierGPU(frontierCanvas,renderingResources,frontierOptions());}
   catch{frontier=undefined;}
   if(!frontier){frontierRequested=false;rememberGraphics(false);say('Detailed 3D unavailable — compatibility view retained.');}
  }
@@ -409,20 +614,35 @@ function draw(w=currentWorld()){
  const poses={p1:continuousPoses.p1(w,now,reduced,actors.p1.sample(walkPosition(w.entities.p1),now,reduced,actor==='p1'?anchor:undefined,!!w.entities.p1.subcell)),p2:continuousPoses.p2(w,now,reduced,actors.p2.sample(walkPosition(w.entities.p2),now,reduced,actor==='p2'?anchor:undefined,!!w.entities.p2.subcell))};
  if(w.locomotion?.[actor])canvas.dataset['locomotionPosition']=JSON.stringify(w.locomotion[actor]!.position);else delete canvas.dataset['locomotionPosition'];
  const localPose=poses[actor],otherPose=poses[actor==='p1'?'p2':'p1'];
- animating=localPose.moving||otherPose.moving;
+ if(frontier&&frontierThird&&adventureMode){
+  const queued=queuedGesture;
+  if(queued&&queued.gesture.kind==='chop'&&w.revision>=queued.revision){
+   queuedGesture=undefined;
+   if(w.revision===queued.revision&&queued.actor===actor&&inputMode.allowsGameplay()&&!reduced)
+    activeChop={actor,start:now};
+  }
+ }
+ if(activeChop&&(activeChop.actor!==actor||now-activeChop.start>=CHOP_MS||!inputMode.allowsGameplay()||reduced||!walking||!frontierThird))activeChop=undefined;
+ const strike=activeChop?chopPhase(now-activeChop.start):0;
+ animating=localPose.moving||otherPose.moving||!!activeChop;
  placement.refresh(w,actor,tool,localPose.moving);
  const hud=lastHudWorld===w&&lastHudActor===actor&&lastHud?lastHud:updateHud(w,actor);
  lastHudWorld=w;lastHudActor=actor;lastHud=hud;
- if(lastConstructionWorld!==w||lastConstructionActor!==actor){
+ if(rollingValley){updateBearing(w);updateWoodland(w);updateNearbyStone(w);updateSurvival(w);if(baseSite||!buildPart.hidden)updateShelter(w);}
+ if(lastConstructionWorld!==w||lastConstructionActor!==actor||shownTapMode!==adventureTapAim()){
   updateConstruction(w);updateJourney(w);lastConstructionWorld=w;lastConstructionActor=actor;
  }
- if(overlay.isOpen)updateJournal(w,actor);
+ if(overlay.isOpen){updateJournal(w,actor);updateSurvivalJournal(w);}
  profile?.rendererStart();
  if(frontier&&walking){
   const {width,height}=logicalSize(),ratio=Math.min(1,(adaptiveGPU?gpuQuality.pixels:720)/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
   const pose=frontierThird||w.locomotion?.[actor]?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
-  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced);
+  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced,strike);
+  if(strike){const phase=String(strike);if(frontierCanvas.dataset['chopPhase']!==phase)frontierCanvas.dataset['chopPhase']=phase;}
+  else if(frontierCanvas.dataset['chopPhase']!==undefined)delete frontierCanvas.dataset['chopPhase'];
+  if(frontierCanvas.dataset['terrainGeometry']!==terrainGeometry)frontierCanvas.dataset['terrainGeometry']=terrainGeometry;
+  if(naturalTerrain){const label=rollingValley?'Rolling Valley trial · active':'Natural terrain trial · active';if(terrainLabel.textContent!==label)terrainLabel.textContent=label;}
   profile?.rendererEnd();
   projection=undefined;picks=[];presentedWorld=w;
   updateAim(w,localPose.moving);
@@ -518,10 +738,61 @@ const updateJournal=createChapterJournal(element('#hud-panel',HTMLElement),selec
  // Resume through the same input gate and route through durable command admission.
  overlay.close();command(intent);
 });
+const trail=element('#trail',HTMLElement),mapToggle=element('#map-toggle',HTMLButtonElement);
+const mapBody=element('#map-body',HTMLElement),routes=element('#routes',HTMLElement),direction=element('#bearing',HTMLElement);
+let destination:Pin|undefined;
+const trackedTarget=createTrailTracker();
+trail.hidden=!rollingValley;
+function closeMap(){mapBody.hidden=true;mapToggle.setAttribute('aria-expanded','false');}
+mapToggle.onclick=()=>{
+ if(!rollingValley||!overlay.isOpen)return;
+ if(!mapBody.hidden){closeMap();return;}
+ const w=currentWorld();if(!w)return;
+ mapBody.hidden=false;mapToggle.setAttribute('aria-expanded','true');
+ const pins=survey(w,actor,baseSite),origin=interactionOrigin(w,actor);
+ drawSurvey(element('#trail-map',HTMLCanvasElement),w,actor,pins);
+ routes.replaceChildren();
+ function route(label:string,target?:Pin){
+  const b=document.createElement('button');b.type='button';b.textContent=label;
+  b.onclick=()=>{destination=target;overlay.close();dirty=true;};
+  routes.append(b);
+ }
+ const projectTarget=projectPin(w,actor);
+ route('Follow projects · '+projectTarget.kind,projectTarget);
+ const forecast=farmForecast(w);
+ if(forecast){
+  const note=document.createElement('p');note.style.gridColumn='1 / -1';note.textContent=forecast;routes.append(note);
+ }
+ for(const kind of ['Stone','Tree','Berries','Roots','Goat','Beacon','Shelter','Cottage','Field','Market','Mill','Pitch'] as const){
+  const target=pins.find(pin=>pin.kind===kind);
+  if(target)route('Track '+kind.toLowerCase()+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
+ }
+ if(destination)route('Stop tracking');
+};
+function updateBearing(w:PhysicalWorld){
+ const q=destination;
+ const target=q?trackedTarget(w,actor,q,baseSite):undefined;
+ if(q&&!target){
+  destination=undefined;
+  if(['Tree','Stone','Berries','Roots','Goat'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
+ }else if(q&&target&&q.id!=='project'&&q.id!==target.id){
+  // Keep following the next live resource without opening the menu again.
+  destination=target;
+ }
+ const visible=!!target&&walking;
+ if(direction.hidden===visible)direction.hidden=!visible;
+ if(visible&&target){
+  if(direction.dataset['target']!==target.id)direction.dataset['target']=target.id;
+  const label=bearing(interactionOrigin(w,actor),target,frontier?frontierViewYaw(camera.yaw,frontierThird):camera.yaw);
+  if(direction.textContent!==label)direction.textContent=label;
+ }else if(direction.dataset['target']!==undefined)delete direction.dataset['target'];
+}
 const overlay=createOverlay(shell,{
  onOpenChange:open=>{
+  backupMenu?.(open);
   inputMode.setMode(open?'menu':document.hidden?'hidden':'gameplay');
-  if(open){const w=currentWorld();if(w)updateJournal(w,actor);}
+  closeMap();
+  if(open){const w=currentWorld();if(w){updateJournal(w,actor);updateSurvivalJournal(w);if(rollingValley)showCamp(w);}}
  },
  onPerspective:next=>{
   if(next==='adventure'){
@@ -561,12 +832,16 @@ const overlay=createOverlay(shell,{
 });
 
 const toolButtons={mine:element('#hud-mine',HTMLButtonElement),dirt:element('#hud-earth',HTMLButtonElement),stone:element('#hud-stone',HTMLButtonElement)};
+const hotbar=element('#hotbar',HTMLElement);
+const hotbarButtons={mine:element('#hotbar-mine',HTMLButtonElement),dirt:element('#hotbar-earth',HTMLButtonElement),stone:element('#hotbar-stone',HTMLButtonElement)};
 const modeButton=element('#mode',HTMLButtonElement),toolNote=element('#hud-build-note',HTMLElement);
-let shownTool:TerrainTool|undefined,shownEarth=-1,shownStone=-1;
+hotbar.hidden=!rollingValley;modeButton.hidden=rollingValley;
+let shownTool:TerrainTool|undefined,shownEarth=-1,shownStone=-1,shownTapMode=false;
 function updateConstruction(w:PhysicalWorld){
  const stock=w.players[actor];
- if(shownTool===tool&&shownEarth===stock.dirt&&shownStone===stock.stone)return;
- shownTool=tool;shownEarth=stock.dirt;shownStone=stock.stone;
+ const tap=adventureTapAim();
+ if(shownTool===tool&&shownEarth===stock.dirt&&shownStone===stock.stone&&shownTapMode===tap)return;
+ shownTool=tool;shownEarth=stock.dirt;shownStone=stock.stone;shownTapMode=tap;
  const model=terrainToolView(tool,stock);
  for(const slot of model.slots){
   const button=toolButtons[slot.id],pressed=String(slot.selected);
@@ -574,8 +849,16 @@ function updateConstruction(w:PhysicalWorld){
   if(button.textContent!==slot.label)button.textContent=slot.label;
   if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
  }
- if(modeButton.textContent!==model.label)modeButton.textContent=model.label;
- if(toolNote.textContent!==model.note)toolNote.textContent=model.note;
+ if(rollingValley)for(const slot of hotbarSlots(tool,stock)){
+  const button=hotbarButtons[slot.id],pressed=String(slot.selected);
+  if(button.disabled===slot.available)button.disabled=!slot.available;
+  if(button.textContent!==slot.short)button.textContent=slot.short;
+  if(button.getAttribute('aria-label')!==slot.label)button.setAttribute('aria-label',slot.label);
+  if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+ }
+ const label=tap?'Tool: '+model.label:model.label,note=tap?'Tap a terrain block, then use the highlighted action.':model.note;
+ if(modeButton.textContent!==label)modeButton.textContent=label;
+ if(toolNote.textContent!==note)toolNote.textContent=note;
 }
 function selectTool(next:TerrainTool){
  const w=currentWorld();
@@ -583,7 +866,15 @@ function selectTool(next:TerrainTool){
  placement.clear();clearAim();tool=next;updateConstruction(w);dirty=true;
  if(overlay.isInventoryShortcut)overlay.close();
 }
-for(const choice of ['mine','dirt','stone'] as const)toolButtons[choice].onclick=()=>selectTool(choice);
+for(const choice of ['mine','dirt','stone'] as const){
+ toolButtons[choice].onclick=()=>selectTool(choice);
+ hotbarButtons[choice].onclick=e=>{if(rollingValley&&inputMode.allowsGameplay()&&!hotbarButtons[choice].disabled){selectTool(choice);if(e.detail>0)canvas.focus({preventScroll:true});}};
+}
+window.addEventListener('keydown',e=>{
+ if(!rollingValley||e.target!==canvas||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||!inputMode.allowsGameplay())return;
+ const choice=e.code==='Digit1'?'mine':e.code==='Digit2'?'dirt':e.code==='Digit3'?'stone':undefined;
+ if(choice){e.preventDefault();selectTool(choice);}
+});
 modeButton.onclick=()=>{
  const w=currentWorld();
  if(w)selectTool(nextTerrainTool(tool,w.players[actor]));
@@ -618,8 +909,11 @@ aimButton.onclick=e=>{
  const selection=e.detail>0?pressedAim:aimSelection;pressedAim=undefined;
  if(!selection||!sameAim(selection,aimSelection)||!inputMode.allowsGameplay()||document.hidden||(!shared&&(pending.length||failed||runtimeFailed)))return;
  const w=currentWorld();if(!w)return;
- const lens=aimView(),position=resolveAim(w,actor,tool,lens,centerHit(),selection);
- if(position){clearAim();terrainInteraction(w,position,{x:lens.width/2,y:lens.height/2});dirty=true;}
+ if(adventureTapAim()&&(!presentedWorld||animating||w.revision!==presentedWorld.revision||!samePosition(interactionOrigin(w,actor),interactionOrigin(presentedWorld,actor)))){clearAim('Tap a block');dirty=true;return;}
+ const lens=aimView(),point=adventureTapAim()?tappedPoint:{x:lens.width/2,y:lens.height/2};
+ const position=point?resolveAim(w,actor,tool,lens,pointHit(point),selection):undefined;
+ if(position&&point){clearAim();if(selection.tree!==undefined)command({type:hasHatchet(w,actor)?'chop-hatchet':'harvest-renewable',tree:selection.tree});else if(selection.rock!==undefined)command({type:'collect-stone',rock:selection.rock});else terrainInteraction(w,position,point);dirty=true;}
+ else{clearAim(adventureTapAim()?'Tap a block':'Aim at terrain');dirty=true;}
  canvas.tabIndex=0;canvas.focus({preventScroll:true});
 };
 window.addEventListener('blur',()=>{placement.clear();clearAim();retireHand();hideFeedback();dirty=true;});
@@ -637,8 +931,21 @@ canvas.addEventListener('pointerup',e=>{
  const {x,y}=point;
  if(walking){
   const {width,height}=logicalSize();
-  const hit=frontier&&walking?frontier.pick(x*frontierCanvas.width/width,y*frontierCanvas.height/height):eyes?.pick(x,y);
-  if(hit)terrainInteraction(current,tool==='mine'?hit.position:hit.adjacent,point);
+  const hit=pointHit(point);
+  if(adventureTapAim()){
+   // An explicit tap selects, not mutates. The same presented screen point,
+   // revision, actor, tool and canonical face must survive until activation.
+   clearAim('Tap a block');
+   if(!shared&&(pending.length||failed||runtimeFailed))return;
+   const model=aimedTerrain(current,actor,tool,aimView(),hit);
+   aimHarvested=current.woodland?.harvested;aimSelection=model.selection;tapHint=hit?model.label:'Tap a block';
+   aimButton.textContent=tapHint;aimButton.disabled=!model.selection;
+   if(model.selection){tappedPoint={...point};tapMarker.style.left=x/width*100+'%';tapMarker.style.top=y/height*100+'%';tapMarker.hidden=false;}
+   dirty=true;return;
+  }
+  if(hit?.tree!==undefined){const model=aimedTerrain(current,actor,tool,aimView(),hit);if(model.selection)command({type:hasHatchet(current,actor)?'chop-hatchet':'harvest-renewable',tree:hit.tree});else say(model.label);}
+  else if(hit?.rock!==undefined){const model=aimedTerrain(current,actor,tool,aimView(),hit);if(model.selection)command({type:'collect-stone',rock:hit.rock});else say(model.label);}
+  else if(hit)terrainInteraction(current,tool==='mine'?hit.position:hit.adjacent,point);
   return;
  }
  let position:Position;
@@ -768,3 +1075,4 @@ if(adventureMode){
 }else if(frontierQuery==='1'&&frontierRequested&&frontier){walking=true;cameraControls();}
 if(document.hidden){inputMode.setMode('hidden');suspendPresentation();}
 else if(independentScheduling)runtimeTasks.start();
+phoneHud();

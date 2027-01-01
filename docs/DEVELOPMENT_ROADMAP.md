@@ -135,3 +135,95 @@ existing budgets. Prove rendering interruption can withhold rAF without
 stopping movement or settled checkpoint. This is task separation on the
 browser main thread, not worker parallelism. Next: hosted browser and native
 device comparison, then measured worker offload and JW423 streaming.
+
+### JW423 — stable environment streaming slice
+
+Absolute seed/cell decoration replaces camera-relative relocation; fixed
+spawn clearing and canonical height authority remain. Retain unaffected
+ground columns under immutable regional edits, and reject speculative worker
+capture before memory admission. Continue toward independent GPU-resident
+regional uploads only with pixel/pick equivalence, bounded backing, exact
+invalidation and hosted/native performance evidence. Harvestable/growing
+vegetation must enter the canonical command/persistence model separately.
+
+### JW427–JW428 — interaction before resource expansion
+
+Integrate and certify JW426, then the isolated rooted vegetation slice.
+JW428-A makes third-person Adventure terrain gathering and placement explicit:
+tap a reachable rendered face, confirm the material-specific action, revalidate
+canonical authority and reject stale selection. Before broadening recipes,
+implement stable harvestable object identity and world-owned resources with
+versioned replay/persistence compatibility. Then grow crafting, equipment,
+construction presentation and civilization in independently verified slices.
+
+### JW430 — latest Valley concept (owner-approved 2026-12-30 EST)
+
+This dependent lane supersedes the earlier block-appearance priority, without
+retiring existing gameplay or changing the release gates. PR34 certification
+remains independent. The uploaded Valley concept establishes the experiential
+target, not a second runtime.
+
+1. JW430-A: bounded seam-consistent dual-grid meshing derived from canonical
+   voxels, exact crossing ownership, source-face triangle picking, shared
+   regional cache and GPU packing. No active renderer switch until B.
+2. JW430-B: integrate the faceted renderer into actual Adventure; exact
+   presented-generation selection, authoritative terrain command admission,
+   collision/actor footing, cutaway and camera correctness; worker generation
+   identity and measured mobile performance. Preserve Classic and rollback
+   paths. Verify caves, excavation and placement before enabling by default.
+3. JW430-C: versioned canonical geography for the rolling valley, stream,
+   geology and biomes; persistent interactive vegetation and resources,
+   stable object identity, harvest/recovery and growing plants.
+4. Develop modular floor/wall/door/roof, terrain foundation and construction
+   tools with canonical shared costs, support, placement, dismantling,
+   animation and replay. Expand equipment and crafting production chains.
+5. Advance settlements, inhabitants, infrastructure, transport, agriculture,
+   economy and technology in the same world. Extend sports, careers and
+   character progression; preserve JW360 independent likeness work. Maintain
+   all prior roadmap milestones and certification obligations.
+
+### JW440–JW450 — Living Civilization (owner-authorized 2026-12-31 EST)
+
+Continue the JW430 dependency sequence as one world and one actual game.
+Deliver incremental, visibly playable private previews after exact-head
+certification; internal engine tests alone do not establish gameplay delivery.
+The first JW440 candidate is rolling geography and continuous traversal.
+Keep surface render, physical collision/cutaway/camera parity and mobile
+performance gates open until directly proven. Explicit preview world
+selection preserves previous saves; no silent geography migration.
+
+| Stage | Playable acceptance |
+|---|---|
+| JW440 | Seeded rolling terrain, visible surface rendering, responsive movement and canonical excavation/placement; verify complete browser and iPhone flow. |
+| JW441 | Persistent plant/resource identity, actual harvest, removal and regrowth; canonical receipts and world edits. |
+| JW442 | Usable equipped tools, animations, recipes and equipment progression in the same inventory. |
+| JW443 | Modular foundations, walls, roofs, doors, support and construction/dismantle feedback. |
+| JW444 | Crop growth, farming, food production and animal husbandry. |
+| JW445 | Autonomous inhabitants, homes, work, and growing settlements. |
+| JW446 | Trade, employment, local economy and careers. |
+| JW447 | Technology, industry, transport and infrastructure. |
+| JW448 | Playable sports, skills, participation and competitions. |
+| JW449 | Persistent character skills, equipment, career progression and optional likeness (JW360 separate scope). |
+| JW450 | Integrated civilization adventure, verified continuity and private cooperative gameplay. |
+
+Do not retire earlier release, world-preservation, synchronization or
+performance obligations, or enable production by implication.
+
+### Owner-approved survival-to-civilization direction (2026-12-31 EST)
+
+Use original open-world survival conventions (exploration, discovery, resource
+gathering, equipped tools, freeform shelter and animal husbandry) as the early
+game before the existing civilization progression. ARK: Survival Evolved is
+a genre reference, not an asset, interface, map, creature or game to reproduce.
+Keep the Founding Valley's own identity, the approved rolling landscape and
+responsive iPhone controls. Make survival difficulty adjustable and cooperative
+play family-friendly; no change to movement, forced death or loss of progress
+without an exercised design and recovery path.
+
+Within JW442 finish context-sensitive equipped-tool actions and a usable
+inventory/hotbar. Connect optional health, stamina, hunger and recovery to
+canonical food/rest and survival simulation before enabling survival penalties.
+JW443 expands modular shelter, then JW444 connects agriculture, wildlife,
+domestication and mounts, followed by the existing JW445–450 civilization,
+infrastructure, industry, technology, sports, careers and character skills.
+These are dependent playable milestones, not claims of delivered systems.

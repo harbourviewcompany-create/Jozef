@@ -1,5 +1,6 @@
 name: deploy-cloudflare
 on:
+  # Owner rule (2027-01-01): a merge to main runs browser tests, then deploys.
   push:
     branches: [main]
   workflow_dispatch:
@@ -11,6 +12,8 @@ concurrency:
 jobs:
   browser:
     uses: ./.github/workflows/browser.yml
+    with:
+      performance_gate: preview
   deploy:
     needs: browser
     if: github.ref == 'refs/heads/main'

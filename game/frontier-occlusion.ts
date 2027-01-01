@@ -58,6 +58,8 @@ export class FrontierOcclusion {
  // A settled run can be copied into a compact batch only when no future
  // query or refinement can change its ordered inclusion mask.
  get epoch(){return this.serial;}
+ // Compaction cannot have any settled plan before discovery starts.
+ get canCompact(){return this.stable>=2&&this.runs.size>0;}
  settled(key:string,first:number,count:number){
   const segments=this.runs.get(key);
   if(!segments||segments[0]?.first!==first||segments.reduce((n,s)=>n+s.count,0)!==count||

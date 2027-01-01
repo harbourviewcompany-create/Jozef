@@ -51,7 +51,7 @@ test('JW402-B superseded in-flight worker is terminated; late messages cannot pu
 });
 test('JW402-B budget, dense snapshot, capacity, timeout, trim and shutdown preserve exact synchronous fallback',async()=>{
  const w=createPhysicalWorld(17),bounds=b(),h=create(),owner=new RenderingResources(REGION_JOB_BYTES-1),p=new FrontierRegionPrefetch(owner,h.make);
- p.prepare(w,[bounds]);assert.equal(h.endpoints.length,0);assert.equal(p.report().pending,false);p.dispose();
+ p.prepare(w,[bounds]);assert.equal(h.endpoints.length,0);assert.equal(p.report().captures,0);assert.equal(p.report().pending,false);p.dispose();
  const full=new RenderingResources(),j=create(),q=new FrontierRegionPrefetch(full,j.make,10);
  q.prepare(w,[bounds]);j.worker.onmessage({data:{id:j.worker.jobs[0].id,capacity:true}});assert.equal(q.report().rejected,1);assert.equal(full.report().bytes,0);
  q.prepare(w,[bounds]);assert.equal(q.report().pending,false);q.prepare(w,[b(16)]);await new Promise(r=>setTimeout(r,30));assert.match(q.report().failure,/deadline/);assert.equal(full.report().bytes,0);q.dispose();
@@ -95,6 +95,59 @@ test('JW402-B actual worker thread runs the browser module entry and transfers e
   const result=p.take(w,bounds);assert.ok(result);
   try{assert.deepEqual(result.region,frontierTerrainRegion(w,bounds.min,bounds.max));}
   finally{result.lease.release();}
+ }finally{p.dispose();}
+ assert.equal(terminated,true);assert.equal(owner.report().bytes,0);assert.equal(owner.report().allocations,0);
+});
+
+test('JW431 surface worker result cannot masquerade as voxel or publish malformed source identities',async()=>{
+ const {valleySurfaceRegion}=await import('../.typed-build/game/valley-surface-nets.js');
+ const {SURFACE_JOB_BYTES,regionBytes}=await import('../.typed-build/game/frontier-region-job.js');
+ const w=createPhysicalWorld(17),bounds=b(0,0,w.entities.p1.position.y);
+ const region=valleySurfaceRegion(w,bounds.min,bounds.max),r={id:1,geometry:'surface',region};
+ assert.equal(validRegionResult(r,1,bounds,'surface'),true);
+ assert.equal(validRegionResult(r,1,bounds),false);
+ assert.equal(validRegionResult({id:1,region},1,bounds,'surface'),false);
+ for(const mutate of [
+  a=>{a.sources[3]=6;},
+  a=>{a.sources[0]=10000;},
+  a=>{a.sources=new Int32Array(a.sources.length-1);},
+  a=>{a.mesh.normals[0]=NaN;},
+  a=>{a.mesh.positions[0]=Infinity;}
+ ]){
+  const changed=structuredClone(region);mutate(changed);
+  assert.equal(validRegionResult({id:1,geometry:'surface',region:changed},1,bounds,'surface'),false);
+ }
+ const owner=new RenderingResources(),h=create(),p=new FrontierRegionPrefetch(owner,h.make,2000,'surface');
+ assert.throws(()=>new FrontierRegions(owner,p),/matching worker geometry/);
+ p.prepare(w,[bounds]);assert.equal(owner.report().bytes,SURFACE_JOB_BYTES);
+ assert.equal(h.worker.jobs[0].geometry,'surface');
+ h.worker.onmessage({data:r});assert.equal(owner.report().bytes,regionBytes(region));
+ const result=p.take(w,bounds);assert.ok(result);assert.deepEqual(result.region,region);
+ result.lease.release();p.prepare(w,[bounds]);h.worker.onmessage({data:{id:2,capacity:true}});
+ assert.match(p.report().failure,/Invalid/);p.dispose();assert.equal(owner.report().bytes,0);
+});
+test('JW431 actual module worker transfers faceted geometry and source map with immutable halo invalidation',async()=>{
+ const {Worker}=await import('node:worker_threads');
+ const {valleySurfaceRegion}=await import('../.typed-build/game/valley-surface-nets.js');
+ const moduleUrl=new URL('../.typed-build/game/frontier-region-worker.js',import.meta.url).href;
+ const source=`import {parentPort} from 'node:worker_threads';
+ globalThis.self={onmessage:null,postMessage:(message,transfer)=>parentPort.postMessage(message,transfer)};
+ await import(${JSON.stringify(moduleUrl)});parentPort.on('message',data=>globalThis.self.onmessage({data}));`;
+ let terminated=false;
+ const createWorker=()=>{
+  const thread=new Worker(new URL('data:text/javascript,'+encodeURIComponent(source)));
+  const adapter={onmessage:null,onerror:null,onmessageerror:null,postMessage:job=>thread.postMessage(job),terminate(){terminated=true;void thread.terminate();}};
+  thread.on('message',data=>adapter.onmessage?.({data}));
+  thread.on('error',error=>adapter.onerror?.({message:error.message,preventDefault(){}}));
+  thread.on('messageerror',error=>adapter.onmessageerror?.(error));return adapter;
+ };
+ const owner=new RenderingResources(),p=new FrontierRegionPrefetch(owner,createWorker,5000,'surface'),w=createPhysicalWorld(17),bounds=b(0,0,w.entities.p1.position.y);
+ async function ready(){p.prepare(w,[bounds]);const deadline=Date.now()+4500;while(p.report().pending&&Date.now()<deadline)await new Promise(r=>setTimeout(r,10));assert.equal(p.report().failure,null);}
+ try{
+  await ready();const result=p.take(w,bounds);assert.ok(result);
+  try{assert.deepEqual(result.region,valleySurfaceRegion(w,bounds.min,bounds.max));}finally{result.lease.release();}
+  await ready();const changed=edited(w,{x:-1,y:w.entities.p1.position.y-1,z:0});
+  assert.equal(p.take(changed,bounds),undefined);assert.equal(p.report().rejected,1);
  }finally{p.dispose();}
  assert.equal(terminated,true);assert.equal(owner.report().bytes,0);assert.equal(owner.report().allocations,0);
 });
