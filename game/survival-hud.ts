@@ -1,10 +1,10 @@
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
-import {localSurvival,canForage,canTame,canCook,canFeed,canBreed,canEat,nourishment,foodStock,mushroomStock,goatBreeding,atKitchen,herdLimit,type SurvivalNode} from '../packages/world-kernel/survival.js';
+import {localSurvival,canForage,canTame,canCook,canFeed,canBreed,canEat,nourishment,foodStock,mushroomStock,goatBreeding,atKitchen,herdLimit,rootGarden,rootGardenReady,rootGardenGround,canPlantRoots,canHarvestRoots,gardenTicks,gardenYield,plantCapacity,type SurvivalNode} from '../packages/world-kernel/survival.js';
 import {atBarleyField,canHarvestBarley,ripeBarleyProgress} from '../packages/world-kernel/settlement.js';
 import {barley,works} from '../packages/world-kernel/content.js';
-import type {ResourceQuantity} from '../packages/world-kernel/domain.js';
+import {resourceQuantity,type ResourceQuantity} from '../packages/world-kernel/domain.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
-export type SurvivalIntent=Readonly<{type:'forage'|'tame-goat'|'feed-goat';node:string}|{type:'cook-food';recipe:'trail'|'milk'|'stew'}|{type:'harvest-barley';crop:ResourceQuantity}>;
+export type SurvivalIntent=Readonly<{type:'forage'|'tame-goat'|'feed-goat';node:string}|{type:'cook-food';recipe:'trail'|'milk'|'stew'}|{type:'harvest-barley'|'plant-roots'|'harvest-roots';crop:ResourceQuantity}>;
 // Cache node enumeration independently of camera/simulation frames. The actual
 // command still rechecks exact current reach, terrain and ingredient balances.
 export function createSurvivalNearby(){
@@ -20,6 +20,12 @@ function wildAction(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){
  if(canTame(w,actor,n))return {label:'Tame goat · 1 ration',intent:{type:'tame-goat',node:n.id} as const};
  return undefined;
 }
+function gardenAction(w:PhysicalWorld,actor:ActorId){
+ const crop=rootGarden(w.survival,actor)?.harvests??resourceQuantity(0);
+ if(canHarvestRoots(w,actor))return {label:'Harvest garden · +'+gardenYield+' roots',intent:{type:'harvest-roots',crop} as const};
+ if(canPlantRoots(w,actor))return {label:'Plant garden · 1 root',intent:{type:'plant-roots',crop} as const};
+ return undefined;
+}
 export function fieldSurvival(w:PhysicalWorld,actor:ActorId,nodes:readonly SurvivalNode[],tracked?:string){
  const selected=nodes.find(n=>n.id===tracked),wild=selected?wildAction(w,actor,selected):undefined;
  if(wild)return wild;
@@ -28,24 +34,32 @@ export function fieldSurvival(w:PhysicalWorld,actor:ActorId,nodes:readonly Survi
   const resting=Object.keys(w.survival?.herd??{}).sort().find(id=>canFeed(w,actor,id));
   if(resting)return {label:'Feed goat · 1 barley',intent:{type:'feed-goat',node:resting} as const};
  }
+ const garden=gardenAction(w,actor);if(garden)return garden;
  for(const n of nodes){if(n===selected)continue;const action=wildAction(w,actor,n);if(action)return action;}
  return undefined;
 }
 export function createFieldSurvival(){
  const nearby=createSurvivalNearby();let key:readonly unknown[]|undefined,field:ReturnType<typeof fieldSurvival>;
  return (w:PhysicalWorld,actor:ActorId,tracked?:string)=>{
-  const p=interactionOrigin(w,actor),inputs=[w.seed,actor,p.x,p.y,p.z,w.version===2?w.chunks:w.edits,w.survival,w.settlement?.plan,w.settlement?.harvests,(w.settlement?.progress??0)>=ripeBarleyProgress,w.settlement?.grain,w.settlement?.mill?.flour,tracked];
+  const p=interactionOrigin(w,actor),inputs=[w.seed,actor,p.x,p.y,p.z,w.version===2?w.chunks:w.edits,w.survival,w.settlement?.plan,w.settlement?.harvests,(w.settlement?.progress??0)>=ripeBarleyProgress,w.settlement?.grain,w.settlement?.mill?.flour,rootGardenReady(w,actor),tracked];
   if(!key||inputs.some((v,i)=>v!==key![i])){key=inputs;field=fieldSurvival(w,actor,nearby(w,actor),tracked);}
   return field;
  };
 }
 export function kitchenSurvival(w:PhysicalWorld,actor:ActorId){
  const f=foodStock(w.survival,actor),herd=Object.entries(w.survival?.herd??{}),resting=herd.find(([id])=>canFeed(w,actor,id));
- const nutrition=nourishment(w,actor);
+ const nutrition=nourishment(w,actor),garden=rootGarden(w.survival,actor),gardenIntent=gardenAction(w,actor);
+ const gardenAvailable=!!w.settlement&&w.settlement.plan!=='cottage';
+ const gardenStatus=!gardenAvailable?'Build the barley field to unlock your root garden.':
+  !rootGardenGround(w,actor)?'Restore the original garden soil and clear the space above it.':
+  garden?.plantedAt!==null&&garden?.plantedAt!==undefined?
+  rootGardenReady(w,actor)?f.roots>plantCapacity-gardenYield?'Roots ripe · use some roots to make room.':'Roots ripe · harvest at your garden.':
+  'Garden growing · '+Math.ceil((gardenTicks-(w.clock-garden.plantedAt))/20)+'s of active play':
+  'Plant one gathered root beside the barley field. Harvest '+gardenYield+' roots after 20s of active play.';
  const due=herd.flatMap(([,g])=>g.ready===null?[]:[g.ready]);
  const breeding=goatBreeding(w.survival);
  const herdStatus=breeding?breeding.stage==='expecting'?`Nursery · kid arrives in ${Math.ceil((breeding.bornAt-w.clock)/20)}s of active play`:breeding.stage==='kid'?`Young goat · matures in ${Math.ceil((breeding.matureAt-w.clock)/20)}s of active play`:'Herd complete · three adult goats':f.goats<herdLimit?'Raise a kid at the cottage: two resting goats + 2 barley.':'Herd full';
- return {herdStatus,breed:canBreed(w,actor)?{type:'breed-goats'} as const:undefined,nutrition:nutrition.remaining>0?`Nourished · ${Math.ceil(nutrition.remaining/20)}s of active play`:nutrition.started?'Ready for another meal · no penalties':'Eat when you choose · no survival penalties',
+ return {gardenStatus,gardenLabel:gardenIntent?.label??'Plant or harvest root garden',garden:gardenIntent?.intent,herdStatus,breed:canBreed(w,actor)?{type:'breed-goats'} as const:undefined,nutrition:nutrition.remaining>0?`Nourished · ${Math.ceil(nutrition.remaining/20)}s of active play`:nutrition.started?'Ready for another meal · no penalties':'Eat when you choose · no survival penalties',
   berries:canEat(w,actor,'berries')?{type:'eat-food',food:'berries'} as const:undefined,
   ration:canEat(w,actor,'ration')?{type:'eat-food',food:'ration'} as const:undefined,
   stock:`Barley ${w.settlement?.grain??0} · Berries ${f.berries} · Roots ${f.roots} · Mushrooms ${mushroomStock(w.survival,actor)} · Rations ${f.rations} · Milk ${f.milk} · Goats ${f.goats}/${herdLimit}`,

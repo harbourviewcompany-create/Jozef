@@ -369,7 +369,7 @@ export function pitchPiece(piece:'keeper'|'ball'):FrontierMesh{
 
 // Original faceted survival props. Shared by all identical species; no foliage
 // alpha passes, physics objects, additional terrain meshes or texture loads.
-export function survivalMesh(kind:'Berries'|'Roots'|'Goat'|'Kid'|'Mushrooms'):FrontierMesh{
+export function survivalMesh(kind:'Berries'|'Roots'|'Goat'|'Kid'|'Mushrooms'|'RootSprouts'):FrontierMesh{
  const m=new Mesh(200);
  if(kind==='Goat'||kind==='Kid'){
   const fur:Color=[.8,.72,.56],dark:Color=[.33,.25,.18];
@@ -378,6 +378,8 @@ export function survivalMesh(kind:'Berries'|'Roots'|'Goat'|'Kid'|'Mushrooms'):Fr
   m.box(0,.52,-.46,.29,.36,.31,fur);m.box(0,.55,-.67,.24,.18,.15,dark);
   for(const x of [-.105,.105]){m.cone(x,.84,-.45,.05,.18,dark,4);m.box(x*1.65,.68,-.44,.16,.075,.15,fur);}
   m.box(0,.58,.48,.12,.15,.15,dark);
+ }else if(kind==='RootSprouts'){
+  for(const [x,z] of [[-.21,-.09],[.18,.13],[.2,-.23]] as const)m.cone(x,0,z,.075,.14,[.38,.62,.22],4);
  }else if(kind==='Mushrooms'){
   for(const [x,z,h] of [[-.23,-.09,.24],[.18,.12,.32],[.22,-.27,.17]] as const){
    m.box(x,0,z,.095,h,.095,[.84,.74,.54]);

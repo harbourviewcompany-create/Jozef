@@ -24,7 +24,7 @@ export class PresentationSnapshots {
     const nutrition=Object.freeze({p1:Object.freeze({...s.nutrition.p1}),p2:Object.freeze({...s.nutrition.p2})});
     if(s.version===2)copy=Object.freeze({...s,...common,nutrition});
     else if(s.version===3)copy=Object.freeze({...s,...common,nutrition,breeding:Object.freeze({...s.breeding})});
-    else copy=Object.freeze({...s,...common,nutrition,breeding:s.breeding?Object.freeze({...s.breeding}):null,pantry:Object.freeze({p1:Object.freeze({...s.pantry.p1}),p2:Object.freeze({...s.pantry.p2})})});
+    else copy=Object.freeze({...s,...common,nutrition,breeding:s.breeding?Object.freeze({...s.breeding}):null,pantry:Object.freeze({p1:Object.freeze({...s.pantry.p1}),p2:Object.freeze({...s.pantry.p2})}),...(s.version===5?{gardens:Object.freeze({p1:Object.freeze({...s.gardens.p1}),p2:Object.freeze({...s.gardens.p2})})}:{})});
    }
    this.survival.set(s,copy);
   }

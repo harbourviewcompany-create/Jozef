@@ -315,3 +315,88 @@ test('mushrooms and goat breeding interoperate across both upgrade orders and ac
   act(r,{type:'cook-food',recipe:'stew'});assert.equal(r.snapshot().survival.breeding.stage,'adult');assert.equal(r.snapshot().settlement.harvests,r.snapshot().settlement.grain+r.snapshot().survival.feeds+breedingBarley+1);
  }
 });
+
+test('JW526 root garden plants one gathered root, visibly grows, and harvests three into the existing crafting inventory',async()=>{
+ const {rootGardenPosition,rootGardenReady,canPlantRoots,canHarvestRoots,gardenTicks,gardenYield}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const w=harvest(farm(),1),pos=rootGardenPosition(w,'p1'),r=run(at(w,pos)),raw=r.save(),start=r.tick,projection=createSurvivalProjection(),field=createFieldSurvival();
+ assert.equal(w.survival.version,1);assert.equal(canPlantRoots(r.snapshot(),'p1'),true);
+ assert.equal(field(r.snapshot(),'p1').label,'Plant garden · 1 root');
+ const before=r.snapshot(),c=act(r,{type:'plant-roots',crop:0}),planted=r.snapshot();
+ assert.equal(planted.survival.version,5);assert.equal(foodStock(planted.survival,'p1').roots,0);assert.equal(foodStock(planted.survival,'p2').roots,0);
+ assert.equal(planted.survival.gardens.p1.plantedAt,start);assert.equal(planted.survival.gardens.p2.plantedAt,null);
+ assert.deepEqual(planted.settlement,before.settlement);
+ assert.equal(r.dispatch(c),planted.revision);assert.throws(()=>r.dispatch({...c,crop:1}),/conflict/);
+ assert.throws(()=>act(r,{type:'plant-roots',crop:0}),/garden unavailable/);
+ assert.throws(()=>act(r,{type:'harvest-roots',crop:0}),/not ripe/);
+ assert.equal(gameplayFeedback(before,planted,'p1'),'Garden planted · roots in 20s');
+ const snap=r.presentationSnapshot();assert.ok(Object.isFrozen(snap.survival.gardens.p1));
+ const sprouts=projection(snap,'p1');assert.ok(sprouts.some(x=>x.id==='survival:RootSprouts:garden:p1'));assert.ok(sprouts.length<=4);
+ advance(r,gardenTicks-1);assert.equal(rootGardenReady(r.snapshot(),'p1'),false);assert.equal(canHarvestRoots(r.snapshot(),'p1'),false);
+ const save=r.save(),copy=run(restore(save));advance(r,1);advance(copy,1);assert.equal(copy.save(),r.save());
+ assert.equal(rootGardenReady(r.snapshot(),'p1'),true);
+ assert.ok(projection(r.presentationSnapshot(),'p1').some(x=>x.id==='survival:Roots:garden:p1'));
+ // Cached selector changes at the active-tick boundary, not on each display frame.
+ assert.equal(kitchenSurvival(r.snapshot(),'p1').gardenLabel,'Harvest garden · +3 roots');
+ const ripe=r.snapshot(),harvested=act(r,{type:'harvest-roots',crop:0}),after=r.snapshot();
+ assert.equal(foodStock(after.survival,'p1').roots,gardenYield);
+ assert.equal(after.survival.stock.p1.rootsPicked,1);assert.equal(after.survival.gardens.p1.harvests,1);assert.equal(after.survival.gardens.p1.plantedAt,null);
+ assert.deepEqual(after.settlement,ripe.settlement);
+ assert.equal(gameplayFeedback(ripe,after,'p1'),'Garden harvested · +3 roots');
+ assert.equal(r.dispatch(harvested),after.revision);assert.throws(()=>act(r,{type:'harvest-roots',crop:0}),/garden unavailable/);
+ assert.equal(replay(raw,[event(start,c),event(start+gardenTicks,harvested)]),r.save());
+ assert.ok(!projection(r.snapshot(),'p1').some(x=>x.id.endsWith(':garden:p1')));
+ const mesh=survivalMesh('RootSprouts');assert.ok(mesh.positions.length>0&&mesh.positions.length/9<=200);
+ const berry=harvest(after,0);const kitchen=run(at(berry,plot(w.seed,'cottage')));act(kitchen,{type:'cook-food',recipe:'trail'});
+ assert.equal(foodStock(kitchen.snapshot().survival,'p1').roots,2);assert.equal(foodStock(kitchen.snapshot().survival,'p1').rations,1);
+});
+
+test('JW526 garden checks crop identity, owner, original ground, capacity, active time, legacy compatibility and forged history',async()=>{
+ const {rootGardenPosition,gardenTicks,canHarvestRoots,plantCapacity}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const w=harvest(farm(),1),pos=rootGardenPosition(w,'p1'),other=rootGardenPosition(w,'p2');
+ const legacy=run(w).save();assert.equal(encode(restore(legacy)),legacy);assert.equal(restore(legacy).survival.version,1);
+ assert.throws(()=>act(run(w),{type:'plant-roots',crop:0}),/out of reach/);
+ assert.throws(()=>act(run(at(w,other,'p2')),{type:'plant-roots',crop:0},'p2'),/garden unavailable/);
+ assert.throws(()=>act(run(at(w,pos)),{type:'plant-roots',crop:1}),/garden unavailable/);
+ assert.throws(()=>act(run(at(w,pos)),{type:'plant-roots',crop:-1}),/Invalid root crop/);
+ assert.throws(()=>act(run(at({...w,chunks:writeEdit(w.chunks,{...pos,y:pos.y-1},null)},pos)),{type:'plant-roots',crop:0}),/garden unavailable/);
+ const r=run(at(w,pos));act(r,{type:'plant-roots',crop:0});r.suspend();r.advance(gardenTicks*50);r.start();
+ assert.equal(r.snapshot().survival.gardens.p1.plantedAt,r.tick);
+ const planted=r.save();
+ for(const mutate of [
+  s=>s.survival.gardens.p1.plantedAt=s.clock+1,
+  s=>s.survival.gardens.p1.plantedAt=-1,
+  s=>s.survival.gardens.p1.harvests=1,
+  s=>s.survival.stock.p1.rootsPicked=0,
+  s=>s.survival.gardens.p2.harvests=1,
+  s=>s.survival.gardens.p1.extra=1,
+  s=>delete s.survival.gardens.p2,
+  s=>s.survival.version=4
+ ]){const s=JSON.parse(planted);mutate(s);assert.throws(()=>encode(s));}
+ advance(r,gardenTicks);const ripe=r.snapshot();
+ const blocked=at({...ripe,chunks:writeEdit(ripe.chunks,pos,'stone')},pos);assert.equal(canHarvestRoots(blocked,'p1'),false);
+ assert.throws(()=>act(run(blocked),{type:'harvest-roots',crop:0}),/garden unavailable/);
+ const full={...ripe,survival:{...ripe.survival,stock:{...ripe.survival.stock,p1:{...ripe.survival.stock.p1,rootsPicked:plantCapacity+1}}}};
+ assert.equal(canHarvestRoots(full,'p1'),false);
+ act(r,{type:'harvest-roots',crop:0});act(r,{type:'plant-roots',crop:1});
+ assert.equal(foodStock(r.snapshot().survival,'p1').roots,2);
+ assert.throws(()=>act(r,{type:'harvest-roots',crop:0}),/garden unavailable/);
+ for(const type of ['plant-roots','harvest-roots'])assert.throws(()=>playerCommand({type,crop:0},'p1',1,0),/not admitted/);
+});
+
+test('JW526 gardens preserve existing version four mushroom and goat nursery data across both upgrade orders',async()=>{
+ const {rootGardenPosition,gardenTicks,mushroomStock}=await import('../.typed-build/packages/world-kernel/survival.js');
+ for(const order of ['mushroom','garden']){
+  let w=harvest(nurseryFixture(),1,4);
+  if(order==='mushroom')w=harvest(w,3);
+  let r=run(at(w,rootGardenPosition(w,'p1')));act(r,{type:'plant-roots',crop:0});
+  if(order==='garden')r=run(harvest(r.snapshot(),3));
+  assert.equal(r.snapshot().survival.version,5);assert.equal(mushroomStock(r.snapshot().survival,'p1'),1);
+  assert.ok(r.snapshot().survival.gardens.p1.plantedAt!==null);
+  r=run(at(r.snapshot(),plot(w.seed,'cottage')));advance(r,160);act(r,{type:'breed-goats'});act(r,{type:'cook-food',recipe:'stew'});
+  assert.equal(r.snapshot().survival.version,5);assert.equal(r.snapshot().survival.pantry.p1.stews,1);assert.equal(r.snapshot().survival.breeding.stage,'expecting');
+  act(r,{type:'eat-food',food:'ration'});advance(r,gardenTicks);r=run(at(r.snapshot(),rootGardenPosition(w,'p1')));
+  assert.equal(r.snapshot().survival.breeding.stage,'kid');act(r,{type:'harvest-roots',crop:0});
+  assert.equal(r.snapshot().survival.gardens.p1.harvests,1);assert.equal(r.snapshot().survival.version,5);
+  assert.equal(encode(restore(r.save())),r.save());
+ }
+});

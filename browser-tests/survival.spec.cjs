@@ -130,3 +130,27 @@ test('cook mushroom stew at the cottage with harvested barley and retain the rat
  await page.locator('#hud-menu').click();await expect(page.locator('#survival-stock')).toContainText('Mushrooms 0');await expect(page.locator('#survival-stock')).toContainText('Rations 1');
  await expect(page.locator('#cook-stew')).toBeDisabled();await expect(page.locator('#eat-ration')).toBeEnabled();
 });
+
+test('plant a root garden through the field action and harvest a ripe crop across reload',async({page})=>{
+ test.setTimeout(75000);
+ const {start,at,node,act,site,survivalPosition}=await fixtures();
+ const {rootGardenPosition,gardenTicks}=await import('../.typed-build/packages/world-kernel/survival.js');
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}]);
+ w=act(at(w,survivalPosition(w,node(1))),[{type:'forage',node:node(1).id}]);
+ await launch(page,at(w,rootGardenPosition(w,'p1')));
+ await expect(page.locator('#survival-action')).toHaveText('Plant garden · 1 root');
+ await page.locator('#survival-action').click();
+ await expect.poll(async()=>typeof (await checkpoint(page)).survival?.gardens?.p1.plantedAt).toBe('number');
+ const planted=await checkpoint(page);expect(planted.survival.gardens.p1.plantedAt).toEqual(expect.any(Number));
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await page.locator('#hud-menu').click();await expect(page.locator('#survival-stock')).toContainText('Roots 0');
+ await expect(page.locator('#survival-garden')).toContainText('Garden growing');await expect(page.locator('#root-garden')).toBeDisabled();
+ // Resume active simulation; no acceleration, wall-clock bonus or fixture overwrite.
+ await page.locator('#hud-close').click();
+ await expect(page.locator('#survival-action')).toHaveText('Harvest garden · +3 roots',{timeout:(gardenTicks/20+15)*1000});
+ await page.locator('#survival-action').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival.gardens.p1.harvests).toBe(1);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await page.locator('#hud-menu').click();await expect(page.locator('#survival-stock')).toContainText('Roots 3');
+ expect((await checkpoint(page)).survival.gardens.p1.plantedAt).toBeNull();
+});
