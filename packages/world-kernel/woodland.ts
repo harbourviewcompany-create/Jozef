@@ -46,7 +46,13 @@ export function nearestHarvestTree(w:PhysicalWorld,actor:ActorId):string|undefin
  for(let cx=Math.max(-6250,Math.floor((p.x-4)/16));cx<=Math.min(6249,Math.floor((p.x+4)/16));cx++)
  for(let cz=Math.max(-6250,Math.floor((p.z-4)/16));cz<=Math.min(6249,Math.floor((p.z+4)/16));cz++)
  for(const t of treeSlots(treeCellRandom(w.seed,cx,cz),cx,cz)){
-  const d=distance(w,actor,t);if(d<=min&&reachable(w,actor,t)&&(d<min||best===undefined||t.id<best)){min=d;best=t.id;}
+  // The exact same admission as reachable(), but compute the generated
+  // root and player origin once per candidate rather than three times.
+  if(w.woodland?.harvested[t.id]!==undefined||Math.hypot(t.x,t.z)<8)continue;
+  const r=root(w,t),d=Math.abs(p.x-r.x)+Math.abs(p.z-r.z)+Math.abs(p.y-(r.y+1));
+  if(d>4||d>min||d===min&&best!==undefined&&t.id>=best)continue;
+  if(!supportsRootedVegetation(w,r.x,r.z,r.y))continue;
+  min=d;best=t.id;
  }
  return best;
 }

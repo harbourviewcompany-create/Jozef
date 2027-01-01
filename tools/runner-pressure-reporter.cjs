@@ -15,7 +15,7 @@ function snapshot(){
 module.exports=class RunnerPressureReporter{
  constructor(){this.active=new Map();this.results=[];}
  onTestBegin(test){
-  if(/acceptance budgets|unchanged frame and simulation gates|interval attribution/.test(test.title))this.active.set(test.id,snapshot());
+  if(/acceptance budgets|unchanged frame and simulation gates|interval attribution|enforces selected gate|JW384 ordinary touch preview|JW400 real joystick|JW346 trusted joystick/.test(test.title))this.active.set(test.id,snapshot());
  }
  onTestEnd(test,result){
   const before=this.active.get(test.id);if(!before)return;
