@@ -56,17 +56,45 @@ export function shelterStep(w:PhysicalWorld,actor:ActorId,base:Position,material
  try{
   for(const y of [1,2])for(const z of [0,1])
    if(voxel(w,{...base,y:base.y+y,z:base.z+z}))return blocked(z?'Clear the south doorway':'Clear the room');
-  for(const [i,{position:p,kind}] of parts.entries()){
-   const below=voxel(w,{...p,y:p.y-1});
-   if(kind==='Foundation'&&!below)return blocked('Fill gaps below the foundation');
-   if(voxel(w,p))continue;
-   const label=kind+' · '+i+'/'+parts.length;
-   if(!below&&kind!=='Roof')return blocked('Repair support below');
-   if(!w.players[actor][material])return blocked('Gather '+(material==='dirt'?'earth':'stone'));
-   const ready=placementReadiness(w,actor,p,material);
-   if(!ready.ready)return blocked(label+' · '+ready.reason);
-   return {label:'Build '+label+' · 1 '+(material==='dirt'?'earth':'stone'),position:p};
+  // Work in one horizontal layer at a time. The original fixed-order
+  // first missing part could disable the whole plan at the opposite side of
+  // the camp even when another part of that same layer was within reach.
+  // Retain the original order among eligible parts, never skip an unfinished
+  // layer, and keep the centre roof span last.
+  const origin=interactionOrigin(w,actor);
+  const name=material==='dirt'?'earth':'stone';
+  // A foundation defect must be corrected before any further course.
+  for(const {position:p,kind} of parts){
+   if(kind!=='Foundation')break;
+   if(!voxel(w,{...p,y:p.y-1}))return blocked('Fill gaps below the foundation');
   }
+  let layer=base.y,missing=false,reason='Out of reach',label='Foundation';
+  for(const {position:p,kind} of parts){
+   if(p.y!==layer){
+    if(missing)return blocked(label+' · '+reason);
+    layer=p.y;
+    label=kind==='Wall'?'Wall · '+(layer===base.y+1?'lower':'upper')+' course':kind;
+   }
+   if(voxel(w,p))continue;
+   const earlierMissing=missing;
+   missing=true;
+   if(!w.players[actor][material])return blocked('Gather '+name);
+   // The original plan lists the centre roof tile last. Do not offer it
+   // while any earlier tile in that same layer is missing.
+   if(kind==='Roof'&&p.x===base.x&&p.z===base.z&&earlierMissing)continue;
+   // Skip known out-of-reach candidates without allocating exceptions in
+   // canonical preflight. Admission still revalidates the selected part.
+   if(Math.abs(origin.x-p.x)+Math.abs(origin.y-p.y)+Math.abs(origin.z-p.z)>4)continue;
+   if(kind!=='Foundation'&&!voxel(w,{...p,y:p.y-1})){
+    if(kind!=='Roof'){reason='Repair support below';continue;}
+    const supported=[-1,1].some(dx=>voxel(w,{...p,x:p.x+dx})&&voxel(w,{...p,x:p.x+dx,y:p.y-1}));
+    if(!supported){reason='Build adjacent roof first';continue;}
+   }
+   const ready=placementReadiness(w,actor,p,material);
+   if(!ready.ready){reason=ready.reason;continue;}
+   return {label:'Build '+label+' · 1 '+name,position:p};
+  }
+  if(missing)return blocked(label+' · '+reason);
   return blocked('Shelter complete · south entrance');
  }catch{return blocked('Choose a site inside the valley');}
 }
