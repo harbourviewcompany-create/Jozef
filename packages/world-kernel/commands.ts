@@ -2,13 +2,14 @@ import {survivalAddress} from './survival.js';
 import {rockAddress} from './quarry.js';
 import {treeAddress} from './woodland.js';
 import {validIntent} from './locomotion.js';
-import {commandId,revision as worldRevision,blockCoordinate} from './domain.js';
+import {commandId,revision as worldRevision,blockCoordinate,resourceQuantity} from './domain.js';
 import {validWalkVector} from './subcell.js';
 import type {Command,Position} from './contracts.js';
 const record=(v:unknown):v is Record<string,unknown>=>v!==null&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype;
 function position(v:unknown):Position{if(!record(v))throw Error('Invalid position');const {x,y,z}=v;if(typeof x!=='number'||typeof y!=='number'||typeof z!=='number'||![x,y,z].every(n=>Number.isSafeInteger(n)&&Math.abs(n)<=100000))throw Error('Invalid position');return {x:blockCoordinate(x),y:blockCoordinate(y),z:blockCoordinate(z)};}
 export function decodeCommand(v:unknown):Command{if(!record(v))throw Error('Invalid command');const {id,actor,revision,type}=v;if(typeof id!=='string'||! /^[a-zA-Z0-9_-]{1,80}$/.test(id)||(actor!=='p1'&&actor!=='p2')||typeof revision!=='number'||!Number.isSafeInteger(revision)||revision<0)throw Error('Invalid command');const base={id:commandId(id),actor,revision:worldRevision(revision)} as const;
  switch(type){
+ case 'harvest-barley':{const crop=v['crop'];if(typeof crop!=='number'||!Number.isSafeInteger(crop)||crop<0)throw Error('Invalid barley crop');return {...base,type,crop:resourceQuantity(crop)};}
  case 'forage':case 'tame-goat':case 'feed-goat':{const node=v['node'];if(typeof node!=='string'||node.length>24||!survivalAddress(node))throw Error('Invalid survival node');return {...base,type,node};}
  case 'eat-food':{const food=v['food'];if(food!=='berries'&&food!=='ration')throw Error('Invalid portable food');return {...base,type,food};}
  case 'cook-food':{const recipe=v['recipe'];if(recipe!=='trail'&&recipe!=='milk')throw Error('Invalid food recipe');return {...base,type,recipe};}

@@ -63,3 +63,26 @@ test('portable food consumes one committed berry, nourishes the player and survi
  const saved=await checkpoint(page);expect(saved.survival.nutrition.p1.lastFood).toBe('berries');
  expect(saved.survival.nutrition.p2.fedUntil).toBeNull();
 });
+
+test('ripe barley can be harvested in the world and used to feed a goat without opening the journal',async({page})=>{
+ const {start,at,node,act,site,plot,survivalPosition}=await fixtures();
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}]);
+ for(const i of [0,1])w=act(at(w,survivalPosition(w,node(i))),[{type:'forage',node:node(i).id}]);
+ w=act(at(w,plot(w.seed,'cottage')),[{type:'cook-food',recipe:'trail'}]);
+ w=act(at(w,survivalPosition(w,node(2))),[{type:'tame-goat',node:node(2).id}],120);
+ // The authored path between field and cottage is within reach of both.
+ const home=plot(w.seed,'cottage');await launch(page,at(w,{...home,x:home.x-1}));
+ const action=page.locator('#survival-action');
+ // A complete auto-grow cycle is eight seconds; if launch took long enough
+ // for the first ripe window to finish, wait for the next real one.
+ await expect(action).toContainText('Harvest ripe barley',{timeout:12000});
+ await expect(action).toBeEnabled();await action.click();
+ const manual=()=>checkpoint(page).then(s=>Object.values(s.receipts).some(v=>JSON.parse(v)[1]==='harvest-barley'));
+ await expect.poll(manual).toBe(true);
+ await expect(action).toHaveText('Feed goat · 1 barley');await expect(action).toBeEnabled();await action.click();
+ await expect.poll(async()=>(await checkpoint(page)).survival.feeds).toBe(1);
+ const saved=await checkpoint(page);expect(saved.settlement.harvests).toBe(saved.settlement.grain+saved.survival.feeds);
+ expect(saved.survival.herd[node(2).id].ready).toBeGreaterThan(saved.clock);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await expect.poll(manual).toBe(true);expect((await checkpoint(page)).survival.feeds).toBe(1);
+});
