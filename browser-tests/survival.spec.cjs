@@ -86,3 +86,24 @@ test('ripe barley can be harvested in the world and used to feed a goat without 
  await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
  await expect.poll(manual).toBe(true);expect((await checkpoint(page)).survival.feeds).toBe(1);
 });
+
+test('raise a goat kid in the cottage journal and reload the canonical nursery reservation',async({page})=>{
+ const {start,at,act,site,plot,survivalPosition}=await fixtures();
+ const {canonicalSurvival}=await import('../.typed-build/packages/world-kernel/survival.js');
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}]);
+ for(const cell of [1,2]){
+  for(const i of [0,1]){const n=canonicalSurvival(w.seed,`${cell},1,${i}`);w=act(at(w,survivalPosition(w,n)),[{type:'forage',node:n.id}]);}
+  w=act(at(w,plot(w.seed,'cottage')),[{type:'cook-food',recipe:'trail'}]);
+  const goat=canonicalSurvival(w.seed,`${cell},1,2`);w=act(at(w,survivalPosition(w,goat)),[{type:'tame-goat',node:goat.id}]);
+ }
+ w=act(at(w,plot(w.seed,'cottage')),[],320);await launch(page,w);
+ await page.locator('#hud-menu').click();await expect(page.locator('#survival-stock')).toContainText('Goats 2/3');
+ await expect(page.locator('#breed-goats')).toBeEnabled();await page.locator('#breed-goats').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival?.breeding?.stage).toBe('expecting');
+ const saved=await checkpoint(page);expect(saved.settlement.harvests).toBe(saved.settlement.grain+saved.survival.feeds+2);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await page.locator('#hud-menu').click();await expect(page.locator('#breed-goats')).toBeDisabled();
+ await expect(page.locator('#survival-herd')).toContainText('Nursery · kid arrives');
+ await expect(page.locator('#feed-goat')).toBeDisabled();
+ expect((await checkpoint(page)).survival.breeding.parentA).toBe(saved.survival.breeding.parentA);
+});

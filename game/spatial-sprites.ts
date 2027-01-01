@@ -31,7 +31,7 @@ export function createSpatialSpritePlans(cached=true){
     else if(kind==='character')character(ctx,0,-28,false,peerPose);
     else if(id.startsWith('survival:')){
      const species=id.split(':')[1];
-     if(species==='Goat'){ctx.fillStyle='#d8c49b';ctx.fillRect(-9,-18,18,12);ctx.fillRect(6,-23,8,10);ctx.fillStyle='#4e4033';for(const x of [-7,5])ctx.fillRect(x,-7,3,7);ctx.fillRect(8,-28,2,5);ctx.fillRect(12,-28,2,5);}
+     if(species==='Goat'||species==='Kid'){if(species==='Kid')ctx.scale(.62,.62);ctx.fillStyle='#d8c49b';ctx.fillRect(-9,-18,18,12);ctx.fillRect(6,-23,8,10);ctx.fillStyle='#4e4033';for(const x of [-7,5])ctx.fillRect(x,-7,3,7);ctx.fillRect(8,-28,2,5);ctx.fillRect(12,-28,2,5);}
      else{ctx.fillStyle='#619443';ctx.beginPath();ctx.ellipse(0,-5,10,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=species==='Berries'?'#e86071':'#e3a055';for(const x of [-5,1,6]){ctx.beginPath();ctx.arc(x,-5,2.5,0,Math.PI*2);ctx.fill();}}
     }else villageArt(ctx,id,0,0,progress,w.settlement?.plan==='feast',reduced?0:w.clock,w.settlement?.market?.stone,w.settlement?.mill?.pitch?.scores);
    }finally{ctx.restore();}

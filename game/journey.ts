@@ -39,12 +39,13 @@ export function gameplayFeedback(before:PhysicalWorld,after:PhysicalWorld,actor:
  if(wood>0)return '+'+wood+' wood';
  if(after.survival!==before.survival){
   const a=foodStock(before.survival,actor),b=foodStock(after.survival,actor);
-  const prior=before.survival?.version===2?before.survival.nutrition[actor]:undefined,meal=after.survival?.version===2?after.survival.nutrition[actor]:undefined;
+  const prior=before.survival&&before.survival.version!==1?before.survival.nutrition[actor]:undefined,meal=after.survival&&after.survival.version!==1?after.survival.nutrition[actor]:undefined;
   if((meal?.berriesEaten??0)>(prior?.berriesEaten??0))return 'Berries eaten · nourished';
   if((meal?.rationsEaten??0)>(prior?.rationsEaten??0))return 'Ration eaten · nourished';
   if(b.berries>a.berries)return '+1 berries';
   if(b.roots>a.roots)return '+1 roots';
   if(b.rations>a.rations)return 'Ration prepared!';
+  if(after.survival?.version===3&&before.survival?.version!==3)return 'Goat nursery started · kid in 20s';
   if(b.goats>a.goats)return 'Goat domesticated!';
   if((after.survival?.feeds??0)>(before.survival?.feeds??0))return 'Goat fed · milk in 12s';
  }

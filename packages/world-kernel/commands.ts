@@ -1,4 +1,4 @@
-import {survivalAddress} from './survival.js';
+import {survivalAddress,kidId} from './survival.js';
 import {rockAddress} from './quarry.js';
 import {treeAddress} from './woodland.js';
 import {validIntent} from './locomotion.js';
@@ -10,7 +10,8 @@ function position(v:unknown):Position{if(!record(v))throw Error('Invalid positio
 export function decodeCommand(v:unknown):Command{if(!record(v))throw Error('Invalid command');const {id,actor,revision,type}=v;if(typeof id!=='string'||! /^[a-zA-Z0-9_-]{1,80}$/.test(id)||(actor!=='p1'&&actor!=='p2')||typeof revision!=='number'||!Number.isSafeInteger(revision)||revision<0)throw Error('Invalid command');const base={id:commandId(id),actor,revision:worldRevision(revision)} as const;
  switch(type){
  case 'harvest-barley':{const crop=v['crop'];if(typeof crop!=='number'||!Number.isSafeInteger(crop)||crop<0)throw Error('Invalid barley crop');return {...base,type,crop:resourceQuantity(crop)};}
- case 'forage':case 'tame-goat':case 'feed-goat':{const node=v['node'];if(typeof node!=='string'||node.length>24||!survivalAddress(node))throw Error('Invalid survival node');return {...base,type,node};}
+ case 'breed-goats':return {...base,type};
+ case 'forage':case 'tame-goat':case 'feed-goat':{const node=v['node'];if(typeof node!=='string'||node.length>24||(!survivalAddress(node)&&!(type==='feed-goat'&&node===kidId)))throw Error('Invalid survival node');return {...base,type,node};}
  case 'eat-food':{const food=v['food'];if(food!=='berries'&&food!=='ration')throw Error('Invalid portable food');return {...base,type,food};}
  case 'cook-food':{const recipe=v['recipe'];if(recipe!=='trail'&&recipe!=='milk')throw Error('Invalid food recipe');return {...base,type,recipe};}
  case 'collect-stone':{const rock=v['rock'];if(typeof rock!=='string'||rock.length>24||!rockAddress(rock))throw Error('Invalid rock');return {...base,type,rock};}
