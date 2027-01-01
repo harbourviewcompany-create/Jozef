@@ -253,3 +253,25 @@ main>nav:not([aria-label]):has(#hotbar:not([hidden])){min-width:138px}
 
 #survival-journal{display:grid;gap:5px}
 #survival-journal p{margin:0;color:#d4dfc3;font-size:13px;line-height:1.4}
+
+/* Storybook HUD: one warm, light material for every control. Targets stay 44px or more. */
+.valley-adventure main{--ink:#2b2a1f;--paper:#fff6e0ee;--paper-edge:#c9a45c;--accent:#f2a93b;--lift:0 3px 0 #7a5a2a99,0 8px 18px #10241f55;font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}
+.valley-adventure main>header,.valley-adventure main>section{background:none;border:0;box-shadow:none;backdrop-filter:none}
+.valley-adventure main>header button,.valley-adventure main>section #quest,.valley-adventure #hud-menu,.valley-adventure #frontier-view,.valley-adventure main>nav:not([aria-label]) button{background:var(--paper);color:var(--ink);border:2px solid var(--paper-edge);box-shadow:var(--lift);font-weight:800;text-shadow:none}
+.valley-adventure main>header button{border-radius:999px;padding-inline:16px}
+.valley-adventure #hud-menu,.valley-adventure #frontier-view{border-radius:16px}
+.valley-adventure main>section #quest{border-radius:16px;padding:9px 14px;border-left:8px solid var(--accent);line-height:1.35;font-size:13px}
+.valley-adventure main>section :is(h2,strong,[data-eyebrow]){color:#fff3d2;text-shadow:0 1px 3px #10241f}
+.valley-adventure main>nav:not([aria-label]) button{border-radius:18px;font-size:14px}
+.valley-adventure main>nav:not([aria-label]) #jump{border-radius:999px;justify-self:end;width:76px;height:76px;background:#fff6e0dd}
+.valley-adventure main>nav:not([aria-label]) #hotbar{padding:6px;gap:6px;background:#3b2a17cc;border:2px solid var(--paper-edge);border-radius:22px;box-shadow:0 8px 20px #10241f66}
+.valley-adventure main>nav:not([aria-label]) #hotbar button{box-shadow:none;border-radius:16px;min-height:48px}
+.valley-adventure main>nav:not([aria-label]) #hotbar button:is([aria-pressed="true"],[aria-current="true"],.active,[data-selected]){background:var(--accent);border-color:#fff3d2}
+.valley-adventure main>nav:not([aria-label]) button:disabled{opacity:.6}
+.valley-adventure main>nav:not([aria-label]) #aim-action:disabled{background:none;border:0;box-shadow:none;color:#fff8e7;opacity:1;text-shadow:0 1px 3px #000}
+.valley-adventure #joystick{background:radial-gradient(circle,#fff6e022 45%,#fff6e055);border:3px solid #fff3d2cc;box-shadow:0 6px 18px #10241f44}
+.valley-adventure #joystick span{background:radial-gradient(circle at 35% 30%,#fffdf6,#f2d696);box-shadow:0 4px 10px #10241f66}
+.valley-adventure main>header>*{background:var(--paper)!important;color:var(--ink)!important;border:2px solid var(--paper-edge)!important;border-radius:999px!important;box-shadow:var(--lift);text-shadow:none;font-weight:800}
+.valley-adventure main>section,.valley-adventure main>section:has(#gather-wood:not([hidden])){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.valley-adventure main>section>:not(#quest):not(button){color:#fff8e7;text-shadow:0 1px 3px #10241f,0 0 8px #10241f}
+@media(orientation:portrait){.valley-adventure main>nav:not([aria-label]),.valley-adventure main>nav[aria-label="Movement"]{margin-bottom:76px}}
