@@ -1,5 +1,5 @@
 import {phoneHud} from "./phone-hud.js";
-import {projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
+import {createTrailTracker,projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
 import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
 import {nearestCollectibleRock} from '../packages/world-kernel/quarry.js';
 import {nearestHarvestTree,canonicalTree,hasHatchet,canCraftHatchet} from '../packages/world-kernel/woodland.js';
@@ -701,6 +701,7 @@ const updateJournal=createChapterJournal(element('#hud-panel',HTMLElement),selec
 const trail=element('#trail',HTMLElement),mapToggle=element('#map-toggle',HTMLButtonElement);
 const mapBody=element('#map-body',HTMLElement),routes=element('#routes',HTMLElement),direction=element('#bearing',HTMLElement);
 let destination:Pin|undefined;
+const trackedTarget=createTrailTracker();
 trail.hidden=!rollingValley;
 function closeMap(){mapBody.hidden=true;mapToggle.setAttribute('aria-expanded','false');}
 mapToggle.onclick=()=>{
@@ -730,15 +731,21 @@ mapToggle.onclick=()=>{
 };
 function updateBearing(w:PhysicalWorld){
  const q=destination;
- if(q&&((q.kind==='Shelter'&&!baseSite)||(q.kind==='Stone'&&Object.hasOwn(w.quarried??{},q.id))||(q.kind==='Tree'&&Object.hasOwn(w.woodland?.harvested??{},q.id))))destination=undefined;
- const visible=!!destination&&walking&&!!frontier;
- if(direction.hidden===visible)direction.hidden=!visible;
- if(visible&&destination){
-  const follow=destination.id==='project';
-  const target=follow?projectPin(w,actor):destination;
-  const label=bearing(interactionOrigin(w,actor),target,frontierViewYaw(camera.yaw,frontierThird));
-  if(direction.textContent!==label)direction.textContent=label;
+ const target=q?trackedTarget(w,actor,q,baseSite):undefined;
+ if(q&&!target){
+  destination=undefined;
+  if(q.kind==='Tree'||q.kind==='Stone')say('No more nearby '+(q.kind==='Tree'?'trees':'stones')+' · explore and reopen the map.');
+ }else if(q&&target&&q.id!=='project'&&q.id!==target.id){
+  // Keep following the next live resource without opening the menu again.
+  destination=target;
  }
+ const visible=!!target&&walking;
+ if(direction.hidden===visible)direction.hidden=!visible;
+ if(visible&&target){
+  if(direction.dataset['target']!==target.id)direction.dataset['target']=target.id;
+  const label=bearing(interactionOrigin(w,actor),target,frontier?frontierViewYaw(camera.yaw,frontierThird):camera.yaw);
+  if(direction.textContent!==label)direction.textContent=label;
+ }else if(direction.dataset['target']!==undefined)delete direction.dataset['target'];
 }
 const overlay=createOverlay(shell,{
  onOpenChange:open=>{

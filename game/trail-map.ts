@@ -37,6 +37,26 @@ export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
  if(base)pins.push({...base,kind:'Shelter',id:'plan'});
  return pins.sort((a,b)=>distance(a)-distance(b));
 }
+// Keep a gathering route useful after the selected resource disappears.
+// The world is immutable: cache the root proof against terrain identity, not
+// simulation clocks or camera frames. Only scan the local map when retargeting.
+export function createTrailTracker(){
+ let checked:Pin|undefined,terrain:object|undefined,seed:number|undefined,supported=false;
+ return (w:PhysicalWorld,actor:ActorId,pin:Pin,base?:Point):Pin|undefined=>{
+  if(w.generator!==2)return undefined;
+  if(pin.id==='project')return projectPin(w,actor);
+  if(pin.kind==='Shelter')return base?{...base,kind:'Shelter',id:'plan'}:undefined;
+  if(pin.kind!=='Stone'&&pin.kind!=='Tree')return pin;
+  const kind=pin.kind,edits=w.version===2?w.chunks:w.edits;
+  if(checked!==pin||terrain!==edits||seed!==w.seed){
+   checked=pin;terrain=edits;seed=w.seed;
+   supported=supportsRootedVegetation(w,pin.x,pin.z,generatedElevation(w.seed,pin.x,pin.z,2));
+  }
+  const depleted=Object.hasOwn((kind==='Tree'?w.woodland?.harvested:w.quarried)??{},pin.id);
+  if(supported&&!depleted)return pin;
+  return survey(w,actor,base).find(next=>next.kind===kind);
+ };
+}
 export function bearing(p:Point,q:Pin,yaw:number){
  const x=q.x-p.x,z=q.z-p.z,d=Math.hypot(x,z);
  if(d<.75)return q.kind+' · here';
