@@ -243,6 +243,22 @@ export async function openSession(db:IDBDatabase,key:string,initial:()=>string){
  return {world,recovered,commit,commitBatch};
 }
 
+// Owner-requested import. The replaced save stays in the previous slot.
+export async function replaceCheckpoint(db:IDBDatabase,key:string,raw:string):Promise<void>{
+ clock(raw);
+ const head=replay(raw,[]);
+ await new Promise<void>((resolve,reject)=>{
+  const tx=db.transaction('worlds','readwrite'),store=tx.objectStore('worlds'),current=store.get(key);
+  current.onsuccess=()=>{
+   if(current.result!==undefined)store.put(current.result,key+':previous');
+   store.put(head,key);
+   for(const suffix of [':journal',':format',':pending',':sequence'])store.delete(key+suffix);
+  };
+  tx.oncomplete=()=>resolve();
+  tx.onabort=()=>reject(tx.error??Error('Import failed'));
+ });
+}
+
 export async function readCheckpoint(db:IDBDatabase,key:string){
  const {head}=await transact(db,key);
  if(head===undefined)return null;
