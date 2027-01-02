@@ -1,3 +1,4 @@
+import {domesticPrefix} from './domestic-target.js';
 import {createFieldSurvival,kitchenSurvival,type SurvivalIntent} from './survival-hud.js';
 import {phoneHud} from "./phone-hud.js";
 import {createTrailTracker,projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
@@ -780,6 +781,11 @@ mapToggle.onclick=()=>{
   const target=pins.find(pin=>pin.kind===kind);
   if(target)route('Track '+kind.toLowerCase()+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
  }
+ let goatNumber=0;
+ for(const target of pins.filter(pin=>pin.id.startsWith(domesticPrefix)).sort((a,b)=>a.id.localeCompare(b.id))){
+  const name=target.kind.toLowerCase()+(target.kind==='Herd goat'?' '+(++goatNumber):'');
+  route('Track '+name+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
+ }
  if(destination)route('Stop tracking');
 };
 function updateBearing(w:PhysicalWorld){
@@ -787,7 +793,8 @@ function updateBearing(w:PhysicalWorld){
  const target=q?trackedTarget(w,actor,q,baseSite):undefined;
  if(q&&!target){
   destination=undefined;
-  if(['Tree','Stone','Berries','Roots','Mushrooms','Goat','Chicken'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
+  if(q.id.startsWith(domesticPrefix))say('Animal unavailable · clear its pasture and reopen the map.');
+  else if(['Tree','Stone','Berries','Roots','Mushrooms','Goat','Chicken'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
  }else if(q&&target&&q.id!=='project'&&q.id!==target.id){
   // Keep following the next live resource without opening the menu again.
   destination=target;

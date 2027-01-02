@@ -545,3 +545,46 @@ test('JW528 chicken pasture feeding uses personal ownership and egg completion r
   assert.equal(encode(restore(k.save())),k.save());
  }
 });
+
+test('JW529 track a specific moving domestic animal and select its canonical feed without substituting a different animal',async()=>{
+ const {domesticAnimal,atKitchen,atDomesticAnimal,eggTicks,canFeedChicken}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const {domesticPrefix}=await import('../.typed-build/game/domestic-target.js');
+ const {pastureRoute}=await import('../.typed-build/packages/world-kernel/pasture.js');
+ const {generatedElevation}=await import('../.typed-build/packages/world-kernel/geography.js');
+ let w=harvest(goatFarm(),1,2),bird=node(w,4),goat=node(w,2);
+ let r=run(at(w,survivalPosition(w,bird)));act(r,{type:'tame-chicken',node:bird.id});w=r.snapshot();
+ const route=pastureRoute(w,-2),id=domesticPrefix+bird.id,goatId=domesticPrefix+goat.id;
+ const home=plot(w.seed,'cottage'),track=createTrailTracker(),select=createFieldSurvival();
+ w=at(w,route.end);r=run(w);
+ const pins=survey(w,'p1'),pin=pins.find(p=>p.id===id),gp=pins.find(p=>p.id===goatId);
+ assert.equal(pin.kind,'Farm chicken');assert.equal(gp.kind,'Herd goat');
+ assert.equal(pins.some(p=>p.id===bird.id),false,'wild identity is not also marked');
+ assert.equal(survey(w,'p2').some(p=>p.id===id),false);
+ assert.equal(track(w,'p2',pin),undefined);
+ const poses=new Set();
+ for(let i=0;i<100;i++){
+  const current=r.presentationSnapshot(),target=track(current,'p1',pin),actual=domesticAnimal(current,bird.id);
+  assert.equal(target.id,id);assert.equal(target.x,actual.position.x);assert.equal(target.z,actual.position.z);
+  poses.add(target.z);advance(r,1);
+ }
+ assert.ok(poses.size>10,'bearing tracks the moving figure, not its old map location');
+ // Both actions are valid at the cottage. Tracking the chicken must win over
+ // the old herd-first priority, and resting chicken must not retarget the goat.
+ const before=at(r.snapshot(),home),f=select(before,'p1',id),g=select(before,'p1',goatId);
+ assert.equal(f.intent.type,'feed-chicken');assert.equal(f.intent.node,bird.id);
+ assert.equal(g.intent.type,'feed-goat');assert.equal(g.intent.node,goat.id);
+ assert.equal(select(before,'p1').intent.node,goat.id);
+ r=run(before);const c=act(r,f.intent),fed=r.snapshot();
+ assert.equal(fed.settlement.grain,before.settlement.grain-1);
+ assert.equal(fed.survival.herd[goat.id].ready,null);
+ assert.equal(fed.survival.poultry.p1.feeds,1);assert.notEqual(select(fed,'p1',id)?.intent.type,'feed-goat');
+ assert.equal(r.dispatch(c),fed.revision);
+ let chunks=fed.chunks;
+ for(let z=3;z<=5;z++)chunks=writeEdit(chunks,{x:route.start.x,y:generatedElevation(w.seed,route.start.x,z,2)+1,z},'stone');
+ const blocked={...fed,chunks};assert.equal(track(blocked,'p1',pin),undefined,'obstructed animal is not silently replaced by a wild or other owned target');
+ assert.equal(survey(blocked,'p1').some(p=>p.id===id),false);
+ assert.equal(atKitchen(w,'p1'),false);assert.equal(atDomesticAnimal(w,'p1',bird.id),true);assert.equal(canFeedChicken(w,'p1',bird.id),true);
+ assert.equal(select(w,'p1',id).intent.node,bird.id);
+ assert.equal(select(w,'p1').intent.node,bird.id,'closest reachable animal wins when untracked');
+ advance(r,eggTicks);assert.equal(restore(r.save()).survival.poultry.p1.ready,null);
+});
