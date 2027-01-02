@@ -55,7 +55,7 @@ export function settle(w:PhysicalWorld,c:Extract<Command,{type:'settle'}>):Physi
  if(blocked)throw Error('Restore the ground at x '+blocked.x+', y '+(blocked.y-1)+' and clear two spaces above it');
  const settlement:Settlement={
   version:1,plan:c.plan,builder:old?.builder??c.actor,founded:old?.founded??w.clock,
-  grain:resourceQuantity((old?.grain??0)-grain),progress:old?.progress??tick(0),harvests:old?.harvests??resourceQuantity(0)
+  ...(old?.herdCare?{herdCare:old.herdCare}:{}),grain:resourceQuantity((old?.grain??0)-grain),progress:old?.progress??tick(0),harvests:old?.harvests??resourceQuantity(0)
  };
  const entities={...w.entities,cottage:entity('cottage','building',home),rowan:entity('rowan','citizen',farmerPosition(w.seed,settlement)),
   ...(c.plan==='cottage'?{}:{barley:entity('barley','building',field)})};

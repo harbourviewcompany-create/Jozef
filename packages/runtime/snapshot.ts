@@ -20,7 +20,7 @@ function hasBothPlayers(value:Record<string,unknown>):boolean{
 }
 // Validate every economic balance from cumulative production, consumption and
 // ownership, not just the shape of the optional state. Legacy saves omit it.
-function validateSurvival(value:unknown,seed:number,clock:number,revision:number,settlement:unknown):number{
+function validateSurvival(value:unknown,seed:number,clock:number,revision:number,settlement:unknown,residentFeeds=0,careChanges=0):number{
  if(!record(value)||!record(value['stock'])||!hasBothPlayers(value['stock'])||!record(value['herd'])||!record(value['regrowAt'])||!integer(value['feeds']))throw Error('Invalid survival state');
  const keys=Object.keys(value).sort().join(','),version=value['version'],nutrition=value['nutrition'],breeding=value['breeding'],pantry=value['pantry'],gardens=value['gardens'],poultry=value['poultry'];
  const hasPantry=version===4||version===5||version===6,hasGarden=version===5||version===6;
@@ -59,7 +59,7 @@ function validateSurvival(value:unknown,seed:number,clock:number,revision:number
   if(earliest===null||due<earliest)earliest=due;
  }
  if(value['nextRegrowth']!==earliest)throw Error('Invalid forage schedule');
- let milkMeals=0,actions=feeds+goats.length-(Object.hasOwn(herd,kidId)?1:0)+birthActions,pickedBerries=0,pickedRoots=0,pickedMushrooms=0,stewCost=0;
+ let milkMeals=0,actions=feeds-residentFeeds+careChanges+goats.length-(Object.hasOwn(herd,kidId)?1:0)+birthActions,pickedBerries=0,pickedRoots=0,pickedMushrooms=0,stewCost=0;
  for(const actor of ['p1','p2'] as const){
   const p=stock[actor];if(!record(p)||Object.keys(p).sort().join(',')!=='berriesPicked,meals,milkMeals,rootsPicked')throw Error('Invalid survival stock');
   const {berriesPicked,rootsPicked,meals,milkMeals:milk}=p;
@@ -110,7 +110,7 @@ function validateSurvival(value:unknown,seed:number,clock:number,revision:number
   actions+=berriesPicked+rootsPicked+meals+milk+berriesEaten+rationsEaten;pickedBerries+=berriesPicked;pickedRoots+=rootsPicked;milkMeals+=milk;
  }
  const milk=feeds-pending-milkMeals;
- if((version===2&&(!integer(eaten)||eaten<1))||!integer(actions)||actions>revision||actions<1||pickedBerries<berries||pickedRoots<roots||pickedMushrooms<mushrooms||(version===4&&pickedMushrooms<1)||(version===5&&gardenActions<1)||(version===6&&birdCount<1)||!integer(milk)||milk+pending>foodCapacity||(feeds&&!goats.length))throw Error('Invalid survival economy');
+ if(residentFeeds>feeds||(version===2&&(!integer(eaten)||eaten<1))||!integer(actions)||actions>revision||actions<1||pickedBerries<berries||pickedRoots<roots||pickedMushrooms<mushrooms||(version===4&&pickedMushrooms<1)||(version===5&&gardenActions<1)||(version===6&&birdCount<1)||!integer(milk)||milk+pending>foodCapacity||(feeds&&!goats.length))throw Error('Invalid survival economy');
  return feeds+birthCost+stewCost+birdFeeds;
 }
 function validate(w:unknown):asserts w is State{
@@ -168,10 +168,17 @@ function validate(w:unknown):asserts w is State{
     !(beacon['stage']==='kiln'||(beacon['stage']==='lit'&&actor(beacon['keeper'])&&integer(beacon['at'])&&beacon['at']<=clock)))throw Error('Invalid beacon history');
  }
  const s=w['settlement'];
- let grainFed=0;
+ let grainFed=0,residentFeeds=0,careChanges=0;
+ const care=record(s)?s['herdCare']:undefined;
+ if(care!==undefined){
+  if(generator!==2||!record(s)||s['plan']==='cottage'||!integer(clock)||!record(care)||Object.keys(care).sort().join(',')!=='changes,enabled,fed,lastFed,started,version'||care['version']!==1||typeof care['enabled']!=='boolean'||!integer(care['changes'])||care['changes']<1||care['changes']>revision||care['enabled']!==(care['changes']%2===1)||!integer(care['started'])||!integer(s['founded'])||care['started']<s['founded']||care['started']>clock||!integer(care['fed'])||!integer(s['harvests'])||care['fed']>s['harvests']||!record(w['survival'])||!record(w['survival']['herd'])||Object.keys(w['survival']['herd']).length===0)throw Error('Invalid resident herd care');
+  const last=care['lastFed'],fed=care['fed'];
+  if(fed===0?last!==null:!integer(last)||last<=care['started']||last>clock||fed>Math.floor((last-care['started'])/barley.ticks)+1)throw Error('Invalid resident feed chronology');
+  residentFeeds=fed;careChanges=care['changes'];
+ }
  if(w['survival']!==undefined){
   if(generator!==2||!integer(clock)||!record(entities))throw Error('Survival requires Rolling Valley');
-  grainFed=validateSurvival(w['survival'],seed,clock,revision,s);
+  grainFed=validateSurvival(w['survival'],seed,clock,revision,s,residentFeeds,careChanges);
  }
  const kinds=new Map<string,string>([['p1','player'],['p2','player']]);
  const positions=new Map<string,Position>();

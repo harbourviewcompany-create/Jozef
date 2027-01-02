@@ -632,3 +632,81 @@ test('JW530 tracked owned livestock retains its figure under a saturated mixed-f
  const peer=at(w,w.entities.p1.position,'p2'),peerOrdinary=projection(peer,'p2');
  assert.equal(projection(peer,'p2',domesticPrefix+bird.id),peerOrdinary,'other player cannot prioritize a private chicken');
 });
+
+test('JW531 resident husbandry consumes a delivered barley only after the builder assigns care, preserves bread reserve and replays away from home',async()=>{
+ const w=goatFarm(),home=plot(w.seed,'cottage'),r=run(at(w,home)),before=r.snapshot();
+ const cmd=act(r,{type:'set-herd-care',enabled:true});
+ assert.equal(r.dispatch(cmd),r.revision);assert.equal(r.snapshot().settlement.herdCare.enabled,true);
+ assert.equal(r.snapshot().settlement.grain,before.settlement.grain);
+ assert.throws(()=>act(r,{type:'set-herd-care',enabled:true}),/already/);
+ const assigned=r.snapshot(),away=run(at(assigned,base().entities.p1.position)),raw=away.save(),start=away.tick;
+ const until=160-assigned.settlement.progress;
+ advance(away,until+(3-assigned.settlement.grain)*160-1);
+ assert.equal(away.snapshot().settlement.herdCare.fed,0);
+ advance(away,1);
+ const fed=away.snapshot(),id=node(w,2).id;
+ assert.equal(fed.settlement.herdCare.fed,1);assert.equal(fed.settlement.grain,3);
+ assert.equal(fed.survival.feeds,1);assert.equal(fed.survival.herd[id].ready,fed.clock+milkTicks);
+ assert.equal(fed.settlement.harvests,fed.settlement.grain+fed.survival.feeds);
+ assert.equal(fed.revision,assigned.revision);assert.deepEqual(fed.entities.rowan.position,home);
+ assert.equal(replay(raw,[event(away.tick,null)]),away.save());
+ const mid=run(restore(away.save()));advance(away,milkTicks);advance(mid,milkTicks);
+ assert.equal(mid.save(),away.save());assert.equal(foodStock(away.snapshot().survival,'p1').milk,1);
+ assert.equal(away.snapshot().settlement.herdCare.fed,1,'resting goat was not fed again');
+ advance(away,80);assert.equal(away.snapshot().settlement.herdCare.fed,2,'the next eligible real delivery starts another milk cycle');
+});
+
+test('JW531 resident care is opt-in, builder-only, pausable and cannot duplicate manual harvest or use obstructed animals',async()=>{
+ const {pastureRoute}=await import('../.typed-build/packages/world-kernel/pasture.js');
+ const {generatedElevation}=await import('../.typed-build/packages/world-kernel/geography.js');
+ const w=goatFarm(),home=plot(w.seed,'cottage'),field=plot(w.seed,'field'),id=node(w,2).id;
+ const original=run(at(w,home));advance(original,640);assert.equal(original.snapshot().settlement.herdCare,undefined);assert.equal(original.snapshot().survival.feeds,0);
+ const r=run(at(at(original.snapshot(),home),home,'p2'));assert.throws(()=>act(r,{type:'set-herd-care',enabled:true},'p2'),/builder/);
+ assert.throws(()=>act(run(at(w,base().entities.p1.position)),{type:'set-herd-care',enabled:true}),/cottage/);
+ assert.throws(()=>playerCommand({type:'set-herd-care',enabled:true},'p1',1,0),/not admitted/);
+ const raw=r.save(),start=r.tick,enable=act(r,{type:'set-herd-care',enabled:true});
+ assert.equal(gameplayFeedback(original.snapshot(),r.snapshot(),'p1'),'Rowan assigned to herd care');
+ assert.equal(replay(raw,[event(start,enable)]),r.save());
+ // A manual early reap produces one shared crop without scheduling a second
+ // hidden debit; the next natural delivery may tend the herd.
+ let manual=run(at(r.snapshot(),field));advance(manual,120);act(manual,{type:'harvest-barley',crop:manual.snapshot().settlement.harvests});
+ assert.equal(manual.snapshot().settlement.herdCare.fed,0);
+ const before=manual.snapshot();manual.suspend();manual.advance(20000);manual.start();assert.deepEqual(manual.snapshot(),before);
+ advance(manual,160);assert.equal(manual.residentHerdFeeds(),1);assert.equal(gameplayFeedback(before,manual.snapshot(),'p1'),'Rowan fed the herd · milk in 12s');
+ const persisted=manual.save();assert.equal(encode(restore(persisted)),persisted);
+ for(const mutate of [
+  s=>s.settlement.herdCare.fed++,
+  s=>s.settlement.herdCare.lastFed=s.clock+1,
+  s=>s.settlement.herdCare.changes++,
+  s=>s.settlement.herdCare.started=s.clock+1,
+  s=>delete s.settlement.herdCare.lastFed
+ ]){const corrupt=JSON.parse(persisted);mutate(corrupt);assert.throws(()=>encode(corrupt));}
+ const paused=run(at(manual.snapshot(),home));act(paused,{type:'set-herd-care',enabled:false});advance(paused,640);assert.equal(paused.residentHerdFeeds(),1);
+ assert.equal(paused.snapshot().survival.herd[id].ready,null);assert.equal(paused.snapshot().settlement.herdCare.enabled,false);
+ // A player may pause and resume without losing the historical debit count.
+ act(paused,{type:'set-herd-care',enabled:true});const resumed=paused.snapshot(),lane=pastureRoute(resumed,-1);
+ let chunks=resumed.chunks;for(let z=2;z<=8;z++)chunks=writeEdit(chunks,{x:lane.start.x,y:generatedElevation(w.seed,lane.start.x,z,2)+1,z},'stone');
+ const obstructed=run({...resumed,chunks});advance(obstructed,160);assert.equal(obstructed.residentHerdFeeds(),1);assert.equal(obstructed.snapshot().survival.herd[id].ready,null);
+ // The assignment survives the chapter upgrade; spending bread grain cannot
+ // accidentally discard care history.
+ const feast=run(at(paused.snapshot(),site(w.seed)));act(feast,{type:'settle',plan:'feast'});
+ assert.deepEqual(feast.snapshot().settlement.herdCare,resumed.settlement.herdCare);
+});
+
+test('JW531 Rowan shares the manual goat ledger, skips a goat already fed by the player and stops at the milk storage cap',async()=>{
+ const {foodCapacity}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const fixture=nurseryFixture(),r=run(at(fixture,plot(fixture.seed,'cottage')));
+ advance(r,480);const ids=Object.keys(r.snapshot().survival.herd).sort();assert.equal(ids.length,2);
+ act(r,{type:'set-herd-care',enabled:true});act(r,{type:'feed-goat',node:ids[0]});
+ advance(r,160);const fed=r.snapshot();
+ assert.equal(fed.settlement.herdCare.fed,1);assert.equal(fed.survival.feeds,2);
+ assert.equal(fed.survival.herd[ids[0]].ready,fed.clock+milkTicks-160);
+ assert.equal(fed.survival.herd[ids[1]].ready,fed.clock+milkTicks);
+ advance(r,5000);const capped=r.snapshot();
+ assert.equal(foodStock(capped.survival,'p1').milk,foodCapacity);
+ assert.equal(capped.survival.feeds,foodCapacity);
+ assert.equal(capped.settlement.herdCare.fed,foodCapacity-1);
+ assert.equal(capped.settlement.harvests,capped.settlement.grain+capped.survival.feeds);
+ assert.equal(encode(restore(r.save())),r.save());
+ advance(r,640);assert.equal(r.residentHerdFeeds(),foodCapacity-1);
+});

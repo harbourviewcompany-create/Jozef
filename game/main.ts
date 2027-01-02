@@ -146,6 +146,7 @@ function acknowledge(receipt:NonNullable<PendingSave['receipt']>){
  canvas.dataset['committedRevision']=String(receipt.revision);
  if(profile&&committedWorld)profile.movementCommitted(receipt.id,receipt.revision,walkPosition(committedWorld.entities[actor]));
 }
+let residentCheckpoint=false;
 let saving=false,failed=false,runtimeFailed=false,lastSave=0,saveNoticeRequested=false;
 let retryTimer:ReturnType<typeof setTimeout>|undefined,retryCount=0;
 function cancelRetry(){if(retryTimer!==undefined){clearTimeout(retryTimer);retryTimer=undefined;}}
@@ -395,7 +396,7 @@ function updateSurvival(w:PhysicalWorld){
  if(survivalButton.disabled!==blocked)survivalButton.disabled=blocked;
  if(field&&survivalButton.textContent!==field.label)survivalButton.textContent=field.label;
 }
-const survivalButtons=[['#eat-berries','berries'],['#eat-ration','ration'],['#cook-trail','trail'],['#cook-milk','milk'],['#cook-stew','stew'],['#cook-egg','egg'],['#feed-chicken','feedChicken'],['#feed-goat','feed'],['#breed-goats','breed'],['#root-garden','garden']] as const;
+const survivalButtons=[['#eat-berries','berries'],['#eat-ration','ration'],['#cook-trail','trail'],['#cook-milk','milk'],['#cook-stew','stew'],['#cook-egg','egg'],['#feed-chicken','feedChicken'],['#feed-goat','feed'],['#breed-goats','breed'],['#root-garden','garden'],['#resident-care','care']] as const;
 for(const [selector,key] of survivalButtons){
  const b=element(selector,HTMLButtonElement);
  b.onclick=()=>{const w=currentWorld();if(!w||shared||!rollingValley||!overlay.isOpen||survivalBusy()||b.disabled)return;
@@ -406,7 +407,8 @@ function updateSurvivalJournal(w:PhysicalWorld){
  if(!rollingValley)return;
  survivalJournal.hidden=false;
  const model=kitchenSurvival(w,actor);
- for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint],['#survival-nutrition',model.nutrition],['#survival-herd',model.herdStatus],['#survival-poultry',model.poultryStatus],['#survival-garden',model.gardenStatus],['#root-garden',model.gardenLabel]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
+ for(const selector of ['#resident-care','#resident-care-status']){const e=element(selector,HTMLElement);if(e.hidden===model.careVisible)e.hidden=!model.careVisible;}
+ for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint],['#survival-nutrition',model.nutrition],['#survival-herd',model.herdStatus],['#survival-poultry',model.poultryStatus],['#survival-garden',model.gardenStatus],['#root-garden',model.gardenLabel],['#resident-care-status',model.careStatus],['#resident-care',model.careLabel]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
  for(const [selector,key] of survivalButtons){const e=element(selector,HTMLButtonElement),disabled=!model[key]||survivalBusy();if(e.disabled!==disabled)e.disabled=disabled;}
 }
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
@@ -1024,7 +1026,7 @@ function simulate(now:number,elapsed:number,inFrame:boolean){
  const started=profile?performance.now():0;
  let n=0;
  if(!shared&&!runtimeFailed&&!failed&&inputMode.allowsGameplay()&&!document.hidden){
-  try{if(admitDrive(now))n=runtime.advance(elapsed);}
+  try{if(admitDrive(now)){const care=runtime.residentHerdFeeds();n=runtime.advance(elapsed);if(runtime.residentHerdFeeds()>care)residentCheckpoint=true;}}
   catch(error){runtimeFailed=true;pendingView.retire();motion.invalidate();runtime.suspend();cancelMovement();profile?.error();say('Simulation paused: '+message(error)+' — reload to recover the last saved world.');}
  }
  if(!shared)profile?.simulation(started,inFrame);
@@ -1034,7 +1036,8 @@ function checkpointIfDue(){
  if(!shared&&!runtimeFailed&&!failed&&!saving&&!pending.length){
   // Checkpoint only settled input or the existing periodic tick threshold.
   // Discrete commands still enter the durable journal immediately.
-  if(settleCheckpoint&&runtime.actorSettled(actor)){settleCheckpoint=false;void save();}
+  if(residentCheckpoint){residentCheckpoint=false;void save();}
+  else if(settleCheckpoint&&runtime.actorSettled(actor)){settleCheckpoint=false;void save();}
   else if(runtime.tick-lastSave>=600)void save();
  }
 }

@@ -1,4 +1,4 @@
-import {survivalAction} from '../world-kernel/survival.js';
+import {survivalAction,setHerdCare} from '../world-kernel/survival.js';
 import {collectStone} from '../world-kernel/quarry.js';
 import {harvestTree,renewableWoodland,craftHatchet} from '../world-kernel/woodland.js';
 import {drive} from '../world-kernel/locomotion.js';
@@ -44,6 +44,8 @@ export class Runtime{
   const s=this.#world.locomotion?.[actor];
   return !s||(!s.inputX&&!s.inputZ&&!s.jump&&!s.velocity.x&&!s.velocity.y&&!s.velocity.z);
  }
+ // Narrow autonomous-event count for bounded checkpoint scheduling.
+ residentHerdFeeds():number{return 'entities' in this.#world?this.#world.settlement?.herdCare?.fed??0:0;}
  get revision():Revision{return this.#world.revision;}
  get phase():Phase{return this.#phase;}get tick():Tick{return this.#tick;}
  snapshot():State{return structuredClone(this.#world);}
@@ -66,7 +68,10 @@ export class Runtime{
   catch(error){this.#world=previous;throw error;}
  }
  dispatch(input:unknown):Revision{if(this.#phase!=='running')throw Error('Runtime not running');const command=decodeCommand(input);let next:State;
-  if(command.type==='plant-roots'||command.type==='harvest-roots'||command.type==='breed-goats'||command.type==='forage'||command.type==='eat-food'||command.type==='cook-food'||command.type==='tame-goat'||command.type==='feed-goat'||command.type==='tame-chicken'||command.type==='feed-chicken'){
+  if(command.type==='set-herd-care'){
+   if(!('entities' in this.#world))throw Error('Physical world required');
+   next=setHerdCare(this.#world,command);
+  }else if(command.type==='plant-roots'||command.type==='harvest-roots'||command.type==='breed-goats'||command.type==='forage'||command.type==='eat-food'||command.type==='cook-food'||command.type==='tame-goat'||command.type==='feed-goat'||command.type==='tame-chicken'||command.type==='feed-chicken'){
    if(!('entities' in this.#world))throw Error('Physical world required');
    next=survivalAction(this.#world,command);
   }else if(command.type==='harvest-barley'){
