@@ -52,10 +52,11 @@ void main(){
  if(vDepth<cut)discard;
  vec3 n=normalize(vNormal);vec3 sun=normalize(vec3(-.6,.8,.35));
  float phase=time*.002617994;float day=.72+.28*sin(phase);
- float diffuse=max(0.,dot(n,sun));float hemisphere=.60+.16*max(0.,n.y);
- float grain=.985+.015*sin(vWorld.x*.7+vWorld.z*.9+vWorld.y*.3);
- vec3 light=vec3(hemisphere)+vec3(1.,.83,.57)*diffuse*.70;
- vec3 lit=pow(vColor*light*grain*day,vec3(.78));
+ float diffuse=max(0.,dot(n,sun));vec3 ambient=mix(vec3(.64,.56,.56),vec3(.68,.78,.94),n.y*.5+.5);
+ float grain=.965+.035*sin(vWorld.x*.23+sin(vWorld.z*.19)*2.)+.015*sin(vWorld.x*.7+vWorld.z*.9+vWorld.y*.3);
+ vec3 light=ambient+vec3(1.,.82,.52)*diffuse*.90;
+ vec3 lit=pow(vColor*light*grain*day,vec3(.74));
+ lit=mix(vec3(dot(lit,vec3(.299,.587,.114))),lit,1.08);
  vec3 fog=vec3(.59,.70,.69);float haze=1.-exp(-max(0.,vDepth-18.)*.014);
  pixel=vec4(mix(lit,fog,haze),1.);
 }`;
@@ -98,11 +99,11 @@ function shadersFor(mode:FrontierShaderMode,prepass:boolean){
  // day, fog and pow expressions. Upload must prove uniform face attributes.
  if(mode==='flat-material'){
   v=v.replace('out vec3 vNormal;','flat out vec3 vLitBase;').replace('out vec3 vColor;','')
-     .replace('vNormal=turn*normal;vColor=color;','vec3 n=normalize(turn*normal);vec3 sun=normalize(vec3(-.6,.8,.35));float diffuse=max(0.,dot(n,sun));float hemisphere=.60+.16*max(0.,n.y);vec3 light=vec3(hemisphere)+vec3(1.,.83,.57)*diffuse*.70;vLitBase=color*light;');
+     .replace('vNormal=turn*normal;vColor=color;','vec3 n=normalize(turn*normal);vec3 sun=normalize(vec3(-.6,.8,.35));float diffuse=max(0.,dot(n,sun));vec3 ambient=mix(vec3(.64,.56,.56),vec3(.68,.78,.94),n.y*.5+.5);vec3 light=ambient+vec3(1.,.82,.52)*diffuse*.90;vLitBase=color*light;');
   f=f.replace('in vec3 vNormal;','flat in vec3 vLitBase;').replace('in vec3 vColor;','')
      .replace('vec3 n=normalize(vNormal);vec3 sun=normalize(vec3(-.6,.8,.35));','')
-     .replace('float diffuse=max(0.,dot(n,sun));float hemisphere=.60+.16*max(0.,n.y);','')
-     .replace('vec3 light=vec3(hemisphere)+vec3(1.,.83,.57)*diffuse*.70;','')
+     .replace('float diffuse=max(0.,dot(n,sun));vec3 ambient=mix(vec3(.64,.56,.56),vec3(.68,.78,.94),n.y*.5+.5);','')
+     .replace('vec3 light=ambient+vec3(1.,.82,.52)*diffuse*.90;','')
      .replace('pow(vColor*light*grain*day,','pow(vLitBase*grain*day,');
  }
  // exp(0)==1, mix(lit,fog,0)==lit. Avoid the distant fog work on
