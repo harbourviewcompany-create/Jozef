@@ -502,7 +502,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
  }
  let thirdPerson=true,selfHidden=false,decorCut=0,surfaceFootingAdjustments=0;
  let armStyle:FrontierArm='standard',adventureFigures=false;
- function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose,reduced=false,chop=0){
+ function render(world:PhysicalWorld,id:ActorId,yaw:number,pitch:number,target:Position,localPose?:Pose,peerPose?:Pose,reduced=false,chop=0,tracked?:string){
   surfaceFootingAdjustments=0;let adjustedFeet=0;
   lens=undefined;rays.invalidate();drawCalls=submitted=available=depthDrawCalls=0;pendingDraws.length=0;
   if(disposed||lost)throw Error('Frontier GPU unavailable');
@@ -611,7 +611,7 @@ export function createFrontierGPU(canvas:HTMLCanvasElement,owner=new RenderingRe
   const pitchScore=visible.some(e=>e.id==='pitch')?world.settlement?.mill?.pitch?.scores[id]:undefined;
   const peerScore=pitchScore?world.settlement?.mill?.pitch?.scores[id==='p1'?'p2':'p1']:undefined;
   const peerShot=peerScore?.last!==undefined&&world.clock>=peerScore.last&&world.clock-peerScore.last<20;
-  const survivalFigures=world.generator===2?survivalProjection(world,id).slice(0,Math.max(0,MAX_FIGURES-visible.length-(pitchScore?2:0))):[];
+  const survivalFigures=world.generator===2?survivalProjection(world,id,tracked).slice(0,Math.max(0,MAX_FIGURES-visible.length-(pitchScore?2:0))):[];
   deferOpaque=prepass&&visible.length+survivalFigures.length+(pitchScore?2:0)<=MAX_FIGURES;
   try{
   if(graph.isDirty('background'))graph.execute(['background'],node=>{if(node==='background'){graphics.viewport(0,0,width,height);backgroundUpdates++;}});

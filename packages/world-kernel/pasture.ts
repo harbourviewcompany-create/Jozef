@@ -1,7 +1,7 @@
 import type {PhysicalWorld,Position} from './contracts.js';
 import {plot} from './settlement.js';
 import {generatedElevation} from './geography.js';
-import {supportsRootedVegetation} from './index.js';
+import {supportsRootedVegetation,voxel} from './index.js';
 
 // A fixed, bounded set of five lanes south of the cottage. No mutable animal
 // entity store, world search, pathfinding worker or new simulation clock.
@@ -15,18 +15,24 @@ export function pastureRoute(w:PhysicalWorld,lane:number):Route|null{
  if(!cache||cache.seed!==w.seed){cache={seed:w.seed,routes:new Map()};terrainRoutes.set(source,cache);}
  const routes=cache.routes;
  if(routes.has(lane))return routes.get(lane)??null;
- const x=plot(w.seed,'cottage').x+lane,first=Math.abs(lane)===2?3:2,last=5;
+ const x=plot(w.seed,'cottage').x+lane,first=Math.abs(lane)===2?3:2;
+ function find(first:number,last:number,reserve=false):Route|null{
  let start:Position|undefined,end:Position|undefined,best:Route|null=null;
  // Prefer the longest contiguous supported same-height run; ties keep the
  // nearest to the cottage. A slope or edited column splits a run instead
  // of allowing a goat to float through it. Four columns per lane maximum.
  for(let z=first;z<=last;z++){
   const y=generatedElevation(w.seed,x,z,2)+1;
-  if(!supportsRootedVegetation(w,x,z,y-1)){start=undefined;end=undefined;continue;}
+  if(!supportsRootedVegetation(w,x,z,y-1)||(reserve&&voxel(w,{x,y:y+1,z})!==null)){start=undefined;end=undefined;continue;}
   const p={x,y,z};
   if(!start||!end||y!==end.y){start=p;end=p;}else end=p;
   if(!best||end.z-start.z>best.end.z-best.start.z)best={start,end};
  }
+ return best;
+ }
+ // Keep every existing usable primary route. Only a fully obstructed lane
+ // relocates to its own three-column refuge, never through an obstacle.
+ const best=find(first,5)??find(6,8,true);
  const route=best?Object.freeze({start:Object.freeze(best.start),end:Object.freeze(best.end)}):null;
  routes.set(lane,route);
  return route;

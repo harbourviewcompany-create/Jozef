@@ -1,3 +1,4 @@
+import {domesticPrefix} from './domestic-target.js';
 import {createFieldSurvival,kitchenSurvival,type SurvivalIntent} from './survival-hud.js';
 import {phoneHud} from "./phone-hud.js";
 import {createTrailTracker,projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
@@ -651,7 +652,7 @@ function draw(w=currentWorld()){
   const {width,height}=logicalSize(),ratio=Math.min(1,(adaptiveGPU?gpuQuality.pixels:720)/Math.max(width,height));
   frontier.resize(Math.round(width*ratio),Math.round(height*ratio));
   const pose=frontierThird||w.locomotion?.[actor]?localPose:{...localPose,visual:firstPersonPosition(w,w.entities[actor].position,localPose.visual,reduced)};
-  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced,strike);
+  frontier.render(w,actor,camera.yaw,camera.pitch,hud.target,pose,otherPose,reduced,strike,destination?.id);
   if(strike){const phase=String(strike);if(frontierCanvas.dataset['chopPhase']!==phase)frontierCanvas.dataset['chopPhase']=phase;}
   else if(frontierCanvas.dataset['chopPhase']!==undefined)delete frontierCanvas.dataset['chopPhase'];
   if(frontierCanvas.dataset['terrainGeometry']!==terrainGeometry)frontierCanvas.dataset['terrainGeometry']=terrainGeometry;
@@ -670,7 +671,7 @@ function draw(w=currentWorld()){
   if(profile){const usage=renderingResources.report();profile.resources(usage.bytes,usage.peakBytes,usage.allocations,'frontier');profile.gpu(frontier.report());if(stage)profile.displayBacking(stage.report());}
   return true;
  }
- const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch});
+ const rendered=renderer.render(ctx,{w,actor,reduced,peerPosition,localPose,otherPose,hud,walking,eyes,view,yaw:camera.yaw,pitch:camera.pitch,tracked:destination?.id});
  profile?.rendererEnd();
  if(profile?.traceActive&&walking&&eyes)profile.raster(eyes.resourceUsage().rebuilds);
  if(rendered.rendered){if(rendered.movementPosition)movementFrame(w.revision,rendered.movementPosition);projection=rendered.projection;picks=rendered.picks;presentedWorld=w;updateAim(w,localPose.moving);if(walking){if(canvas.getAttribute('aria-label')!=='First-person world')canvas.setAttribute('aria-label','First-person world');if(canvas.getAttribute('aria-busy')!=='false')canvas.setAttribute('aria-busy','false');}}
@@ -780,6 +781,11 @@ mapToggle.onclick=()=>{
   const target=pins.find(pin=>pin.kind===kind);
   if(target)route('Track '+kind.toLowerCase()+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
  }
+ let goatNumber=0;
+ for(const target of pins.filter(pin=>pin.id.startsWith(domesticPrefix)).sort((a,b)=>a.id.localeCompare(b.id))){
+  const name=target.kind.toLowerCase()+(target.kind==='Herd goat'?' '+(++goatNumber):'');
+  route('Track '+name+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
+ }
  if(destination)route('Stop tracking');
 };
 function updateBearing(w:PhysicalWorld){
@@ -787,7 +793,8 @@ function updateBearing(w:PhysicalWorld){
  const target=q?trackedTarget(w,actor,q,baseSite):undefined;
  if(q&&!target){
   destination=undefined;
-  if(['Tree','Stone','Berries','Roots','Mushrooms','Goat','Chicken'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
+  if(q.id.startsWith(domesticPrefix))say('Animal unavailable · clear its pasture and reopen the map.');
+  else if(['Tree','Stone','Berries','Roots','Mushrooms','Goat','Chicken'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
  }else if(q&&target&&q.id!=='project'&&q.id!==target.id){
   // Keep following the next live resource without opening the menu again.
   destination=target;

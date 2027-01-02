@@ -210,3 +210,56 @@ test('feed a grazing goat in the pasture outside the kitchen and preserve produc
  const reloaded=await checkpoint(page);expect(reloaded.survival.feeds).toBe(1);expect(reloaded.survival.herd[node(2).id].ready).toBe(saved.survival.herd[node(2).id].ready);
  await expect(page.locator('#survival-action')).not.toHaveText('Feed goat · 1 barley');
 });
+
+test('track the farm chicken separately from wild animals and feed the selected animal without feeding the goat',async({page})=>{
+ const {start,at,node,act,site,plot,survivalPosition}=await fixtures();
+ const {canonicalSurvival}=await import('../.typed-build/packages/world-kernel/survival.js');
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}]);
+ for(const i of [0,1])w=act(at(w,survivalPosition(w,node(i))),[{type:'forage',node:node(i).id}]);
+ w=act(at(w,plot(w.seed,'cottage')),[{type:'cook-food',recipe:'trail'}]);
+ w=act(at(w,survivalPosition(w,node(2))),[{type:'tame-goat',node:node(2).id}]);
+ const root=canonicalSurvival(w.seed,'2,1,1');
+ w=act(at(w,survivalPosition(w,root)),[{type:'forage',node:root.id}]);
+ w=act(at(w,survivalPosition(w,node(4))),[{type:'tame-chicken',node:node(4).id}],160);
+ await launch(page,at(w,plot(w.seed,'cottage')));
+ await expect(page.locator('#survival-action')).toHaveText('Feed goat · 1 barley');
+ await page.locator('#hud-menu').click();await page.locator('#map-toggle').click();
+ await expect(page.getByRole('button',{name:/Track herd goat/})).toBeVisible();
+ await page.getByRole('button',{name:/Track farm chicken/}).click();
+ await expect(page.locator('#bearing')).toHaveAttribute('data-target','domestic:'+node(4).id);
+ await expect(page.locator('#survival-action')).toHaveText('Feed chicken · 1 barley');
+ await page.locator('#survival-action').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival?.poultry?.p1?.feeds).toBe(1);
+ const saved=await checkpoint(page);expect(saved.survival.feeds).toBe(0);expect(saved.survival.herd[node(2).id].ready).toBeNull();
+ expect(saved.settlement.harvests).toBe(saved.settlement.grain+1);
+ await expect(page.locator('#survival-action')).not.toHaveText('Feed goat · 1 barley');
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ expect((await checkpoint(page)).survival.poultry.p1.feeds).toBe(1);
+});
+
+test('blocked chicken pasture relocates the tracked bird and preserves egg production from reserve ground',async({page})=>{
+ const {start,at,node,act,site,plot,survivalPosition}=await fixtures(),bird=node(4);
+ const {pastureRoute}=await import('../.typed-build/packages/world-kernel/pasture.js');
+ const {generatedElevation}=await import('../.typed-build/packages/world-kernel/geography.js');
+ const {writeEdit}=await import('../.typed-build/packages/world-kernel/spatial.js');
+ const {atKitchen,atDomesticAnimal}=await import('../.typed-build/packages/world-kernel/survival.js');
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}],160);
+ w=act(at(w,survivalPosition(w,node(1))),[{type:'forage',node:node(1).id}]);
+ w=act(at(w,survivalPosition(w,bird)),[{type:'tame-chicken',node:bird.id}]);
+ const old=pastureRoute(w,-2);let chunks=w.chunks;
+ for(let z=3;z<=5;z++)chunks=writeEdit(chunks,{x:old.start.x,y:generatedElevation(w.seed,old.start.x,z,2)+1,z},'stone');
+ w={...w,chunks};
+ const reserve=pastureRoute(w,-2);expect(reserve.start.z).toBeGreaterThan(5);
+ w=at(w,reserve.end);expect(atKitchen(w,'p1')).toBe(false);expect(atDomesticAnimal(w,'p1',bird.id)).toBe(true);
+ await launch(page,w);
+ await page.locator('#hud-menu').click();await page.locator('#map-toggle').click();
+ await page.getByRole('button',{name:/Track farm chicken/}).click();
+ await expect(page.locator('#bearing')).toHaveAttribute('data-target','domestic:'+bird.id);
+ await expect(page.locator('#survival-action')).toHaveText('Feed chicken · 1 barley');
+ await page.locator('#survival-action').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival?.poultry?.p1?.feeds).toBe(1);
+ const saved=await checkpoint(page);expect(saved.settlement.harvests).toBe(saved.settlement.grain+1);
+ expect(saved.survival.poultry.p1.ready).toBeGreaterThan(saved.clock);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ expect((await checkpoint(page)).survival.poultry.p1.ready).toBe(saved.survival.poultry.p1.ready);
+});

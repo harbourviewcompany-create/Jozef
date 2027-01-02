@@ -1,4 +1,5 @@
-import {localSurvival,canonicalSurvival,availableSurvival} from '../packages/world-kernel/survival.js';
+import {domesticPrefix} from './domestic-target.js';
+import {localSurvival,canonicalSurvival,availableSurvival,domesticAnimal,chicken,kidId,goatBreeding} from '../packages/world-kernel/survival.js';
 import {works,barley} from '../packages/world-kernel/content.js';
 import {marketSite} from '../packages/world-kernel/trade.js';
 import {landmark} from '../packages/world-kernel/valley.js';
@@ -11,8 +12,19 @@ import {rockSlots} from '../packages/world-kernel/quarry.js';
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
 
 type Point={x:number;z:number};
-export type Pin=Point&{kind:'Tree'|'Stone'|'Beacon'|'Shelter'|'Market'|'Mill'|'Pitch'|'Field'|'Cottage'|'Berries'|'Roots'|'Mushrooms'|'Goat'|'Chicken';id:string};
+export type Pin=Point&{kind:'Tree'|'Stone'|'Beacon'|'Shelter'|'Market'|'Mill'|'Pitch'|'Field'|'Cottage'|'Berries'|'Roots'|'Mushrooms'|'Goat'|'Chicken'|'Herd goat'|'Young goat'|'Farm chicken';id:string};
 export const radius=24;
+
+export function domesticPin(w:PhysicalWorld,actor:ActorId,id:string):Pin|undefined{
+ if(!id.startsWith(domesticPrefix))return undefined;
+ const node=id.slice(domesticPrefix.length);
+ const goat=w.survival&&Object.hasOwn(w.survival.herd,node),bird=chicken(w.survival,actor);
+ if(!goat&&bird?.id!==node)return undefined;
+ const animal=domesticAnimal(w,node);
+ if(!animal)return undefined;
+ const kind=goat?(node===kidId&&goatBreeding(w.survival)?.stage==='kid'?'Young goat':'Herd goat'):'Farm chicken';
+ return {...animal.position,kind,id};
+}
 export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
  const p=interactionOrigin(w,actor),pins:Pin[]=[];
  const distance=(a:Point)=>Math.hypot(a.x-p.x,a.z-p.z);
@@ -31,6 +43,10 @@ export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
   for(const r of rockSlots(cell,x,z))add('Stone',r);
  }
  pins.push(...localSurvival(w,actor,radius));
+ const bird=chicken(w.survival,actor);
+ for(const node of [...Object.keys(w.survival?.herd??{}),...(bird?[bird.id]:[])]){
+  const pin=domesticPin(w,actor,domesticPrefix+node);if(pin&&distance(pin)<=radius)pins.push(pin);
+ }
  pins.push({...site(w.seed),kind:'Beacon',id:'home'});
  for(const [id,kind] of [['cottage','Cottage'],['barley','Field'],['mira','Market'],['mill','Mill'],['pitch','Pitch']] as const){
   const entity=w.entities[id];
@@ -47,6 +63,7 @@ export function createTrailTracker(){
  return (w:PhysicalWorld,actor:ActorId,pin:Pin,base?:Point):Pin|undefined=>{
   if(w.generator!==2)return undefined;
   if(pin.id==='project')return projectPin(w,actor);
+  if(pin.id.startsWith(domesticPrefix))return domesticPin(w,actor,pin.id);
   if(pin.kind==='Shelter')return base?{...base,kind:'Shelter',id:'plan'}:undefined;
   if(pin.kind==='Berries'||pin.kind==='Roots'||pin.kind==='Mushrooms'||pin.kind==='Goat'||pin.kind==='Chicken'){
    const edits=w.version===2?w.chunks:w.edits;
@@ -89,7 +106,8 @@ export function drawSurvey(canvas:HTMLCanvasElement,w:PhysicalWorld,actor:ActorI
   const x=196+(pin.x-ox)*8,y=196+(pin.z-oz)*8;
   c.fillStyle=pin.kind==='Tree'?'#b5de86':pin.kind==='Stone'?'#e9eef4':pin.kind==='Berries'?'#f98199':pin.kind==='Roots'?'#e2a161':pin.kind==='Mushrooms'?'#d9a9ec':(pin.kind==='Goat'||pin.kind==='Chicken')?'#fff0c9':pin.kind==='Shelter'?'#ff9867':pin.kind==='Beacon'?'#ffda76':'#bbacff';
   c.strokeStyle='#183934';c.lineWidth=2;c.beginPath();
-  if(pin.kind==='Tree'){c.moveTo(x,y-8);c.lineTo(x+6,y+5);c.lineTo(x-6,y+5);c.closePath();}
+  if(pin.id.startsWith(domesticPrefix)){c.fillStyle='#f8dd8b';c.arc(x,y,6,0,Math.PI*2);}
+  else if(pin.kind==='Tree'){c.moveTo(x,y-8);c.lineTo(x+6,y+5);c.lineTo(x-6,y+5);c.closePath();}
   else if(pin.kind==='Berries'||pin.kind==='Roots'||pin.kind==='Mushrooms'||pin.kind==='Goat'||pin.kind==='Chicken'){c.moveTo(x,y-7);c.lineTo(x+7,y);c.lineTo(x,y+7);c.lineTo(x-7,y);c.closePath();}
   else if(pin.kind==='Stone')c.arc(x,y,6,0,Math.PI*2);
   else c.rect(x-8,y-8,16,16);

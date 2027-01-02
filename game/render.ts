@@ -10,7 +10,7 @@ import {worldVegetationAt,paintVegetation} from './vegetation.js';
 import {supportsRootedVegetation} from '../packages/world-kernel/index.js';
 import {RenderingSurface} from './render-surface.js';
 export type Pick={x:number;y:number;position:Position};
-type Frame={w:PhysicalWorld;actor:ActorId;reduced:boolean;peerPosition:Position|undefined;localPose:Pose;otherPose:Pose;hud:ReturnType<ReturnType<typeof createHud>>;walking:boolean;eyes:ReturnType<typeof explorer>|undefined;view:'classic'|'valley';yaw:number;pitch:number};
+type Frame={w:PhysicalWorld;actor:ActorId;reduced:boolean;peerPosition:Position|undefined;localPose:Pose;otherPose:Pose;hud:ReturnType<ReturnType<typeof createHud>>;walking:boolean;eyes:ReturnType<typeof explorer>|undefined;view:'classic'|'valley';yaw:number;pitch:number;tracked?:string|undefined};
 export function createWorldRenderer(resources=new RenderingResources(),options:{cachePlans?:boolean;clipUnderlay?:boolean;partialUnderlay?:'background-clip'|'full-only'|'scenery-clip'}={}){
  // landscapeBase covers every backing pixel; declare that surface opaque so
  // the browser can use opaque composition without repeated alpha blending.
@@ -19,7 +19,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
  let valleyPicks:Pick[]=[];
  let omittedUnderlayPixels=0;
  function renderWorld(ctx:CanvasRenderingContext2D,frame:Frame){
- const {w,actor,reduced,peerPosition,localPose,otherPose,walking,eyes,view,yaw,pitch}=frame;
+ const {w,actor,reduced,peerPosition,localPose,otherPose,walking,eyes,view,yaw,pitch,tracked}=frame;
  const {target,stage,lit,progress,feast,market,field,dx,dz}=frame.hud;
  const p=w.entities[actor].position;
  const width=ctx.canvas.width,height=ctx.canvas.height;
@@ -48,7 +48,7 @@ export function createWorldRenderer(resources=new RenderingResources(),options:{
  }
  function atmosphere(){ctx.save();try{ctx.scale(width/800,height/544);plans.paintLight(ctx,w.clock,width,height);plans.paintRain(ctx,w.seed,w.clock,reduced);}finally{ctx.restore();}}
  const picks:Pick[]=[];
- if(walking&&eyes){const submitted=eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose,paintScenery);if(submitted)atmosphere();return {projection:undefined,picks,rendered:!!submitted,movementPosition:submitted||undefined};}
+ if(walking&&eyes){const submitted=eyes.render(ctx,w,actor,yaw,pitch,target,peerPosition??otherPose.visual,progress,otherPose,reduced,localPose,paintScenery,tracked);if(submitted)atmosphere();return {projection:undefined,picks,rendered:!!submitted,movementPosition:submitted||undefined};}
  paintScenery(height);
  if(view==='classic'){
   const {geometry:projection,entities}=projections.classic(w,actor,Math.ceil(width/32),Math.ceil(height/32));

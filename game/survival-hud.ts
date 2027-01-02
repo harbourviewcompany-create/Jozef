@@ -1,9 +1,10 @@
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
-import {localSurvival,canForage,canTame,canCook,canFeed,canBreed,canEat,nourishment,foodStock,mushroomStock,goatBreeding,atKitchen,herdLimit,rootGarden,rootGardenReady,rootGardenGround,canPlantRoots,canHarvestRoots,gardenTicks,gardenYield,plantCapacity,chicken,eggStock,eggCapacity,canTameChicken,canFeedChicken,nearPasture,type SurvivalNode} from '../packages/world-kernel/survival.js';
+import {localSurvival,canForage,canTame,canCook,canFeed,canBreed,canEat,nourishment,foodStock,mushroomStock,goatBreeding,atKitchen,herdLimit,rootGarden,rootGardenReady,rootGardenGround,canPlantRoots,canHarvestRoots,gardenTicks,gardenYield,plantCapacity,chicken,eggStock,eggCapacity,canTameChicken,canFeedChicken,nearPasture,domesticAnimal,type SurvivalNode} from '../packages/world-kernel/survival.js';
 import {atBarleyField,canHarvestBarley,ripeBarleyProgress} from '../packages/world-kernel/settlement.js';
 import {barley,works} from '../packages/world-kernel/content.js';
 import {resourceQuantity,type ResourceQuantity} from '../packages/world-kernel/domain.js';
 import {interactionOrigin} from '../packages/world-kernel/locomotion.js';
+import {domesticPrefix} from './domestic-target.js';
 export type SurvivalIntent=Readonly<{type:'forage'|'tame-goat'|'feed-goat'|'tame-chicken'|'feed-chicken';node:string}|{type:'cook-food';recipe:'trail'|'milk'|'stew'|'egg'}|{type:'harvest-barley'|'plant-roots'|'harvest-roots';crop:ResourceQuantity}>;
 // Cache node enumeration independently of camera/simulation frames. The actual
 // command still rechecks exact current reach, terrain and ingredient balances.
@@ -27,18 +28,37 @@ function gardenAction(w:PhysicalWorld,actor:ActorId){
  if(canPlantRoots(w,actor))return {label:'Plant garden · 1 root',intent:{type:'plant-roots',crop} as const};
  return undefined;
 }
-function animalAction(w:PhysicalWorld,actor:ActorId){
+function animalAction(w:PhysicalWorld,actor:ActorId,tracked?:string){
  if(!w.survival||!w.settlement?.grain)return undefined;
  const herd=Object.keys(w.survival.herd),bird=chicken(w.survival,actor);
- if(!herd.length&&!bird||!atKitchen(w,actor)&&!nearPasture(w,actor))return undefined;
- const resting=herd.sort().find(id=>canFeed(w,actor,id));
- if(resting)return {label:'Feed goat · 1 barley',intent:{type:'feed-goat',node:resting} as const};
- if(bird&&canFeedChicken(w,actor,bird.id))return {label:'Feed chicken · 1 barley',intent:{type:'feed-chicken',node:bird.id} as const};
- return undefined;
+ if(!herd.length&&!bird)return undefined;
+ const kitchen=atKitchen(w,actor);if(!kitchen&&!nearPasture(w,actor))return undefined;
+ const selected=tracked?.startsWith(domesticPrefix)?tracked.slice(domesticPrefix.length):undefined;
+ const goatAction=(node:string)=>({label:'Feed goat · 1 barley',intent:{type:'feed-goat',node} as const});
+ const chickenAction=(node:string)=>({label:'Feed chicken · 1 barley',intent:{type:'feed-chicken',node} as const});
+ if(selected!==undefined){
+  if(herd.includes(selected)&&canFeed(w,actor,selected))return goatAction(selected);
+  if(bird?.id===selected&&canFeedChicken(w,actor,selected))return chickenAction(selected);
+  return undefined; // never silently feed another animal when a target is selected
+ }
+ // At the cottage retain the established journal/action priority. In the
+ // pasture select the closest actual reachable animal, with stable tie order.
+ if(kitchen){const goat=herd.sort().find(node=>canFeed(w,actor,node));if(goat)return goatAction(goat);if(bird&&canFeedChicken(w,actor,bird.id))return chickenAction(bird.id);return undefined;}
+ const p=interactionOrigin(w,actor);
+ let best:ReturnType<typeof goatAction>|ReturnType<typeof chickenAction>|undefined,distance=Infinity;
+ function consider(action:NonNullable<typeof best>){
+  const animal=domesticAnimal(w,action.intent.node);if(!animal)return;
+  const q=animal.position,d=Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z);
+  if(d<distance){best=action;distance=d;}
+ }
+ for(const node of herd.sort())if(canFeed(w,actor,node))consider(goatAction(node));
+ if(bird&&canFeedChicken(w,actor,bird.id))consider(chickenAction(bird.id));
+ return best;
 }
-export function fieldSurvival(w:PhysicalWorld,actor:ActorId,nodes:readonly SurvivalNode[],tracked?:string,feed:ReturnType<typeof animalAction>|null=animalAction(w,actor)){
+export function fieldSurvival(w:PhysicalWorld,actor:ActorId,nodes:readonly SurvivalNode[],tracked?:string,feed:ReturnType<typeof animalAction>|null=animalAction(w,actor,tracked)){
  const selected=nodes.find(n=>n.id===tracked),wild=selected?wildAction(w,actor,selected):undefined;
  if(wild)return wild;
+ if(tracked?.startsWith(domesticPrefix)&&feed)return feed;
  if(canHarvestBarley(w,actor)&&w.settlement)return {label:'Harvest ripe barley · 1 crop',intent:{type:'harvest-barley',crop:w.settlement.harvests} as const};
  if(feed)return feed;
  const garden=gardenAction(w,actor);if(garden)return garden;
@@ -48,7 +68,7 @@ export function fieldSurvival(w:PhysicalWorld,actor:ActorId,nodes:readonly Survi
 export function createFieldSurvival(){
  const nearby=createSurvivalNearby();let key:readonly unknown[]|undefined,field:ReturnType<typeof fieldSurvival>;
  return (w:PhysicalWorld,actor:ActorId,tracked?:string)=>{
-  const p=interactionOrigin(w,actor),feed=animalAction(w,actor),inputs=[w.seed,actor,p.x,p.y,p.z,w.version===2?w.chunks:w.edits,w.survival,w.settlement?.plan,w.settlement?.harvests,(w.settlement?.progress??0)>=ripeBarleyProgress,w.settlement?.grain,w.settlement?.mill?.flour,rootGardenReady(w,actor),tracked,feed?.intent.type,feed?.intent.node];
+  const p=interactionOrigin(w,actor),feed=animalAction(w,actor,tracked),inputs=[w.seed,actor,p.x,p.y,p.z,w.version===2?w.chunks:w.edits,w.survival,w.settlement?.plan,w.settlement?.harvests,(w.settlement?.progress??0)>=ripeBarleyProgress,w.settlement?.grain,w.settlement?.mill?.flour,rootGardenReady(w,actor),tracked,feed?.intent.type,feed?.intent.node];
   if(!key||inputs.some((v,i)=>v!==key![i])){key=inputs;field=fieldSurvival(w,actor,nearby(w,actor),tracked,feed??null);}
   return field;
  };
