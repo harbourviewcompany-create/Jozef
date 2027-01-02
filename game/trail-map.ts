@@ -11,7 +11,7 @@ import {rockSlots} from '../packages/world-kernel/quarry.js';
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
 
 type Point={x:number;z:number};
-export type Pin=Point&{kind:'Tree'|'Stone'|'Beacon'|'Shelter'|'Market'|'Mill'|'Pitch'|'Field'|'Cottage'|'Berries'|'Roots'|'Mushrooms'|'Goat';id:string};
+export type Pin=Point&{kind:'Tree'|'Stone'|'Beacon'|'Shelter'|'Market'|'Mill'|'Pitch'|'Field'|'Cottage'|'Berries'|'Roots'|'Mushrooms'|'Goat'|'Chicken';id:string};
 export const radius=24;
 export function survey(w:PhysicalWorld,actor:ActorId,base?:Point){
  const p=interactionOrigin(w,actor),pins:Pin[]=[];
@@ -48,7 +48,7 @@ export function createTrailTracker(){
   if(w.generator!==2)return undefined;
   if(pin.id==='project')return projectPin(w,actor);
   if(pin.kind==='Shelter')return base?{...base,kind:'Shelter',id:'plan'}:undefined;
-  if(pin.kind==='Berries'||pin.kind==='Roots'||pin.kind==='Mushrooms'||pin.kind==='Goat'){
+  if(pin.kind==='Berries'||pin.kind==='Roots'||pin.kind==='Mushrooms'||pin.kind==='Goat'||pin.kind==='Chicken'){
    const edits=w.version===2?w.chunks:w.edits;
    if(checked!==pin||terrain!==edits||seed!==w.seed||survival!==w.survival){
     checked=pin;terrain=edits;seed=w.seed;survival=w.survival;
@@ -87,10 +87,10 @@ export function drawSurvey(canvas:HTMLCanvasElement,w:PhysicalWorld,actor:ActorI
  }
  for(const pin of [...pins].reverse()){
   const x=196+(pin.x-ox)*8,y=196+(pin.z-oz)*8;
-  c.fillStyle=pin.kind==='Tree'?'#b5de86':pin.kind==='Stone'?'#e9eef4':pin.kind==='Berries'?'#f98199':pin.kind==='Roots'?'#e2a161':pin.kind==='Mushrooms'?'#d9a9ec':pin.kind==='Goat'?'#fff0c9':pin.kind==='Shelter'?'#ff9867':pin.kind==='Beacon'?'#ffda76':'#bbacff';
+  c.fillStyle=pin.kind==='Tree'?'#b5de86':pin.kind==='Stone'?'#e9eef4':pin.kind==='Berries'?'#f98199':pin.kind==='Roots'?'#e2a161':pin.kind==='Mushrooms'?'#d9a9ec':(pin.kind==='Goat'||pin.kind==='Chicken')?'#fff0c9':pin.kind==='Shelter'?'#ff9867':pin.kind==='Beacon'?'#ffda76':'#bbacff';
   c.strokeStyle='#183934';c.lineWidth=2;c.beginPath();
   if(pin.kind==='Tree'){c.moveTo(x,y-8);c.lineTo(x+6,y+5);c.lineTo(x-6,y+5);c.closePath();}
-  else if(pin.kind==='Berries'||pin.kind==='Roots'||pin.kind==='Mushrooms'||pin.kind==='Goat'){c.moveTo(x,y-7);c.lineTo(x+7,y);c.lineTo(x,y+7);c.lineTo(x-7,y);c.closePath();}
+  else if(pin.kind==='Berries'||pin.kind==='Roots'||pin.kind==='Mushrooms'||pin.kind==='Goat'||pin.kind==='Chicken'){c.moveTo(x,y-7);c.lineTo(x+7,y);c.lineTo(x,y+7);c.lineTo(x-7,y);c.closePath();}
   else if(pin.kind==='Stone')c.arc(x,y,6,0,Math.PI*2);
   else c.rect(x-8,y-8,16,16);
   c.fill();c.stroke();

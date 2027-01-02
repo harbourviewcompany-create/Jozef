@@ -394,7 +394,7 @@ function updateSurvival(w:PhysicalWorld){
  if(survivalButton.disabled!==blocked)survivalButton.disabled=blocked;
  if(field&&survivalButton.textContent!==field.label)survivalButton.textContent=field.label;
 }
-const survivalButtons=[['#eat-berries','berries'],['#eat-ration','ration'],['#cook-trail','trail'],['#cook-milk','milk'],['#cook-stew','stew'],['#feed-goat','feed'],['#breed-goats','breed'],['#root-garden','garden']] as const;
+const survivalButtons=[['#eat-berries','berries'],['#eat-ration','ration'],['#cook-trail','trail'],['#cook-milk','milk'],['#cook-stew','stew'],['#cook-egg','egg'],['#feed-chicken','feedChicken'],['#feed-goat','feed'],['#breed-goats','breed'],['#root-garden','garden']] as const;
 for(const [selector,key] of survivalButtons){
  const b=element(selector,HTMLButtonElement);
  b.onclick=()=>{const w=currentWorld();if(!w||shared||!rollingValley||!overlay.isOpen||survivalBusy()||b.disabled)return;
@@ -405,7 +405,7 @@ function updateSurvivalJournal(w:PhysicalWorld){
  if(!rollingValley)return;
  survivalJournal.hidden=false;
  const model=kitchenSurvival(w,actor);
- for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint],['#survival-nutrition',model.nutrition],['#survival-herd',model.herdStatus],['#survival-garden',model.gardenStatus],['#root-garden',model.gardenLabel]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
+ for(const [selector,value] of [['#survival-stock',model.stock],['#survival-hint',model.hint],['#survival-nutrition',model.nutrition],['#survival-herd',model.herdStatus],['#survival-poultry',model.poultryStatus],['#survival-garden',model.gardenStatus],['#root-garden',model.gardenLabel]] as const){const e=element(selector,HTMLElement);if(e.textContent!==value)e.textContent=value;}
  for(const [selector,key] of survivalButtons){const e=element(selector,HTMLButtonElement),disabled=!model[key]||survivalBusy();if(e.disabled!==disabled)e.disabled=disabled;}
 }
 const updateHud=createHud({quest,action,climbButton,sell,project,inventory:element('#inventory',HTMLElement)},command);
@@ -776,7 +776,7 @@ mapToggle.onclick=()=>{
  if(forecast){
   const note=document.createElement('p');note.style.gridColumn='1 / -1';note.textContent=forecast;routes.append(note);
  }
- for(const kind of ['Stone','Tree','Berries','Roots','Mushrooms','Goat','Beacon','Shelter','Cottage','Field','Market','Mill','Pitch'] as const){
+ for(const kind of ['Stone','Tree','Berries','Roots','Mushrooms','Goat','Chicken','Beacon','Shelter','Cottage','Field','Market','Mill','Pitch'] as const){
   const target=pins.find(pin=>pin.kind===kind);
   if(target)route('Track '+kind.toLowerCase()+' · '+Math.round(Math.hypot(target.x-origin.x,target.z-origin.z))+' blocks',target);
  }
@@ -787,7 +787,7 @@ function updateBearing(w:PhysicalWorld){
  const target=q?trackedTarget(w,actor,q,baseSite):undefined;
  if(q&&!target){
   destination=undefined;
-  if(['Tree','Stone','Berries','Roots','Mushrooms','Goat'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
+  if(['Tree','Stone','Berries','Roots','Mushrooms','Goat','Chicken'].includes(q.kind))say('No more nearby '+q.kind.toLowerCase()+' · explore and reopen the map.');
  }else if(q&&target&&q.id!=='project'&&q.id!==target.id){
   // Keep following the next live resource without opening the menu again.
   destination=target;

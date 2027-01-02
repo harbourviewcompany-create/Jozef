@@ -154,3 +154,38 @@ test('plant a root garden through the field action and harvest a ripe crop acros
  await page.locator('#hud-menu').click();await expect(page.locator('#survival-stock')).toContainText('Roots 3');
  expect((await checkpoint(page)).survival.gardens.p1.plantedAt).toBeNull();
 });
+
+test('track and tame a wild chicken in the field, then reload its personal ownership',async({page})=>{
+ const {start,at,node,act,site,survivalPosition}=await fixtures(),bird=node(4);
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}]);
+ w=act(at(w,survivalPosition(w,node(1))),[{type:'forage',node:node(1).id}]);
+ await launch(page,at(w,survivalPosition(w,bird)));
+ await page.locator('#hud-menu').click();await page.locator('#map-toggle').click();await page.getByRole('button',{name:/Track chicken/}).click();
+ await expect(page.locator('#bearing')).toHaveAttribute('data-target',bird.id);
+ await expect(page.locator('#survival-action')).toHaveText('Tame chicken · 1 root');await page.locator('#survival-action').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival?.poultry?.p1?.id).toBe(bird.id);
+ await expect(page.locator('#bearing')).not.toHaveAttribute('data-target',bird.id);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await page.locator('#hud-menu').click();await expect(page.locator('#survival-stock')).toContainText('Chicken 1/1');await expect(page.locator('#survival-stock')).toContainText('Roots 0');
+ expect((await checkpoint(page)).survival.poultry.p2).toBeNull();
+});
+test('feed a chicken real barley, grow an egg during active play and cook a ration after reload',async({page})=>{
+ test.setTimeout(60000);
+ const {start,at,node,act,site,plot,survivalPosition}=await fixtures(),bird=node(4);
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}],160);
+ for(const i of [0,1])w=act(at(w,survivalPosition(w,node(i))),[{type:'forage',node:node(i).id}]);
+ w=act(at(w,survivalPosition(w,bird)),[{type:'tame-chicken',node:bird.id}]);
+ await launch(page,at(w,plot(w.seed,'cottage')));await page.locator('#hud-menu').click();
+ await expect(page.locator('#feed-chicken')).toBeEnabled();await page.locator('#feed-chicken').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival.poultry.p1.feeds).toBe(1);
+ const saved=await checkpoint(page);expect(saved.settlement.harvests).toBe(saved.settlement.grain+1);expect(saved.survival.poultry.p1.ready).toBeGreaterThan(saved.clock);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await page.locator('#hud-menu').click();await expect(page.locator('#cook-egg')).toBeDisabled();await expect(page.locator('#survival-poultry')).toContainText('Egg ready in');
+ await page.locator('#hud-close').click();
+ // Simulation uses real active time; opening the journal pauses progression.
+ await expect(page.locator('#survival-action')).toHaveText('Feed chicken · 1 barley',{timeout:25000});
+ await page.locator('#hud-menu').click();await expect(page.locator('#cook-egg')).toBeEnabled();await page.locator('#cook-egg').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival.poultry.p1.eggMeals).toBe(1);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');await page.locator('#hud-menu').click();
+ await expect(page.locator('#survival-stock')).toContainText('Eggs 0');await expect(page.locator('#survival-stock')).toContainText('Rations 1');
+});

@@ -1,5 +1,5 @@
 import type {ActorId,PhysicalWorld,Position,SurvivalKind} from '../packages/world-kernel/contracts.js';
-import {localSurvival,survivalPosition,kidId,goatBreeding,rootGarden,rootGardenPosition,rootGardenGround,rootGardenReady} from '../packages/world-kernel/survival.js';
+import {localSurvival,survivalPosition,kidId,goatBreeding,rootGarden,rootGardenPosition,rootGardenGround,rootGardenReady,chicken} from '../packages/world-kernel/survival.js';
 import {plot} from '../packages/world-kernel/settlement.js';
 import {generatedElevation} from '../packages/world-kernel/geography.js';
 import {supportsRootedVegetation} from '../packages/world-kernel/index.js';
@@ -24,6 +24,15 @@ export function createSurvivalProjection(){
    const position=rootGardenPosition(w,actor),kind=ready?'Roots':'RootSprouts';
    if(Math.hypot(position.x-p.x,position.z-p.z)<=10&&rootGardenGround(w,actor))figures.push({id:'survival:'+kind+':garden:'+actor,kind,position});
   }
+  // Home chickens share the existing four-figure render budget. If the
+  // family has a full herd, keep the closest home animals/garden visible.
+  let hasBird=false;
+  for(const a of ['p1','p2'] as const){
+   const bird=chicken(w.survival,a);if(!bird)continue;
+   const x=home.x+(a==='p1'?-2:2),z=3,y=generatedElevation(w.seed,x,z,2);
+   if(Math.hypot(x-p.x,z-p.z)<=10&&supportsRootedVegetation(w,x,z,y)){hasBird=true;figures.push({id:'survival:Chicken:home:'+bird.id,kind:'Chicken',position:{x,y:y+1,z}});}
+  }
+  if(hasBird&&figures.length>4){figures.sort((a,b)=>Math.hypot(a.position.x-p.x,a.position.z-p.z)-Math.hypot(b.position.x-p.x,b.position.z-p.z));figures.length=4;}
   for(const node of localSurvival(w,actor,10)){
    if(figures.length>=4)break;
    figures.push({id:'survival:'+node.kind+':'+node.id,kind:node.kind,position:survivalPosition(w,node)});

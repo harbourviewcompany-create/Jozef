@@ -400,3 +400,62 @@ test('JW526 gardens preserve existing version four mushroom and goat nursery dat
   assert.equal(encode(restore(r.save())),r.save());
  }
 });
+
+test('JW527 tame a wild chicken with a root, produce eggs on active ticks, and cook a ration using the real farm economy',async()=>{
+ const {chicken,eggStock,eggTicks,canTameChicken,canFeedChicken,rootGardenPosition,gardenTicks}=await import('../.typed-build/packages/world-kernel/survival.js');
+ let w=harvest(harvest(farm(),0),1),r=run(at(w,rootGardenPosition(w,'p1')));
+ act(r,{type:'plant-roots',crop:0});advance(r,gardenTicks);act(r,{type:'harvest-roots',crop:0});w=r.snapshot();
+ const n=node(w,4),p=survivalPosition(w,n),r2=run(at(w,p)),old=r2.save();
+ assert.equal(n.kind,'Chicken');assert.equal(canTameChicken(r2.snapshot(),'p1',n),true);
+ assert.equal(fieldSurvival(r2.snapshot(),'p1',localSurvival(r2.snapshot(),'p1',6),n.id).label,'Tame chicken · 1 root');
+ assert.throws(()=>act(r2,{type:'forage',node:n.id}),/Plant unavailable/);
+ const tame=act(r2,{type:'tame-chicken',node:n.id}); const tamed=r2.snapshot();
+ assert.equal(tamed.survival.version,6);assert.equal(tamed.survival.gardens.p1.harvests,1);
+ assert.equal(foodStock(tamed.survival,'p1').roots,2);assert.equal(chicken(tamed.survival,'p2'),null);
+ assert.equal(r2.dispatch(tame),tamed.revision);assert.equal(replay(old,[event(tamed.clock,tame)]),r2.save());
+ assert.throws(()=>act(r2,{type:'tame-chicken',node:n.id}),/nearby wild chicken/);
+ assert.equal(localSurvival(tamed,'p1',6).some(x=>x.id===n.id),false);
+ const home=plot(w.seed,'cottage'),k=run(at(tamed,home));
+ assert.ok(createSurvivalProjection()(k.snapshot(),'p1').some(x=>x.id==='survival:Chicken:home:'+n.id));
+ assert.equal(kitchenSurvival(k.snapshot(),'p1').feedChicken.node,n.id);assert.equal(canFeedChicken(k.snapshot(),'p2',n.id),false);
+ const before=k.snapshot();act(k,{type:'feed-chicken',node:n.id});
+ assert.equal(k.snapshot().settlement.grain,before.settlement.grain-1);assert.equal(eggStock(k.snapshot().survival,'p1'),0);
+ assert.throws(()=>act(k,{type:'feed-chicken',node:n.id}),/resting chicken/);
+ assert.throws(()=>act(k,{type:'cook-food',recipe:'egg'}),/Bring ingredients/);
+ advance(k,eggTicks-1);assert.equal(eggStock(k.snapshot().survival,'p1'),0);
+ const raw=k.save(),copy=run(restore(raw));advance(k,1);advance(copy,1);
+ assert.equal(copy.save(),k.save());assert.equal(eggStock(k.snapshot().survival,'p1'),1);assert.equal(eggStock(k.snapshot().survival,'p2'),0);
+ const fed=k.snapshot();act(k,{type:'cook-food',recipe:'egg'});
+ assert.equal(eggStock(k.snapshot().survival,'p1'),0);assert.equal(foodStock(k.snapshot().survival,'p1').berries,0);assert.equal(foodStock(k.snapshot().survival,'p1').rations,1);
+ assert.equal(gameplayFeedback(fed,k.snapshot(),'p1'),'Egg meal prepared · +1 ration');
+ assert.equal(k.snapshot().settlement.harvests,k.snapshot().settlement.grain+k.snapshot().survival.poultry.p1.feeds);
+ assert.ok(Object.isFrozen(k.presentationSnapshot().survival.poultry.p1));
+ assert.equal(encode(restore(k.save())),k.save());
+ const mesh=survivalMesh('Chicken');assert.ok(mesh.positions.length>0&&mesh.positions.length/9<=200);assert.ok(mesh.positions.every(Number.isFinite));
+});
+
+test('JW527 chicken identity, ownership, replay, forged egg and feed ledgers, and historical version compatibility',async()=>{
+ const {chicken,eggStock,canTameChicken}=await import('../.typed-build/packages/world-kernel/survival.js');
+ let w=harvest(farm(),1),n=node(w,4),p=survivalPosition(w,n),r=run(at(at(w,p),p,'p2'));
+ // A second player cannot spend the first player's root, and a bird is not a plant.
+ assert.throws(()=>act(r,{type:'tame-chicken',node:n.id},'p2'),/one root/);
+ assert.equal(canTameChicken(w,'p1',n),false);
+ const legacy=r.save();assert.equal(encode(restore(legacy)),legacy);assert.equal(restore(legacy).survival.version,1);
+ act(r,{type:'tame-chicken',node:n.id});r=run(at(r.snapshot(),plot(w.seed,'cottage')));act(r,{type:'feed-chicken',node:n.id});
+ const raw=r.save();
+ for(const mutate of [
+  s=>s.survival.poultry.p1.id=node(w,0).id,
+  s=>s.survival.poultry.p2={...s.survival.poultry.p1},
+  s=>s.survival.poultry.p1.eggMeals=1,
+  s=>s.survival.poultry.p1.ready=s.clock,
+  s=>s.survival.poultry.p1.feeds=200,
+  s=>s.survival.poultry.p1.feeds=0,
+  s=>s.survival.stock.p1.rootsPicked=0,
+  s=>s.settlement.grain++,
+  s=>delete s.survival.poultry.p2,
+  s=>s.survival.poultry.p1=null
+ ]){const s=JSON.parse(raw);mutate(s);assert.throws(()=>encode(s));}
+ assert.equal(chicken(r.snapshot().survival,'p2'),null);assert.equal(eggStock(r.snapshot().survival,'p1'),0);
+ for(const type of ['tame-chicken','feed-chicken'])assert.throws(()=>playerCommand({type,node:n.id},'p1',1,0),/not admitted/);
+ assert.throws(()=>playerCommand({type:'cook-food',recipe:'egg'},'p1',1,0),/not admitted/);
+});
