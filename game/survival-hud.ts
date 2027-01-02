@@ -1,5 +1,5 @@
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
-import {localSurvival,canForage,canTame,canCook,canFeed,canBreed,canEat,nourishment,foodStock,mushroomStock,goatBreeding,atKitchen,herdLimit,rootGarden,rootGardenReady,rootGardenGround,canPlantRoots,canHarvestRoots,gardenTicks,gardenYield,plantCapacity,chicken,eggStock,eggCapacity,canTameChicken,canFeedChicken,nearPasture,domesticAnimal,canSetHerdCare,herdCareReserve,type SurvivalNode} from '../packages/world-kernel/survival.js';
+import {localSurvival,availableSurvival,survivalPosition,canForage,canTame,canCook,canFeed,canBreed,canEat,nourishment,foodStock,mushroomStock,goatBreeding,atKitchen,herdLimit,rootGarden,rootGardenReady,rootGardenGround,canPlantRoots,canHarvestRoots,gardenTicks,gardenYield,plantCapacity,forageLimit,chicken,eggStock,eggCapacity,canTameChicken,canFeedChicken,nearPasture,domesticAnimal,canSetHerdCare,herdCareReserve,type SurvivalNode} from '../packages/world-kernel/survival.js';
 import {atBarleyField,canHarvestBarley,ripeBarleyProgress} from '../packages/world-kernel/settlement.js';
 import {barley,works} from '../packages/world-kernel/content.js';
 import {resourceQuantity,type ResourceQuantity} from '../packages/world-kernel/domain.js';
@@ -11,10 +11,37 @@ export type SurvivalIntent=Readonly<{type:'forage'|'tame-goat'|'feed-goat'|'tame
 export function createSurvivalNearby(){
  let prior:readonly unknown[]|undefined,nodes:SurvivalNode[]=[];
  return (w:PhysicalWorld,actor:ActorId)=>{
-  const p=interactionOrigin(w,actor),key=[w.seed,actor,Math.floor(p.x),Math.floor(p.y),Math.floor(p.z),w.version===2?w.chunks:w.edits,w.survival];
+  const p=interactionOrigin(w,actor),key=[w.seed,w.generator,actor,Math.floor(p.x),Math.floor(p.y),Math.floor(p.z),w.version===2?w.chunks:w.edits,w.survival];
   if(!prior||key.some((v,i)=>v!==prior![i])){prior=key;nodes=localSurvival(w,actor,6);}
   return nodes;
  };
+}
+// Wildlife is discoverable before husbandry unlocks. A hint never admits a
+// command; the same terrain, stock and distance rules still guard taming.
+export function wildlifeEncounter(w:PhysicalWorld,actor:ActorId,nodes:readonly SurvivalNode[],tracked?:string){
+ if(w.generator!==2)return undefined;
+ const p=interactionOrigin(w,actor);
+ let target:SurvivalNode|undefined,best=Infinity;
+ for(const n of nodes){
+  if(n.kind!=='Goat'&&n.kind!=='Chicken')continue;
+  const q=survivalPosition(w,n),distance=Math.abs(p.x-q.x)+Math.abs(p.y-q.y)+Math.abs(p.z-q.z);
+  if(distance>4||!availableSurvival(w,n))continue;
+  if(n.id===tracked){target=n;break;}
+  if(distance<best){target=n;best=distance;}
+ }
+ if(!target)return undefined;
+ const f=foodStock(w.survival,actor),goat=target.kind==='Goat';
+ if(goat?canTame(w,actor,target):canTameChicken(w,actor,target))return undefined;
+ const field=!!w.settlement&&w.settlement.plan!=='cottage',name=goat?'Wild goat':'Wild chicken';
+ const need=goat?(f.goats+(goatBreeding(w.survival)?.stage==='expecting'?1:0)>=herdLimit?'Herd full':!field?'Plant barley field + cook trail ration':'Cook a trail ration at the cottage'):
+  chicken(w.survival,actor)?'One chicken per player':!field?'Plant barley field + gather a root':'Gather a root to tame';
+ return {node:target,hint:name+' · '+need};
+}
+// The discovery button runs this bounded survey on demand, never per frame.
+export function findFood(w:PhysicalWorld,actor:ActorId){
+ if(w.generator!==2||Object.keys(w.survival?.regrowAt??{}).length>=forageLimit)return undefined;
+ const f=foodStock(w.survival,actor),mushrooms=mushroomStock(w.survival,actor);
+ return localSurvival(w,actor,24).find(n=>n.kind==='Berries'?f.berries<plantCapacity:n.kind==='Roots'?f.roots<plantCapacity:n.kind==='Mushrooms'?mushrooms<plantCapacity:false);
 }
 function wildAction(w:PhysicalWorld,actor:ActorId,n:SurvivalNode){
  if(canForage(w,actor,n))return {label:n.kind==='Berries'?'Pick berries +1':n.kind==='Mushrooms'?'Pick mushrooms +1':'Gather roots +1',intent:{type:'forage',node:n.id} as const};
@@ -66,12 +93,13 @@ export function fieldSurvival(w:PhysicalWorld,actor:ActorId,nodes:readonly Survi
  return undefined;
 }
 export function createFieldSurvival(){
- const nearby=createSurvivalNearby();let key:readonly unknown[]|undefined,field:ReturnType<typeof fieldSurvival>;
- return (w:PhysicalWorld,actor:ActorId,tracked?:string)=>{
-  const p=interactionOrigin(w,actor),feed=animalAction(w,actor,tracked),inputs=[w.seed,actor,p.x,p.y,p.z,w.version===2?w.chunks:w.edits,w.survival,w.settlement?.plan,w.settlement?.harvests,(w.settlement?.progress??0)>=ripeBarleyProgress,w.settlement?.grain,w.settlement?.mill?.flour,rootGardenReady(w,actor),tracked,feed?.intent.type,feed?.intent.node];
-  if(!key||inputs.some((v,i)=>v!==key![i])){key=inputs;field=fieldSurvival(w,actor,nearby(w,actor),tracked,feed??null);}
+ const nearby=createSurvivalNearby();let key:readonly unknown[]|undefined,field:ReturnType<typeof fieldSurvival>,encounter:ReturnType<typeof wildlifeEncounter>;
+ const select=(w:PhysicalWorld,actor:ActorId,tracked?:string)=>{
+  const p=interactionOrigin(w,actor),feed=animalAction(w,actor,tracked),inputs=[w.seed,w.generator,actor,p.x,p.y,p.z,w.version===2?w.chunks:w.edits,w.survival,w.settlement?.plan,w.settlement?.harvests,(w.settlement?.progress??0)>=ripeBarleyProgress,w.settlement?.grain,w.settlement?.mill?.flour,rootGardenReady(w,actor),tracked,feed?.intent.type,feed?.intent.node];
+  if(!key||inputs.some((v,i)=>v!==key![i])){key=inputs;const nodes=nearby(w,actor);field=fieldSurvival(w,actor,nodes,tracked,feed??null);encounter=wildlifeEncounter(w,actor,nodes,tracked);}
   return field;
  };
+ return Object.assign(select,{encounter:()=>encounter});
 }
 export function kitchenSurvival(w:PhysicalWorld,actor:ActorId){
  const f=foodStock(w.survival,actor),herd=Object.entries(w.survival?.herd??{}),resting=herd.find(([id])=>canFeed(w,actor,id));

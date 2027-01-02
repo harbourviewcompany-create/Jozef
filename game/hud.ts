@@ -5,6 +5,7 @@ import {marketSite,marketObstruction} from '../packages/world-kernel/trade.js';
 import {climbTarget} from '../packages/world-kernel/physical.js';
 import {constructionObstruction} from '../packages/world-kernel/settlement.js';
 import {site,nearby,kilnObstruction} from '../packages/world-kernel/founding.js';
+import {foodStock,mushroomStock,eggStock} from '../packages/world-kernel/survival.js';
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
 // The climb hint depends on terrain and collision bodies, not the clock.
  // Reuse one proof only across identical immutable terrain/entity directories.
@@ -25,6 +26,7 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  sell.onclick=()=>command({type:'trade',offer:'sell'});
  let actionIntent:Record<string,unknown>|undefined,projectIntent:Record<string,unknown>|undefined;
  const climbHint=createClimbHint();
+ let survivalStock:PhysicalWorld['survival'],survivalActor:ActorId|undefined,supplies='';
  action.onclick=()=>{if(!action.hidden&&!action.disabled&&actionIntent)command(actionIntent);};
  project.onclick=()=>{if(!project.hidden&&!project.disabled&&projectIntent)command(projectIntent);};
  return function update(w:PhysicalWorld,actor:ActorId){
@@ -147,7 +149,12 @@ export function createHud(controls:Controls,command:(c:Record<string,unknown>)=>
  if(project.disabled!==projectDisabled)project.disabled=projectDisabled;
  if(project.textContent!==projectLabel)project.textContent=projectLabel;
  if(quest.textContent!==objective)quest.textContent=objective;
- const resources='Earth '+stock.dirt+' · Stone '+stock.stone+(w.generator===2?' · Wood '+(w.woodland?.wood[actor]??0):'')+(village?' · Barley '+village.grain:'')+(mill?' · Flour '+mill.flour:'');
+ if(survivalStock!==w.survival||survivalActor!==actor){
+ survivalStock=w.survival;survivalActor=actor;
+ const food=w.generator===2&&w.survival?foodStock(w.survival,actor):undefined;
+ supplies=food?([['Berries',food.berries],['Roots',food.roots],['Mushrooms',mushroomStock(w.survival,actor)],['Rations',food.rations],['Milk',food.milk],['Eggs',eggStock(w.survival,actor)]] as const).filter(([,n])=>n>0).map(([name,n])=>name+' '+n).join(' · '):'';
+ }
+ const resources='Earth '+stock.dirt+' · Stone '+stock.stone+(w.generator===2?' · Wood '+(w.woodland?.wood[actor]??0):'')+(village?' · Barley '+village.grain:'')+(mill?' · Flour '+mill.flour:'')+(supplies?' · '+supplies:'');
  if(inventory.textContent!==resources)inventory.textContent=resources;
 
  return {target,stage,lit,progress,feast,market,field,dx,dz};
