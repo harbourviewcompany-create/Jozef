@@ -1,5 +1,5 @@
 import type {PhysicalWorld,ActorId} from '../packages/world-kernel/contracts.js';
-import {localSurvival,canForage,canTame,canCook,canFeed,canBreed,canEat,nourishment,foodStock,mushroomStock,goatBreeding,atKitchen,herdLimit,rootGarden,rootGardenReady,rootGardenGround,canPlantRoots,canHarvestRoots,gardenTicks,gardenYield,plantCapacity,chicken,eggStock,eggCapacity,canTameChicken,canFeedChicken,type SurvivalNode} from '../packages/world-kernel/survival.js';
+import {localSurvival,canForage,canTame,canCook,canFeed,canBreed,canEat,nourishment,foodStock,mushroomStock,goatBreeding,atKitchen,herdLimit,rootGarden,rootGardenReady,rootGardenGround,canPlantRoots,canHarvestRoots,gardenTicks,gardenYield,plantCapacity,chicken,eggStock,eggCapacity,canTameChicken,canFeedChicken,nearPasture,type SurvivalNode} from '../packages/world-kernel/survival.js';
 import {atBarleyField,canHarvestBarley,ripeBarleyProgress} from '../packages/world-kernel/settlement.js';
 import {barley,works} from '../packages/world-kernel/content.js';
 import {resourceQuantity,type ResourceQuantity} from '../packages/world-kernel/domain.js';
@@ -27,15 +27,20 @@ function gardenAction(w:PhysicalWorld,actor:ActorId){
  if(canPlantRoots(w,actor))return {label:'Plant garden · 1 root',intent:{type:'plant-roots',crop} as const};
  return undefined;
 }
-export function fieldSurvival(w:PhysicalWorld,actor:ActorId,nodes:readonly SurvivalNode[],tracked?:string){
+function animalAction(w:PhysicalWorld,actor:ActorId){
+ if(!w.survival||!w.settlement?.grain)return undefined;
+ const herd=Object.keys(w.survival.herd),bird=chicken(w.survival,actor);
+ if(!herd.length&&!bird||!atKitchen(w,actor)&&!nearPasture(w,actor))return undefined;
+ const resting=herd.sort().find(id=>canFeed(w,actor,id));
+ if(resting)return {label:'Feed goat · 1 barley',intent:{type:'feed-goat',node:resting} as const};
+ if(bird&&canFeedChicken(w,actor,bird.id))return {label:'Feed chicken · 1 barley',intent:{type:'feed-chicken',node:bird.id} as const};
+ return undefined;
+}
+export function fieldSurvival(w:PhysicalWorld,actor:ActorId,nodes:readonly SurvivalNode[],tracked?:string,feed:ReturnType<typeof animalAction>|null=animalAction(w,actor)){
  const selected=nodes.find(n=>n.id===tracked),wild=selected?wildAction(w,actor,selected):undefined;
  if(wild)return wild;
  if(canHarvestBarley(w,actor)&&w.settlement)return {label:'Harvest ripe barley · 1 crop',intent:{type:'harvest-barley',crop:w.settlement.harvests} as const};
- if(atKitchen(w,actor)){
-  const resting=Object.keys(w.survival?.herd??{}).sort().find(id=>canFeed(w,actor,id));
-  if(resting)return {label:'Feed goat · 1 barley',intent:{type:'feed-goat',node:resting} as const};
-  const bird=chicken(w.survival,actor);if(bird&&canFeedChicken(w,actor,bird.id))return {label:'Feed chicken · 1 barley',intent:{type:'feed-chicken',node:bird.id} as const};
- }
+ if(feed)return feed;
  const garden=gardenAction(w,actor);if(garden)return garden;
  for(const n of nodes){if(n===selected)continue;const action=wildAction(w,actor,n);if(action)return action;}
  return undefined;
@@ -43,8 +48,8 @@ export function fieldSurvival(w:PhysicalWorld,actor:ActorId,nodes:readonly Survi
 export function createFieldSurvival(){
  const nearby=createSurvivalNearby();let key:readonly unknown[]|undefined,field:ReturnType<typeof fieldSurvival>;
  return (w:PhysicalWorld,actor:ActorId,tracked?:string)=>{
-  const p=interactionOrigin(w,actor),inputs=[w.seed,actor,p.x,p.y,p.z,w.version===2?w.chunks:w.edits,w.survival,w.settlement?.plan,w.settlement?.harvests,(w.settlement?.progress??0)>=ripeBarleyProgress,w.settlement?.grain,w.settlement?.mill?.flour,rootGardenReady(w,actor),tracked];
-  if(!key||inputs.some((v,i)=>v!==key![i])){key=inputs;field=fieldSurvival(w,actor,nearby(w,actor),tracked);}
+  const p=interactionOrigin(w,actor),feed=animalAction(w,actor),inputs=[w.seed,actor,p.x,p.y,p.z,w.version===2?w.chunks:w.edits,w.survival,w.settlement?.plan,w.settlement?.harvests,(w.settlement?.progress??0)>=ripeBarleyProgress,w.settlement?.grain,w.settlement?.mill?.flour,rootGardenReady(w,actor),tracked,feed?.intent.type,feed?.intent.node];
+  if(!key||inputs.some((v,i)=>v!==key![i])){key=inputs;field=fieldSurvival(w,actor,nearby(w,actor),tracked,feed??null);}
   return field;
  };
 }
@@ -59,7 +64,7 @@ export function kitchenSurvival(w:PhysicalWorld,actor:ActorId){
   'Garden growing · '+Math.ceil((gardenTicks-(w.clock-garden.plantedAt))/20)+'s of active play':
   'Plant one gathered root beside the barley field. Harvest '+gardenYield+' roots after 20s of active play.';
  const bird=chicken(w.survival,actor);
- const poultryStatus=!bird?'Find a wild chicken on the map and tame it with one root after planting barley.':bird.ready!==null?'Egg ready in '+Math.ceil((bird.ready-w.clock)/20)+'s of active play':eggStock(w.survival,actor)>=eggCapacity?'Egg storage full · cook an egg meal.':'Chicken resting · feed one barley at the cottage to produce an egg.';
+ const poultryStatus=!bird?'Find a wild chicken on the map and tame it with one root after planting barley.':bird.ready!==null?'Egg ready in '+Math.ceil((bird.ready-w.clock)/20)+'s of active play':eggStock(w.survival,actor)>=eggCapacity?'Egg storage full · cook an egg meal.':'Chicken grazing · feed one barley at the cottage or beside it to produce an egg.';
  const due=herd.flatMap(([,g])=>g.ready===null?[]:[g.ready]);
  const breeding=goatBreeding(w.survival);
  const herdStatus=breeding?breeding.stage==='expecting'?`Nursery · kid arrives in ${Math.ceil((breeding.bornAt-w.clock)/20)}s of active play`:breeding.stage==='kid'?`Young goat · matures in ${Math.ceil((breeding.matureAt-w.clock)/20)}s of active play`:'Herd complete · three adult goats':f.goats<herdLimit?'Raise a kid at the cottage: two resting goats + 2 barley.':'Herd full';
@@ -67,7 +72,7 @@ export function kitchenSurvival(w:PhysicalWorld,actor:ActorId){
   berries:canEat(w,actor,'berries')?{type:'eat-food',food:'berries'} as const:undefined,
   ration:canEat(w,actor,'ration')?{type:'eat-food',food:'ration'} as const:undefined,
   stock:`Barley ${w.settlement?.grain??0} · Berries ${f.berries} · Roots ${f.roots} · Mushrooms ${mushroomStock(w.survival,actor)} · Rations ${f.rations} · Milk ${f.milk} · Goats ${f.goats}/${herdLimit} · Chicken ${bird?1:0}/1 · Eggs ${eggStock(w.survival,actor)}`,
-  hint:!w.settlement?'Gather berries, roots and mushrooms using the Valley map, then build a cottage.':atBarleyField(w,actor)&&!atKitchen(w,actor)?canHarvestBarley(w,actor)?'Barley ripe · harvest it directly.':w.settlement.grain===barley.capacity&&(!w.settlement.mill||w.settlement.mill.flour===works.mill.capacity)?'Barley storage full · use your supplies.':'Barley growing · Rowan will harvest automatically.':!atKitchen(w,actor)?'Return to the cottage kitchen to cook or feed the herd.':w.settlement.plan==='cottage'?'Cook rations here. Plant a barley field before taming goats.':breeding?.stage==='expecting'?'The parents are resting until the kid arrives.':due.length?`Milk ready in ${Math.ceil((Math.min(...due)-w.clock)/20)}s · feed the herd with barley.`:'Use a ration to tame a wild goat. Feed goats here to produce milk.',
+  hint:!w.settlement?'Gather berries, roots and mushrooms using the Valley map, then build a cottage.':atBarleyField(w,actor)&&!atKitchen(w,actor)?canHarvestBarley(w,actor)?'Barley ripe · harvest it directly.':w.settlement.grain===barley.capacity&&(!w.settlement.mill||w.settlement.mill.flour===works.mill.capacity)?'Barley storage full · use your supplies.':'Barley growing · Rowan will harvest automatically.':!atKitchen(w,actor)?'Return to the cottage to cook; feed animals there or beside them in the pasture.':w.settlement.plan==='cottage'?'Cook rations here. Plant a barley field before taming goats.':breeding?.stage==='expecting'?'The parents are resting until the kid arrives.':due.length?`Milk ready in ${Math.ceil((Math.min(...due)-w.clock)/20)}s · feed the herd with barley.`:'Use a ration to tame a wild goat. Feed goats here to produce milk.',
   trail:canCook(w,actor,'trail')?{type:'cook-food',recipe:'trail'} as const:undefined,
   stew:canCook(w,actor,'stew')?{type:'cook-food',recipe:'stew'} as const:undefined,
   milk:canCook(w,actor,'milk')?{type:'cook-food',recipe:'milk'} as const:undefined,

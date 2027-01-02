@@ -189,3 +189,24 @@ test('feed a chicken real barley, grow an egg during active play and cook a rati
  await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');await page.locator('#hud-menu').click();
  await expect(page.locator('#survival-stock')).toContainText('Eggs 0');await expect(page.locator('#survival-stock')).toContainText('Rations 1');
 });
+
+test('feed a grazing goat in the pasture outside the kitchen and preserve production on reload',async({page})=>{
+ const {start,at,node,act,site,plot,survivalPosition}=await fixtures();
+ const {pastureRoute}=await import('../.typed-build/packages/world-kernel/pasture.js');
+ const {atKitchen,atDomesticAnimal}=await import('../.typed-build/packages/world-kernel/survival.js');
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}]);
+ for(const i of [0,1])w=act(at(w,survivalPosition(w,node(i))),[{type:'forage',node:node(i).id}]);
+ w=act(at(w,plot(w.seed,'cottage')),[{type:'cook-food',recipe:'trail'}]);w=act(at(w,survivalPosition(w,node(2))),[{type:'tame-goat',node:node(2).id}],160);
+ const route=pastureRoute(w,-1);expect(route.end.z).toBeGreaterThan(route.start.z);
+ w=at(w,route.end);expect(atKitchen(w,'p1')).toBe(false);expect(atDomesticAnimal(w,'p1',node(2).id)).toBe(true);
+ await launch(page,w);
+ await expect(page.locator('#survival-action')).toHaveText('Feed goat · 1 barley');
+ await page.locator('#survival-action').click();
+ await expect.poll(async()=>(await checkpoint(page)).survival?.feeds).toBe(1);
+ const saved=await checkpoint(page);
+ expect(saved.settlement.harvests).toBe(saved.settlement.grain+saved.survival.feeds);
+ expect(saved.survival.herd[node(2).id].ready).toBeGreaterThan(saved.clock);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ const reloaded=await checkpoint(page);expect(reloaded.survival.feeds).toBe(1);expect(reloaded.survival.herd[node(2).id].ready).toBe(saved.survival.herd[node(2).id].ready);
+ await expect(page.locator('#survival-action')).not.toHaveText('Feed goat · 1 barley');
+});

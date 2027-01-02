@@ -148,3 +148,16 @@ progression through agriculture, settlements, industry, transport, technology,
 sports, careers and character development. The roadmap remains dependency
 authority. Family-friendly difficulty, zero-cost infrastructure, existing
 release gates, private preview certification and production HOLD remain intact.
+
+### Living-world depth before scale (owner direction, 2027-01-01 EST)
+
+Prioritize making the existing Rolling Valley genuinely alive before increasing
+its geographical scale or feature count. Animals, renewable vegetation, farming,
+construction and inhabitants must interact through the same canonical persistent
+simulation and conserved economy. Prefer bounded context-sensitive behaviour,
+observable cause and effect, active-world time, and existing authority over isolated
+props, menus, parallel clocks or scripted demos. Each implementation should connect
+at least the relevant existing systems through exercised player and world events;
+preserve control responsiveness, offline recovery, GPU/Canvas compatibility and
+existing release boundaries. This is an engineering priority, not an additional
+release gate or a relaxation of the established certification contract.

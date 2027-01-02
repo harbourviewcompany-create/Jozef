@@ -459,3 +459,89 @@ test('JW527 chicken identity, ownership, replay, forged egg and feed ledgers, an
  for(const type of ['tame-chicken','feed-chicken'])assert.throws(()=>playerCommand({type,node:n.id},'p1',1,0),/not admitted/);
  assert.throws(()=>playerCommand({type:'cook-food',recipe:'egg'},'p1',1,0),/not admitted/);
 });
+
+test('JW528 living pasture uses canonical time and the same moving position for feed admission and both projections',async()=>{
+ const {domesticAnimal,atDomesticAnimal,atKitchen}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const {pastureRoute}=await import('../.typed-build/packages/world-kernel/pasture.js');
+ const w=goatFarm(),id=node(w,2).id,route=pastureRoute(w,-1);
+ assert.ok(route.end.z>route.start.z,'default Rolling Valley needs a real walkable goat route');
+ const initial=run(at(w,route.end)),projection=createSurvivalProjection(),select=createFieldSurvival();
+ const poses=new Set();let grazing=false;
+ for(let i=0;i<120;i++){
+  const s=initial.presentationSnapshot(),a=domesticAnimal(s,id),f=projection(s,'p1').find(q=>q.id==='survival:Goat:home:'+id);
+  assert.deepEqual(f.position,a.position);assert.ok(projection(s,'p1').length<=4);
+  assert.ok(a.position.z>=route.start.z&&a.position.z<=route.end.z);assert.equal(a.position.y,route.start.y);
+  poses.add(a.position.z);grazing||=a.activity==='grazing';advance(initial,1);
+ }
+ assert.ok(poses.size>=20&&grazing,'goat traverses actual safe ground, not an animated stationary prop');
+ assert.deepEqual(initial.snapshot().survival,w.survival,'movement does not mutate herd ledgers');
+ assert.equal(initial.snapshot().revision,w.revision);
+ // The player occupies a pasture cell outside the kitchen but close enough
+ // throughout the one-block route. One real harvested barley feeds the goat.
+ const k=initial.snapshot();assert.equal(atKitchen(k,'p1'),false);
+ assert.equal(atDomesticAnimal(k,'p1',id),true);assert.equal(select(k,'p1').intent.node,id);
+ const pre=domesticAnimal(k,id).position,raw=initial.save(),c=act(initial,{type:'feed-goat',node:id}),fed=initial.snapshot();
+ assert.equal(fed.settlement.grain,k.settlement.grain-1);
+ assert.equal(domesticAnimal(fed,id).activity,'resting');assert.deepEqual(domesticAnimal(fed,id).position,pre);
+ assert.equal(initial.dispatch(c),fed.revision);
+ assert.throws(()=>act(initial,{type:'feed-goat',node:id}),/resting goat/);
+ const stationary=projection(initial.presentationSnapshot(),'p1');
+ advance(initial,1);assert.equal(projection(initial.presentationSnapshot(),'p1'),stationary);
+ advance(initial,milkTicks-2);assert.deepEqual(domesticAnimal(initial.snapshot(),id).position,pre);
+ const mid=initial.save(),restored=run(restore(mid));
+ advance(initial,1);advance(restored,1);
+ assert.equal(restored.save(),initial.save());assert.deepEqual(domesticAnimal(initial.snapshot(),id),domesticAnimal(restored.snapshot(),id));
+ assert.deepEqual(domesticAnimal(initial.snapshot(),id).position,pre,'no jump on delivery');
+ assert.equal(foodStock(initial.snapshot().survival,'p1').milk,1);
+ assert.equal(replay(raw,[event(k.clock,c),event(k.clock+milkTicks,null)]),initial.save());
+});
+
+test('JW528 real terrain commands alter pasture connectivity, remove blocked animal reach, and restore movement without changing ownership',async()=>{
+ const {pastureRoute}=await import('../.typed-build/packages/world-kernel/pasture.js');
+ const {domesticAnimal,atDomesticAnimal,atKitchen}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const w=goatFarm(),id=node(w,2).id,route=pastureRoute(w,-1),p={...route.start,x:route.start.x-1};
+ const r=run(at(w,p)),original=r.save(),start=r.tick;
+ const end=route.end,root={...end,y:end.y-1};
+ const mined=act(r,{type:'mine',position:root}),changed=r.snapshot();
+ assert.notEqual(pastureRoute(changed,-1),route);assert.notEqual(pastureRoute(changed,-1)?.end.z,end.z,'hole cuts the old route');
+ assert.equal(changed.survival.herd[id].owner,'p1');
+ const replaced=act(r,{type:'build',position:root,material:'dirt'}),restored=r.snapshot();
+ assert.deepEqual(pastureRoute(restored,-1),route);assert.deepEqual(domesticAnimal(restored,id),domesticAnimal(w,id));
+ assert.equal(replay(original,[event(start,mined),event(start,replaced)]),r.save());
+ // A building can obstruct the same column. This is an actual committed
+ // mine-then-place, not a second terrain representation.
+ const dig=act(r,{type:'mine',position:root});const build=act(r,{type:'build',position:end,material:'dirt'});
+ assert.ok(dig&&build);assert.notEqual(pastureRoute(r.snapshot(),-1)?.end.z,end.z);
+ const clear=act(r,{type:'mine',position:end});act(r,{type:'build',position:root,material:'dirt'});
+ assert.ok(clear);assert.deepEqual(pastureRoute(r.snapshot(),-1),route);
+ // Block all four cells: only the old kitchen feed route stays legal;
+ // the direct pasture action must not target an invisible animal.
+ let chunks=r.snapshot().chunks;
+ for(let z=2;z<=5;z++){const {generatedElevation}=await import('../.typed-build/packages/world-kernel/geography.js');chunks=writeEdit(chunks,{x:route.start.x,y:generatedElevation(w.seed,route.start.x,z,2)+1,z},'stone');}
+ const blocked=at({...r.snapshot(),chunks},p);
+ assert.equal(pastureRoute(blocked,-1),null);assert.equal(domesticAnimal(blocked,id),null);
+ assert.equal(atKitchen(blocked,'p1'),false);assert.equal(atDomesticAnimal(blocked,'p1',id),false);
+ assert.equal(canFeed(blocked,'p1',id),false);
+ assert.equal(canFeed(at(blocked,plot(w.seed,'cottage')),'p1',id),true,'historical cottage commands retain admission');
+ assert.equal(createSurvivalProjection()(blocked,'p1').some(x=>x.id==='survival:Goat:home:'+id),false);
+});
+
+test('JW528 chicken pasture feeding uses personal ownership and egg completion resumes deterministic movement',async()=>{
+ const {domesticAnimal,canFeedChicken,atKitchen,eggTicks,eggStock,atDomesticAnimal}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const {pastureRoute}=await import('../.typed-build/packages/world-kernel/pasture.js');
+ let w=harvest(farm(),1),n=node(w,4),r=run(at(w,survivalPosition(w,n)));
+ act(r,{type:'tame-chicken',node:n.id});w=r.snapshot();
+ const route=pastureRoute(w,-2);assert.ok(route.end.z>route.start.z);
+ const p=route.end;{
+  const k=run(at(at(w,p),p,'p2'));
+  assert.equal(atKitchen(k.snapshot(),'p1'),false);
+  assert.equal(atDomesticAnimal(k.snapshot(),'p1',n.id),true);
+  assert.equal(canFeedChicken(k.snapshot(),'p2',n.id),false);
+  assert.equal(createFieldSurvival()(k.snapshot(),'p1').intent.type,'feed-chicken');
+  const pos=domesticAnimal(k.snapshot(),n.id).position;act(k,{type:'feed-chicken',node:n.id});
+  advance(k,eggTicks-1);assert.deepEqual(domesticAnimal(k.snapshot(),n.id).position,pos);
+  advance(k,1);assert.equal(eggStock(k.snapshot().survival,'p1'),1);
+  assert.deepEqual(domesticAnimal(k.snapshot(),n.id).position,pos);
+  assert.equal(encode(restore(k.save())),k.save());
+ }
+});
