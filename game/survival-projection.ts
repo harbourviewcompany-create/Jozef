@@ -1,33 +1,55 @@
 import type {ActorId,PhysicalWorld,Position,SurvivalKind} from '../packages/world-kernel/contracts.js';
-import {localSurvival,survivalPosition,kidId,goatBreeding,rootGarden,rootGardenPosition,rootGardenGround,rootGardenReady} from '../packages/world-kernel/survival.js';
+import {localSurvival,survivalPosition,kidId,goatBreeding,rootGarden,rootGardenPosition,rootGardenGround,rootGardenReady,chicken,domesticAnimal} from '../packages/world-kernel/survival.js';
 import {plot} from '../packages/world-kernel/settlement.js';
-import {generatedElevation} from '../packages/world-kernel/geography.js';
-import {supportsRootedVegetation} from '../packages/world-kernel/index.js';
 export type SurvivalFigure=Readonly<{id:string;kind:SurvivalKind|'Kid'|'RootSprouts';position:Position}>;
 // Keep a small local projection: one mesh per kind plus nearby duplicates,
 // never a world-wide animal list or new authority. No terrain or camera edits.
 export function createSurvivalProjection(){
- let key:readonly unknown[]|undefined,figures:SurvivalFigure[]=[];
+ let key:readonly unknown[]|undefined,figureTick=-1,figures:SurvivalFigure[]=[],wildFigures:SurvivalFigure[]|undefined;
  return (w:PhysicalWorld,actor:ActorId):readonly SurvivalFigure[]=>{
   if(w.generator!==2)return [];
   const p=w.entities[actor].position,ready=rootGardenReady(w,actor),inputs=[w.seed,actor,p.x,p.z,w.version===2?w.chunks:w.edits,w.survival,ready];
-  if(key&&inputs.every((v,i)=>v===key![i]))return figures;
-  key=inputs;figures=[];
-  const home=plot(w.seed,'cottage');
-  for(const [i,id] of Object.keys(w.survival?.herd??{}).sort().entries()){
-   const x=home.x-1+i,z=2,y=generatedElevation(w.seed,x,z,2);
-   const kind=id===kidId&&goatBreeding(w.survival)?.stage==='kid'?'Kid':'Goat';
-   if(Math.hypot(x-p.x,z-p.z)<=10&&supportsRootedVegetation(w,x,z,y))figures.push({id:'survival:'+kind+':home:'+id,kind,position:{x,y:y+1,z}});
+  const same=!!key&&inputs.every((v,i)=>v===key![i]);
+  const hasDomestic=!!w.survival&&(Object.keys(w.survival.herd).length>0||!!chicken(w.survival,'p1')||!!chicken(w.survival,'p2'));
+  // The most distant lane is within 6 blocks of home. Only local animals
+  // invalidate at canonical tick cadence; never re-enumerate wild plants
+  // solely because an animal moved.
+  const home=hasDomestic?plot(w.seed,'cottage'):undefined;
+  const local=!!home&&Math.hypot(home.x-p.x,home.z-p.z)<=16,clock=local?w.clock:-1;
+  if(same&&clock===figureTick)return figures;
+  if(!same){key=inputs;wildFigures=undefined;}
+  figureTick=clock;
+  const next:SurvivalFigure[]=[];
+  if(local)for(const id of Object.keys(w.survival?.herd??{}).sort()){
+   const animal=domesticAnimal(w,id);if(!animal)continue;
+   const kind=id===kidId&&goatBreeding(w.survival)?.stage==='kid'?'Kid':'Goat',position=animal.position;
+   if(Math.hypot(position.x-p.x,position.z-p.z)<=10)next.push({id:'survival:'+kind+':home:'+id,kind,position});
   }
   const garden=rootGarden(w.survival,actor);
-  if(garden?.plantedAt!==null&&garden?.plantedAt!==undefined&&figures.length<4){
+  if(garden?.plantedAt!==null&&garden?.plantedAt!==undefined&&next.length<4){
    const position=rootGardenPosition(w,actor),kind=ready?'Roots':'RootSprouts';
-   if(Math.hypot(position.x-p.x,position.z-p.z)<=10&&rootGardenGround(w,actor))figures.push({id:'survival:'+kind+':garden:'+actor,kind,position});
+   if(Math.hypot(position.x-p.x,position.z-p.z)<=10&&rootGardenGround(w,actor))next.push({id:'survival:'+kind+':garden:'+actor,kind,position});
   }
-  for(const node of localSurvival(w,actor,10)){
-   if(figures.length>=4)break;
-   figures.push({id:'survival:'+node.kind+':'+node.id,kind:node.kind,position:survivalPosition(w,node)});
+  let hasBird=false;
+  if(local)for(const a of ['p1','p2'] as const){
+   const bird=chicken(w.survival,a);if(!bird)continue;
+   const animal=domesticAnimal(w,bird.id);if(!animal)continue;
+   const position=animal.position;
+   if(Math.hypot(position.x-p.x,position.z-p.z)<=10){hasBird=true;next.push({id:'survival:Chicken:home:'+bird.id,kind:'Chicken',position});}
   }
+  if(hasBird&&next.length>4){next.sort((a,b)=>Math.hypot(a.position.x-p.x,a.position.z-p.z)-Math.hypot(b.position.x-p.x,b.position.z-p.z));next.length=4;}
+  if(next.length<4){
+   if(local){
+    wildFigures??=localSurvival(w,actor,10).slice(0,4).map(n=>({id:'survival:'+n.kind+':'+n.id,kind:n.kind,position:survivalPosition(w,n)}));
+    for(const f of wildFigures){if(next.length>=4)break;next.push(f);}
+   }else for(const n of localSurvival(w,actor,10)){
+    if(next.length>=4)break;
+    next.push({id:'survival:'+n.kind+':'+n.id,kind:n.kind,position:survivalPosition(w,n)});
+   }
+  }
+  // Hold the existing reference during stationary/resting ticks. No mesh
+  // upload or static sprite invalidation just because canonical time advanced.
+  if(!local||next.length!==figures.length||next.some((f,i)=>{const old=figures[i]!;return old.id!==f.id||old.position.x!==f.position.x||old.position.y!==f.position.y||old.position.z!==f.position.z;}))figures=next;
   return figures;
  };
 }

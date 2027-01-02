@@ -32,6 +32,7 @@ export function createSpatialSpritePlans(cached=true){
     else if(id.startsWith('survival:')){
      const species=id.split(':')[1];
      if(species==='Goat'||species==='Kid'){if(species==='Kid')ctx.scale(.62,.62);ctx.fillStyle='#d8c49b';ctx.fillRect(-9,-18,18,12);ctx.fillRect(6,-23,8,10);ctx.fillStyle='#4e4033';for(const x of [-7,5])ctx.fillRect(x,-7,3,7);ctx.fillRect(8,-28,2,5);ctx.fillRect(12,-28,2,5);}
+     else if(species==='Chicken'){ctx.fillStyle='#dfcca0';ctx.beginPath();ctx.ellipse(0,-7,7,5,0,0,Math.PI*2);ctx.fill();ctx.fillRect(3,-17,6,10);ctx.fillStyle='#b64a2d';ctx.fillRect(4,-19,4,3);ctx.fillStyle='#e9a63e';ctx.fillRect(9,-14,3,2);ctx.fillRect(-3,-3,2,3);ctx.fillRect(3,-3,2,3);}
      else if(species==='RootSprouts'){ctx.fillStyle='#72aa48';for(const x of [-5,1,6]){ctx.beginPath();ctx.ellipse(x,-2,3,4,0,0,Math.PI*2);ctx.fill();}}
      else if(species==='Mushrooms'){for(const [x,h] of [[-7,7],[1,11],[8,6]] as const){ctx.fillStyle='#d6bd8a';ctx.fillRect(x-1,-h,3,h);ctx.fillStyle='#a96344';ctx.beginPath();ctx.ellipse(x,-h,5,3,0,0,Math.PI*2);ctx.fill();}}
      else{ctx.fillStyle='#619443';ctx.beginPath();ctx.ellipse(0,-5,10,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=species==='Berries'?'#e86071':'#e3a055';for(const x of [-5,1,6]){ctx.beginPath();ctx.arc(x,-5,2.5,0,Math.PI*2);ctx.fill();}}

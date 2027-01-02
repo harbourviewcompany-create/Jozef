@@ -1,4 +1,4 @@
-import {canonicalSurvival,forageLimit,herdLimit,foodCapacity,plantCapacity,forageTicks,milkTicks,berryNourishmentTicks,rationNourishmentTicks,kidId,breedingBarley,breedingTicks,kidGrowthTicks,gardenTicks,gardenYield} from '../world-kernel/survival.js';
+import {canonicalSurvival,forageLimit,herdLimit,foodCapacity,plantCapacity,forageTicks,milkTicks,berryNourishmentTicks,rationNourishmentTicks,kidId,breedingBarley,breedingTicks,kidGrowthTicks,gardenTicks,gardenYield,eggTicks,eggCapacity} from '../world-kernel/survival.js';
 import {canonicalRock,QUARRY_LIMIT} from '../world-kernel/quarry.js';
 import {canonicalTree,WOODLAND_LIMIT,REGROW_TICKS} from '../world-kernel/woodland.js';
 import {validateLocomotion} from '../world-kernel/locomotion.js';
@@ -22,13 +22,15 @@ function hasBothPlayers(value:Record<string,unknown>):boolean{
 // ownership, not just the shape of the optional state. Legacy saves omit it.
 function validateSurvival(value:unknown,seed:number,clock:number,revision:number,settlement:unknown):number{
  if(!record(value)||!record(value['stock'])||!hasBothPlayers(value['stock'])||!record(value['herd'])||!record(value['regrowAt'])||!integer(value['feeds']))throw Error('Invalid survival state');
- const keys=Object.keys(value).sort().join(','),version=value['version'],nutrition=value['nutrition'],breeding=value['breeding'],pantry=value['pantry'],gardens=value['gardens'];
- const hasPantry=version===4||version===5;
- const expected=version===1?'feeds,herd,nextRegrowth,regrowAt,stock,version':version===2?'feeds,herd,nextRegrowth,nutrition,regrowAt,stock,version':version===3?'breeding,feeds,herd,nextRegrowth,nutrition,regrowAt,stock,version':version===4?'breeding,feeds,herd,nextRegrowth,nutrition,pantry,regrowAt,stock,version':version===5?'breeding,feeds,gardens,herd,nextRegrowth,nutrition,pantry,regrowAt,stock,version':undefined;
+ const keys=Object.keys(value).sort().join(','),version=value['version'],nutrition=value['nutrition'],breeding=value['breeding'],pantry=value['pantry'],gardens=value['gardens'],poultry=value['poultry'];
+ const hasPantry=version===4||version===5||version===6,hasGarden=version===5||version===6;
+ const expected=version===1?'feeds,herd,nextRegrowth,regrowAt,stock,version':version===2?'feeds,herd,nextRegrowth,nutrition,regrowAt,stock,version':version===3?'breeding,feeds,herd,nextRegrowth,nutrition,regrowAt,stock,version':version===4?'breeding,feeds,herd,nextRegrowth,nutrition,pantry,regrowAt,stock,version':version===5?'breeding,feeds,gardens,herd,nextRegrowth,nutrition,pantry,regrowAt,stock,version':version===6?'breeding,feeds,gardens,herd,nextRegrowth,nutrition,pantry,poultry,regrowAt,stock,version':undefined;
  if(keys!==expected||(version!==1&&(!record(nutrition)||!hasBothPlayers(nutrition))))throw Error('Invalid survival version');
  if(hasPantry&&(!record(pantry)||!hasBothPlayers(pantry)))throw Error('Invalid pantry');
- if(version===5&&(!record(gardens)||!hasBothPlayers(gardens)||!record(settlement)||(settlement['plan']!=='field'&&settlement['plan']!=='feast')))throw Error('Invalid root gardens');
- let eaten=0,gardenActions=0;
+ if(hasGarden&&(!record(gardens)||!hasBothPlayers(gardens)||!record(settlement)||(settlement['plan']!=='field'&&settlement['plan']!=='feast')))throw Error('Invalid root gardens');
+ if(version===6&&(!record(poultry)||!hasBothPlayers(poultry)))throw Error('Invalid poultry');
+ let eaten=0,gardenActions=0,birdFeeds=0,birdCount=0;
+ const birdIds=new Set<string>();
  const stock=value['stock'],herd=value['herd'],regrow=value['regrowAt'],feeds=value['feeds'];
  const goats=Object.entries(herd),plants=Object.entries(regrow);
  if(goats.length>herdLimit||plants.length>forageLimit||goats.length+plants.length>revision)throw Error('Invalid survival capacity');
@@ -52,7 +54,7 @@ function validateSurvival(value:unknown,seed:number,clock:number,revision:number
  }
  let earliest:number|null=null,berries=0,roots=0,mushrooms=0;
  for(const [id,due] of plants){
-  const n=canonicalSurvival(seed,id);if(!n||n.kind==='Goat'||(n.kind==='Mushrooms'&&!hasPantry)||!integer(due)||due<=clock||due-clock>forageTicks)throw Error('Invalid forage deadline');
+  const n=canonicalSurvival(seed,id);if(!n||n.kind==='Goat'||n.kind==='Chicken'||(n.kind==='Mushrooms'&&!hasPantry)||!integer(due)||due<=clock||due-clock>forageTicks)throw Error('Invalid forage deadline');
   if(n.kind==='Berries')berries++;else if(n.kind==='Mushrooms')mushrooms++;else roots++;
   if(earliest===null||due<earliest)earliest=due;
  }
@@ -82,7 +84,7 @@ function validateSurvival(value:unknown,seed:number,clock:number,revision:number
    eaten+=total;
   }
   let gardenRoots=0;
-  if(version===5&&record(gardens)){
+  if(hasGarden&&record(gardens)){
    const row=gardens[actor];if(!record(row)||Object.keys(row).sort().join(',')!=='harvests,plantedAt'||!integer(row['harvests'])||row['harvests']>Math.floor(Number.MAX_SAFE_INTEGER/gardenYield))throw Error('Invalid root garden stock');
    const {harvests,plantedAt}=row;
    const founded=record(settlement)?settlement['founded']:undefined;
@@ -94,13 +96,22 @@ function validateSurvival(value:unknown,seed:number,clock:number,revision:number
    const count=harvests*2+active;
    gardenActions+=count;actions+=count;
   }
-  const b=berriesPicked-meals-milk-berriesEaten,r=rootsPicked-meals+gardenRoots,food=meals+milk+stews-tamed[actor]-rationsEaten;
+  let eggMeals=0,birdCost=0;
+  if(version===6&&record(poultry)&&poultry[actor]!==null){
+   const c=poultry[actor],founded=record(settlement)?settlement['founded']:undefined;
+   if(!record(c)||Object.keys(c).sort().join(',')!=='eggMeals,feeds,id,ready'||typeof c['id']!=='string'||canonicalSurvival(seed,c['id'])?.kind!=='Chicken'||birdIds.has(c['id'])||!integer(c['feeds'])||!integer(c['eggMeals'])||!integer(founded))throw Error('Invalid chicken identity or ledger');
+   const {id,feeds,ready}=c;eggMeals=c['eggMeals'];const pending=ready===null?0:1;
+   if(ready!==null&&(!integer(ready)||ready<=clock||ready-clock>eggTicks||ready-eggTicks<founded||feeds-1>Math.floor((ready-eggTicks-founded)/eggTicks)))throw Error('Invalid egg deadline');
+   if(feeds-pending>Math.floor((clock-founded)/eggTicks)||!integer(feeds-eggMeals-pending)||feeds-eggMeals>eggCapacity)throw Error('Invalid egg economy');
+   birdCount++;birdIds.add(id);birdCost=1;birdFeeds+=feeds;actions+=1+feeds+eggMeals;
+  }
+  const b=berriesPicked-meals-milk-berriesEaten-eggMeals,r=rootsPicked-meals+gardenRoots-birdCost,food=meals+milk+stews+eggMeals-tamed[actor]-rationsEaten;
   if(!integer(b)||b>plantCapacity||!integer(r)||r>plantCapacity||!integer(food)||food>foodCapacity||((meals||milk)&&!record(settlement)))throw Error('Invalid food balance');
   actions+=berriesPicked+rootsPicked+meals+milk+berriesEaten+rationsEaten;pickedBerries+=berriesPicked;pickedRoots+=rootsPicked;milkMeals+=milk;
  }
  const milk=feeds-pending-milkMeals;
- if((version===2&&(!integer(eaten)||eaten<1))||!integer(actions)||actions>revision||actions<1||pickedBerries<berries||pickedRoots<roots||pickedMushrooms<mushrooms||(version===4&&pickedMushrooms<1)||(version===5&&gardenActions<1)||!integer(milk)||milk+pending>foodCapacity||(feeds&&!goats.length))throw Error('Invalid survival economy');
- return feeds+birthCost+stewCost;
+ if((version===2&&(!integer(eaten)||eaten<1))||!integer(actions)||actions>revision||actions<1||pickedBerries<berries||pickedRoots<roots||pickedMushrooms<mushrooms||(version===4&&pickedMushrooms<1)||(version===5&&gardenActions<1)||(version===6&&birdCount<1)||!integer(milk)||milk+pending>foodCapacity||(feeds&&!goats.length))throw Error('Invalid survival economy');
+ return feeds+birthCost+stewCost+birdFeeds;
 }
 function validate(w:unknown):asserts w is State{
  if(!record(w))throw Error('Invalid snapshot');

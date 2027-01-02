@@ -227,3 +227,16 @@ JW443 expands modular shelter, then JW444 connects agriculture, wildlife,
 domestication and mounts, followed by the existing JW445–450 civilization,
 infrastructure, industry, technology, sports, careers and character skills.
 These are dependent playable milestones, not claims of delivered systems.
+
+### Living-world depth priority (2027-01-01 EST)
+
+Before geographic expansion, deepen JW443–444 interactions in the existing
+Valley. Start with bounded domestic movement and terrain-aware husbandry using
+actual farm stock, then connect renewable vegetation and garden/field cycles to
+animal needs and shelter, construction occupancy to safe movement, and resident
+work/rest/food/delivery routines to settlement stock and player-built facilities.
+Use observable player interactions, deterministic active-time lifecycles and
+reload/replay tests; no second simulation authority, new world prototype or
+unearned inventory. Preserve already certified rolling geography and responsive
+controls, and the separate JW360 scope. Later civilization milestones retain
+their dependency order. This direction does not claim the later routines are built.
