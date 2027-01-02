@@ -11,6 +11,7 @@ export function decodeCommand(v:unknown):Command{if(!record(v))throw Error('Inva
  switch(type){
  case 'plant-roots':case 'harvest-roots':
  case 'harvest-barley':{const crop=v['crop'];if(typeof crop!=='number'||!Number.isSafeInteger(crop)||crop<0)throw Error(type==='harvest-barley'?'Invalid barley crop':'Invalid root crop');return {...base,type,crop:resourceQuantity(crop)};}
+ case 'set-herd-care':{if(typeof v['enabled']!=='boolean')throw Error('Invalid herd care setting');return {...base,type,enabled:v['enabled']};}
  case 'breed-goats':return {...base,type};
  case 'forage':case 'tame-goat':case 'feed-goat':case 'tame-chicken':case 'feed-chicken':{const node=v['node'];if(typeof node!=='string'||node.length>24||(!survivalAddress(node)&&!(type==='feed-goat'&&node===kidId)))throw Error('Invalid survival node');return {...base,type,node};}
  case 'eat-food':{const food=v['food'];if(food!=='berries'&&food!=='ration')throw Error('Invalid portable food');return {...base,type,food};}

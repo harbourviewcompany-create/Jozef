@@ -263,3 +263,26 @@ test('blocked chicken pasture relocates the tracked bird and preserves egg produ
  await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
  expect((await checkpoint(page)).survival.poultry.p1.ready).toBe(saved.survival.poultry.p1.ready);
 });
+
+test('assign Rowan herd care, then observe an autonomous farm delivery and durable milk deadline',async({page})=>{
+ const {start,at,node,act,site,plot,survivalPosition}=await fixtures();
+ let w=act(at({...start,players:{...start.players,p1:{dirt:5,stone:3}}},site(start.seed)),[{type:'found'},{type:'light'},{type:'settle',plan:'cottage'},{type:'settle',plan:'field'}]);
+ for(const i of [0,1])w=act(at(w,survivalPosition(w,node(i))),[{type:'forage',node:node(i).id}]);
+ w=act(at(w,plot(w.seed,'cottage')),[{type:'cook-food',recipe:'trail'}]);w=act(at(w,survivalPosition(w,node(2))),[{type:'tame-goat',node:node(2).id}],3*160);
+ await launch(page,at(w,plot(w.seed,'cottage')));
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#resident-care')).toHaveText('Assign Rowan herd care');
+ await page.locator('#resident-care').click();
+ await expect.poll(async()=>(await checkpoint(page)).settlement?.herdCare?.enabled).toBe(true);
+ await expect.poll(async()=>(await checkpoint(page)).settlement?.herdCare?.fed,{timeout:16000}).toBe(1);
+ const saved=await checkpoint(page);
+ expect(saved.settlement.grain).toBeGreaterThanOrEqual(3);expect(saved.settlement.harvests).toBe(saved.settlement.grain+1);expect(saved.survival.feeds).toBe(1);
+ expect(saved.survival.herd[node(2).id].ready).toBeGreaterThan(saved.clock);
+ await page.reload();await expect(page.locator('#frontier')).toHaveAttribute('data-terrain-geometry','surface');
+ await page.locator('#hud-menu').click();
+ await expect(page.locator('#resident-care-status')).toContainText('1 feed');
+ await expect(page.locator('#resident-care')).toHaveText('Pause Rowan herd care');
+ await page.locator('#resident-care').click();
+ await expect.poll(async()=>(await checkpoint(page)).settlement?.herdCare?.enabled).toBe(false);
+ expect((await checkpoint(page)).settlement.herdCare.fed).toBe(1);
+});

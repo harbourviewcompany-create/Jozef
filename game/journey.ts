@@ -26,10 +26,12 @@ export function beaconBearing(p:Position,target:Position,yaw:number){
  return arrow+' Beacon · '+(Math.abs(x)+Math.abs(z))+' blocks';
 }
 export function gameplayFeedback(before:PhysicalWorld,after:PhysicalWorld,actor:ActorId):string{
+ if((after.settlement?.herdCare?.fed??0)>(before.settlement?.herdCare?.fed??0))return 'Rowan fed the herd · milk in 12s';
  if(after.revision<=before.revision)return '';
  const a=chapterProgress(before),b=chapterProgress(after);
  if(b>a)return ['','Kiln built!','Beacon lit!','Rowan has a home!','Barley planted!','First bread shared!'][b]??'';
  const previous=before.settlement,current=after.settlement;
+ if((previous?.herdCare?.enabled??false)!==(current?.herdCare?.enabled??false))return current?.herdCare?.enabled?'Rowan assigned to herd care':'Rowan herd care paused';
  if(!previous?.market&&current?.market)return 'Mira has arrived!';
  if(!previous?.mill&&current?.mill)return 'Windmill built!';
  if(!previous?.mill?.pitch&&current?.mill?.pitch)return 'Football pitch opened!';

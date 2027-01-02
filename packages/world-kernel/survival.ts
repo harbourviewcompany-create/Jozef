@@ -4,7 +4,8 @@ import {woodlandRandom} from './woodland.js';
 import {generatedElevation} from './geography.js';
 import {supportsRootedVegetation} from './index.js';
 import {interactionOrigin} from './locomotion.js';
-import {plot} from './settlement.js';
+import {plot,constructionObstruction} from './settlement.js';
+import {plans} from './content.js';
 import {nearby} from './founding.js';
 import {pasturePose,type PasturePose} from './pasture.js';
 
@@ -146,7 +147,48 @@ export function canBreed(w:PhysicalWorld,actor:ActorId){
  const s=w.survival;
  return w.generator===2&&atKitchen(w,actor)&&!!s&&!goatBreeding(s)&&Object.keys(s.herd).length===2&&Object.values(s.herd).every(g=>g.ready===null)&&!!w.settlement&&w.settlement.plan!=='cottage'&&w.settlement.grain>=breedingBarley;
 }
-export function canFeed(w:PhysicalWorld,actor:ActorId,id:string){const goat=w.survival?.herd[id],f=foodStock(w.survival,actor),breeding=goatBreeding(w.survival);return (!breeding||breeding.stage!=='expecting')&&(id!==kidId||breeding?.stage==='adult')&& w.generator===2&&!!goat&&goat.ready===null&&(atKitchen(w,actor)||atDomesticAnimal(w,actor,id))&&!!w.settlement&&w.settlement.plan!=='cottage'&&w.settlement.grain>=1&&f.milk+Object.values(w.survival?.herd??{}).filter(g=>g.ready!==null).length<foodCapacity;}
+// Player and resident feeding share the exact same eligibility and debit.
+function eligibleGoatFeed(w:PhysicalWorld,id:string){
+ const s=w.survival,goat=s&&Object.hasOwn(s.herd,id)?s.herd[id]:undefined,breeding=goatBreeding(s);
+ return (!breeding||breeding.stage!=='expecting')&&(id!==kidId||breeding?.stage==='adult')&&w.generator===2&&!!goat&&goat.ready===null&&!!w.settlement&&w.settlement.plan!=='cottage'&&w.settlement.grain>=1&&!!s&&s.feeds<Number.MAX_SAFE_INTEGER&&w.clock<=Number.MAX_SAFE_INTEGER-milkTicks&&s.feeds-s.stock.p1.milkMeals-s.stock.p2.milkMeals<foodCapacity;
+}
+export function canFeed(w:PhysicalWorld,actor:ActorId,id:string){return eligibleGoatFeed(w,id)&&(atKitchen(w,actor)||atDomesticAnimal(w,actor,id));}
+function beginGoatFeed(s:Survival,id:string,clock:number):Survival{
+ const goat=s.herd[id]!;
+ return {...s,feeds:resourceQuantity(s.feeds+1),herd:{...s.herd,[id]:{...goat,ready:tick(clock+milkTicks)}}};
+}
+// Keep the three barley required for the Founding Valley bread chapter.
+// Rowan may assign one delivered grain to the shared herd after each crop;
+// no new resources or unauthorised personal poultry spending.
+export const herdCareReserve=plans.get('feast').cost.grain;
+export function canSetHerdCare(w:PhysicalWorld,actor:ActorId,enabled:boolean){
+ const s=w.settlement;
+ return w.generator===2&&!!s&&s.plan!=='cottage'&&s.builder===actor&&!!w.survival&&Object.keys(w.survival.herd).length>0&&atKitchen(w,actor)&&(s.herdCare?.enabled??false)!==enabled;
+}
+export function setHerdCare(w:PhysicalWorld,c:Extract<Command,{type:'set-herd-care'}>):PhysicalWorld{
+ const fp=JSON.stringify([c.actor,c.type,c.enabled,c.revision]);
+ if(Object.hasOwn(w.receipts,c.id)){if(w.receipts[c.id]!==fp)throw Error('Command ID conflict');return w;}
+ if(c.revision!==w.revision)throw Error('Stale revision');
+ if(!canSetHerdCare(w,c.actor,c.enabled))throw Error('Only the settlement builder at the cottage can change herd care; setting already active or unavailable');
+ const s=w.settlement!,old=s.herdCare,herdCare={version:1 as const,enabled:c.enabled,started:old?.started??w.clock,changes:resourceQuantity((old?.changes??0)+1),fed:old?.fed??resourceQuantity(0),lastFed:old?.lastFed??null};
+ return {...w,settlement:{...s,herdCare},revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp}};
+}
+// Invoked only by the canonical active-tick scheduler, after farm delivery
+// and survival maturity. The legacy player harvest command does not trigger it.
+export function residentHerdCare(before:PhysicalWorld,w:PhysicalWorld):PhysicalWorld{
+ const s=w.settlement,care=s?.herdCare,prior=before.settlement,survival=w.survival;
+ if(!care?.enabled||!s||!prior||!survival||s.harvests<=prior.harvests||s.grain<=prior.grain||s.grain<=herdCareReserve)return w;
+ const home=plot(w.seed,'cottage'),position=w.entities['rowan']?.position;
+ if(!position||position.x!==home.x||position.y!==home.y||position.z!==home.z||constructionObstruction(w,s.plan))return w;
+ const ids=Object.keys(survival.herd).sort();
+ // Deterministic rotating priority, bounded by the existing three-goat limit.
+ for(let i=0;i<ids.length;i++){
+  const id=ids[(care.fed+i)%ids.length]!;
+  if(!eligibleGoatFeed(w,id)||!domesticAnimal(w,id))continue;
+  return {...w,survival:beginGoatFeed(survival,id,w.clock),settlement:{...s,grain:resourceQuantity(s.grain-1),herdCare:{...care,fed:resourceQuantity(care.fed+1),lastFed:w.clock}}};
+ }
+ return w;
+}
 export type SurvivalCommand=Extract<Command,{type:'forage'|'cook-food'|'tame-goat'|'feed-goat'|'eat-food'|'breed-goats'|'plant-roots'|'harvest-roots'|'tame-chicken'|'feed-chicken'}>;
 export function survivalAction(w:PhysicalWorld,c:SurvivalCommand):PhysicalWorld{
  if(w.generator!==2)throw Error('Survival requires Rolling Valley');
@@ -200,7 +242,7 @@ export function survivalAction(w:PhysicalWorld,c:SurvivalCommand):PhysicalWorld{
   settlement={...settlement,grain:resourceQuantity(settlement.grain-breedingBarley)};
  }else{
   if(!settlement||!canFeed(w,c.actor,c.node))throw Error('Feed a resting goat at the cottage or in its pasture with one barley');
-  const goat=s.herd[c.node]!;survival={...s,feeds:resourceQuantity(s.feeds+1),herd:{...s.herd,[c.node]:{...goat,ready:tick(w.clock+milkTicks)}}};
+  survival=beginGoatFeed(s,c.node,w.clock);
   settlement={...settlement,grain:resourceQuantity(settlement.grain-1)};
  }
  return {...w,...(settlement?{settlement}:{}),survival,revision:nextRevision(w.revision),receipts:{...w.receipts,[c.id]:fp}};
