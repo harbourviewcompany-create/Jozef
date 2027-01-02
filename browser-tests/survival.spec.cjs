@@ -286,3 +286,59 @@ test('assign Rowan herd care, then observe an autonomous farm delivery and durab
  await expect.poll(async()=>(await checkpoint(page)).settlement?.herdCare?.enabled).toBe(false);
  expect((await checkpoint(page)).settlement.herdCare.fed).toBe(1);
 });
+
+test('fresh Rolling Valley offers a real food route without opening the journal',async({page},info)=>{
+ const {start}=await fixtures();
+ const {findFood}=await import('../.typed-build/game/survival-hud.js');
+ const target=findFood(start,'p1');expect(target).toBeTruthy();
+ await launch(page,start);
+ const discovery=page.locator('#survival-discover');
+ await expect(discovery).toHaveText('Find food');
+ const stamp=await page.evaluate(async()=>await (await fetch('/gpu-certification-build.json')).json());
+ await expect(page.locator('#field-build-id')).toHaveText('Build '+(stamp.declaredCommit?.slice(0,8)??'local'));
+ await expect(discovery).toBeEnabled();
+ await discovery.click();
+ await expect(page.locator('#bearing')).toHaveAttribute('data-target',target.id);
+ await expect(discovery).toHaveText('Stop tracking');
+ await expect(page.locator('#hud-panel')).toBeHidden();
+ await info.attach('JW532 fresh world food discovery',{body:await page.screenshot(),contentType:'image/png'});
+ await discovery.click();await expect(page.locator('#bearing')).toBeHidden();
+});
+
+test('early wild goat has a readable encounter and direct tracking before the field unlocks',async({page},info)=>{
+ const {start,at,node,survivalPosition}=await fixtures(),goat=node(2);
+ await launch(page,at(start,survivalPosition(start,goat)));
+ const note=page.locator('#field-encounter'),discovery=page.locator('#survival-discover');
+ await expect(note).toContainText('Wild goat');
+ await expect(note).toContainText('Plant barley field + cook trail ration');
+ await expect(page.locator('#survival-action')).toBeHidden();
+ await expect(discovery).toHaveText('Track goat');
+ await discovery.click();
+ await expect(page.locator('#bearing')).toHaveAttribute('data-target',goat.id);
+ await expect(page.locator('#hud-panel')).toBeHidden();
+ await expect(page.locator('#hotbar-wood')).toBeVisible();
+ await expect(discovery).toHaveText('Stop tracking');
+ await info.attach('JW532 wild goat encounter',{body:await page.screenshot(),contentType:'image/png'});
+ for(const size of [{width:320,height:568},{width:844,height:390}]){
+  await page.setViewportSize(size);
+  const pad=await page.locator('#joystick').boundingBox(),b=await discovery.boundingBox();
+  expect(b.width).toBeGreaterThanOrEqual(44);expect(b.height).toBeGreaterThanOrEqual(44);
+  expect(b.y).toBeGreaterThanOrEqual(0);expect(b.y+b.height).toBeLessThanOrEqual(size.height+1);
+  expect(b.x>=pad.x+pad.width||b.y+b.height<=pad.y||b.y>=pad.y+pad.height).toBe(true);
+ }
+ const saved=await checkpoint(page);expect(saved.settlement).toBeUndefined();expect(saved.survival).toBeUndefined();
+});
+
+test('food can be gathered from the thumb dock and appears immediately in the gameplay inventory',async({page},info)=>{
+ const {start,at,node,survivalPosition}=await fixtures(),berry=node(0);
+ await launch(page,at(start,survivalPosition(start,berry)));
+ const action=page.locator('#survival-action');
+ await expect(action).toHaveText('Pick berries +1');
+ expect(await action.evaluate(el=>el.parentElement.tagName)).toBe('NAV');
+ await expect(page.locator('#survival-discover')).toBeHidden();
+ await action.click();await expect(page.locator('#inventory')).toContainText('Berries 1');
+ await expect.poll(async()=> (await checkpoint(page)).survival?.stock.p1.berriesPicked).toBe(1);
+ await expect(page.locator('#hud-panel')).toBeHidden();
+ await info.attach('JW532 visible food inventory',{body:await page.screenshot(),contentType:'image/png'});
+ await page.reload();await expect(page.locator('#inventory')).toContainText('Berries 1');
+});

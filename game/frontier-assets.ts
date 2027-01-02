@@ -373,15 +373,25 @@ export function survivalMesh(kind:'Berries'|'Roots'|'Goat'|'Kid'|'Mushrooms'|'Ro
  const m=new Mesh(200);
  if(kind==='Goat'||kind==='Kid'){
   const fur:Color=[.8,.72,.56],dark:Color=[.33,.25,.18];
-  m.box(0,.34,0,.48,.38,.83,fur);
-  for(const x of [-.16,.16])for(const z of [-.28,.28])m.box(x,0,z,.12,.36,.13,dark);
-  m.box(0,.52,-.46,.29,.36,.31,fur);m.box(0,.55,-.67,.24,.18,.15,dark);
-  for(const x of [-.105,.105]){m.cone(x,.84,-.45,.05,.18,dark,4);m.box(x*1.65,.68,-.44,.16,.075,.15,fur);}
-  m.box(0,.58,.48,.12,.15,.15,dark);
+  // Broader faceted flank, tapered face, eyes, muzzle and beard: a goat
+  // reads as an animal rather than a rectangular resource marker. Keep the
+  // established ground plane, dimensions, species buffer and 200-triangle cap.
+  m.ellipsoid(0,.53,0,.26,.225,.45,fur,undefined,6,3);
+  for(const x of [-.16,.16])for(const z of [-.28,.28])m.box(x,0,z,.105,.38,.12,dark);
+  m.ellipsoid(0,.70,-.46,.17,.20,.18,fur,undefined,6,3);
+  m.box(0,.56,-.65,.20,.13,.17,[.54,.43,.32]);
+  for(const x of [-.105,.105]){
+   m.cone(x,.84,-.45,.048,.18,dark,4);
+   m.box(x*1.65,.70,-.44,.16,.07,.13,fur,p=>({...p,y:p.y-Math.abs(p.x)*.23+.04}));
+   m.box(Math.sign(x)*.154,.735,-.53,.026,.042,.048,[.11,.085,.06]);
+  }
+  m.cone(0,.54,-.57,.058,-.12,dark,4);
+  m.box(0,.63,.43,.10,.14,.13,dark);
  }else if(kind==='Chicken'){
   const feather:Color=[.87,.79,.62],wing:Color=[.67,.5,.32],red:Color=[.71,.2,.12],beak:Color=[.89,.58,.15];
-  m.box(0,.12,0,.27,.25,.35,feather);
-  m.box(0,.33,-.12,.16,.19,.16,feather);m.box(0,.42,-.235,.105,.065,.1,beak);
+  m.ellipsoid(0,.25,0,.15,.15,.20,feather,undefined,6,3);
+  m.ellipsoid(0,.425,-.12,.088,.10,.086,feather,undefined,5,3);m.box(0,.42,-.235,.105,.065,.1,beak);
+  for(const side of [-1,1])m.box(side*.080,.453,-.145,.019,.025,.025,[.13,.09,.07]);
   m.box(0,.52,-.12,.07,.06,.12,red);m.box(.12,.21,.02,.07,.12,.22,wing);m.box(-.12,.21,.02,.07,.12,.22,wing);
   m.cone(0,.33,.2,.12,.16,wing,4);
   for(const x of [-.07,.07])m.box(x,0,0,.045,.12,.05,beak);

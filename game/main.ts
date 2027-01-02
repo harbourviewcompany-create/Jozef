@@ -1,5 +1,5 @@
 import {domesticPrefix} from './domestic-target.js';
-import {createFieldSurvival,kitchenSurvival,type SurvivalIntent} from './survival-hud.js';
+import {createFieldSurvival,findFood,kitchenSurvival,type SurvivalIntent} from './survival-hud.js';
 import {phoneHud} from "./phone-hud.js";
 import {createTrailTracker,projectPin,farmForecast,survey,bearing,drawSurvey,type Pin} from './trail-map.js';
 import {gateAction,readSite,campReport,doorwayCut,shelterStep,shelterSite} from './shelter.js';
@@ -377,6 +377,30 @@ function updateNearbyStone(w:PhysicalWorld){
 }
 const survivalButton=element('#survival-action',HTMLButtonElement),survivalJournal=element('#survival-journal',HTMLElement);
 const fieldSurvival=createFieldSurvival();
+const encounterHint=element('#field-encounter',HTMLElement),discover=element('#survival-discover',HTMLButtonElement);
+let displayedDiscovery:string|undefined,pressedDiscovery:string|undefined;
+function discoveryKey(){
+ const wildlife=fieldSurvival.encounter();
+ return wildlife?(destination?.id===wildlife.node.id?'stop:':'track:')+wildlife.node.id:
+  destination&&['Berries','Roots','Mushrooms','Goat','Chicken'].includes(destination.kind)?'stop-food':'find-food';
+}
+discover.onpointerdown=e=>{if(e.isPrimary)pressedDiscovery=displayedDiscovery;};
+discover.onpointercancel=discover.onblur=()=>{pressedDiscovery=undefined;};
+discover.onclick=e=>{
+ const selected=e.detail>0?pressedDiscovery:displayedDiscovery;pressedDiscovery=undefined;
+ const w=currentWorld();
+ if(!w||!selected||discover.hidden||discover.disabled||shared||!rollingValley||survivalBusy()||!inputMode.allowsGameplay())return;
+ if(fieldSurvival(w,actor,destination?.id)||selected!==discoveryKey())return;
+ const wildlife=fieldSurvival.encounter();
+ if(selected.startsWith('stop:')||selected==='stop-food')destination=undefined;
+ else if(wildlife)destination=wildlife.node;
+ else{
+  const food=findFood(w,actor);
+  if(!food){say('No harvestable food nearby · explore further or use your supplies.');return;}
+  destination=food;
+ }
+ dirty=true;
+};
 let displayedSurvival:SurvivalIntent|undefined,pressedSurvival:SurvivalIntent|undefined;
 function sameSurvival(a:SurvivalIntent|undefined,b:SurvivalIntent|undefined){return !!a&&!!b&&a.type===b.type&&('node' in a?'node' in b&&a.node===b.node:'crop' in a?'crop' in b&&a.crop===b.crop:'recipe' in b&&a.recipe===b.recipe);}
 function survivalBusy(){return !!pending.length||failed||runtimeFailed||document.hidden;}
@@ -389,7 +413,17 @@ survivalButton.onclick=e=>{
  if(sameSurvival(selected,live?.intent))command(selected);
 };
 function updateSurvival(w:PhysicalWorld){
- const field=fieldSurvival(w,actor,destination?.id);
+ const field=fieldSurvival(w,actor,destination?.id),wildlife=fieldSurvival.encounter();
+ const hint=wildlife?.hint??'';
+ if(encounterHint.hidden===!!hint)encounterHint.hidden=!hint;
+ if(encounterHint.textContent!==hint)encounterHint.textContent=hint;
+ const discovery=!field?discoveryKey():undefined;
+ displayedDiscovery=discovery;
+ if(discover.hidden===!!discovery)discover.hidden=!discovery;
+ const discoverBlocked=!discovery||survivalBusy()||!inputMode.allowsGameplay();
+ if(discover.disabled!==discoverBlocked)discover.disabled=discoverBlocked;
+ const discoverLabel=discovery?.startsWith('stop')?'Stop tracking':wildlife?'Track '+wildlife.node.kind.toLowerCase():'Find food';
+ if(discover.textContent!==discoverLabel)discover.textContent=discoverLabel;
  displayedSurvival=field?.intent;
  if(survivalButton.hidden===!!field)survivalButton.hidden=!field;
  const blocked=!field||survivalBusy()||!inputMode.allowsGameplay();

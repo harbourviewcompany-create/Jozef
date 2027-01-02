@@ -710,3 +710,36 @@ test('JW531 Rowan shares the manual goat ledger, skips a goat already fed by the
  assert.equal(encode(restore(r.save())),r.save());
  advance(r,640);assert.equal(r.residentHerdFeeds(),foodCapacity-1);
 });
+
+test('JW532 early wildlife encounters explain real prerequisites without granting rewards, and guide to forage',async()=>{
+ const {wildlifeEncounter,findFood}=await import('../.typed-build/game/survival-hud.js');
+ const w=base(),goat=node(w,2),bird=node(w,4),near=at(w,survivalPosition(w,goat));
+ const encounter=wildlifeEncounter(near,'p1',localSurvival(near,'p1',6));
+ assert.equal(encounter.node.id,goat.id);
+ assert.match(encounter.hint,/barley field.*ration/i);
+ assert.equal(fieldSurvival(near,'p1',[goat]),undefined,'no free taming in the opening chapter');
+ assert.equal(wildlifeEncounter(w,'p1',[goat]),undefined,'distant wildlife must not imply reach');
+ const birdWorld=at(w,survivalPosition(w,bird));
+ assert.match(wildlifeEncounter(birdWorld,'p1',[bird]).hint,/barley field.*root/i);
+ const damaged={...near,chunks:writeEdit(near.chunks,{...survivalPosition(w,goat),y:survivalPosition(w,goat).y-1},null)};
+ assert.equal(wildlifeEncounter(damaged,'p1',[goat]),undefined,'unsupported animal cannot be tracked as a live encounter');
+ const food=findFood(w,'p1');assert.ok(food);assert.ok(['Berries','Roots','Mushrooms'].includes(food.kind));
+ assert.ok(localSurvival(w,'p1',24).some(n=>n.id===food.id));
+ assert.equal(findFood(createPhysicalWorld(17),'p1'),undefined);
+ let grown=harvest(harvest(farm(),0),1),r=run(at(grown,plot(grown.seed,'cottage')));
+ act(r,{type:'cook-food',recipe:'trail'});grown=at(r.snapshot(),survivalPosition(w,goat));
+ assert.equal(wildlifeEncounter(grown,'p1',[goat]),undefined,'eligible wildlife uses the actual tame command');
+ assert.equal(fieldSurvival(grown,'p1',[goat]).intent.type,'tame-goat');
+});
+
+test('JW532 improved animal silhouettes stay grounded and within the owned species budget',()=>{
+ for(const kind of ['Goat','Kid','Chicken']){
+  const mesh=survivalMesh(kind);
+  assert.ok(mesh.positions.length/9<=200);
+  assert.equal(mesh.positions.length,mesh.normals.length);assert.equal(mesh.positions.length,mesh.colors.length);
+  assert.ok(mesh.positions.every(Number.isFinite));
+  const ys=Array.from(mesh.positions).filter((_,i)=>i%3===1);
+  assert.equal(Math.min(...ys),0);assert.ok(Math.max(...ys)<=1.1);
+  assert.ok(Array.from(mesh.colors).some(c=>c<.15),'distinct dark eye detail exists');
+ }
+});
