@@ -18,10 +18,10 @@ export function createSpatialSpritePlans(cached=true){
  let disposed=false,characters:Draw[]=[],props:Draw[]=[],interactions:Draw[]=[],ordered:Draw[]=[];
  const characterTokens:unknown[]=[],propTokens:unknown[]=[],interactionTokens:unknown[]=[];
  const rebuilds={characters:0,props:0,interaction:0,composition:0};
- function render(ctx:CanvasRenderingContext2D,lens:Projector,w:PhysicalWorld,actor:ActorId,target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,width:number,height:number,logicalWidth:number,logicalHeight:number,depths:Float32Array){
+ function render(ctx:CanvasRenderingContext2D,lens:Projector,w:PhysicalWorld,actor:ActorId,target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,width:number,height:number,logicalWidth:number,logicalHeight:number,depths:Float32Array,tracked?:string){
   if(disposed)throw Error('Spatial sprite plans disposed');
   function add(list:Draw[],kind:Kind,id:string,order:number,q:Position){const screen=lens.project(q);if(screen)list.push({kind,id,order,screen});}
-  const members=w.generator===2?[...Object.values(w.entities),...survivalProjection(w,actor)]:Object.values(w.entities),oversized=members.length>MAX_SPRITES;
+  const members=w.generator===2?[...Object.values(w.entities),...survivalProjection(w,actor,tracked)]:Object.values(w.entities),oversized=members.length>MAX_SPRITES;
   const paint=(list:readonly Draw[])=>{for(const {screen,kind,id} of list){
    const {x,y,depth,scale}=screen,i=Math.floor(x*width/logicalWidth),j=Math.floor((y-scale*.6)*height/logicalHeight);
    if(i<0||i>=width||j<0||j>=height||(depths[j*width+i]??0)<depth-.3)continue;

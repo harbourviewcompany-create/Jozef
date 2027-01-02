@@ -70,7 +70,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
  }
  const graph=new RenderingDependencies<'region'|'view'|'raster'>({region:[],view:[],raster:['region','view']});
  function render(ctx:CanvasRenderingContext2D,w:PhysicalWorld,id:ActorId,yaw:number,pitch:number,
-                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,localPose:Pose,underlay?:(rows:number)=>void){
+                 target:Position,peer:Position|undefined,progress:number,peerPose:Pose,reduced:boolean,localPose:Pose,underlay?:(rows:number)=>void,tracked?:string){
   if(disposed)throw Error('First-person renderer disposed');
   const renderStarted=performance.now(),priorRebuilds=rebuilds;
   let workerComputeMs=0;
@@ -134,7 +134,7 @@ export function explorer(resources=new RenderingResources(),options:{cachePlans?
   // Only the successfully published nearest-neighbour raster authorizes omission.
   underlay?.(opaqueUnderlayRows(firstOpaqueRow,height,logicalHeight));
   ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,0,0,logicalWidth,logicalHeight);}finally{ctx.restore();}
-  sprites.render(ctx,lens,w,id,target,peer,progress,peerPose,reduced,width,height,logicalWidth,logicalHeight,depthBuffer);
+  sprites.render(ctx,lens,w,id,target,peer,progress,peerPose,reduced,width,height,logicalWidth,logicalHeight,depthBuffer,tracked);
   ctx.fillStyle='#152f3b88';ctx.fillRect(logicalWidth/2-4,logicalHeight/2-4,8,8);
   ctx.fillStyle='#fff4d9';ctx.fillRect(logicalWidth/2-2,logicalHeight/2-2,4,4);
   // Defer allocation until the next render; retain the displayed image and picking lens.

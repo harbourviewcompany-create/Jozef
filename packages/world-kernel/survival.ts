@@ -116,9 +116,9 @@ export function nearPasture(w:PhysicalWorld,actor:ActorId){
  if(w.generator!==2||!w.settlement||!w.survival)return false;
  if(!Object.keys(w.survival.herd).length&&!chicken(w.survival,'p1')&&!chicken(w.survival,'p2'))return false;
  const p=interactionOrigin(w,actor),home=plot(w.seed,'cottage');
- // All lanes fit within +/-2 X and +2..+5 Z. A cheap conservative
+ // All lanes fit within +/-2 X and +2..+8 Z. A cheap conservative
  // rejection prevents ground queries for far-away players.
- return Math.abs(p.x-home.x)<=4&&p.z>=0&&p.z<=7;
+ return Math.abs(p.x-home.x)<=4&&p.z>=0&&p.z<=10;
 }
 export function atDomesticAnimal(w:PhysicalWorld,actor:ActorId,id:string){
  if(!nearPasture(w,actor))return false;

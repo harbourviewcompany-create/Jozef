@@ -514,10 +514,29 @@ test('JW528 real terrain commands alter pasture connectivity, remove blocked ani
  assert.ok(dig&&build);assert.notEqual(pastureRoute(r.snapshot(),-1)?.end.z,end.z);
  const clear=act(r,{type:'mine',position:end});act(r,{type:'build',position:root,material:'dirt'});
  assert.ok(clear);assert.deepEqual(pastureRoute(r.snapshot(),-1),route);
- // Block all four cells: only the old kitchen feed route stays legal;
- // the direct pasture action must not target an invisible animal.
+ // Block the primary lane: relocate to a clear reserve without losing ownership.
  let chunks=r.snapshot().chunks;
  for(let z=2;z<=5;z++){const {generatedElevation}=await import('../.typed-build/packages/world-kernel/geography.js');chunks=writeEdit(chunks,{x:route.start.x,y:generatedElevation(w.seed,route.start.x,z,2)+1,z},'stone');}
+ const alternate={...r.snapshot(),chunks},reserve=pastureRoute(alternate,-1);
+ assert.ok(reserve&&reserve.start.z>=6&&reserve.end.z<=8);
+ assert.deepEqual(alternate.survival,w.survival);
+ const reopen=run(at(alternate,p)),blockedSave=reopen.save();
+ const unblocked=act(reopen,{type:'mine',position:route.start});
+ assert.equal(pastureRoute(reopen.snapshot(),-1).start.z,route.start.z);
+ assert.deepEqual(reopen.snapshot().survival,alternate.survival);
+ assert.equal(replay(blockedSave,[event(alternate.clock,unblocked)]),reopen.save());
+ const near=at(alternate,reserve.end);
+ assert.equal(atKitchen(near,'p1'),false);assert.equal(atDomesticAnimal(near,'p1',id),true);
+ assert.equal(canFeed(near,'p1',id),true);
+ assert.deepEqual(createSurvivalProjection()(near,'p1','domestic:'+id)[0].position,domesticAnimal(near,id).position);
+ const feedRuntime=run(near),raw=feedRuntime.save(),feed=act(feedRuntime,{type:'feed-goat',node:id});
+ advance(feedRuntime,milkTicks);
+ assert.equal(replay(raw,[event(near.clock,feed),event(near.clock+milkTicks,null)]),feedRuntime.save());
+ assert.equal(foodStock(restore(feedRuntime.save()).survival,'p1').milk,1);
+ // Block the refuge overhead as well. There is no valid direct interaction
+ // with a nonexistent pose, but the historic kitchen command still works.
+ const {generatedElevation}=await import('../.typed-build/packages/world-kernel/geography.js');
+ for(let z=6;z<=8;z++)chunks=writeEdit(chunks,{x:route.start.x,y:generatedElevation(w.seed,route.start.x,z,2)+2,z},'stone');
  const blocked=at({...r.snapshot(),chunks},p);
  assert.equal(pastureRoute(blocked,-1),null);assert.equal(domesticAnimal(blocked,id),null);
  assert.equal(atKitchen(blocked,'p1'),false);assert.equal(atDomesticAnimal(blocked,'p1',id),false);
@@ -581,10 +600,35 @@ test('JW529 track a specific moving domestic animal and select its canonical fee
  assert.equal(r.dispatch(c),fed.revision);
  let chunks=fed.chunks;
  for(let z=3;z<=5;z++)chunks=writeEdit(chunks,{x:route.start.x,y:generatedElevation(w.seed,route.start.x,z,2)+1,z},'stone');
- const blocked={...fed,chunks};assert.equal(track(blocked,'p1',pin),undefined,'obstructed animal is not silently replaced by a wild or other owned target');
+ const alternate={...fed,chunks},reserve=pastureRoute(alternate,-2),newPin=track(alternate,'p1',pin);
+ assert.ok(reserve&&reserve.start.z>=6);assert.equal(newPin.id,id);
+ assert.equal(newPin.z,domesticAnimal(alternate,bird.id).position.z);
+ for(let z=6;z<=8;z++)chunks=writeEdit(chunks,{x:route.start.x,y:generatedElevation(w.seed,route.start.x,z,2)+1,z},'stone');
+ const blocked={...fed,chunks};assert.equal(track(blocked,'p1',pin),undefined,'fully obstructed animal is not silently replaced by a wild or other owned target');
  assert.equal(survey(blocked,'p1').some(p=>p.id===id),false);
  assert.equal(atKitchen(w,'p1'),false);assert.equal(atDomesticAnimal(w,'p1',bird.id),true);assert.equal(canFeedChicken(w,'p1',bird.id),true);
  assert.equal(select(w,'p1',id).intent.node,bird.id);
  assert.equal(select(w,'p1').intent.node,bird.id,'closest reachable animal wins when untracked');
  advance(r,eggTicks);assert.equal(restore(r.save()).survival.poultry.p1.ready,null);
+});
+
+test('JW530 tracked owned livestock retains its figure under a saturated mixed-farm budget',async()=>{
+ const {domesticAnimal,rootGardenPosition}=await import('../.typed-build/packages/world-kernel/survival.js');
+ const {domesticPrefix}=await import('../.typed-build/game/domestic-target.js');
+ let w=nurseryFixture(),r=run(w);act(r,{type:'breed-goats'});advance(r,breedingTicks+kidGrowthTicks);
+ w=harvest(harvest(r.snapshot(),1,4),1,5);
+ const bird=node(w,4);r=run(at(w,survivalPosition(w,bird)));act(r,{type:'tame-chicken',node:bird.id});
+ w=r.snapshot();r=run(at(w,rootGardenPosition(w,'p1')));act(r,{type:'plant-roots',crop:0});w=r.snapshot();
+ const projection=createSurvivalProjection(),ordinary=projection(w,'p1');
+ const ids=[...Object.keys(w.survival.herd),bird.id],contains=(figures,id)=>figures.some(f=>f.id.endsWith(':home:'+id));
+ assert.equal(ordinary.length,4);assert.ok(ordinary.some(f=>f.kind==='RootSprouts'));
+ const omitted=ids.find(id=>!contains(ordinary,id));assert.ok(omitted,'fixture actually exceeds the local figure budget');
+ const tracked=projection(w,'p1',domesticPrefix+omitted);
+ assert.equal(tracked.length,4);assert.ok(contains(tracked.slice(0,1),omitted),'selected animal survives even a one-slot GPU remainder');
+ assert.deepEqual(tracked[0].position,domesticAnimal(w,omitted).position);
+ assert.equal(projection(w,'p1',domesticPrefix+omitted),tracked,'stationary frames reuse references');
+ assert.deepEqual(projection(w,'p1',domesticPrefix+'forged'),ordinary);
+ assert.deepEqual(projection(w,'p1'),ordinary);
+ const peer=at(w,w.entities.p1.position,'p2'),peerOrdinary=projection(peer,'p2');
+ assert.equal(projection(peer,'p2',domesticPrefix+bird.id),peerOrdinary,'other player cannot prioritize a private chicken');
 });
